@@ -1,12 +1,13 @@
 <?php
 /**
  * Plugin Name: AI Site Assistant AutoPilot
- * Plugin URI: https://aisaautopilot.ai
+ * Plugin URI: https://assa.whitestudio.team
  * Description: Safe AI copilot for email forms, voice commands, Easy Form Builder, and WooCommerce product drafts.
  * Version: 0.0.1
  * Requires at least: 6.2
  * Requires PHP: 8.1
  * Author: AI Site Assistant AutoPilot
+ * Author URI: https://assa.whitestudio.team
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: ai-site-assistant-autopilot
