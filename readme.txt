@@ -1,5 +1,5 @@
 === AI Site Assistant AutoPilot ===
-Contributors: aisaautopilot
+Contributors: hassantafreshi, whitestudio
 Tags: ai, forms, form-builder, voice, email
 Requires at least: 6.2
 Tested up to: 7.1
@@ -121,9 +121,9 @@ request is made until you save a provider and an API key.
 
 **AI provider (required for any AI feature)**
 
-You pick one provider in AI Site Assistant AutoPilot > Setup & Connection and supply your own
-API key. Requests are sent only when you generate a form or a draft, chat with
-the assistant, index knowledge, transcribe a voice message, or press "Test
+You pick one provider in AutoPilot AI > Setup & Connection (the plugin's menu in
+wp-admin) and supply your own API key. Requests are sent only when you
+generate a form or a draft, chat with the assistant, index knowledge, transcribe a voice message, or press "Test
 connection" / "Refresh from provider".
 
 What is sent: the instruction you typed or dictated, the plugin's own system
@@ -191,10 +191,10 @@ AI Site Assistant AutoPilot is not affiliated with, or endorsed by, any of them.
 == Installation ==
 
 1. Upload the plugin folder to `/wp-content/plugins/` or install its zip.
-2. Activate AI Site Assistant AutoPilot.
-3. Go to AI Site Assistant AutoPilot > Setup & Connection and complete the four
+2. Activate AI Site Assistant AutoPilot. It adds an "AutoPilot AI" menu to wp-admin.
+3. Go to AutoPilot AI > Setup & Connection and complete the four
    steps: provider, API key and connection test, model, and integrations.
-4. Go to AI Site Assistant AutoPilot > Form Studio and type or record a form
+4. Go to AutoPilot AI > Form Studio and type or record a form
    request.
 5. Review the fields and the delivery destination, approve it, and place the
    generated shortcode in a page or post.
@@ -246,6 +246,3 @@ editable text; nothing is sent until you press Send.
 * Complete Persian translation and right-to-left layout.
 * Uninstall removes the plugin's tables, options and transients and leaves your
   posts, forms and drafts in place.
-
-Development builds before this release were numbered 1.0.1 to 1.0.4 and were
-never published. Their notes are kept in RELEASE_NOTES.md.
