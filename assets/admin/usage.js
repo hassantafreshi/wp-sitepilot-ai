@@ -1,4 +1,4 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 ( function () {
 	'use strict';
 
@@ -16,16 +16,16 @@
 	function $( id ) { return document.getElementById( id ); }
 
 	function api( path, body ) {
-		if ( ! window.AISAAutoPilotAI || ! window.AISAAutoPilotAI.restUrl ) {
+		if ( ! window.WSAISAAI || ! window.WSAISAAI.restUrl ) {
 			return Promise.reject( new Error( 'REST configuration is unavailable.' ) );
 		}
 
-		return fetch( window.AISAAutoPilotAI.restUrl + path, {
+		return fetch( window.WSAISAAI.restUrl + path, {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: {
 				'Content-Type': 'application/json',
-				'X-WP-Nonce': window.AISAAutoPilotAI.nonce,
+				'X-WP-Nonce': window.WSAISAAI.nonce,
 			},
 			body: JSON.stringify( body || {} ),
 		} ).then( function ( response ) {
@@ -153,7 +153,7 @@
 
 	if ( resetBtn ) {
 		resetBtn.addEventListener( 'click', function () {
-			var shell = window.AISAAutoPilotShell;
+			var shell = window.WSAISAShell;
 			var asked = shell && typeof shell.confirm === 'function'
 				? shell.confirm( {
 					title: t( 'resetTitle', 'Reset this month\'s usage?' ),

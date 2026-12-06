@@ -23,11 +23,11 @@
 | صفحه‌های مدیریت | قابلیت `manage_options` در ثبت منو |
 | REST مدیریت | `permission_callback` صریح ([REST_API_FA.md](REST_API_FA.md#مدل-مجوز)) و nonce `wp_rest` در سربرگ `X-WP-Nonce` |
 | REST عمومی | `__return_true` فقط برای هفت مسیر. هر کنترلر دروازهٔ Answer Desk (`Settings::answer_desk_enabled()`)، آماده بودن handoff و rate limit را خودش می‌سنجد. |
-| فرم تنظیمات Setup و Advanced | `wp_nonce_field( 'aisaautopilot_settings_save', 'aisaautopilot_settings_nonce' )` و `wp_verify_nonce` در `SettingsPage::maybe_save()` |
+| فرم تنظیمات Setup و Advanced | `wp_nonce_field( 'wsaisa_settings_save', 'wsaisa_settings_nonce' )` و `wp_verify_nonce` در `SettingsPage::maybe_save()` |
 | فرم سفارشی‌سازی ویجت | nonce `sp_widget_save` در `ChatWidgetSettings::save()` |
-| dialogهای Integrations | `manage_options` و nonce `aisaautopilot_integrations` |
+| dialogهای Integrations | `manage_options` و nonce `wsaisa_integrations` |
 | خروجی CSV | `manage_options` و `check_admin_referer()` در `LogExport` و `ContentStudioHistoryExport` |
-| ارسال فرم عمومی | nonce مخصوص هر فرم (`aisaautopilot_form_submit_{id}`)، honeypot و rate limit (پایین) |
+| ارسال فرم عمومی | nonce مخصوص هر فرم (`wsaisa_form_submit_{id}`)، honeypot و rate limit (پایین) |
 
 همهٔ ورودی‌ها با `wp_unslash` و sanitize مناسب نوع خوانده می‌شوند و همهٔ خروجی‌ها escape می‌شوند. استثناهای `phpcs:ignore` دلیل مکتوب کنار همان خط دارند.
 
@@ -48,7 +48,7 @@
 - **`KEY_DERIVATION_SALT`:** برابر `'sitepilot-ai|'` است و **هرگز تغییر نمی‌کند**. تغییرش هر کلید ذخیره‌شده روی سایت‌های موجود را غیرقابل رمزگشایی می‌کند.
 - **رمزگذاری:** با `sodium_crypto_secretbox` (پیشوند `sp1`) انجام می‌شود، و در نبود sodium با `openssl` در حالت `aes-256-gcm` با IV و tag (پیشوند `sp2`). token به‌صورت base64 در option ذخیره می‌شود.
 - **تغییر salt:** اگر saltهای وردپرس عوض شوند، رمزگشایی شکست می‌خورد و رابط درخواست واردکردن دوبارهٔ کلید را نمایش می‌دهد. متن کلید در خطا نمی‌آید.
-- **جایگاه‌ها:** کلید provider در `aisaautopilot_provider_key`، کلید embeddings در `aisaautopilot_embedding_key` و اسرار handoff در `aisaautopilot_handoff_secrets` است. در وردپرس 7 می‌توان کلید را به Connectors API سپرد (`WpConnectors`).
+- **جایگاه‌ها:** کلید provider در `wsaisa_provider_key`، کلید embeddings در `wsaisa_embedding_key` و اسرار handoff در `wsaisa_handoff_secrets` است. در وردپرس 7 می‌توان کلید را به Connectors API سپرد (`WpConnectors`).
 - **آزمون ذخیره‌نشده:** آزمون موفق مقدارهای ذخیره‌نشده فقط HMAC پیکربندی را در transient همان مدیر نگه می‌دارد، نه کلید را.
 
 ## پاک‌سازی: `Security\Redactor`
@@ -66,7 +66,7 @@
 
 | قاعده | اثر |
 |---|---|
-| فقط `https` | endpoint ساده فقط با filter `aisaautopilot_allow_insecure_provider_url` مجاز است. |
+| فقط `https` | endpoint ساده فقط با filter `wsaisa_allow_insecure_provider_url` مجاز است. |
 | بدون userinfo | URLی که نام کاربری یا گذرواژه دارد رد می‌شود. |
 | `redirection => 0` | redirect به مقصد دیگر دنبال نمی‌شود و کلید به میزبان ناخواسته نمی‌رسد. |
 | `reject_unsafe_urls => true` | `wp_http_validate_url` مقصدهای محلی و ناامن را رد می‌کند. |
@@ -115,7 +115,7 @@
 ## زنجیرهٔ تأیید: `Execution\ActionStore`
 
 - **ذخیرهٔ پیشنهاد:** `create()` پیشنهاد را با `user_id` سازنده در transient با TTL برابر 900 ثانیه نگه می‌دارد.
-- **claim اتمی:** `claim()` فقط برای همان کاربر کار می‌کند و با `add_option()` روی `aisaautopilot_action_claim_*` انجام می‌شود. فقط یک درخواست موفق می‌شود و دو کلیک یا دو تب هم‌زمان دو فرم یا دو پیش‌نویس نمی‌سازند.
+- **claim اتمی:** `claim()` فقط برای همان کاربر کار می‌کند و با `add_option()` روی `wsaisa_action_claim_*` انجام می‌شود. فقط یک درخواست موفق می‌شود و دو کلیک یا دو تب هم‌زمان دو فرم یا دو پیش‌نویس نمی‌سازند.
 - **پاک‌سازی:** claimهای قدیمی با `purge_stale_claims()` پاک می‌شوند.
 - **اجرا:** executor پیش از اجرا plan را دوباره با validator می‌سنجد و قابلیت connector را بررسی می‌کند.
 

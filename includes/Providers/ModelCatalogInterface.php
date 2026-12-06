@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Providers;
+namespace WSAISA\Providers;
 
 /**
  * A provider that can report which models the current key may use.

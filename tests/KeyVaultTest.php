@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Security\KeyVault;
+use WSAISA\Security\KeyVault;
 
 final class KeyVaultTest extends TestCase {
 

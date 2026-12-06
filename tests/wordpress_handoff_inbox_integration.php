@@ -10,18 +10,18 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AnswerDeskHandoffPage;
-use AISAAutoPilot\Admin\HandoffInboxPage;
-use AISAAutoPilot\Api\HandoffInboxController;
-use AISAAutoPilot\Support\HandoffInbox;
+use WSAISA\Admin\AnswerDeskHandoffPage;
+use WSAISA\Admin\HandoffInboxPage;
+use WSAISA\Api\HandoffInboxController;
+use WSAISA\Support\HandoffInbox;
 
 $original_user = get_current_user_id();
 $checks        = array();
 $created       = array();
-$marker        = 'AutoPilot QA integration · ';
+$marker        = 'AI Site Assistant QA integration · ';
 
 $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 	$checks[] = array(
@@ -31,7 +31,8 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 };
 
 $json_script = static function ( string $html, string $id ): array {
-	if ( 1 !== preg_match( '/<script type="application\/json" id="' . preg_quote( $id, '/' ) . '">(.*?)<\/script>/s', $html, $match ) ) {
+	// wp_print_inline_script_tag() decides the attribute order, so match either.
+	if ( 1 !== preg_match( '/<script (?=[^>]*\btype="application\/json")(?=[^>]*\bid="' . preg_quote( $id, '/' ) . '")[^>]*>(.*?)<\/script>/s', $html, $match ) ) {
 		return array();
 	}
 	$data = json_decode( $match[1], true );
@@ -39,7 +40,7 @@ $json_script = static function ( string $html, string $id ): array {
 };
 
 $status_request = static function ( int $id, string $status ): WP_REST_Request {
-	$request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/handoffs/' . $id . '/status' );
+	$request = new WP_REST_Request( 'POST', '/wsaisa/v1/handoffs/' . $id . '/status' );
 	$request->set_param( 'id', $id );
 	$request->set_param( 'status', $status );
 	return $request;
@@ -191,7 +192,7 @@ try {
 		return is_array( $row ) && array_key_exists( 'archived_at', $row ) && null === $row['archived_at'];
 	};
 	$archive_request = static function ( int $id, bool $archived ): WP_REST_Request {
-		$request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/handoffs/' . $id . '/archive' );
+		$request = new WP_REST_Request( 'POST', '/wsaisa/v1/handoffs/' . $id . '/archive' );
 		$request->set_param( 'id', $id );
 		$request->set_param( 'archived', $archived );
 		return $request;

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Skills;
+namespace WSAISA\Skills;
 
 /** The safe, draft-only contract for Content Studio proposals. */
 final class ContentPlanSchema {

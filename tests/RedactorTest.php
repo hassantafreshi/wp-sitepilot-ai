@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Security\Redactor;
+use WSAISA\Security\Redactor;
 
 final class RedactorTest extends TestCase {
 

@@ -1,4 +1,4 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 /**
  * Setup & Settings: provider picking, the model dropdown (curated list plus a
  * live refresh from the provider), the connection test, and the delivery test.
@@ -6,7 +6,7 @@
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAAI || {};
 	var T = cfg.i18n || {};
 	var catalog = readCatalog();
 	var providers = catalog.providers || {};
@@ -410,7 +410,7 @@
 		var discard = form.querySelector( '[data-sp-discard]' );
 		if ( discard ) {
 			discard.addEventListener( 'click', function () {
-				var shell = window.AISAAutoPilotShell;
+				var shell = window.WSAISAShell;
 				var ask = shell && 'function' === typeof shell.confirm
 					? shell.confirm( {
 						title: A.discardTitle || 'Discard your changes?',

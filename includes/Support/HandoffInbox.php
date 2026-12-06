@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Support;
+namespace WSAISA\Support;
 
 /**
  * Private, administrator-only inbox for visitor-initiated human handoffs.
@@ -13,9 +13,9 @@ namespace AISAAutoPilot\Support;
  */
 final class HandoffInbox {
 
-	public const TABLE           = 'aisaautopilot_handoffs';
+	public const TABLE           = 'wsaisa_handoffs';
 	public const STATUSES        = array( 'new', 'in_progress', 'resolved', 'failed' );
-	private const SCHEMA_OPTION  = 'aisaautopilot_handoff_inbox_schema';
+	private const SCHEMA_OPTION  = 'wsaisa_handoff_inbox_schema';
 	private const SCHEMA_VERSION = '2';
 	private const COLUMNS        = 'id, status, visitor_name, visitor_email, visitor_phone, visitor_website, messages, created_at, updated_at, archived_at';
 	private \wpdb $db;

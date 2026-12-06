@@ -1,16 +1,16 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Chat\VisitorConversationStore;
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Content\KbGaps;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Chat\VisitorConversationStore;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Content\KbGaps;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * Overview — the mockup's home screen.
@@ -23,7 +23,7 @@ final class HomePage {
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$settings       = Settings::all();
@@ -55,8 +55,8 @@ final class HomePage {
 			<section class="sp-screen" data-sp-overview>
 				<?php
 				Ui::page_header(
-					__( 'Overview', 'ai-site-assistant-autopilot' ),
-					__( 'What AutoPilot did on your site, and what needs you.', 'ai-site-assistant-autopilot' ),
+					__( 'Overview', 'whitestudio-ai-site-assistant' ),
+					__( 'What AI Site Assistant did on your site, and what needs you.', 'whitestudio-ai-site-assistant' ),
 					array( 'chip' => ConnectionChip::derive() )
 				);
 				OverviewNavigation::render( OverviewNavigation::TAB_OVERVIEW );
@@ -67,9 +67,9 @@ final class HomePage {
 						Ui::banner(
 							'home:noservice',
 							'bad',
-							__( 'No AI service is connected yet', 'ai-site-assistant-autopilot' ),
-							__( 'Nothing can be written or answered until a key is in place. Setup takes about a minute.', 'ai-site-assistant-autopilot' ),
-							__( 'Connect a service', 'ai-site-assistant-autopilot' ),
+							__( 'No AI service is connected yet', 'whitestudio-ai-site-assistant' ),
+							__( 'Nothing can be written or answered until a key is in place. Setup takes about a minute.', 'whitestudio-ai-site-assistant' ),
+							__( 'Connect a service', 'whitestudio-ai-site-assistant' ),
 							admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP )
 						);
 						?>
@@ -78,9 +78,9 @@ final class HomePage {
 						Ui::banner(
 							'home:paused',
 							'warn',
-							__( 'Cap reached — AI generation is paused', 'ai-site-assistant-autopilot' ),
-							__( 'Nothing is broken. Raise the cap or wait for the next monthly period; text generation and embeddings resume automatically.', 'ai-site-assistant-autopilot' ),
-							__( 'Raise the cap', 'ai-site-assistant-autopilot' ),
+							__( 'Cap reached — AI generation is paused', 'whitestudio-ai-site-assistant' ),
+							__( 'Nothing is broken. Raise the cap or wait for the next monthly period; text generation and embeddings resume automatically.', 'whitestudio-ai-site-assistant' ),
+							__( 'Raise the cap', 'whitestudio-ai-site-assistant' ),
 							admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE )
 						);
 						?>
@@ -99,19 +99,19 @@ final class HomePage {
 
 					<div class="sp-home-cols">
 						<div>
-							<div class="sp-home-colhead"><?php esc_html_e( 'Needs you', 'ai-site-assistant-autopilot' ); ?></div>
+							<div class="sp-home-colhead"><?php esc_html_e( 'Needs you', 'whitestudio-ai-site-assistant' ); ?></div>
 							<div class="sp-home-stack">
 								<?php if ( array() === $needs ) : ?>
 									<div class="sp-home-card">
 										<div class="sp-home-card__body-wrap">
-											<div class="sp-home-card__title"><?php esc_html_e( 'Nothing needs you right now', 'ai-site-assistant-autopilot' ); ?></div>
-											<p class="sp-home-card__body"><?php esc_html_e( 'AutoPilot is running with the settings you chose. This list fills up when something needs a decision.', 'ai-site-assistant-autopilot' ); ?></p>
+											<div class="sp-home-card__title"><?php esc_html_e( 'Nothing needs you right now', 'whitestudio-ai-site-assistant' ); ?></div>
+											<p class="sp-home-card__body"><?php esc_html_e( 'AI Site Assistant is running with the settings you chose. This list fills up when something needs a decision.', 'whitestudio-ai-site-assistant' ); ?></p>
 										</div>
 									</div>
 								<?php else : ?>
 									<?php foreach ( $needs as $item ) : ?>
 										<div class="sp-home-card">
-											<span class="sp-home-card__icon" aria-hidden="true"><?php echo Ui::icon( $item['icon'], 16, '#5c5f80', 2.0 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+											<span class="sp-home-card__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( $item['icon'], 16, '#5c5f80', 2.0 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 											<div class="sp-home-card__body-wrap">
 												<div class="sp-home-card__title"><?php echo esc_html( $item['title'] ); ?></div>
 												<p class="sp-home-card__body"><?php echo esc_html( $item['body'] ); ?></p>
@@ -123,11 +123,11 @@ final class HomePage {
 							</div>
 						</div>
 						<div>
-							<div class="sp-home-colhead"><?php esc_html_e( 'Running now', 'ai-site-assistant-autopilot' ); ?></div>
+							<div class="sp-home-colhead"><?php esc_html_e( 'Running now', 'whitestudio-ai-site-assistant' ); ?></div>
 							<div class="sp-home-running">
 								<?php foreach ( $running as $row ) : ?>
 									<div class="sp-home-running__row" data-sp-overview-running="<?php echo esc_attr( $row['id'] ); ?>">
-										<span class="sp-home-running__icon" aria-hidden="true"><?php echo Ui::icon( $row['icon'], 16, $row['on'] ? '#202a8d' : '#9a9dbb', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+										<span class="sp-home-running__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( $row['icon'], 16, $row['on'] ? '#202a8d' : '#9a9dbb', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 										<span class="sp-home-running__name"><?php echo esc_html( $row['name'] ); ?></span>
 										<span class="sp-home-running__state">
 											<span class="sp-home-running__dot" style="background:<?php echo esc_attr( $row['on'] ? '#198754' : '#d3d5e4' ); ?>"></span>
@@ -155,34 +155,34 @@ final class HomePage {
 		$cap_foot = $budget > 0
 			? sprintf(
 				/* translators: %s: formatted token budget. */
-				__( 'of the %s token cap', 'ai-site-assistant-autopilot' ),
+				__( 'of the %s token cap', 'whitestudio-ai-site-assistant' ),
 				number_format_i18n( $budget )
 			)
-			: __( 'no cap set', 'ai-site-assistant-autopilot' );
+			: __( 'no cap set', 'whitestudio-ai-site-assistant' );
 
 		if ( $first_day ) {
 			return array(
 				array(
 					'id'    => 'questions',
-					'label' => __( 'Questions answered', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Questions answered', 'whitestudio-ai-site-assistant' ),
 					'value' => '0',
-					'foot'  => __( 'Nothing asked yet', 'ai-site-assistant-autopilot' ),
+					'foot'  => __( 'Nothing asked yet', 'whitestudio-ai-site-assistant' ),
 				),
 				array(
 					'id'    => 'drafts-written',
-					'label' => __( 'Drafts written', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Drafts written', 'whitestudio-ai-site-assistant' ),
 					'value' => '0',
-					'foot'  => __( 'Nothing written yet', 'ai-site-assistant-autopilot' ),
+					'foot'  => __( 'Nothing written yet', 'whitestudio-ai-site-assistant' ),
 				),
 				array(
 					'id'    => 'drafts-created',
-					'label' => __( 'Changes applied', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Changes applied', 'whitestudio-ai-site-assistant' ),
 					'value' => '0',
-					'foot'  => __( 'Nothing changed yet', 'ai-site-assistant-autopilot' ),
+					'foot'  => __( 'Nothing changed yet', 'whitestudio-ai-site-assistant' ),
 				),
 				array(
 					'id'    => 'tokens',
-					'label' => __( 'Tokens used', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Tokens used', 'whitestudio-ai-site-assistant' ),
 					'value' => '0',
 					'foot'  => $cap_foot,
 				),
@@ -192,31 +192,31 @@ final class HomePage {
 		return array(
 			array(
 				'id'    => 'questions',
-				'label' => __( 'Questions answered', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Questions answered', 'whitestudio-ai-site-assistant' ),
 				'value' => number_format_i18n( $questions_answered ),
-				'foot'  => __( 'Recorded Answer Desk questions', 'ai-site-assistant-autopilot' ),
+				'foot'  => __( 'Recorded Answer Desk questions', 'whitestudio-ai-site-assistant' ),
 			),
 			array(
 				'id'    => 'drafts-written',
-				'label' => __( 'Drafts written', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Drafts written', 'whitestudio-ai-site-assistant' ),
 				'value' => number_format_i18n( $drafts + $published ),
-				'foot'  => __( 'Content Studio and Store Copilot', 'ai-site-assistant-autopilot' ),
+				'foot'  => __( 'Content Studio and Store Assistant', 'whitestudio-ai-site-assistant' ),
 			),
 			array(
 				'id'    => 'drafts-created',
-				'label' => __( 'Drafts created', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Drafts created', 'whitestudio-ai-site-assistant' ),
 				'value' => number_format_i18n( $waiting ),
 				'foot'  => $waiting > 0
 					? sprintf(
 						/* translators: %s: number of drafts waiting for review. */
-						__( '%s still waiting for you', 'ai-site-assistant-autopilot' ),
+						__( '%s still waiting for you', 'whitestudio-ai-site-assistant' ),
 						number_format_i18n( $waiting )
 					)
-					: __( 'Nothing is waiting', 'ai-site-assistant-autopilot' ),
+					: __( 'Nothing is waiting', 'whitestudio-ai-site-assistant' ),
 			),
 			array(
 				'id'    => 'tokens',
-				'label' => __( 'Tokens used', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Tokens used', 'whitestudio-ai-site-assistant' ),
 				'value' => number_format_i18n( $tokens_used ),
 				'foot'  => $cap_foot,
 			),
@@ -235,9 +235,9 @@ final class HomePage {
 
 		if ( ! $provider_ready ) {
 			$items[] = array(
-				'title' => __( 'Connect your AI service', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'Add an API key before any plan can be generated. Both key options keep the key on your own server.', 'ai-site-assistant-autopilot' ),
-				'cta'   => __( 'Open Setup', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'Connect your AI service', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Add an API key before any plan can be generated. Both key options keep the key on your own server.', 'whitestudio-ai-site-assistant' ),
+				'cta'   => __( 'Open Setup', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP ),
 				'icon'  => 'plug',
 			);
@@ -245,9 +245,9 @@ final class HomePage {
 
 		if ( $provider_ready && 0 === $kb_total ) {
 			$items[] = array(
-				'title' => __( 'Read your site first', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'Site Knowledge has not run a full pass yet. Until it does, answers come only from the page a visitor is on.', 'ai-site-assistant-autopilot' ),
-				'cta'   => __( 'Start the first pass', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'Read your site first', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Site Knowledge has not run a full pass yet. Until it does, answers come only from the page a visitor is on.', 'whitestudio-ai-site-assistant' ),
+				'cta'   => __( 'Start the first pass', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB ),
 				'icon'  => 'book',
 			);
@@ -255,9 +255,9 @@ final class HomePage {
 
 		if ( $first_day && $provider_ready ) {
 			$items[] = array(
-				'title' => __( 'Try a question yourself', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'Ask Answer Desk something a customer would ask. You can inspect the answer and the source it used.', 'ai-site-assistant-autopilot' ),
-				'cta'   => __( 'Open Answer Desk', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'Try a question yourself', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Ask Answer Desk something a customer would ask. You can inspect the answer and the source it used.', 'whitestudio-ai-site-assistant' ),
+				'cta'   => __( 'Open Answer Desk', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_CONVERSATIONS ),
 				'icon'  => 'chat',
 			);
@@ -267,11 +267,11 @@ final class HomePage {
 			$items[] = array(
 				'title' => sprintf(
 					/* translators: %s: number of drafts waiting for review. */
-					_n( '%s draft is waiting for you', '%s drafts are waiting for you', $waiting, 'ai-site-assistant-autopilot' ),
+					_n( '%s draft is waiting for you', '%s drafts are waiting for you', $waiting, 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( $waiting )
 				),
-				'body'  => __( 'They stay drafts until you approve them. Nothing here is live on your site.', 'ai-site-assistant-autopilot' ),
-				'cta'   => __( 'Review them', 'ai-site-assistant-autopilot' ),
+				'body'  => __( 'They stay drafts until you approve them. Nothing here is live on your site.', 'whitestudio-ai-site-assistant' ),
+				'cta'   => __( 'Review them', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_LOGS ),
 				'icon'  => 'doc',
 			);
@@ -281,11 +281,11 @@ final class HomePage {
 			$items[] = array(
 				'title' => sprintf(
 					/* translators: %s: number of unanswered visitor questions. */
-					_n( 'Visitors asked %s thing your site does not answer', 'Visitors asked %s things your site does not answer', $gaps, 'ai-site-assistant-autopilot' ),
+					_n( 'Visitors asked %s thing your site does not answer', 'Visitors asked %s things your site does not answer', $gaps, 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( $gaps )
 				),
-				'body'  => __( 'Add the missing content and Answer Desk picks it up automatically.', 'ai-site-assistant-autopilot' ),
-				'cta'   => __( 'See the questions', 'ai-site-assistant-autopilot' ),
+				'body'  => __( 'Add the missing content and Answer Desk picks it up automatically.', 'whitestudio-ai-site-assistant' ),
+				'cta'   => __( 'See the questions', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB ),
 				'icon'  => 'chat',
 			);
@@ -293,13 +293,13 @@ final class HomePage {
 
 		if ( $budget > 0 && $used_percent >= 75.0 && $used_percent < 100.0 ) {
 			$items[] = array(
-				'title' => __( 'You are close to your monthly cap', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'You are close to your monthly cap', 'whitestudio-ai-site-assistant' ),
 				'body'  => sprintf(
 					/* translators: %s: percent of the budget used. */
-					__( '%s%% of the token budget is used this month. At 100%% text generation and embeddings pause until the next monthly period.', 'ai-site-assistant-autopilot' ),
+					__( '%s%% of the token budget is used this month. At 100%% text generation and embeddings pause until the next monthly period.', 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( round( $used_percent ) )
 				),
-				'cta'   => __( 'Review the cap', 'ai-site-assistant-autopilot' ),
+				'cta'   => __( 'Review the cap', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE ),
 				'icon'  => 'money',
 			);
@@ -307,9 +307,9 @@ final class HomePage {
 
 		if ( $efb_active && ! $efb_available ) {
 			$items[] = array(
-				'title' => __( 'Easy Form Builder Copilot is idle', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'The plugin is installed but not compatible right now, so the builder has no AI panel.', 'ai-site-assistant-autopilot' ),
-				'cta'   => __( 'Review it', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'Easy Form Builder Assistant is idle', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'The plugin is installed but not compatible right now, so the builder has no AI panel.', 'whitestudio-ai-site-assistant' ),
+				'cta'   => __( 'Review it', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS ),
 				'icon'  => 'form',
 			);
@@ -336,43 +336,43 @@ final class HomePage {
 		return array(
 			array(
 				'id'    => 'knowledge',
-				'name'  => __( 'Site Knowledge', 'ai-site-assistant-autopilot' ),
-				'state' => __( 'Always on', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Site Knowledge', 'whitestudio-ai-site-assistant' ),
+				'state' => __( 'Always on', 'whitestudio-ai-site-assistant' ),
 				'on'    => true,
 				'icon'  => 'book-open',
 			),
 			array(
 				'id'    => 'answer-desk',
-				'name'  => __( 'Answer Desk', 'ai-site-assistant-autopilot' ),
-				'state' => $answer_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Answer Desk', 'whitestudio-ai-site-assistant' ),
+				'state' => $answer_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'on'    => $answer_on,
 				'icon'  => 'bubble',
 			),
 			array(
 				'id'    => 'store-copilot',
-				'name'  => __( 'Store Copilot', 'ai-site-assistant-autopilot' ),
-				'state' => $woo_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Store Assistant', 'whitestudio-ai-site-assistant' ),
+				'state' => $woo_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'on'    => $woo_on,
 				'icon'  => 'cart',
 			),
 			array(
 				'id'    => 'form-composer',
-				'name'  => __( 'Form Studio', 'ai-site-assistant-autopilot' ),
-				'state' => $form_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Form Studio', 'whitestudio-ai-site-assistant' ),
+				'state' => $form_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'on'    => $form_on,
 				'icon'  => 'form-lines',
 			),
 			array(
 				'id'    => 'easy-form-builder',
-				'name'  => __( 'Easy Form Builder Copilot', 'ai-site-assistant-autopilot' ),
-				'state' => $efb_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' ),
+				'state' => $efb_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'on'    => $efb_on,
 				'icon'  => 'layers',
 			),
 			array(
 				'id'    => 'content-studio',
-				'name'  => __( 'Content Studio', 'ai-site-assistant-autopilot' ),
-				'state' => $content_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Content Studio', 'whitestudio-ai-site-assistant' ),
+				'state' => $content_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'on'    => $content_on,
 				'icon'  => 'pencil',
 			),
@@ -405,7 +405,7 @@ final class HomePage {
 				'update_post_term_cache' => false,
 				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded dashboard count over plugin-owned marker.
 					array(
-						'key'   => '_aisaautopilot_generated',
+						'key'   => '_wsaisa_generated',
 						'value' => '1',
 					),
 				),

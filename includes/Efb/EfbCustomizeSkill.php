@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Efb;
+namespace WSAISA\Efb;
 
-use AISAAutoPilot\Efb\EfbFormModel;
-use AISAAutoPilot\Providers\ProviderInterface;
+use WSAISA\Efb\EfbFormModel;
+use WSAISA\Providers\ProviderInterface;
 
 /**
  * Translates a plain-language customization command ("make phone required",
@@ -31,7 +31,7 @@ final class EfbCustomizeSkill {
 	/**
 	 * @param array<int, array{id:string,label:string,type:string}> $fields
 	 * @return array<int, array<string, mixed>> Validated operations.
-	 * @throws \AISAAutoPilot\Providers\ProviderException
+	 * @throws \WSAISA\Providers\ProviderException
 	 */
 	public function plan( string $command, array $fields ): array {
 		$raw = $this->provider->generate_structured_output(
@@ -473,9 +473,6 @@ final class EfbCustomizeSkill {
 	 * with set_field_property so a setting means the same thing whether it arrives
 	 * when the form is designed or when it is edited afterwards.
 	 *
-	 * Pro-gated settings are skipped: form creation has no licence context, and a
-	 * new form must never depend on a padlocked control.
-	 *
 	 * @param array<string,mixed> $settings Raw property => value pairs from the plan.
 	 * @return array<string,mixed> Storage key => stored value.
 	 */
@@ -492,9 +489,6 @@ final class EfbCustomizeSkill {
 			}
 			$definition = EfbFormModel::field_property( $property );
 			if ( ! is_array( $definition ) || empty( $definition['ai_writable'] ) || empty( $definition['storage_key'] ) ) {
-				continue;
-			}
-			if ( ! empty( $definition['requires_pro'] ) ) {
 				continue;
 			}
 			if ( ! self::property_applies_to_type( $definition, $type ) || self::type_has_no_control_for( $property, $type ) ) {

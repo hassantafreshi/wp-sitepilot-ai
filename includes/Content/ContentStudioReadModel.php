@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
 /**
  * Read-only list of post/page drafts that Content Studio actually created.
  *
  * The marker is shared with the existing safe executor. Restricting the query
- * to posts and pages prevents other AutoPilot products, such as WooCommerce,
+ * to posts and pages prevents other AI Site Assistant products, such as WooCommerce,
  * from appearing as content drafts.
  */
 final class ContentStudioReadModel {
 
-	private const GENERATED_META_KEY = '_aisaautopilot_generated';
+	private const GENERATED_META_KEY = '_wsaisa_generated';
 
 	/**
 	 * @return array<int,array{id:int,title:string,kind:string,when:string,state:string,tone:string,post_status:string,modified_at:int,edit_url:string}>
@@ -50,7 +50,7 @@ final class ContentStudioReadModel {
 			$title  = get_the_title( $post );
 			$rows[] = array(
 				'id'          => (int) $post->ID,
-				'title'       => '' !== $title ? $title : __( 'Untitled draft', 'ai-site-assistant-autopilot' ),
+				'title'       => '' !== $title ? $title : __( 'Untitled draft', 'whitestudio-ai-site-assistant' ),
 				'kind'        => $this->kind( (string) $post->post_type ),
 				'when'        => $this->when( $stamp ),
 				'state'       => $state['label'],
@@ -108,7 +108,7 @@ final class ContentStudioReadModel {
 			$title      = get_the_title( $post );
 			$rows[]     = array(
 				'id'             => (int) $post->ID,
-				'title'          => '' !== $title ? $title : __( 'Untitled draft', 'ai-site-assistant-autopilot' ),
+				'title'          => '' !== $title ? $title : __( 'Untitled draft', 'whitestudio-ai-site-assistant' ),
 				'kind'           => $this->kind( (string) $post->post_type ),
 				'when'           => $this->history_when( $created_at ),
 				'created_at'     => $created_at,
@@ -117,8 +117,8 @@ final class ContentStudioReadModel {
 				'tone'           => $state['tone'],
 				'post_status'    => (string) $post->post_status,
 				'edit_url'       => (string) get_edit_post_link( $post->ID, 'raw' ),
-				'template'       => __( 'Template not recorded', 'ai-site-assistant-autopilot' ),
-				'usage'          => __( 'Usage not recorded', 'ai-site-assistant-autopilot' ),
+				'template'       => __( 'Template not recorded', 'whitestudio-ai-site-assistant' ),
+				'usage'          => __( 'Usage not recorded', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -139,28 +139,28 @@ final class ContentStudioReadModel {
 		switch ( $post_status ) {
 			case 'publish':
 				return array(
-					'label' => __( 'Published by you', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Published by you', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'ok',
 				);
 			case 'pending':
 				return array(
-					'label' => __( 'Waiting for you', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Waiting for you', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'warn',
 				);
 			case 'future':
 				return array(
-					'label' => __( 'Scheduled by you', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Scheduled by you', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'info',
 				);
 			case 'private':
 				return array(
-					'label' => __( 'Private by you', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Private by you', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'off',
 				);
 			case 'draft':
 			default:
 				return array(
-					'label' => __( 'Draft saved', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Draft saved', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'warn',
 				);
 		}
@@ -173,7 +173,7 @@ final class ContentStudioReadModel {
 
 		return sprintf(
 			/* translators: %s: human-readable time difference, e.g. 2 minutes. */
-			__( '%s ago', 'ai-site-assistant-autopilot' ),
+			__( '%s ago', 'whitestudio-ai-site-assistant' ),
 			human_time_diff( $stamp, time() )
 		);
 	}
@@ -187,7 +187,7 @@ final class ContentStudioReadModel {
 		if ( wp_date( 'Y-m-d', $stamp ) === wp_date( 'Y-m-d' ) ) {
 			return sprintf(
 				/* translators: %s: localized time. */
-				__( 'Today %s', 'ai-site-assistant-autopilot' ),
+				__( 'Today %s', 'whitestudio-ai-site-assistant' ),
 				wp_date( $time_format, $stamp )
 			);
 		}

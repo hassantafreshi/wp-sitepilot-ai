@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Execution;
+namespace WSAISA\Execution;
 
-use AISAAutoPilot\Connectors\ConnectorRegistry;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Connectors\ConnectorRegistry;
+use WSAISA\Logging\Logger;
 
 /**
  * Executes an approved action: re-validates, runs the connector, and logs.
@@ -27,27 +27,27 @@ final class ActionExecutor {
 	 */
 	public function approve_and_execute( string $action_id, string $expected_connector ): array {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			return $this->failure( 'permission_denied', __( 'You are not allowed to approve this action.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'permission_denied', __( 'You are not allowed to approve this action.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$claim = $this->store->claim( $action_id, get_current_user_id(), $expected_connector );
 		if ( 'missing' === $claim['status'] ) {
 			$this->logger->error( 'action.expired', 'Approval failed: action not found or expired.', array( 'action_id' => $action_id ) );
 
-			return $this->failure( 'action_expired', __( 'This proposal has expired. Please generate the form again.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'action_expired', __( 'This proposal has expired. Please generate the form again.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 'forbidden' === $claim['status'] ) {
 			$this->logger->error( 'action.forbidden', 'Approval rejected: different user.', array( 'action_id' => $action_id ) );
 
-			return $this->failure( 'permission_denied', __( 'You are not allowed to approve this action.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'permission_denied', __( 'You are not allowed to approve this action.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 'already_claimed' === $claim['status'] ) {
-			return $this->failure( 'action_already_processed', __( 'This proposal is already being processed or has already been used.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'action_already_processed', __( 'This proposal is already being processed or has already been used.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 'wrong_connector' === $claim['status'] ) {
 			$this->logger->error( 'action.wrong_connector', 'Approval was submitted to the wrong product surface.', array( 'action_id' => $action_id ) );
 
-			return $this->failure( 'invalid_action', __( 'This approval does not belong to this product surface.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'invalid_action', __( 'This approval does not belong to this product surface.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$record = $claim['record'] ?? array();
@@ -65,7 +65,7 @@ final class ActionExecutor {
 					'connector_id' => $connector_id,
 				)
 			);
-			return $this->failure( 'connector_not_available', __( 'The connector selected for this proposal is no longer available. Generate a new proposal.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'connector_not_available', __( 'The connector selected for this proposal is no longer available. Generate a new proposal.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$this->logger->info(
@@ -104,7 +104,7 @@ final class ActionExecutor {
 
 			return $this->failure(
 				(string) ( $result['code'] ?? 'execution_failed' ),
-				(string) ( $result['message'] ?? __( 'The form could not be created.', 'ai-site-assistant-autopilot' ) )
+				(string) ( $result['message'] ?? __( 'The form could not be created.', 'whitestudio-ai-site-assistant' ) )
 			);
 		}
 

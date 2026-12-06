@@ -10,11 +10,11 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Frontend\ChatWidgetSettings;
+use WSAISA\Core\Settings;
+use WSAISA\Frontend\ChatWidgetSettings;
 
 $missing       = new stdClass();
 $original      = get_option( Settings::OPTION, $missing );

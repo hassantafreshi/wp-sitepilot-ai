@@ -13,7 +13,7 @@
 
 - PHPCS کامل: **124/124 فایل، ۰ error و ۰ warning**؛ PHPStan: **۰ error**؛ PHPUnit: **131 test / 429 assertion**.
 - نصب محلی WordPress با junction به همین source متصل است و افزونهٔ قدیمیِ تکراری فقط deactivate شده است؛ حذف فیزیکی انجام نشده است.
-- منوی visible دقیقاً ۱۰ آیتم موکاپ دارد، شامل Store Copilot در حالت نبود WooCommerce؛ routeهای قدیمی alias و پنهان مانده‌اند.
+- منوی visible دقیقاً ۱۰ آیتم موکاپ دارد، شامل Store Assistant در حالت نبود WooCommerce؛ routeهای قدیمی alias و پنهان مانده‌اند.
 - تست یکپارچهٔ WordPress محلی: **45 checks, 0 failed**. browser smoke واقعی اکنون همهٔ ۱۸ route/alias را با HTTP 200، shell حاضر و بدون خطای console/pageerror تأیید کرده است؛ QA بصریِ مقایسه‌ای، RTL و responsive همچنان گیت بازِ مرحله‌های صفحه‌ای و نهایی‌اند.
 - Site Knowledge مطابق handoff تثبیت شد: دقیقاً چهار tab، empty/populated Overview با coverage/source/gap واقعی، Collections و Sources مشتق از backend و Queue صادقانهٔ browser-session-only. lifecycle cleanup با auto-index خاموش نیز اکنون تضمین می‌شود؛ QA اختصاصی desktop/RTL/390px، Escape/focus picker و console/pageerror با browser واقعی پاس شدند.
 - Answer Desk در A2.5.1 قرارداد runtime واحد گرفت و A2.5.2 تا A2.5.5 هر چهار tab Conversations، Widget، Human handoff و Real-time voice را با state/data/persistence واقعی و QA browser تکمیل کرد: Integration gate و Widget visibility با predicate مشترک عمل می‌کنند، فقط configurable widget (citation، opt-in logging، handoff و voice input) برای بازدیدکننده render می‌شود و handoff ناقص offer/button کاذب ندارد. Widget compact UI با partial REST save فقط visibility/accent را تغییر می‌دهد؛ Handoff روی route canonical با channel-scoped REST، credential encrypted و lock صادقانهٔ transportهای بدون backend است؛ Voice نیز route canonical و partial REST دارد، اما streaming/barge-in بدون backend قفل است و مسیر واقعی transcribe + browser speech را نشان می‌دهد.
@@ -37,18 +37,18 @@
 
 چهار فایل زیر منبع حقیقت بصری و تعاملی هستند:
 
-1. `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html`
+1. `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html`
 2. `mockups/design_handoff_admin_redesign/Front Chat Widget.dc.html`
 3. `mockups/design_handoff_admin_redesign/Form Composer.dc.html`
 4. `mockups/design_handoff_admin_redesign/EFB Builder Chat.dc.html`
 
 نسخه‌های هم‌نام در ریشهٔ `mockups/` از نظر SHA-256 با این چهار فایل یکسان‌اند. برای جلوگیری از دوگانگی، پوشهٔ `design_handoff_admin_redesign` مرجع مستندات اجرایی در نظر گرفته می‌شود.
 
-فایل‌های `mockups/uploads/ai-settings.html`، `mockups/uploads/ai-assistant.html` و snapshot افزونه در `mockups/uploads/ai-site-assistant-autopilot/` طرح و کد قدیمی‌اند؛ استفاده از آن‌ها به‌عنوان مرجع UI جدید ممنوع است.
+فایل‌های `mockups/uploads/ai-settings.html`، `mockups/uploads/ai-assistant.html` و snapshot افزونه در `mockups/uploads/whitestudio-ai-site-assistant/` طرح و کد قدیمی‌اند؛ استفاده از آن‌ها به‌عنوان مرجع UI جدید ممنوع است.
 
 ### قراردادهای فنی غیرقابل‌تغییر
 
-- namespace `AISAAutoPilot`، پیشوندهای `aisaautopilot_*`، slugها، option keyها و REST namespace `aisaautopilot/v1` تغییر نمی‌کنند.
+- namespace `WSAISA`، پیشوندهای `wsaisa_*`، slugها، option keyها و REST namespace `wsaisa/v1` تغییر نمی‌کنند.
 - قرارداد Phase 1 ووکامرس ثابت است: فقط product draft. انتشار، ویرایش، bulk edit، mutation سفارش و refund هرگز با کنترل فعال جدید عرضه نمی‌شوند.
 - کلیدها و secretها نباید به DOM، پاسخ REST یا log برگردند.
 - هر متن جدید i18n دارد و CSS جدید با logical propertyهای RTL-safe نوشته می‌شود.
@@ -58,27 +58,27 @@
 
 | # | صفحهٔ visible مطابق موکاپ | پیاده‌سازی/slug فعلی یا مقصد | زیرسطح‌های لازم | وضعیت ارزیابی |
 |---:|---|---|---|---|
-| ۱ | Overview | `HomePage` / `aisaautopilot-home` | کارت‌های واقعی، Needs you، Running now، empty/error/paused | تکمیل؛ دادهٔ واقعی، RTL/390px و browser QA پاس |
-| ۲ | Setup & Connection | `SettingsPage` / `aisaautopilot-setup` | wizard چهارمرحله‌ای؛ ۱۵ provider؛ ۸ outcome اتصال | تکمیل؛ تست server-side، desktop، RTL و 390px پاس |
-| ۳ | Integrations | `IntegrationsPage` / `aisaautopilot-integrations` | گروه‌ها، gate و config drawer واقعی | تکمیل؛ ۴ گروه/۶ کارت، persistence، RTL/390px و browser QA پاس |
-| ۴ | Site Knowledge | `KnowledgeBasePage` / `aisaautopilot-kb` | Overview، Collections، Indexing Queue، Sync Sources | تکمیل UI Phase 1؛ دادهٔ واقعی، aliasهای Ask/Entries، RTL/390px و browser QA پاس |
-| ۵ | Answer Desk | entry: `aisaautopilot-conversations` | Conversations، Widget، Human handoff، Real-time voice | چهار tab canonical، data/persistence و QA صفحه‌ای تکمیل؛ inbox advanced alias است و streaming realtime همچنان locked/Phase 2 است |
-| ۶ | Store Copilot | `StoreCopilotPage` / `aisaautopilot-wc-dashboard` | New product، What it can do، Products، Orders | تکمیل A2.6؛ در نبود WooCommerce visible و locked می‌ماند؛ QA واقعی desktop/RTL/390px پاس |
-| ۷ | Content Studio | `CopilotPage` / `aisaautopilot-form-builder` | Write، Templates، History | Form Composer مسیر تخصصی جداست؛ به §۴ مراجعه شود |
-| ۸ | Usage & Cost | `UsagePage` / `aisaautopilot-usage` | cap، 7-day usage، feature split، empty/near/over | هزینهٔ دلاری بدون price map نباید جعل شود |
-| ۹ | Health | `ConnectionsPage` / `aisaautopilot-connections` | هشت health check متوالی و نتیجهٔ واقعی | QA عملی لازم است |
-| ۱۰ | Activity Log | `LogsPage` / `aisaautopilot-logs` | timeline یکپارچه، approval، export و empty state | ادغام history باید تأیید شود |
+| ۱ | Overview | `HomePage` / `wsaisa-home` | کارت‌های واقعی، Needs you، Running now، empty/error/paused | تکمیل؛ دادهٔ واقعی، RTL/390px و browser QA پاس |
+| ۲ | Setup & Connection | `SettingsPage` / `wsaisa-setup` | wizard چهارمرحله‌ای؛ ۱۵ provider؛ ۸ outcome اتصال | تکمیل؛ تست server-side، desktop، RTL و 390px پاس |
+| ۳ | Integrations | `IntegrationsPage` / `wsaisa-integrations` | گروه‌ها، gate و config drawer واقعی | تکمیل؛ ۴ گروه/۶ کارت، persistence، RTL/390px و browser QA پاس |
+| ۴ | Site Knowledge | `KnowledgeBasePage` / `wsaisa-kb` | Overview، Collections، Indexing Queue، Sync Sources | تکمیل UI Phase 1؛ دادهٔ واقعی، aliasهای Ask/Entries، RTL/390px و browser QA پاس |
+| ۵ | Answer Desk | entry: `wsaisa-conversations` | Conversations، Widget، Human handoff، Real-time voice | چهار tab canonical، data/persistence و QA صفحه‌ای تکمیل؛ inbox advanced alias است و streaming realtime همچنان locked/Phase 2 است |
+| ۶ | Store Assistant | `StoreCopilotPage` / `wsaisa-wc-dashboard` | New product، What it can do، Products، Orders | تکمیل A2.6؛ در نبود WooCommerce visible و locked می‌ماند؛ QA واقعی desktop/RTL/390px پاس |
+| ۷ | Content Studio | `CopilotPage` / `wsaisa-form-builder` | Write، Templates، History | Form Composer مسیر تخصصی جداست؛ به §۴ مراجعه شود |
+| ۸ | Usage & Cost | `UsagePage` / `wsaisa-usage` | cap، 7-day usage، feature split، empty/near/over | هزینهٔ دلاری بدون price map نباید جعل شود |
+| ۹ | Health | `ConnectionsPage` / `wsaisa-connections` | هشت health check متوالی و نتیجهٔ واقعی | QA عملی لازم است |
+| ۱۰ | Activity Log | `LogsPage` / `wsaisa-logs` | timeline یکپارچه، approval، export و empty state | ادغام history باید تأیید شود |
 
 ### قانون شمارش صفحات
 
 - منوی اصلی باید همیشه همین ۱۰ آیتم را با همین ترتیب نمایش دهد.
-- `AdminMenu.php` اکنون Store Copilot را بدون شرطِ WooCommerce در منو نگه می‌دارد؛ در نبود WooCommerce همان صفحه state «WooCommerce is not active» و کنترل‌های غیرعملیاتی نشان می‌دهد.
+- `AdminMenu.php` اکنون Store Assistant را بدون شرطِ WooCommerce در منو نگه می‌دارد؛ در نبود WooCommerce همان صفحه state «WooCommerce is not active» و کنترل‌های غیرعملیاتی نشان می‌دهد.
 - aliasهای قدیمی (`settings`، `forms`، `history`، `chat`، `efb`، `woocommerce`، `widget` و `handoffs`) باید حفظ ولی از منوی visible پنهان بمانند.
 - سه سطح تخصصی زیر، صفحهٔ اضافه در منو نیستند: Form Composer، EFB copilot داخل canvas و front-end Chat Widget.
 
 ## ۳. خلاصهٔ مهندسی موکاپ‌ها
 
-### AutoPilot Admin
+### AI Site Assistant Admin
 
 - shell: header سفید، chip اتصال provider، action متناسب با صفحه، sub-tab زیرخطی، banner، toast، job bar پایدار، config drawer و quick-preview widget.
 - design tokenها: Plus Jakarta Sans، JetBrains Mono برای دادهٔ فنی، navy `#202a8d`، coral `#ff455f`، کارت‌های تخت با radius حدود ۱۰–۱۲px و مرزهای نازک.
@@ -115,7 +115,7 @@ FAB جمع‌شونده، modal شناور، بازشدن خودکار با ان
 | Form Composer native | در موکاپ جداگانه است، نه tab رسمی Content Studio | از CTA «Create a form» به سطح تخصصی موکاپ Form Composer هدایت شود؛ منوی اصلی ۱۰تایی نماند | `/forms/plan` و `/forms/execute` حفظ شوند |
 | تنظیمات عمیق appearance widget | موکاپ خلاصه‌تر است | داخل Widget با accordion «More appearance settings» | تمام کنترل‌های قدیمی و preview باقی بمانند |
 | privacy/logging مکالمه‌ها | در موکاپ صریح نیست | در بخش Behaviour widget، با notice حریم خصوصی | opt-in logging و inbox واقعی حفظ شود |
-| تنظیمات پیشرفتهٔ Setup: delivery ایمیلی/test، تنظیمات کامل embedding (provider/base/model/key)، public assistant، مدل voice، حالت پیش‌فرض فرم و جدول WordPress Connectors | موکاپ برایشان UI صریح ندارد | در alias پنهان `aisaautopilot-settings` با عنوان Advanced Settings حفظ شده و از wizard لینک دارد | گزینه‌های قدیمی نباید هنگام ذخیرهٔ wizard حذف یا overwrite شوند |
+| تنظیمات پیشرفتهٔ Setup: delivery ایمیلی/test، تنظیمات کامل embedding (provider/base/model/key)، public assistant، مدل voice، حالت پیش‌فرض فرم و جدول WordPress Connectors | موکاپ برایشان UI صریح ندارد | در alias پنهان `wsaisa-settings` با عنوان Advanced Settings حفظ شده و از wizard لینک دارد | گزینه‌های قدیمی نباید هنگام ذخیرهٔ wizard حذف یا overwrite شوند |
 | providerهای بیشتر از ۱۵ مورد موکاپ | موکاپ فقط نمونهٔ ۱۵تایی دارد | providerهای پشتیبانی‌شده پنهان نشوند؛ metadata عمومی داشته باشند | `/provider/models` و test واقعی |
 | token budget در برابر هزینهٔ دلار | موکاپ دلار نشان می‌دهد | token-first؛ USD فقط با price map قابل‌ردیابی | هرگز رقم هزینهٔ ساختگی ندهید |
 | EFB admin deep link | موکاپ آن را منوی جدا نمی‌داند | hidden alias و CTA مرتبط؛ سطح اصلی داخل EFB canvas است | EFB نباید در صورت عدم نصب، UI شکسته بدهد |
@@ -126,7 +126,7 @@ FAB جمع‌شونده، modal شناور، بازشدن خودکار با ان
 | اولویت | شکاف | علت و اقدام لازم |
 |---|---|---|
 | رفع‌شده | PHPCS کامل شکست می‌خورد | baseline شامل خطاها و هشدارهای formatting بود. اکنون PHPCS کامل روی ۱۱۶ فایل با **۰ error / ۰ warning** پاس می‌شود. |
-| رفع‌شده | Store Copilot در WooCommerce غیرفعال ناپدید می‌شود | اکنون visible و locked است تا شمار منوی موکاپ همیشه ۱۰ بماند. |
+| رفع‌شده | Store Assistant در WooCommerce غیرفعال ناپدید می‌شود | اکنون visible و locked است تا شمار منوی موکاپ همیشه ۱۰ بماند. |
 | رفع‌شده برای A2.2 | Setup بدون اثبات واقعی اتصال می‌توانست ذخیره شود | ذخیرهٔ wizard اکنون receipt تستِ موفقِ دقیق، user-bound، HMAC، ۱۵ دقیقه‌ای و one-time می‌خواهد. تست ناموفق وضعیت تأییدشدهٔ قبلی را حذف نمی‌کند؛ test با key/base/model صریحاً خالی هم به تنظیم ذخیره‌شده fallback نمی‌کند. |
 | رفع‌شده برای A2.3 | Integrations فرم/محتوا را ادغام و toggleهای بی‌اثر نشان می‌داد | اکنون ۴ گروه و ۶ کارت موکاپ، gateهای واقعی، dependency state، CTA صحیح، dialog accessible و persistence nonce-protected دارد. |
 | رفع‌شده برای A2.4 | خاموش‌کردن auto-index، hookهای cleanup KB را هم خاموش می‌کرد | ContentHooks اکنون همیشه ثبت می‌شود؛ فقط schedule publish/update پشت setting است و unpublish/trash/delete در حالت off نیز KB را پاک می‌کند. |
@@ -137,7 +137,7 @@ FAB جمع‌شونده، modal شناور، بازشدن خودکار با ان
 | P1 | کنترل Reply length موکاپ backend ندارد | کنترل در wizard disabled است و توضیح صادقانه دارد؛ تا افزودن option و اعمال واقعی در `ChatEngine`، نباید مقدار ساختگی ذخیره یا نمایش داده شود. |
 | P1 | banner تداخل با AI plugin دیگر در موکاپ detector واقعی ندارد | تا داشتن detector قابل‌اعتماد، این banner عمداً نمایش داده نمی‌شود؛ شبیه‌سازی هشدار false-positive مجاز نیست. |
 | P1 | browser visual QA نهایی برای کل worktree کامل نشده | Playwright Core، Chrome و credential محلی آماده شد و smoke واقعی ۱۸ route/alias، Form Composer و widget را پاس کرد. Overview، Setup و Integrations اکنون desktop/RTL/390px و screenshot بازبینی‌شده دارند؛ مقایسهٔ pixel/interaction سایر صفحه‌ها و QA نهایی هنوز باز است. |
-| رفع‌شده | local WordPress smoke به worktree فعلی متصل نیست | junction `ai-site-assistant-autopilot` به همین source تأیید شد و افزونهٔ قدیمی `sitepilot-ai` deactivate شد؛ smoke محلی بدون warning اجرا می‌شود. |
+| رفع‌شده | local WordPress smoke به worktree فعلی متصل نیست | junction `whitestudio-ai-site-assistant` به همین source تأیید شد و افزونهٔ قدیمی `sitepilot-ai` deactivate شد؛ smoke محلی بدون warning اجرا می‌شود. |
 | P0 | بستهٔ `dist` با source فعلی همگام نیست | ZIP فعلی از نسخهٔ UI جدید قدیمی‌تر است (فایل‌های کلیدی آن timestamp قدیمی‌تر دارند). ZIP فقط پس از سبزشدن QA دوباره ساخته و validate می‌شود. |
 | رفع‌شده | checklist دستی با قرارداد privacy ناسازگار است | `MANUAL-TESTING.md` با قرارداد delivery ایمیلی و عدم ذخیرهٔ PII اصلاح شد و تست یکپارچهٔ ارسال نیز پاس است. |
 | P1 | KB queue پایدارِ pause/resume/stop/retry/skip | موکاپ آن را فعال نشان می‌دهد؛ اگر persistence/recovery واقعی نداریم، باید backend تکمیل یا کنترل locked شود. |
@@ -147,7 +147,7 @@ FAB جمع‌شونده، modal شناور، بازشدن خودکار با ان
 | P1 | transportهای Handoff | Email/Telegram/Twilio را فقط با اتصال واقعی connected کنید؛ WhatsApp/Slack/Discord/webhook بدون transport فعال فقط قابل‌پیکربندی و صادقانه Phase 2 باشند. |
 | رفع‌شده برای A2.5 | IA Answer Desk یکپارچه نبود | Conversations، Widget، Handoff و Voice اکنون header، entry و URL/tab canonical مشترک دارند؛ فقط Handoff inbox به‌دلیل نبود UI موکاپ، alias محافظت‌شده باقی مانده است. |
 | رفع‌شده برای A2.6 | Store Products/Orders | Products فقط read-model واقعی و marker مالکیتی را نشان می‌دهد؛ publish/edit/bulk و order mutation به‌طور کامل قفل و مستند هستند. |
-| رفع‌شده برای A2.6 | Woo legacy alias copy گمراه‌کننده داشت | `aisaautopilot-woocommerce` اکنون alias محافظت‌شدهٔ Store Copilot است و به `What it can do` می‌رود؛ copy create/edit/search/bulk قدیمی دیگر render نمی‌شود. |
+| رفع‌شده برای A2.6 | Woo legacy alias copy گمراه‌کننده داشت | `wsaisa-woocommerce` اکنون alias محافظت‌شدهٔ Store Assistant است و به `What it can do` می‌رود؛ copy create/edit/search/bulk قدیمی دیگر render نمی‌شود. |
 | P1 | Content Studio و Forms در IA | زیرصفحه‌های رسمی موکاپ و flow تخصصی Form Composer باید جدا و بدون اضافه‌کردن آیتم visible جدید تثبیت شوند. |
 | P1 | IA فعلی Content Studio ناهماهنگ است | Write/Templates سطح جدید دارند، ولی History alias قدیمی و Forms یک mode قدیمی‌تر است؛ header/subtab/URL و read model history باید یکپارچه شوند. |
 | P1 | i18n/RTL/a11y | متن‌های جدید، focus، keyboard، contrast و mobile 390px هنوز نیازمند مرور واقعی دارند. |
@@ -182,7 +182,7 @@ FAB جمع‌شونده، modal شناور، بازشدن خودکار با ان
 ### فاز ۱ — Shell و navigation (۱ تا ۱٫۵ روز)
 
 1. اعمال/یکسان‌سازی tokenها، typography، card/border، toast، banner، page header و job bar.
-2. حفظ دقیق ۱۰ آیتم visible؛ نمایش locked Store Copilot در نبود WooCommerce.
+2. حفظ دقیق ۱۰ آیتم visible؛ نمایش locked Store Assistant در نبود WooCommerce.
 3. aliasهای قدیمی و deep linkها را بدون تغییر identifier تست کنید.
 
 **خروجی:** تمام صفحات با brand و IA صحیح باز می‌شوند.

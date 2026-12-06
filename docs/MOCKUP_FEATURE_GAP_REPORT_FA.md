@@ -1,8 +1,8 @@
-# گزارش شکاف موکاپ و کد — AI Site Assistant AutoPilot
+# گزارش شکاف موکاپ و کد — WhiteStudio AI Site Assistant
 
 - تاریخ: ۲۰۲۶-۰۹-۱۵
-- موکاپ‌ها: `mockups/design_handoff_admin_redesign/` شامل `AutoPilot Admin.dc.html`، `Front Chat Widget.dc.html`، `Form Composer.dc.html` و `EFB Builder Chat.dc.html`.
-- مسیرهای کد نسبت به ریشهٔ افزونه (`apps/wordpress-plugin/ai-site-assistant-autopilot`) است و شمارهٔ خط‌ها مربوط به همین تاریخ. مرجع موکاپ به شکل `نام فایل:خط` آمده است.
+- موکاپ‌ها: `mockups/design_handoff_admin_redesign/` شامل `AI Site Assistant Admin.dc.html`، `Front Chat Widget.dc.html`، `Form Composer.dc.html` و `EFB Builder Chat.dc.html`.
+- مسیرهای کد نسبت به ریشهٔ افزونه (`apps/wordpress-plugin/whitestudio-ai-site-assistant`) است و شمارهٔ خط‌ها مربوط به همین تاریخ. مرجع موکاپ به شکل `نام فایل:خط` آمده است.
 - شواهد تصویری: فریم‌های موکاپ در `test-artifacts/mockup-parity/mockup/`؛ تصاویر افزونه در `test-artifacts/mockup-parity/plugin/`، `setup/`، `widget-after/` و `alias-check/` (en_US و fa_IR، عرض 1440 و 390). گیت نهایی: `test-artifacts/gates/20260915-070523-release` با 53/53.
 
 ## راهنمای وضعیت
@@ -18,7 +18,7 @@
 
 ## ۱. در موکاپ هست، در کد نیست
 
-### ۱.۱ `AutoPilot Admin.dc.html`
+### ۱.۱ `AI Site Assistant Admin.dc.html`
 
 | # | صفحه | قابلیت موکاپ (مرجع) | وضعیت در کد (مرجع) | دلیل و کار لازم |
 |---|---|---|---|---|
@@ -31,9 +31,9 @@
 | A-07 | Answer Desk › Human handoff | کانال‌های WhatsApp، Slack، Discord و Webhook با «Send a test post» (`:1729` تا `:1732`) | قفل صادقانه: `includes/Admin/AnswerDeskHandoffPage.php:206` تا `:230` | transport واقعی هر کانال؛ بک‌لاگ D-07 نقشهٔ راه. |
 | A-08 | Answer Desk › Human handoff | ترتیب fallback: «از بالا به پایین تا یکی بپذیرد؛ Email همیشه fallback» (`:1721`، `:2405`) | اختلاف عمدی: ارسال هم‌زمان به همهٔ کانال‌های فعال و پیکربندی‌شده، با همین متن در UI: `AnswerDeskHandoffPage.php:57` | ترتیب fallback به گزارش پذیرش از هر transport نیاز دارد. |
 | A-09 | Answer Desk › Real-time voice | موتور realtime، قطع صحبت (barge-in) و صداهای نام‌دار Aria، Verse، Sol و Nova (`:1754`، `:2420`) | realtime و barge-in قفل صادقانه: `includes/Admin/AnswerDeskVoicePage.php:57` تا `:75` و `:102` تا `:104`. انتخاب صدای نام‌دار ناموجود (گفتار مرورگر). | تصمیم D-02 و BE-04. |
-| A-10 | Store Copilot › What it can do | انتشار، ویرایش محصول موجود، تغییر گروهی، تغییر سفارش و بازپرداخت | قفل صادقانه Phase 2: `includes/Admin/StoreCopilotPage.php:259` تا `:269`، `:299`، `:407` | قرارداد draft-only فاز ۱. |
-| A-11 | Store Copilot | «Read order status for the customer who asks» و پاسخ سفارش در ویجت (منبع «Store Copilot · order lookup» در `:2436`) | جایگزین صادقانه: «Read a recent order summary as a store manager»: `StoreCopilotPage.php:267` | lookup سفارش برای بازدیدکننده به احراز مالکیت سفارش نیاز دارد. |
-| A-12 | Store Copilot › Settings | «Smart product search» که بازدیدکننده با توصیف محصول جست‌وجو کند | جایگزین صادقانه: فقط endpoint محافظت‌شده، بدون UI بازدیدکننده، با همین متن: `StoreCopilotPage.php:298` | UI جست‌وجو در ویجت. |
+| A-10 | Store Assistant › What it can do | انتشار، ویرایش محصول موجود، تغییر گروهی، تغییر سفارش و بازپرداخت | قفل صادقانه Phase 2: `includes/Admin/StoreCopilotPage.php:259` تا `:269`، `:299`، `:407` | قرارداد draft-only فاز ۱. |
+| A-11 | Store Assistant | «Read order status for the customer who asks» و پاسخ سفارش در ویجت (منبع «Store Assistant · order lookup» در `:2436`) | جایگزین صادقانه: «Read a recent order summary as a store manager»: `StoreCopilotPage.php:267` | lookup سفارش برای بازدیدکننده به احراز مالکیت سفارش نیاز دارد. |
+| A-12 | Store Assistant › Settings | «Smart product search» که بازدیدکننده با توصیف محصول جست‌وجو کند | جایگزین صادقانه: فقط endpoint محافظت‌شده، بدون UI بازدیدکننده، با همین متن: `StoreCopilotPage.php:298` | UI جست‌وجو در ویجت. |
 | A-13 | Content Studio › Write | وضعیت «Published automatically» (`:2527`) | ناموجود، عمداً؛ قرارداد approval-first | تغییر قرارداد است؛ فقط با تصمیم مالک. |
 | A-14 | Content Studio › Write | لحن «Formal» و «Plain» | قفل صادقانه: `includes/Admin/CopilotPage.php:290` و `:291` | گزینهٔ لحن در prompt پیش‌نویس. |
 | A-15 | Content Studio › Templates | شمار استفاده مانند «Used 38 times» (`:1699`) | ناموجود: `CopilotPage.php:344` | شمارندهٔ استفاده از الگو. |
@@ -65,7 +65,7 @@
 
 | # | بخش | قابلیت موکاپ (مرجع) | وضعیت در کد (مرجع) | دلیل و کار لازم |
 |---|---|---|---|---|
-| E-01 | Live voice | صفحهٔ تماس تمام‌صفحه با Mute، End و Chat و چیپ «English · auto-detected»؛ سناریوی `voice` (`:390`، `:221` تا `:224`) | جایگزین صادقانه: دکمهٔ `aisaautopilot-efb-live-voice` (`includes/Efb/EfbBuilderButton.php:129`) متن زندهٔ تشخیص گفتار را در composer می‌گذارد و هرگز خودکار ارسال نمی‌کند: `assets/admin/efb-copilot.js:533` | تصمیم D-02. |
+| E-01 | Live voice | صفحهٔ تماس تمام‌صفحه با Mute، End و Chat و چیپ «English · auto-detected»؛ سناریوی `voice` (`:390`، `:221` تا `:224`) | جایگزین صادقانه: دکمهٔ `wsaisa-efb-live-voice` (`includes/Efb/EfbBuilderButton.php:129`) متن زندهٔ تشخیص گفتار را در composer می‌گذارد و هرگز خودکار ارسال نمی‌کند: `assets/admin/efb-copilot.js:533` | تصمیم D-02. |
 
 سناریوهای `fab` (`EfbBuilderButton.php:116`)، `selected` (`efb-copilot.js:158`)، `help` (`efb-copilot.js:482`) و `pro` (`efb-copilot.js:388`، `includes/Efb/EfbLicense.php`) اجرا شده‌اند.
 
@@ -75,23 +75,23 @@
 
 | # | قابلیت | مرجع کد | جای آن در UI |
 |---|---|---|---|
-| B-01 | کنسول چت مدیر «Ask your knowledge base» با گفتگوهای ذخیره‌شده و ورودی صوتی | `includes/Admin/ChatPage.php`، `assets/admin/chat.js`، REST در `includes/Api/RestRoutes.php:292` | alias پنهان `aisaautopilot-chat`، لینک‌شده از Site Knowledge (`KnowledgeBasePage.php:313`)، با header مشترک |
+| B-01 | کنسول چت مدیر «Ask your knowledge base» با گفتگوهای ذخیره‌شده و ورودی صوتی | `includes/Admin/ChatPage.php`، `assets/admin/chat.js`، REST در `includes/Api/RestRoutes.php:292` | alias پنهان `wsaisa-chat`، لینک‌شده از Site Knowledge (`KnowledgeBasePage.php:313`)، با header مشترک |
 | B-02 | جدول مدخل‌های دانش و کارت قدیمی پرسش‌های بی‌پاسخ | `KnowledgeBasePage.php:321` (`tab=entries`) | تب پنهان |
-| B-03 | فهرست فرم‌های بومی با وضعیت، شورت‌کد و ویرایش | `includes/Admin/NativeFormsPage.php` | alias `aisaautopilot-forms` زیر Content Studio |
-| B-04 | صندوق انتقال‌ها با وضعیت‌های new، in_progress، resolved و failed | `includes/Support/HandoffInbox.php:125`، `includes/Admin/HandoffInboxPage.php`، `includes/Frontend/ChatWidgetSettings.php:349` | alias `aisaautopilot-handoffs` زیر Answer Desk |
+| B-03 | فهرست فرم‌های بومی با وضعیت، شورت‌کد و ویرایش | `includes/Admin/NativeFormsPage.php` | alias `wsaisa-forms` زیر Content Studio |
+| B-04 | صندوق انتقال‌ها با وضعیت‌های new، in_progress، resolved و failed | `includes/Support/HandoffInbox.php:125`، `includes/Admin/HandoffInboxPage.php`، `includes/Frontend/ChatWidgetSettings.php:349` | alias `wsaisa-handoffs` زیر Answer Desk |
 | B-05 | PDF رونوشت گفتگو برای انتقال | `includes/Support/PdfExporter.php`، `includes/Support/HandoffService.php:9` | پشت صحنه |
-| B-06 | سفارشی‌ساز عمیق ویجت: موقعیت، تم تیره، رنگ‌ها، شعاع‌ها، آیکون‌ها، اندازه و شکل و انیمیشن و جابه‌جایی دکمه، ابعاد و سایه و فونت پنجره، باز شدن خودکار، استثنای صفحه و دسته و نوع و شناسه، و visibility. **اصلاح T07 (۲۰۲۶-۰۹-۱۷):** فرم فقط موقعیت، تم، رنگ‌ها، آیکون‌ها، متن‌ها و گوشه‌ها را می‌نویسد. باز شدن خودکار، ابعاد پنجره، visibility و استثناها در renderer خوانده می‌شوند ولی UI ندارند، و کلیدهای دکمه (`btn_*`) و سایه و فونت پنجره (`window_*` جز عرض و ارتفاع) نه نوشته و نه خوانده می‌شوند: F-01، F-11 و F-12 در `FRONT_CHAT_WIDGET_S3_3_AUDIT_AND_PLAN_FA.md`. **T08 (۲۰۲۶-۰۹-۱۷):** باز شدن خودکار اکنون کنترل «Open the chat by itself» در همین فرم دارد و پیش‌فرضش «هرگز» است (D-25). **T73 (۲۰۲۶-۰۹-۱۸):** visibility و استثناها کارت «Pages where the chat appears» گرفتند (F-11) و کلیدهای `btn_*` و `window_*` بی‌اثر به‌عنوان کلید بازنشسته تعریف شدند (F-12). فقط ابعاد پنجره همچنان UI ندارد | کلیدها در `includes/Core/Settings.php:405`؛ فرم در `includes/Frontend/ChatWidgetSettings.php` | alias `aisaautopilot-widget` و تب Widget |
+| B-06 | سفارشی‌ساز عمیق ویجت: موقعیت، تم تیره، رنگ‌ها، شعاع‌ها، آیکون‌ها، اندازه و شکل و انیمیشن و جابه‌جایی دکمه، ابعاد و سایه و فونت پنجره، باز شدن خودکار، استثنای صفحه و دسته و نوع و شناسه، و visibility. **اصلاح T07 (۲۰۲۶-۰۹-۱۷):** فرم فقط موقعیت، تم، رنگ‌ها، آیکون‌ها، متن‌ها و گوشه‌ها را می‌نویسد. باز شدن خودکار، ابعاد پنجره، visibility و استثناها در renderer خوانده می‌شوند ولی UI ندارند، و کلیدهای دکمه (`btn_*`) و سایه و فونت پنجره (`window_*` جز عرض و ارتفاع) نه نوشته و نه خوانده می‌شوند: F-01، F-11 و F-12 در `FRONT_CHAT_WIDGET_S3_3_AUDIT_AND_PLAN_FA.md`. **T08 (۲۰۲۶-۰۹-۱۷):** باز شدن خودکار اکنون کنترل «Open the chat by itself» در همین فرم دارد و پیش‌فرضش «هرگز» است (D-25). **T73 (۲۰۲۶-۰۹-۱۸):** visibility و استثناها کارت «Pages where the chat appears» گرفتند (F-11) و کلیدهای `btn_*` و `window_*` بی‌اثر به‌عنوان کلید بازنشسته تعریف شدند (F-12). فقط ابعاد پنجره همچنان UI ندارد | کلیدها در `includes/Core/Settings.php:405`؛ فرم در `includes/Frontend/ChatWidgetSettings.php` | alias `wsaisa-widget` و تب Widget |
 | B-07 | ثبت گفتگو و متن اطلاع‌رسانی حریم خصوصی | `ChatWidgetSettings.php:100` (کلیدهای `conversation_logging_enabled` و `conversation_notice`) | تب Widget |
-| B-08 | تنظیمات پیشرفته مانند مدل تبدیل صوت و ترجیح EFB برای فرم‌ها (`prefer_efb`) | `includes/Admin/SettingsPage.php:453` و `:526` | alias `aisaautopilot-settings` |
-| B-09 | ثبت در Connectors وردپرس 7.x با نوع `ai_assistant` و ثابت یا متغیر محیطی `AISAAUTOPILOT_API_KEY` | `includes/Core/WpConnectors.php:85` | کارت «WordPress Connector» در مرحلهٔ ۱ Setup |
-| B-10 | صفحهٔ سازگاری و عملیات مجاز EFB | `includes/Admin/EasyFormBuilderPage.php` | alias `aisaautopilot-efb` زیر Integrations |
+| B-08 | تنظیمات پیشرفته مانند مدل تبدیل صوت و ترجیح EFB برای فرم‌ها (`prefer_efb`) | `includes/Admin/SettingsPage.php:453` و `:526` | alias `wsaisa-settings` |
+| B-09 | ثبت در Connectors وردپرس 7.x با نوع `ai_assistant` و ثابت یا متغیر محیطی `WSAISA_API_KEY` | `includes/Core/WpConnectors.php:85` | کارت «WordPress Connector» در مرحلهٔ ۱ Setup |
+| B-10 | صفحهٔ سازگاری و عملیات مجاز EFB | `includes/Admin/EasyFormBuilderPage.php` | alias `wsaisa-efb` زیر Integrations |
 | B-11 | صفرکردن مصرف ماه جاری | `includes/Admin/UsagePage.php:94`، REST در `RestRoutes.php:478` | دکمهٔ Reset در Usage & Cost |
 | B-12 | لایهٔ امنیت: KeyVault، Redactor و RateLimiter | `includes/Security/KeyVault.php`، `includes/Security/Redactor.php`، `includes/Security/RateLimiter.php` | نامرئی |
 | B-13 | aliasهای قدیمی برای bookmarkها، با باز ماندن منو و برجسته شدن آیتم مالک | `includes/Admin/AdminMenu.php:77` و `:120` | هشت مسیر پنهان |
 | B-14 | جمع‌شدن روزها و رویدادهای قدیمی در Activity Log برای لاگ‌های طولانی | `includes/Admin/LogsPage.php:18` و `:62` | «Show earlier activity» |
 | B-15 | پیام صریح نمودار خالی مصرف | `UsagePage.php:104` | Usage & Cost |
 
-**وضعیت ۲۰۲۶-۰۹-۱۵:** سطح‌های B-01، B-02، B-03، B-04، B-06، B-07، B-08، B-10 و B-11 در طرح Claude Design طراحی و در افزونه بازسازی شدند. فایل طرح `design/claude-design-v2/AutoPilot Admin Extended.dc.html` است و `EXTENDED_SURFACES_BRIEF.md` جدول وضعیت اجرا و اختلاف‌های عمدی را دارد.
+**وضعیت ۲۰۲۶-۰۹-۱۵:** سطح‌های B-01، B-02، B-03، B-04، B-06، B-07، B-08، B-10 و B-11 در طرح Claude Design طراحی و در افزونه بازسازی شدند. فایل طرح `design/claude-design-v2/AI Site Assistant Admin Extended.dc.html` است و `EXTENDED_SURFACES_BRIEF.md` جدول وضعیت اجرا و اختلاف‌های عمدی را دارد.
 
 | مورد | آنچه ساخته شد | آزمون |
 |---|---|---|
@@ -122,7 +122,7 @@
 | X-07 | checklist آزمون کلید فقط مرحلهٔ شکست‌خورده را «failed» نشان می‌دهد؛ فریم 401 موکاپ هر چهار مرحله را تیک زده (T16) | `setup-wizard.js` (`FAILED_STAGE`) | تیک همهٔ مراحل کنار «کلید رد شد» ادعای نادرست است. |
 | X-08 | «No models returned» با «Connected» و Next فعال؛ موکاپ هشدار می‌دهد و Next را می‌بندد (T16) | `setup-wizard.js` (`refreshModels`) | آزمون با مدل انتخاب‌شده موفق بوده؛ راهنمای رفع همچنان نشان داده می‌شود. |
 | X-09 | Health بنر خلاصهٔ علت ریشه ندارد؛ هر ردیف وضعیت و جزئیات واقعی خودش را دارد (T16) | `connections.js` | گزارش diagnostics علت ریشه برنمی‌گرداند؛ حدس زدن آن متن ساختگی است. |
-| X-10 | نتیجهٔ ساخت پیش‌نویس Store Copilot یک ردیف با پیام سرور و «Review product draft»، بدون «Propose another» (T16) | `woocommerce.js` (`showResult`) | composer همان بالا آماده است؛ پیوند مستقیم به همان پیش‌نویس دقیق‌تر است. |
+| X-10 | نتیجهٔ ساخت پیش‌نویس Store Assistant یک ردیف با پیام سرور و «Review product draft»، بدون «Propose another» (T16) | `woocommerce.js` (`showResult`) | composer همان بالا آماده است؛ پیوند مستقیم به همان پیش‌نویس دقیق‌تر است. |
 | X-11 | Usage & Cost، Health و Activity Log زیر نوار tab «Overview»، با برجسته شدن «Overview» در منو (T16) | `AdminMenu.php` | تصمیم بازآرایی IA در S6. |
 | X-12 | «Widget settings» در سربرگ Answer Desk به tab Widget می‌رود، نه modal چهار-کلیدی (T16) | `AnswerDeskWidgetPage.php`، B-06 | سفارشی‌ساز کامل یک منبع حقیقت است. |
 | X-13 | «Speak replies aloud» تا روشن شدن «transcribe + speak» غیرفعال است (T16) | `answer-voice.js` | پخش پاسخ بدون ورودی صوتی معنا ندارد؛ یادداشت دلیل را می‌گوید. |
@@ -131,11 +131,11 @@
 
 ## ۴. بسته‌شده در همین نوبت (UI/UX)
 
-- header مشترک full-bleed با خط زیرین، بدون اسکرول افقی در wp-admin: `.sp-app .sp-pagebar` در `assets/admin/aisaautopilot-ui.css`. فاصلهٔ زیر header مانند موکاپ 24px شد (پیش‌تر دوبرابر) و در عرض گوشی عنوان کل ردیف را می‌گیرد.
-- منوی AutoPilot روی هر هشت alias پنهان باز می‌ماند و آیتم مالک برجسته می‌شود؛ پیش‌تر `get_admin_page_parent()` هسته آن را می‌بست: `AdminMenu.php` (`parent_file`).
+- header مشترک full-bleed با خط زیرین، بدون اسکرول افقی در wp-admin: `.sp-app .sp-pagebar` در `assets/admin/wsaisa-ui.css`. فاصلهٔ زیر header مانند موکاپ 24px شد (پیش‌تر دوبرابر) و در عرض گوشی عنوان کل ردیف را می‌گیرد.
+- منوی AI Site Assistant روی هر هشت alias پنهان باز می‌ماند و آیتم مالک برجسته می‌شود؛ پیش‌تر `get_admin_page_parent()` هسته آن را می‌بست: `AdminMenu.php` (`parent_file`).
 - کارت‌های Human handoff در عرض گوشی: دکمه‌ها هم‌تراز متن کارت. متن «آخرین اعمال» صفحهٔ EFB در فارسی دیگر با فونت monospace (که اتصال حروف را می‌شکند) نمایش داده نمی‌شود. نوار چسبان «Save settings» در صفحهٔ قدیمی Widget زمینه گرفت تا روی فیلدها نیفتد.
 - aliasهای Chat، Handoffs، Forms و EFB با `Ui::page_header` و منوی باز: `ChatPage.php`، `HandoffInboxPage.php`، `NativeFormsPage.php`، `EasyFormBuilderPage.php`.
-- Store Copilot › What it can do: دو ستون برابر، فاصلهٔ درست عنوان گروه‌ها، آیکون tick و dash، عنوان کارت 14px و رنگ وضعیت مطابق موکاپ.
+- Store Assistant › What it can do: دو ستون برابر، فاصلهٔ درست عنوان گروه‌ها، آیکون tick و dash، عنوان کارت 14px و رنگ وضعیت مطابق موکاپ.
 - **A-05 (T30، ۲۰۲۶-۰۹-۱۶):** پرسش بی‌پاسخ با دلیل، «Asked N times»، فیلتر «Last 7 days»، «Write it» به Content Studio › Write با brief و `source_gap`، و «Open draft» پس از تأیید پیش‌نویس. به دستور مالک، «Answer it» و کارت «Saved answers» هم ساخته شد که بدون درخواست AI پاسخ می‌دهد: `KbGaps.php`، `SavedAnswers.php`، `KnowledgeBasePage.php`، `knowledge-base.js`، `ContentController.php`، `ContentDraftExecutor.php`.
 - Site Knowledge › Overview: قالب «x of y» و کارت «Questions your site could not answer» که با حالت خالی صادقانه همیشه دیده می‌شود: `KnowledgeBasePage.php` (`#sp-kb-gaps-empty`) و `knowledge-base.js:496`.
 - Form Composer: چیپ‌های کوتاه موکاپ در بوم و چیپ‌های دستیار زیر خوشامد که فقط composer را پر می‌کنند و چیزی ارسال نمی‌کنند: `CopilotPage.php:67` و `:128`، `form-builder.js:660`.

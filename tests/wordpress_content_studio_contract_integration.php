@@ -9,22 +9,22 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\ContentController;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Execution\ContentDraftExecutor;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Api\ContentController;
+use WSAISA\Core\Settings;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Execution\ContentDraftExecutor;
+use WSAISA\Usage\UsageTracker;
 
 $missing            = new stdClass();
 $original_settings  = get_option( Settings::OPTION, $missing );
 $original_key       = get_option( Settings::KEY_OPTION, $missing );
-$original_budget    = get_option( 'aisaautopilot_monthly_budget', $missing );
-$original_totals    = get_option( 'aisaautopilot_usage_totals', $missing );
-$original_period    = get_option( 'aisaautopilot_usage_period', $missing );
-$original_logs      = get_option( 'aisaautopilot_logs', $missing );
+$original_budget    = get_option( 'wsaisa_monthly_budget', $missing );
+$original_totals    = get_option( 'wsaisa_usage_totals', $missing );
+$original_period    = get_option( 'wsaisa_usage_period', $missing );
+$original_logs      = get_option( 'wsaisa_logs', $missing );
 $original_user_id   = get_current_user_id();
 $checks             = array();
 $action_id          = '';
@@ -66,7 +66,7 @@ try {
 	$action_id = $store->create( array( 'title' => 'Must remain reviewable' ), 'native_form' );
 	$result    = ( new ContentDraftExecutor( $store ) )->approve_and_execute( $action_id );
 	$record    = $store->get( $action_id );
-	$claim_key = 'aisaautopilot_action_claim_' . str_replace( '-', '', $action_id );
+	$claim_key = 'wsaisa_action_claim_' . str_replace( '-', '', $action_id );
 	$check(
 		'failed' === ( $result['status'] ?? '' )
 		&& 'invalid_action' === ( $result['code'] ?? '' )
@@ -78,9 +78,9 @@ try {
 
 	$tracker = new UsageTracker();
 	$tracker->set_budget( 1 );
-	update_option( 'aisaautopilot_usage_period', wp_date( 'Y-m' ), false );
+	update_option( 'wsaisa_usage_period', wp_date( 'Y-m' ), false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 1,
 			'completion_tokens' => 0,
@@ -96,7 +96,7 @@ try {
 	};
 	add_filter( 'pre_http_request', $provider_filter, 10, 3 );
 
-	$request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/content/plan' );
+	$request = new WP_REST_Request( 'POST', '/wsaisa/v1/content/plan' );
 	$request->set_param( 'prompt', 'Draft a short, safe test post.' );
 	$response = ( new ContentController() )->plan( $request );
 	$data     = (array) $response->get_data();
@@ -111,12 +111,12 @@ try {
 
 	$_GET = array( 'mode' => 'content' ); // phpcs:ignore WordPress.Variables.GlobalVariables.OverrideProhibited -- isolated local renderer assertion.
 	ob_start();
-	( new \AISAAutoPilot\Admin\CopilotPage() )->render();
+	( new \WSAISA\Admin\CopilotPage() )->render();
 	$html = (string) ob_get_clean();
 	$check(
 		false !== strpos( $html, 'AI usage cap reached' )
 		&& false !== strpos( $html, 'Open Usage' )
-		&& 1 === preg_match( '/id="aisaautopilot-content-plan"[^>]*disabled/', $html ),
+		&& 1 === preg_match( '/id="wsaisa-content-plan"[^>]*disabled/', $html ),
 		'Content Studio UI disables drafting and links to Usage when the cap is exhausted'
 	);
 } catch ( Throwable $error ) {
@@ -126,15 +126,15 @@ try {
 		remove_filter( 'pre_http_request', $provider_filter, 10 );
 	}
 	if ( '' !== $action_id ) {
-		delete_transient( 'aisaautopilot_action_' . $action_id );
-		delete_option( 'aisaautopilot_action_claim_' . str_replace( '-', '', $action_id ) );
+		delete_transient( 'wsaisa_action_' . $action_id );
+		delete_option( 'wsaisa_action_claim_' . str_replace( '-', '', $action_id ) );
 	}
 	$restore_option( Settings::OPTION, $original_settings );
 	$restore_option( Settings::KEY_OPTION, $original_key );
-	$restore_option( 'aisaautopilot_monthly_budget', $original_budget );
-	$restore_option( 'aisaautopilot_usage_totals', $original_totals );
-	$restore_option( 'aisaautopilot_usage_period', $original_period );
-	$restore_option( 'aisaautopilot_logs', $original_logs );
+	$restore_option( 'wsaisa_monthly_budget', $original_budget );
+	$restore_option( 'wsaisa_usage_totals', $original_totals );
+	$restore_option( 'wsaisa_usage_period', $original_period );
+	$restore_option( 'wsaisa_logs', $original_logs );
 	wp_set_current_user( $original_user_id );
 }
 

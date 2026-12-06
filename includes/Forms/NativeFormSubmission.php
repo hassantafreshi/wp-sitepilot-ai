@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Forms;
+namespace WSAISA\Forms;
 
-use AISAAutoPilot\Skills\FormPlanSchema;
+use WSAISA\Skills\FormPlanSchema;
 
 /**
  * Validates a public submission against the immutable, approved form plan.

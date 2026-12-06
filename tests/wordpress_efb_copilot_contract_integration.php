@@ -16,12 +16,12 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\EfbCopilotController;
-use AISAAutoPilot\Api\RestRoutes;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Api\EfbCopilotController;
+use WSAISA\Api\RestRoutes;
+use WSAISA\Core\Settings;
 
 const AISA_EFB_CONTRACT_HOST = 'efb-copilot-contract-test.invalid';
 
@@ -30,16 +30,16 @@ $checks  = array();
 $options = array(
 	Settings::OPTION,
 	Settings::KEY_OPTION,
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_usage_period',
-	'aisaautopilot_usage_log',
-	'aisaautopilot_usage_period_contexts',
-	'aisaautopilot_usage_daily',
-	'aisaautopilot_usage_historical_totals',
-	'aisaautopilot_usage_historical_log',
-	'aisaautopilot_usage_period_archive',
-	'aisaautopilot_logs',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_totals',
+	'wsaisa_usage_period',
+	'wsaisa_usage_log',
+	'wsaisa_usage_period_contexts',
+	'wsaisa_usage_daily',
+	'wsaisa_usage_historical_totals',
+	'wsaisa_usage_historical_log',
+	'wsaisa_usage_period_archive',
+	'wsaisa_logs',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -82,7 +82,7 @@ $dispatch = static function ( int $user_id, string $route, array $params ): WP_R
 
 $log_events = static function ( string $trace ): array {
 	$events = array();
-	$logs   = get_option( 'aisaautopilot_logs', array() );
+	$logs   = get_option( 'wsaisa_logs', array() );
 	foreach ( is_array( $logs ) ? $logs : array() as $entry ) {
 		if ( is_array( $entry ) && $trace === ( $entry['context']['trace_id'] ?? '' ) ) {
 			$events[] = $entry;
@@ -149,7 +149,7 @@ try {
 	Settings::set_api_key( 'efb-copilot-contract-placeholder' );
 	// An unlimited budget for this process only, so the capped provider reaches
 	// transport; the real budget and usage are restored in finally.
-	update_option( 'aisaautopilot_monthly_budget', 0 );
+	update_option( 'wsaisa_monthly_budget', 0 );
 
 	$http_filter = static function ( $preempt, array $args, string $url ) use ( &$provider_prompts, &$other_requests ) {
 		unset( $preempt );
@@ -274,7 +274,7 @@ try {
 
 	$subscriber_id = wp_insert_user(
 		array(
-			'user_login' => 'aisaautopilot_efbcontract_' . wp_generate_password( 10, false, false ),
+			'user_login' => 'wsaisa_efbcontract_' . wp_generate_password( 10, false, false ),
 			'user_pass'  => wp_generate_password( 24, true, true ),
 			'user_email' => 'efb-contract-' . wp_generate_password( 10, false, false ) . '@example.test',
 			'role'       => 'subscriber',

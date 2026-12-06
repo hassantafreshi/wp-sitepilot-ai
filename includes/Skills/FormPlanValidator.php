@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Skills;
+namespace WSAISA\Skills;
 
 /**
  * Validates and normalizes an AI-produced form plan.

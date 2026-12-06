@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests\Unit;
+namespace WSAISA\Tests\Unit;
 
-use AISAAutoPilot\Support\HandoffContact;
+use WSAISA\Support\HandoffContact;
 use PHPUnit\Framework\TestCase;
 
 /**

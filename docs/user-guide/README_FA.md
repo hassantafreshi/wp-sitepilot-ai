@@ -1,4 +1,4 @@
-# راهنمای کاربر AI Site Assistant AutoPilot
+# راهنمای کاربر WhiteStudio AI Site Assistant
 
 این پوشه مقاله‌های راهنمای مدیران سایت را نگه می‌دارد: کارمحور، فارسی و با تصویرهایی که مستقیم از خود افزونه گرفته شده‌اند. مستندات توسعه‌دهنده در [`docs/technical/`](../technical/README_FA.md) است.
 

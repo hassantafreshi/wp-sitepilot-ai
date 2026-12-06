@@ -14,11 +14,11 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-const FIXTURE_OPTION = 'aisaautopilot_content_studio_history_browser_fixture';
-const FIXTURE_META   = '_aisaautopilot_content_studio_history_browser_fixture';
+const FIXTURE_OPTION = 'wsaisa_content_studio_history_browser_fixture';
+const FIXTURE_META   = '_wsaisa_content_studio_history_browser_fixture';
 
 $restore = static function (): void {
 	$record = get_option( FIXTURE_OPTION, array() );
@@ -50,8 +50,8 @@ $unmarked_id      = 0;
 try {
 	wp_set_current_user( 1 );
 	$suffix         = wp_generate_password( 10, false, false );
-	$owned_title    = 'AISAAutoPilot Content Studio browser history ' . $suffix;
-	$unmarked_title = 'AISAAutoPilot Content Studio browser unmarked ' . $suffix;
+	$owned_title    = 'AI Site Assistant Content Studio browser history ' . $suffix;
+	$unmarked_title = 'AI Site Assistant Content Studio browser unmarked ' . $suffix;
 	$owned_id       = wp_insert_post(
 		array(
 			'post_type'   => 'post',
@@ -67,7 +67,7 @@ try {
 	if ( $owned_id <= 0 ) {
 		throw new RuntimeException( 'WordPress did not create the owned Content Studio History fixture.' );
 	}
-	update_post_meta( $owned_id, '_aisaautopilot_generated', '1' );
+	update_post_meta( $owned_id, '_wsaisa_generated', '1' );
 	update_post_meta( $owned_id, FIXTURE_META, '1' );
 
 	$unmarked_id = wp_insert_post(

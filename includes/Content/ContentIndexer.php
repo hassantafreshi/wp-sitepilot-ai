@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * Batch content indexer. Reads WordPress posts/pages/CPTs in small batches,
@@ -40,21 +40,12 @@ final class ContentIndexer {
 		$types = $this->resolve_types( $filters );
 		$cats  = $this->resolve_categories( $filters );
 
-		if ( empty( $cats ) ) {
-			$count = 0;
-			foreach ( $types as $type ) {
-				$counts = wp_count_posts( $type );
-				$count += (int) ( $counts->publish ?? 0 );
-			}
-
-			return $count;
-		}
-
-		// Category filter needs a real query to count accurately.
+		// A real query, so password-protected posts are left out of the count.
 		$query = new \WP_Query(
 			array(
 				'post_type'      => $types,
 				'post_status'    => 'publish',
+				'has_password'   => false,
 				'category__in'   => $cats,
 				'fields'         => 'ids',
 				'posts_per_page' => 1,
@@ -105,6 +96,7 @@ final class ContentIndexer {
 		$query_args = array(
 			'post_type'      => $types,
 			'post_status'    => 'publish',
+			'has_password'   => false,
 			'posts_per_page' => self::BATCH_SIZE,
 			'offset'         => $offset,
 			'orderby'        => 'ID',
@@ -138,7 +130,7 @@ final class ContentIndexer {
 				'items'     => array(),
 				'percent'   => 0,
 				'code'      => 'not_configured',
-				'error'     => __( 'AI provider is not configured. Please add your API key in Settings.', 'ai-site-assistant-autopilot' ),
+				'error'     => __( 'AI provider is not configured. Please add your API key in Settings.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 		if ( ( new UsageTracker() )->is_exhausted() ) {
@@ -170,14 +162,14 @@ final class ContentIndexer {
 							'post_id' => $post_id,
 							'title'   => $title,
 							'status'  => 'indexed',
-							'message' => __( 'Added semantic embedding.', 'ai-site-assistant-autopilot' ),
+							'message' => __( 'Added semantic embedding.', 'whitestudio-ai-site-assistant' ),
 						);
 					} else {
 						$items[] = array(
 							'post_id' => $post_id,
 							'title'   => $title,
 							'status'  => 'skipped',
-							'message' => __( 'Unchanged — skipped.', 'ai-site-assistant-autopilot' ),
+							'message' => __( 'Unchanged — skipped.', 'whitestudio-ai-site-assistant' ),
 						);
 					}
 					++$processed;
@@ -213,7 +205,7 @@ final class ContentIndexer {
 					'status'  => 'indexed',
 					'message' => sprintf(
 						/* translators: %s: post title. */
-						__( 'Indexed "%s" successfully.', 'ai-site-assistant-autopilot' ),
+						__( 'Indexed "%s" successfully.', 'whitestudio-ai-site-assistant' ),
 						$title
 					),
 				);
@@ -233,7 +225,7 @@ final class ContentIndexer {
 					'status'  => 'error',
 					'message' => sprintf(
 						/* translators: 1: post title, 2: error message. */
-						__( 'Failed to index "%1$s": %2$s', 'ai-site-assistant-autopilot' ),
+						__( 'Failed to index "%1$s": %2$s', 'whitestudio-ai-site-assistant' ),
 						$title,
 						$e->getMessage()
 					),
@@ -246,7 +238,7 @@ final class ContentIndexer {
 					'post_id' => $post_id,
 					'title'   => $title,
 					'status'  => 'error',
-					'message' => __( 'Unexpected error during indexing.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Unexpected error during indexing.', 'whitestudio-ai-site-assistant' ),
 				);
 
 				$this->logger->error( 'kb_index', sprintf( 'Unexpected error post %d: %s', $post_id, $e->getMessage() ) );
@@ -289,7 +281,7 @@ final class ContentIndexer {
 			'percent'   => $percent,
 			'paused'    => true,
 			'code'      => 'usage_cap_reached',
-			'message'   => __( 'The local AI usage cap has been reached. Raise or reset the token cap in Usage & Cost, then resume this indexing pass.', 'ai-site-assistant-autopilot' ),
+			'message'   => __( 'The local AI usage cap has been reached. Raise or reset the token cap in Usage & Cost, then resume this indexing pass.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
@@ -303,14 +295,24 @@ final class ContentIndexer {
 		if ( ! $post || 'publish' !== $post->post_status ) {
 			return array(
 				'status'  => 'skipped',
-				'message' => __( 'Post not found or not published.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Post not found or not published.', 'whitestudio-ai-site-assistant' ),
+			);
+		}
+
+		// Password-protected content is private to readers who know the
+		// password, so it never enters the knowledge base the public chat reads.
+		if ( '' !== (string) $post->post_password ) {
+			$this->remove_post( $post_id );
+			return array(
+				'status'  => 'skipped',
+				'message' => __( 'Password-protected posts are not indexed.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
 		if ( ! in_array( $post->post_type, $this->get_indexable_types(), true ) ) {
 			return array(
 				'status'  => 'skipped',
-				'message' => __( 'Post type is not indexable.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Post type is not indexable.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -318,14 +320,14 @@ final class ContentIndexer {
 		if ( ! $provider_manager->is_configured() ) {
 			return array(
 				'status'  => 'error',
-				'message' => __( 'AI provider not configured.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'AI provider not configured.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 		if ( ( new UsageTracker() )->is_exhausted() ) {
 			return array(
 				'status'  => 'paused',
 				'code'    => 'usage_cap_reached',
-				'message' => __( 'The local AI usage cap has been reached. Raise or reset the token cap before indexing this content.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'The local AI usage cap has been reached. Raise or reset the token cap before indexing this content.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -336,7 +338,7 @@ final class ContentIndexer {
 			if ( $existing && $existing['content_hash'] === $content_hash ) {
 				return array(
 					'status'  => 'skipped',
-					'message' => __( 'Content unchanged.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Content unchanged.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -367,7 +369,7 @@ final class ContentIndexer {
 
 			return array(
 				'status'  => 'indexed',
-				'message' => __( 'Content indexed successfully.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Content indexed successfully.', 'whitestudio-ai-site-assistant' ),
 			);
 
 		} catch ( ProviderException $e ) {
@@ -407,7 +409,7 @@ final class ContentIndexer {
 	 * Generate and store a semantic embedding for one entry.
 	 * Best-effort: failures are logged and never abort indexing.
 	 */
-	private function embed_entry( \AISAAutoPilot\Providers\ProviderInterface $provider, string $model, int $post_id, string $title, string $summary, string $keywords ): bool {
+	private function embed_entry( \WSAISA\Providers\ProviderInterface $provider, string $model, int $post_id, string $title, string $summary, string $keywords ): bool {
 		$text = trim( $title . "\n" . $summary . "\n" . $keywords );
 		if ( '' === $text ) {
 			return false;
@@ -447,7 +449,7 @@ final class ContentIndexer {
 		$types = self::INDEXABLE_TYPES;
 
 		// Also include any public CPTs the user has enabled in settings.
-		$extra = \AISAAutoPilot\Core\Settings::get( 'kb_post_types', array() );
+		$extra = \WSAISA\Core\Settings::get( 'kb_post_types', array() );
 		if ( is_array( $extra ) ) {
 			$types = array_merge( $types, array_filter( $extra, 'is_string' ) );
 		}

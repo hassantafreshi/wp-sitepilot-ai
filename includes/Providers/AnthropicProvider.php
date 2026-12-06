@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Providers;
+namespace WSAISA\Providers;
 
 /*
  * Exception messages here are never echoed: they travel back through the REST
@@ -11,7 +11,7 @@ namespace AISAAutoPilot\Providers;
  */
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * Talks to Anthropic's native Messages API.
@@ -108,7 +108,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 		if ( '' === $this->embedding_base_url || '' === $this->embedding_api_key ) {
 			throw new ProviderException(
 				'embeddings_unsupported',
-				__( 'Anthropic does not provide embeddings. Set an embedding base URL, model and key (for example OpenAI) in Settings to use semantic search.', 'ai-site-assistant-autopilot' )
+				__( 'Anthropic does not provide embeddings. Set an embedding base URL, model and key (for example OpenAI) in Settings to use semantic search.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
@@ -124,14 +124,14 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 			return array(
 				'ok'      => false,
 				'code'    => 'no_api_key',
-				'message' => __( 'No API key is set.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'No API key is set.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 		if ( '' === $this->base_url || '' === $this->model ) {
 			return array(
 				'ok'      => false,
 				'code'    => 'invalid_config',
-				'message' => __( 'Base URL and model are required.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Base URL and model are required.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -141,7 +141,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 			return array(
 				'ok'      => true,
 				'code'    => 'connected',
-				'message' => __( 'Connection successful.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Connection successful.', 'whitestudio-ai-site-assistant' ),
 			);
 		} catch ( ProviderException $e ) {
 			$message = $e->getMessage();
@@ -150,7 +150,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 			if ( 'provider_unreachable' === $code ) {
 				$message = sprintf(
 					/* translators: 1: original error message, 2: base URL */
-					__( 'Could not reach the AI provider (%1$s). Check the base URL (%2$s) and your network connection.', 'ai-site-assistant-autopilot' ),
+					__( 'Could not reach the AI provider (%1$s). Check the base URL (%2$s) and your network connection.', 'whitestudio-ai-site-assistant' ),
 					$message,
 					$this->base_url
 				);
@@ -213,12 +213,12 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 		// A safety classifier can decline a request with HTTP 200 and no content,
 		// so stop_reason has to be read before the content blocks.
 		if ( 'refusal' === ( $decoded['stop_reason'] ?? '' ) ) {
-			throw new ProviderException( 'provider_refused', __( 'Anthropic declined this request. Please rephrase it and try again.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_refused', __( 'Anthropic declined this request. Please rephrase it and try again.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$content = self::text_from_blocks( $decoded['content'] ?? array() );
 		if ( '' === $content ) {
-			throw new ProviderException( 'provider_empty_response', __( 'The AI provider returned an empty response.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_empty_response', __( 'The AI provider returned an empty response.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$prompt_tokens     = (int) ( $decoded['usage']['input_tokens'] ?? 0 );
@@ -252,7 +252,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 				'provider_unreachable',
 				sprintf(
 				/* translators: 1: error details */
-					__( 'Could not reach the AI provider (%1$s). Check the base URL and your connection.', 'ai-site-assistant-autopilot' ),
+					__( 'Could not reach the AI provider (%1$s). Check the base URL and your connection.', 'whitestudio-ai-site-assistant' ),
 					$error_msg
 				)
 			);
@@ -264,19 +264,19 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 			$decoded = array();
 		}
 		if ( 401 === $code || 403 === $code ) {
-			throw new ProviderException( 'provider_unauthorized', __( 'The AI provider rejected your API key.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_unauthorized', __( 'The AI provider rejected your API key.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 402 === $code ) {
-			throw new ProviderException( 'provider_payment_required', __( 'The AI provider requires an active billing account or available credit.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_payment_required', __( 'The AI provider requires an active billing account or available credit.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 404 === $code ) {
-			throw new ProviderException( 'model_not_found', __( 'The selected endpoint or model was not found. Check the base URL and model name.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'model_not_found', __( 'The selected endpoint or model was not found. Check the base URL and model name.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 429 === $code ) {
-			throw new ProviderException( 'provider_rate_limited', __( 'The AI provider is rate-limiting requests. Please try again shortly.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_rate_limited', __( 'The AI provider is rate-limiting requests. Please try again shortly.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( $code < 200 || $code >= 300 ) {
-			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'ai-site-assistant-autopilot' ), $code ) );
+			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code ) );
 		}
 
 		return $decoded;

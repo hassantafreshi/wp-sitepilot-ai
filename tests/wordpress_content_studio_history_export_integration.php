@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\ContentStudioHistoryExport;
+use WSAISA\Admin\ContentStudioHistoryExport;
 
 $original_user_id = get_current_user_id();
 $checks           = array();
@@ -37,7 +37,7 @@ $create = static function ( array $post ) use ( &$post_ids ): int {
 
 try {
 	wp_set_current_user( 1 );
-	$prefix      = 'AISAAutoPilot Content Studio export ' . wp_generate_password( 8, false, false );
+	$prefix      = 'AI Site Assistant Content Studio export ' . wp_generate_password( 8, false, false );
 	$owned_id    = $create(
 		array(
 			'post_type'   => 'post',
@@ -53,14 +53,14 @@ try {
 		)
 	);
 	if ( $owned_id > 0 ) {
-		update_post_meta( $owned_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $owned_id, '_wsaisa_generated', '1' );
 	}
 
 	$fixture_ids  = array_filter( array( $owned_id, $unmarked_id ) );
 	$query_filter = static function ( WP_Query $query ) use ( $fixture_ids ): void {
 		$meta_query = (array) $query->get( 'meta_query' );
 		$owns_query = array( 'post', 'page' ) === $query->get( 'post_type' )
-			&& '_aisaautopilot_generated' === ( $meta_query[0]['key'] ?? '' );
+			&& '_wsaisa_generated' === ( $meta_query[0]['key'] ?? '' );
 		if ( $owns_query ) {
 			$query->set( 'post__in', $fixture_ids );
 		}
@@ -81,7 +81,7 @@ try {
 		fclose( $stream );
 	}
 	$check(
-		'aisaautopilot_export_content_studio_history' === ( $url_query['action'] ?? '' )
+		'wsaisa_export_content_studio_history' === ( $url_query['action'] ?? '' )
 		&& '' !== ( $url_query['_wpnonce'] ?? '' ),
 		'Content Studio History exposes a dedicated nonce-protected admin export URL'
 	);
@@ -89,8 +89,8 @@ try {
 		1 === count( $records )
 		&& $prefix !== ''
 		&& false !== strpos( (string) ( $records[0]['title'] ?? '' ), $prefix )
-		&& __( 'Template not recorded', 'ai-site-assistant-autopilot' ) === ( $records[0]['template'] ?? '' )
-		&& __( 'Usage not recorded', 'ai-site-assistant-autopilot' ) === ( $records[0]['usage'] ?? '' )
+		&& __( 'Template not recorded', 'whitestudio-ai-site-assistant' ) === ( $records[0]['template'] ?? '' )
+		&& __( 'Usage not recorded', 'whitestudio-ai-site-assistant' ) === ( $records[0]['usage'] ?? '' )
 		&& false === strpos( $csv, $prefix . ' unmarked' ),
 		'Content Studio History export contains only durable marker-owned content rows'
 	);

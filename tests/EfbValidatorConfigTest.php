@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Efb\EfbFormModel;
-use AISAAutoPilot\Skills\FormPlanValidator;
+use WSAISA\Efb\EfbFormModel;
+use WSAISA\Skills\FormPlanValidator;
 
 /**
  * The EFB-configured validator accepts EFB field types, resolves aliases, and

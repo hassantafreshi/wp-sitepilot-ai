@@ -1,6 +1,6 @@
 <?php
 /**
- * Local WordPress integration check for Store Copilot's exhausted-cap path.
+ * Local WordPress integration check for Store Assistant's exhausted-cap path.
  *
  * This intentionally requires a real, active WooCommerce installation. It
  * never creates a product or proposal: the pre-HTTP filter makes any provider
@@ -11,28 +11,28 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\WooCommerceController;
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Api\WooCommerceController;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Core\Settings;
 
 $missing = new stdClass();
 $checks  = array();
 $options = array(
 	Settings::OPTION,
 	Settings::KEY_OPTION,
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_usage_period',
-	'aisaautopilot_usage_log',
-	'aisaautopilot_usage_period_contexts',
-	'aisaautopilot_usage_daily',
-	'aisaautopilot_usage_historical_totals',
-	'aisaautopilot_usage_historical_log',
-	'aisaautopilot_usage_period_archive',
-	'aisaautopilot_logs',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_totals',
+	'wsaisa_usage_period',
+	'wsaisa_usage_log',
+	'wsaisa_usage_period_contexts',
+	'wsaisa_usage_daily',
+	'wsaisa_usage_historical_totals',
+	'wsaisa_usage_historical_log',
+	'wsaisa_usage_period_archive',
+	'wsaisa_logs',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -82,10 +82,10 @@ try {
 			)
 		);
 		Settings::set_api_key( 'usage-cap-store-test-key' );
-		update_option( 'aisaautopilot_monthly_budget', 1, false );
-		update_option( 'aisaautopilot_usage_period', wp_date( 'Y-m' ), false );
+		update_option( 'wsaisa_monthly_budget', 1, false );
+		update_option( 'wsaisa_usage_period', wp_date( 'Y-m' ), false );
 		update_option(
-			'aisaautopilot_usage_totals',
+			'wsaisa_usage_totals',
 			array(
 				'prompt_tokens'     => 1,
 				'completion_tokens' => 0,
@@ -102,7 +102,7 @@ try {
 		};
 		add_filter( 'pre_http_request', $provider_filter, 10, 3 );
 
-		$request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/woocommerce/plan' );
+		$request = new WP_REST_Request( 'POST', '/wsaisa/v1/woocommerce/plan' );
 		$request->set_param( 'prompt', 'Create one temporary product proposal.' );
 		$response = ( new WooCommerceController() )->plan( $request );
 		$data     = (array) $response->get_data();

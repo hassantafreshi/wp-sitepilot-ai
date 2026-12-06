@@ -6,33 +6,33 @@
 
 ## تصمیم معماری
 
-مالک به‌صورت زنده در گفتگوی ۲۰۲۶-۰۹-۱۷ IA سطح بالای منو را — نه ظاهر تک‌تک صفحات — تغییر داد. این آگاهانه از قاعدهٔ قدیمی «منوی visible دقیقاً ۱۰ آیتم به ترتیب موکاپ» فاصله می‌گیرد. موکاپ (`AutoPilot Admin.dc.html`) همچنان مرجع بصری هر صفحه است؛ فقط چیدمان بالای منو و نام یک صفحه عوض شده‌اند.
+مالک به‌صورت زنده در گفتگوی ۲۰۲۶-۰۹-۱۷ IA سطح بالای منو را — نه ظاهر تک‌تک صفحات — تغییر داد. این آگاهانه از قاعدهٔ قدیمی «منوی visible دقیقاً ۱۰ آیتم به ترتیب موکاپ» فاصله می‌گیرد. موکاپ (`AI Site Assistant Admin.dc.html`) همچنان مرجع بصری هر صفحه است؛ فقط چیدمان بالای منو و نام یک صفحه عوض شده‌اند.
 
 ### صفحه‌های اصلی تازه (۸ مورد، به ترتیب D-23)
 
 | # | صفحه | slug فعلی | تغییر |
 |---|---|---|---|
-| ۱ | Overview | `aisaautopilot-home` | بدون تغییر + نوار تب تازه (چهار مورد زیر) |
-| ۲ | Setup & Connection | `aisaautopilot-setup` | بدون تغییر |
-| ۳ | Integrations | `aisaautopilot-integrations` | بدون تغییر |
-| ۴ | Site Knowledge | `aisaautopilot-kb` | بدون تغییر |
-| ۵ | Answer Desk | `aisaautopilot-conversations` | بدون تغییر |
-| ۶ | Store Copilot (v2 — بدنهٔ فعلی می‌ماند، عمق S5-A طبق D-13) | `aisaautopilot-wc-dashboard` | بدون تغییر |
-| ۷ | Content Studio (v2 — بدنهٔ فعلی می‌ماند، عمق S5-A طبق D-13) | `aisaautopilot-form-builder` | بدون تغییر در slug؛ `forms_url()` دیگر به این صفحه اشاره نمی‌کند |
-| ۸ | **Form Studio** (نام تازه؛ قبلاً «Form Composer»، ترویج‌یافته از یک deep link به صفحهٔ اصلی) | **تازه:** `aisaautopilot-form-studio` | صفحهٔ تازهٔ visible؛ محتوا از `CopilotPage::render_forms()` می‌آید (همان کدی که تا امروز پشت `page=aisaautopilot-form-builder&mode=forms` بود) |
+| ۱ | Overview | `wsaisa-home` | بدون تغییر + نوار تب تازه (چهار مورد زیر) |
+| ۲ | Setup & Connection | `wsaisa-setup` | بدون تغییر |
+| ۳ | Integrations | `wsaisa-integrations` | بدون تغییر |
+| ۴ | Site Knowledge | `wsaisa-kb` | بدون تغییر |
+| ۵ | Answer Desk | `wsaisa-conversations` | بدون تغییر |
+| ۶ | Store Assistant (v2 — بدنهٔ فعلی می‌ماند، عمق S5-A طبق D-13) | `wsaisa-wc-dashboard` | بدون تغییر |
+| ۷ | Content Studio (v2 — بدنهٔ فعلی می‌ماند، عمق S5-A طبق D-13) | `wsaisa-form-builder` | بدون تغییر در slug؛ `forms_url()` دیگر به این صفحه اشاره نمی‌کند |
+| ۸ | **Form Studio** (نام تازه؛ قبلاً «Form Composer»، ترویج‌یافته از یک deep link به صفحهٔ اصلی) | **تازه:** `wsaisa-form-studio` | صفحهٔ تازهٔ visible؛ محتوا از `CopilotPage::render_forms()` می‌آید (همان کدی که تا امروز پشت `page=wsaisa-form-builder&mode=forms` بود) |
 
 ### تب‌های Overview (چهار مورد)
 
 | تب | slug قبلی (حالا alias پنهان) | صاحب در `ALIAS_OWNERS` |
 |---|---|---|
-| Overview (پیش‌فرض) | `aisaautopilot-home` | — (خودش) |
-| Usage & Cost | `aisaautopilot-usage` | `aisaautopilot-home` |
-| Health | `aisaautopilot-connections` | `aisaautopilot-home` |
-| Activity Log | `aisaautopilot-logs` | `aisaautopilot-home` |
+| Overview (پیش‌فرض) | `wsaisa-home` | — (خودش) |
+| Usage & Cost | `wsaisa-usage` | `wsaisa-home` |
+| Health | `wsaisa-connections` | `wsaisa-home` |
+| Activity Log | `wsaisa-logs` | `wsaisa-home` |
 
 این دقیقاً همان الگویی است که از قبل برای Content Studio (Write/Templates/History، کلاس `ContentStudioNavigation`) و برای هشت alias دیگر (Settings، Forms، History، Chat، EFB، WC، Widget، Handoffs) در `AdminMenu::ALIAS_OWNERS` وجود دارد؛ هیچ الگوی تازه‌ای اختراع نشد. کلاس تازهٔ `OverviewNavigation` عیناً از `ContentStudioNavigation` کپی‌الگو شده است.
 
-**نکتهٔ v2:** «Store Copilot (v2)» و «Content Studio (v2)» در پیام مالک یعنی عمق قابلیت این دو صفحه (T31 تا T42 در S5-A) کماکان تابع تصمیم D-13 است (پیش یا پس از انتشار 1.1.0)؛ S6 چیزی به آن اضافه یا کم نمی‌کند، فقط این دو صفحه به‌عنوان آیتم‌های ۶ و ۷ از هشت‌گانهٔ اصلی باقی می‌مانند.
+**نکتهٔ v2:** «Store Assistant (v2)» و «Content Studio (v2)» در پیام مالک یعنی عمق قابلیت این دو صفحه (T31 تا T42 در S5-A) کماکان تابع تصمیم D-13 است (پیش یا پس از انتشار 1.1.0)؛ S6 چیزی به آن اضافه یا کم نمی‌کند، فقط این دو صفحه به‌عنوان آیتم‌های ۶ و ۷ از هشت‌گانهٔ اصلی باقی می‌مانند.
 
 ## نام‌گذاری «Form Composer» — گزینه‌ها و تصمیم
 
@@ -41,21 +41,21 @@
 | گزینه | استدلال موافق | استدلال مخالف |
 |---|---|---|
 | **Form Studio** (انتخاب‌شده) | هم‌خانواده با Content Studio: هر دو الگوی canvas + دستیار کناری + review دارند؛ الگوی نام‌گذاری «Noun + Studio» برای صفحات خلاقانه از قبل جا افتاده | دو «Studio» در فهرست اصلی — عمداً پذیرفته شد چون این دو صفحه واقعاً از یک خانواده UI‌اند |
-| Form Copilot | هم‌خانواده با Store Copilot: هر دو propose → approve → execute هستند | با «EFB Copilot» (سطح تخصصی دیگر، پنجرهٔ روی ویرایشگر EFB) قابل‌اشتباه است |
+| Form Copilot | هم‌خانواده با Store Assistant: هر دو propose → approve → execute هستند | با «EFB Copilot» (سطح تخصصی دیگر، پنجرهٔ روی ویرایشگر EFB) قابل‌اشتباه است |
 | Smart Forms | ساده و بازاریابی‌پسند | با سبک نام‌گذاری بقیهٔ صفحات (اسم دو کلمه‌ای خنثی) هم‌خوان نیست |
 
 تصمیم: **Form Studio**. فقط رشتهٔ نمایشی (`__()`) عوض شد. شناسه‌های زیر عمداً دست‌نخورده ماندند، دقیقاً به همان دلیلی که «Content Studio» روی ثابت `SLUG_FORM_BUILDER` مانده است — برچسب نمایشی و شناسهٔ داخلی الزاماً یکی نیستند:
 
 - کلید تنظیمات `form_composer_enabled` (در `Settings`، REST و PHPUnit).
 - id ماشینی `'form-composer'` در `IntegrationsPage`/`HomePage`/`SettingsPage` و `data-sp-integration-card`، `data-sp-overview-running`، `data-sp-integration-dialog` که از آن مشتق می‌شوند.
-- پیشوند کلاس CSS `sp-fc-*` و id‌های `aisaautopilot-compose-screen`/`aisaautopilot-review-screen`/`aisaautopilot-prompt`/`aisaautopilot-voice-toggle`/`aisaautopilot-examples` در `CopilotPage.php` و `assets/admin/content-studio.js`.
+- پیشوند کلاس CSS `sp-fc-*` و id‌های `wsaisa-compose-screen`/`wsaisa-review-screen`/`wsaisa-prompt`/`wsaisa-voice-toggle`/`wsaisa-examples` در `CopilotPage.php` و `assets/admin/content-studio.js`.
 - نام کلاس PHP `CopilotPage` (که از قبل هم برای بخش Write/Templates/History همین صفحه به کار می‌رفت).
 
 ## نگاشت کد — تغییرهای S6.1
 
 ### `includes/Admin/AdminMenu.php`
 
-- ثابت تازه `SLUG_FORM_STUDIO = 'aisaautopilot-form-studio'`.
+- ثابت تازه `SLUG_FORM_STUDIO = 'wsaisa-form-studio'`.
 - `SLUG_USAGE`، `SLUG_CONNECTIONS`، `SLUG_LOGS` از آرایهٔ `$pages` (visible) به آرایهٔ `$aliases` (parent خالی) منتقل شدند؛ در `ALIAS_OWNERS` به `SLUG_HOME` نگاشت شدند.
 - `SLUG_FORM_STUDIO` به `$pages` بلافاصله بعد از Content Studio افزوده شد و به `array( $copilot_page, 'render_forms' )` اشاره می‌کند (همان نمونهٔ `CopilotPage` که Content Studio هم از آن استفاده می‌کند).
 - `SCREEN_SCRIPTS[SLUG_FORM_STUDIO]` روی `content-studio.js` تنظیم شد (همان اسکریپت Form Studio/Form Composor قبلی).
@@ -71,7 +71,7 @@
 
 ### `includes/Admin/CopilotPage.php`
 
-بدنهٔ شاخهٔ پیش‌فرض (compose/review/result) به متد عمومی `render_forms()` استخراج شد. `render()` در انتهایش `$this->render_forms();` صدا می‌زند — یعنی deep link قدیمی `page=aisaautopilot-form-builder&mode=forms` عیناً همان محتوا را نشان می‌دهد؛ چیزی حذف یا redirect نشده. رشتهٔ نمایشی «Form Composer» در h1 و disabled-state به «Form Studio» تغییر کرد.
+بدنهٔ شاخهٔ پیش‌فرض (compose/review/result) به متد عمومی `render_forms()` استخراج شد. `render()` در انتهایش `$this->render_forms();` صدا می‌زند — یعنی deep link قدیمی `page=wsaisa-form-builder&mode=forms` عیناً همان محتوا را نشان می‌دهد؛ چیزی حذف یا redirect نشده. رشتهٔ نمایشی «Form Composer» در h1 و disabled-state به «Form Studio» تغییر کرد.
 
 ### `includes/Admin/ContentStudioNavigation.php`
 

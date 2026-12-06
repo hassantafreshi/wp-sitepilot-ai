@@ -1,7 +1,7 @@
 # ممیزی و برنامهٔ اجرای A2.9 — Health
 
 تاریخ: 2026-09-05  
-مرجع بصری: `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html`، کارت Health در خطوط 1332 تا 1345 و قرارداد stateها در 2572 تا 2592.
+مرجع بصری: `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html`، کارت Health در خطوط 1332 تا 1345 و قرارداد stateها در 2572 تا 2592.
 
 ## حکم طراحی
 

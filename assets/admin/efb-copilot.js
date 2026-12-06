@@ -1,8 +1,8 @@
-/* global AISAAutoPilotEFB, valj_efb, editFormEfb, efb_var */
+/* global WSAISAEFB, valj_efb, editFormEfb, efb_var */
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotEFB || {};
+	var cfg = window.WSAISAEFB || {};
 	var WIDTH = { full: '100', half: '50', third: '33', quarter: '25' };
 	var FIELD_PROPERTIES = cfg.fieldProperties || {};
 	var FORM_PROPERTIES = cfg.formProperties || {};
@@ -64,7 +64,7 @@
 	}
 	function uploadAudio( blob, duration ) {
 		var data = new FormData();
-		data.append( 'audio', blob, 'aisaautopilot-voice.webm' );
+		data.append( 'audio', blob, 'wsaisa-voice.webm' );
 		data.append( 'duration_ms', String( duration ) );
 		data.append( 'language', cfg.language || 'en' );
 		return fetch( cfg.restUrl + 'efb/voice/transcribe', { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': cfg.nonce }, body: data } ).then( function ( r ) {
@@ -81,36 +81,36 @@
 	}
 
 	/* ---------- message rendering ---------- */
-	function messages() { return $( 'aisaautopilot-efb-messages' ); }
+	function messages() { return $( 'wsaisa-efb-messages' ); }
 	function scrollDown() { var m = messages(); if ( m ) { m.scrollTop = m.scrollHeight; } }
 	// Free text takes its direction from its own first strong character (T17): an English reply in a
 	// Persian editor, or a Persian question in an English one, reads in its own direction.
 	function addUser( text ) {
-		messages().appendChild( el( 'div', { class: 'aisaautopilot-efb-msg aisaautopilot-efb-msg--user' }, [ el( 'div', { class: 'aisaautopilot-efb-bubble', dir: 'auto', text: text } ) ] ) );
+		messages().appendChild( el( 'div', { class: 'wsaisa-efb-msg wsaisa-efb-msg--user' }, [ el( 'div', { class: 'wsaisa-efb-bubble', dir: 'auto', text: text } ) ] ) );
 		scrollDown();
 	}
 	function addAi( content, wide ) {
-		var bubble = el( 'div', { class: 'aisaautopilot-efb-bubble' } );
+		var bubble = el( 'div', { class: 'wsaisa-efb-bubble' } );
 		if ( typeof content === 'string' ) { bubble.setAttribute( 'dir', 'auto' ); bubble.textContent = content; } else { bubble.appendChild( content ); }
-		var row = el( 'div', { class: 'aisaautopilot-efb-msg aisaautopilot-efb-msg--ai' + ( wide ? ' aisaautopilot-efb-msg--wide' : '' ) }, [ bubble ] );
+		var row = el( 'div', { class: 'wsaisa-efb-msg wsaisa-efb-msg--ai' + ( wide ? ' wsaisa-efb-msg--wide' : '' ) }, [ bubble ] );
 		messages().appendChild( row );
 		scrollDown();
 		return bubble;
 	}
 	function addTyping() {
-		var t = el( 'div', { class: 'aisaautopilot-efb-msg aisaautopilot-efb-msg--ai', id: 'aisaautopilot-efb-typing' }, [
-			el( 'div', { class: 'aisaautopilot-efb-bubble' }, [ el( 'span', { class: 'aisaautopilot-efb-typing' }, [ el( 'span' ), el( 'span' ), el( 'span' ) ] ) ] )
+		var t = el( 'div', { class: 'wsaisa-efb-msg wsaisa-efb-msg--ai', id: 'wsaisa-efb-typing' }, [
+			el( 'div', { class: 'wsaisa-efb-bubble' }, [ el( 'span', { class: 'wsaisa-efb-typing' }, [ el( 'span' ), el( 'span' ), el( 'span' ) ] ) ] )
 		] );
 		messages().appendChild( t );
 		scrollDown();
 	}
-	function removeTyping() { var t = $( 'aisaautopilot-efb-typing' ); if ( t ) { t.remove(); } }
+	function removeTyping() { var t = $( 'wsaisa-efb-typing' ); if ( t ) { t.remove(); } }
 	// Chips never send. They fill and focus the composer so the admin reads and edits
 	// the command before anything leaves the browser (same contract as Form Studio
 	// and the chat console). The mockup runs its chips at once; that is a deliberate
 	// difference recorded in the S3.2 report.
 	function prefill( text ) {
-		var input = $( 'aisaautopilot-efb-input' );
+		var input = $( 'wsaisa-efb-input' );
 		if ( ! input ) { return; }
 		input.value = String( text === undefined || text === null ? '' : text );
 		autoGrow();
@@ -118,10 +118,10 @@
 		try { input.setSelectionRange( input.value.length, input.value.length ); } catch ( e ) {}
 	}
 	function chips( items, kind ) {
-		var box = el( 'div', { class: 'aisaautopilot-efb-chips', 'data-sp-efb-chips': kind } );
+		var box = el( 'div', { class: 'wsaisa-efb-chips', 'data-sp-efb-chips': kind } );
 		items.forEach( function ( it ) {
 			var label = typeof it === 'string' ? it : it.title;
-			var c = el( 'button', { type: 'button', class: 'aisaautopilot-efb-chip', 'data-sp-efb-chip': kind, text: label } );
+			var c = el( 'button', { type: 'button', class: 'wsaisa-efb-chip', 'data-sp-efb-chip': kind, text: label } );
 			c.addEventListener( 'click', function () { prefill( label ); } );
 			box.appendChild( c );
 		} );
@@ -150,27 +150,27 @@
 		return selectedField ? findField( selectedField.id ) : null;
 	}
 	function markSelectedField() {
-		document.querySelectorAll( '.aisaautopilot-efb-field-selected' ).forEach( function ( node ) { node.classList.remove( 'aisaautopilot-efb-field-selected' ); } );
+		document.querySelectorAll( '.wsaisa-efb-field-selected' ).forEach( function ( node ) { node.classList.remove( 'wsaisa-efb-field-selected' ); } );
 		var selected = selectedLiveField();
 		if ( ! selected ) { return; }
 		document.querySelectorAll( '.efbField[data-id]' ).forEach( function ( node ) {
-			if ( node.getAttribute( 'data-id' ) === String( selected.id_ ) + '-id' ) { node.classList.add( 'aisaautopilot-efb-field-selected' ); }
+			if ( node.getAttribute( 'data-id' ) === String( selected.id_ ) + '-id' ) { node.classList.add( 'wsaisa-efb-field-selected' ); }
 		} );
 	}
 	function updateSelection() {
 		var selected = selectedLiveField();
 		if ( selectedField && ! selected ) { selectedField = null; }
 		if ( selected ) { selectedField = { id: String( selected.id_ ), label: String( selected.name || selected.value || selected.id_ ), type: String( selected.type ) }; }
-		var banner = $( 'aisaautopilot-efb-selection' );
-		var label = $( 'aisaautopilot-efb-selection-label' );
-		var context = $( 'aisaautopilot-efb-context' );
+		var banner = $( 'wsaisa-efb-selection' );
+		var label = $( 'wsaisa-efb-selection-label' );
+		var context = $( 'wsaisa-efb-context' );
 		if ( banner ) { banner.hidden = ! selectedField; }
 		if ( label ) { label.textContent = selectedField ? t( 'workingOn', 'Working on %s', selectedField.label ) : ''; }
 		if ( context ) { context.textContent = hasLiveForm() ? t( 'editingForm', 'Editing the current form' ) : t( 'designingForm', 'Designing a new form' ); }
 		markSelectedField();
 	}
 	function selectFieldFromTarget( target ) {
-		if ( ! target || ! target.closest || target.closest( '#aisaautopilot-efb-chat, #aisaautopilot-efb-launch' ) ) { return; }
+		if ( ! target || ! target.closest || target.closest( '#wsaisa-efb-chat, #wsaisa-efb-launch' ) ) { return; }
 		var fieldNode = target.closest( '.efbField[data-id]' );
 		if ( ! fieldNode ) { return; }
 		var dataId = String( fieldNode.getAttribute( 'data-id' ) || '' );
@@ -298,7 +298,7 @@
 		return entry ? t( entry[ 0 ], entry[ 1 ] ) : t( 'reasonUnknown', 'this change could not be applied' );
 	}
 	function note( text, kind, reason ) {
-		var attrs = { class: 'aisaautopilot-efb-inline-note', text: text, 'data-sp-efb-note': kind };
+		var attrs = { class: 'wsaisa-efb-inline-note', text: text, 'data-sp-efb-note': kind };
 		if ( reason ) { attrs[ 'data-sp-efb-reason' ] = reason; }
 		return el( 'div', attrs );
 	}
@@ -448,17 +448,7 @@
 	function renderMessage( data ) {
 		var bubble = el( 'div', {} );
 		bubble.appendChild( el( 'div', { dir: 'auto', text: data.reply || '' } ) );
-		if ( data.errors && data.errors.length ) { bubble.appendChild( el( 'div', { class: 'aisaautopilot-efb-inline-note', text: data.errors.join( ' ' ) } ) ); }
-		if ( data.upgrade_required ) {
-			var upgrade = el( 'button', { type: 'button', class: 'aisaautopilot-efb-btn aisaautopilot-efb-btn--pro', text: t( 'upgrade', 'Upgrade to EFB Pro' ) } );
-			upgrade.addEventListener( 'click', function () {
-				// Reuse EFB's own dialog, translated message, and official purchase flow.
-				if ( typeof window.pro_show_efb === 'function' ) { window.pro_show_efb( data.upgrade_reason === 'step_limit' ? 2 : 1 ); return; }
-				window.open( data.upgrade_url || ( cfg.license && cfg.license.upgrade_url ) || 'https://whitestudio.team/#price', '_blank', 'noopener' );
-			} );
-			var pricing = el( 'a', { class: 'aisaautopilot-efb-btn aisaautopilot-efb-btn--ghost', href: data.upgrade_url || ( cfg.license && cfg.license.upgrade_url ) || 'https://whitestudio.team/#price', target: '_blank', rel: 'noopener noreferrer', text: t( 'pricing', 'View pricing' ) } );
-			bubble.appendChild( el( 'div', { class: 'aisaautopilot-efb-actions' }, [ upgrade, pricing ] ) );
-		}
+		if ( data.errors && data.errors.length ) { bubble.appendChild( el( 'div', { class: 'wsaisa-efb-inline-note', text: data.errors.join( ' ' ) } ) ); }
 		addAi( bubble );
 		history.push( { role: 'assistant', text: data.reply || '' } );
 	}
@@ -466,13 +456,13 @@
 		var box = el( 'div', {} );
 		if ( data.reply ) { box.appendChild( el( 'div', { dir: 'auto', text: data.reply } ) ); }
 		var p = data.preview;
-		var card = el( 'div', { class: 'aisaautopilot-efb-card' } );
+		var card = el( 'div', { class: 'wsaisa-efb-card' } );
 		card.appendChild( el( 'h3', { text: p.title } ) );
-		card.appendChild( el( 'div', { class: 'aisaautopilot-efb-meta' }, [
-			el( 'span', { class: 'aisaautopilot-efb-pill', text: p.connector } ),
-			el( 'span', { class: 'aisaautopilot-efb-pill aisaautopilot-efb-pill--muted', text: t( 'fieldsCount', '%s fields', p.field_count ) } )
+		card.appendChild( el( 'div', { class: 'wsaisa-efb-meta' }, [
+			el( 'span', { class: 'wsaisa-efb-pill', text: p.connector } ),
+			el( 'span', { class: 'wsaisa-efb-pill wsaisa-efb-pill--muted', text: t( 'fieldsCount', '%s fields', p.field_count ) } )
 		] ) );
-		var table = el( 'table', { class: 'aisaautopilot-efb-fields' } );
+		var table = el( 'table', { class: 'wsaisa-efb-fields' } );
 		table.appendChild( el( 'thead', {}, [ el( 'tr', {}, [ el( 'th', { text: t( 'label', 'Label' ) } ), el( 'th', { text: t( 'type', 'Type' ) } ), el( 'th', { text: t( 'requiredShort', 'Req.' ) } ), el( 'th', { text: t( 'widthShort', 'W' ) } ) ] ) ] ) );
 		var tb = el( 'tbody' );
 		p.fields.forEach( function ( f ) {
@@ -480,9 +470,9 @@
 		} );
 		table.appendChild( tb );
 		card.appendChild( table );
-		var approve = el( 'button', { type: 'button', class: 'aisaautopilot-efb-btn aisaautopilot-efb-btn--primary', text: t( 'approveCreate', 'Approve & create' ) } );
-		var discard = el( 'button', { type: 'button', class: 'aisaautopilot-efb-btn aisaautopilot-efb-btn--ghost', text: t( 'discard', 'Discard' ) } );
-		var note = el( 'span', { class: 'aisaautopilot-efb-inline-note' } );
+		var approve = el( 'button', { type: 'button', class: 'wsaisa-efb-btn wsaisa-efb-btn--primary', text: t( 'approveCreate', 'Approve & create' ) } );
+		var discard = el( 'button', { type: 'button', class: 'wsaisa-efb-btn wsaisa-efb-btn--ghost', text: t( 'discard', 'Discard' ) } );
+		var note = el( 'span', { class: 'wsaisa-efb-inline-note' } );
 		approve.addEventListener( 'click', function () {
 			approve.disabled = true; note.textContent = t( 'creating', 'Creating…' );
 			api( 'efb/create', { action_id: data.action_id } ).then( function ( res ) {
@@ -492,19 +482,9 @@
 			} ).catch( function () { note.textContent = t( 'networkError', 'Network error. Please try again.' ); approve.disabled = false; } );
 		} );
 		discard.addEventListener( 'click', function () { card.remove(); } );
-		card.appendChild( el( 'div', { class: 'aisaautopilot-efb-actions' }, [ approve, discard, note ] ) );
-		// Fields the licence cannot render were left out of the plan; name them
-		// and offer the upgrade instead of quietly shipping a lesser form.
+		card.appendChild( el( 'div', { class: 'wsaisa-efb-actions' }, [ approve, discard, note ] ) );
 		if ( data.errors && data.errors.length ) {
-			card.appendChild( el( 'div', { class: 'aisaautopilot-efb-inline-note', text: data.errors.join( ' ' ) } ) );
-		}
-		if ( data.upgrade_required ) {
-			var proBtn = el( 'button', { type: 'button', class: 'aisaautopilot-efb-btn aisaautopilot-efb-btn--pro', text: t( 'upgrade', 'Upgrade to EFB Pro' ) } );
-			proBtn.addEventListener( 'click', function () {
-				if ( typeof window.pro_show_efb === 'function' ) { window.pro_show_efb( 1 ); return; }
-				window.open( data.upgrade_url || ( cfg.license && cfg.license.upgrade_url ) || 'https://whitestudio.team/#price', '_blank', 'noopener' );
-			} );
-			card.appendChild( el( 'div', { class: 'aisaautopilot-efb-actions' }, [ proBtn ] ) );
+			card.appendChild( el( 'div', { class: 'wsaisa-efb-inline-note', text: data.errors.join( ' ' ) } ) );
 		}
 		box.appendChild( card );
 		addAi( box, true );
@@ -539,7 +519,7 @@
 		report.applied.forEach( function ( a ) { ul.appendChild( note( '✓ ' + a, 'applied' ) ); } );
 		report.failed.forEach( function ( f ) { var failedCode = reasonCode( f ); ul.appendChild( note( t( 'notApplied', 'Not applied: %s', reasonText( failedCode ) ), 'failed', failedCode ) ); } );
 		box.appendChild( ul );
-		if ( ! refreshed.ok ) { box.appendChild( note( t( 'canvasRefreshFail', 'The Easy Form Builder canvas could not redraw, so the editor reloads now. Check the form before you save it; trace %s is in AI Site Assistant AutoPilot → Activity Log.', traceId ), 'render-failed' ) ); }
+		if ( ! refreshed.ok ) { box.appendChild( note( t( 'canvasRefreshFail', 'The Easy Form Builder canvas could not redraw, so the editor reloads now. Check the form before you save it; trace %s is in WhiteStudio AI Site Assistant → Activity Log.', traceId ), 'render-failed' ) ); }
 		else { box.appendChild( note( t( 'appliedSaveNote', 'Applied to the canvas. Review it, then click Easy Form Builder’s green Save button to keep the changes.' ), 'save-ownership' ) ); }
 		addAi( box );
 		history.push( { role: 'assistant', text: 'Applied: ' + report.applied.join( '; ' ) } );
@@ -552,7 +532,7 @@
 			box.appendChild( chips( data.suggestions, 'suggestion' ) );
 			addAi( box ); history.push( { role: 'assistant', text: data.reply || 'Suggested topics.' } ); return;
 		}
-		var card = el( 'div', { class: 'aisaautopilot-efb-card' } );
+		var card = el( 'div', { class: 'wsaisa-efb-card' } );
 		if ( data.title ) { card.appendChild( el( 'h3', { text: data.title } ) ); }
 		( data.answer || '' ).split( '\n\n' ).forEach( function ( para ) { if ( para.trim() ) { card.appendChild( el( 'p', { text: para.trim() } ) ); } } );
 		box.appendChild( card );
@@ -575,9 +555,9 @@
 		lastIntroFieldId = '';
 		var prior = history.slice();
 		history.push( { role: 'user', text: text } );
-		var input = $( 'aisaautopilot-efb-input' );
+		var input = $( 'wsaisa-efb-input' );
 		input.value = ''; autoGrow();
-		busy = true; $( 'aisaautopilot-efb-send' ).disabled = true;
+		busy = true; $( 'wsaisa-efb-send' ).disabled = true;
 		addTyping();
 		var traceId = makeTraceId();
 		var fields = liveFields();
@@ -587,26 +567,26 @@
 		clientLog( traceId, 'chat_submitted', 'Chat request sent from the EFB editor.', { message: text.slice( 0, 200 ), has_form: hasLiveForm(), field_count: fields.length, step_count: steps.length, selected_field: selectedId, field_ids: fields.map( function ( field ) { return field.id; } ) } );
 		api( 'efb/chat', { trace_id: traceId, message: text, history: prior, has_form: hasLiveForm(), fields: fields, steps: steps, selected_field: selectedId } )
 			.then( function ( res ) {
-				removeTyping(); busy = false; $( 'aisaautopilot-efb-send' ).disabled = false;
+				removeTyping(); busy = false; $( 'wsaisa-efb-send' ).disabled = false;
 				var data = res.data || { type: 'message', reply: t( 'genericError', 'Sorry, something went wrong.' ) };
 				if ( data.ok === false && ! data.reply ) { data.type = 'message'; data.reply = data.message || t( 'requestFailed', 'The request could not be completed.' ); }
 				var context = { status: res.status, response_type: data.type || 'message', code: data.code || '', operation_count: Array.isArray( data.operations ) ? data.operations.length : 0 };
 				clientLog( traceId, data.ok === false ? 'chat_response_error' : 'chat_response', data.ok === false ? ( data.message || 'Chat endpoint returned an error.' ) : 'Chat response received.', context );
 				renderResponse( data, traceId );
 			} )
-			.catch( function ( error ) { removeTyping(); busy = false; $( 'aisaautopilot-efb-send' ).disabled = false; clientLog( traceId, 'chat_network_error', 'The browser could not reach the chat endpoint.', { failed: [ { reason: String( error && error.message ? error.message : 'network_error' ).slice( 0, 160 ) } ] } ); addAi( t( 'networkError', 'Network error. Please try again.' ) ); } );
+			.catch( function ( error ) { removeTyping(); busy = false; $( 'wsaisa-efb-send' ).disabled = false; clientLog( traceId, 'chat_network_error', 'The browser could not reach the chat endpoint.', { failed: [ { reason: String( error && error.message ? error.message : 'network_error' ).slice( 0, 160 ) } ] } ); addAi( t( 'networkError', 'Network error. Please try again.' ) ); } );
 	}
 
 	/* Voice never sends a command by itself: the transcript is placed in the composer for review. */
-	function voiceStatus( message ) { var status = $( 'aisaautopilot-efb-voice-status' ); if ( status ) { status.textContent = message; status.classList.toggle( 'is-visible', !! message ); } }
-	function setVoiceButton( recording ) { [ $( 'aisaautopilot-efb-voice' ), $( 'aisaautopilot-efb-live-voice' ) ].forEach( function ( button ) { if ( button ) { button.classList.toggle( 'is-recording', recording ); button.setAttribute( 'aria-pressed', recording ? 'true' : 'false' ); } } ); }
+	function voiceStatus( message ) { var status = $( 'wsaisa-efb-voice-status' ); if ( status ) { status.textContent = message; status.classList.toggle( 'is-visible', !! message ); } }
+	function setVoiceButton( recording ) { [ $( 'wsaisa-efb-voice' ), $( 'wsaisa-efb-live-voice' ) ].forEach( function ( button ) { if ( button ) { button.classList.toggle( 'is-recording', recording ); button.setAttribute( 'aria-pressed', recording ? 'true' : 'false' ); } } ); }
 	function stopLiveRecognition() { if ( recognition ) { try { recognition.stop(); } catch ( e ) {} } }
 	function startLiveRecognition() {
 		var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 		if ( ! SpeechRecognition ) { return; }
 		voiceFinalText = '';
 		recognition = new SpeechRecognition(); recognition.lang = cfg.language || document.documentElement.lang || 'en'; recognition.continuous = true; recognition.interimResults = true;
-		recognition.onresult = function ( event ) { var interim = ''; for ( var i = event.resultIndex; i < event.results.length; i++ ) { var words = event.results[ i ][ 0 ].transcript; if ( event.results[ i ].isFinal ) { voiceFinalText += words + ' '; } else { interim += words; } } var input = $( 'aisaautopilot-efb-input' ); input.value = voiceInputPrefix + ( voiceFinalText + interim ).trim(); autoGrow(); };
+		recognition.onresult = function ( event ) { var interim = ''; for ( var i = event.resultIndex; i < event.results.length; i++ ) { var words = event.results[ i ][ 0 ].transcript; if ( event.results[ i ].isFinal ) { voiceFinalText += words + ' '; } else { interim += words; } } var input = $( 'wsaisa-efb-input' ); input.value = voiceInputPrefix + ( voiceFinalText + interim ).trim(); autoGrow(); };
 		recognition.onerror = function () {}; try { recognition.start(); } catch ( e ) { recognition = null; }
 	}
 	function stopVoice() { stopLiveRecognition(); if ( recorder && recorder.state !== 'inactive' ) { recorder.stop(); } }
@@ -615,7 +595,7 @@
 		if ( recorder && recorder.state === 'recording' ) { stopVoice(); return; }
 		if ( ! navigator.mediaDevices || ! navigator.mediaDevices.getUserMedia || ! window.MediaRecorder ) { addAi( t( 'voiceUnsupported', 'Voice recording is not supported by this browser. Please type your message.' ) ); return; }
 		navigator.mediaDevices.getUserMedia( { audio: true } ).then( function ( stream ) {
-			voiceInputPrefix = $( 'aisaautopilot-efb-input' ).value.trim(); if ( voiceInputPrefix ) { voiceInputPrefix += ' '; }
+			voiceInputPrefix = $( 'wsaisa-efb-input' ).value.trim(); if ( voiceInputPrefix ) { voiceInputPrefix += ' '; }
 			recorderStream = stream; recorderChunks = []; recorderStartedAt = Date.now(); recorder = new MediaRecorder( stream );
 			recorder.ondataavailable = function ( event ) { if ( event.data && event.data.size ) { recorderChunks.push( event.data ); } };
 			recorder.onstop = function () {
@@ -630,7 +610,7 @@
 				voiceStatus( t( 'transcribing', 'Transcribing…' ) );
 				uploadAudio( blob, duration ).then( function ( result ) {
 					if ( ! result.ok ) { addAi( result.message || t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); return; }
-					var input = $( 'aisaautopilot-efb-input' ); input.value = voiceInputPrefix + ( result.transcript || voiceFinalText ).trim(); autoGrow(); input.focus(); voiceStatus( t( 'transcriptReady', 'Transcript ready. Review it, then send.' ) );
+					var input = $( 'wsaisa-efb-input' ); input.value = voiceInputPrefix + ( result.transcript || voiceFinalText ).trim(); autoGrow(); input.focus(); voiceStatus( t( 'transcriptReady', 'Transcript ready. Review it, then send.' ) );
 				} ).catch( function () { addAi( t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); } );
 			};
 			recorder.start(); startLiveRecognition(); setVoiceButton( true ); voiceStatus( t( 'recording', 'Recording — words appear in the message box. Stops after 45 seconds.' ) ); recorderTimer = setTimeout( stopVoice, 45000 );
@@ -654,24 +634,24 @@
 	}
 
 	/* ---------- window controls ---------- */
-	function open( focusInput ) { var c = $( 'aisaautopilot-efb-chat' ); if ( ! c ) { return; } c.hidden = false; c.setAttribute( 'aria-hidden', 'false' ); $( 'aisaautopilot-efb-launch' ).setAttribute( 'aria-expanded', 'true' ); updateSelection(); greet(); if ( focusInput !== false ) { setTimeout( function () { $( 'aisaautopilot-efb-input' ).focus(); }, 50 ); } }
-	function close() { var c = $( 'aisaautopilot-efb-chat' ); if ( ! c || c.hidden ) { return; } if ( recorder && recorder.state === 'recording' ) { stopVoice(); } c.hidden = true; c.setAttribute( 'aria-hidden', 'true' ); var launch = $( 'aisaautopilot-efb-launch' ); launch.setAttribute( 'aria-expanded', 'false' ); launch.focus(); }
-	function toggle() { var c = $( 'aisaautopilot-efb-chat' ); if ( c && c.hidden ) { open(); } else { close(); } }
+	function open( focusInput ) { var c = $( 'wsaisa-efb-chat' ); if ( ! c ) { return; } c.hidden = false; c.setAttribute( 'aria-hidden', 'false' ); $( 'wsaisa-efb-launch' ).setAttribute( 'aria-expanded', 'true' ); updateSelection(); greet(); if ( focusInput !== false ) { setTimeout( function () { $( 'wsaisa-efb-input' ).focus(); }, 50 ); } }
+	function close() { var c = $( 'wsaisa-efb-chat' ); if ( ! c || c.hidden ) { return; } if ( recorder && recorder.state === 'recording' ) { stopVoice(); } c.hidden = true; c.setAttribute( 'aria-hidden', 'true' ); var launch = $( 'wsaisa-efb-launch' ); launch.setAttribute( 'aria-expanded', 'false' ); launch.focus(); }
+	function toggle() { var c = $( 'wsaisa-efb-chat' ); if ( c && c.hidden ) { open(); } else { close(); } }
 	// New chat also drops the voice status line: a microphone error from the previous
 	// conversation is stale once the transcript is gone.
 	function reset() { history = []; greeted = false; messages().textContent = ''; voiceStatus( '' ); greet(); }
 
-	function autoGrow() { var t = $( 'aisaautopilot-efb-input' ); if ( ! t ) { return; } t.style.height = 'auto'; t.style.height = Math.min( t.scrollHeight, 140 ) + 'px'; }
+	function autoGrow() { var t = $( 'wsaisa-efb-input' ); if ( ! t ) { return; } t.style.height = 'auto'; t.style.height = Math.min( t.scrollHeight, 140 ) + 'px'; }
 
 	function init() {
-		var launch = $( 'aisaautopilot-efb-launch' ); if ( launch ) { launch.addEventListener( 'click', toggle ); }
-		var min = $( 'aisaautopilot-efb-min' ); if ( min ) { min.addEventListener( 'click', close ); }
-		var rst = $( 'aisaautopilot-efb-reset' ); if ( rst ) { rst.addEventListener( 'click', reset ); }
-		var form = $( 'aisaautopilot-efb-form' ); if ( form ) { form.addEventListener( 'submit', function ( e ) { e.preventDefault(); submit( $( 'aisaautopilot-efb-input' ).value ); } ); }
-		var voice = $( 'aisaautopilot-efb-voice' ); if ( voice ) { voice.addEventListener( 'click', startVoice ); }
-		var liveVoice = $( 'aisaautopilot-efb-live-voice' ); if ( liveVoice ) { liveVoice.addEventListener( 'click', startVoice ); }
-		var clear = $( 'aisaautopilot-efb-selection-clear' ); if ( clear ) { clear.addEventListener( 'click', clearSelection ); }
-		var input = $( 'aisaautopilot-efb-input' );
+		var launch = $( 'wsaisa-efb-launch' ); if ( launch ) { launch.addEventListener( 'click', toggle ); }
+		var min = $( 'wsaisa-efb-min' ); if ( min ) { min.addEventListener( 'click', close ); }
+		var rst = $( 'wsaisa-efb-reset' ); if ( rst ) { rst.addEventListener( 'click', reset ); }
+		var form = $( 'wsaisa-efb-form' ); if ( form ) { form.addEventListener( 'submit', function ( e ) { e.preventDefault(); submit( $( 'wsaisa-efb-input' ).value ); } ); }
+		var voice = $( 'wsaisa-efb-voice' ); if ( voice ) { voice.addEventListener( 'click', startVoice ); }
+		var liveVoice = $( 'wsaisa-efb-live-voice' ); if ( liveVoice ) { liveVoice.addEventListener( 'click', startVoice ); }
+		var clear = $( 'wsaisa-efb-selection-clear' ); if ( clear ) { clear.addEventListener( 'click', clearSelection ); }
+		var input = $( 'wsaisa-efb-input' );
 		if ( input ) {
 			input.addEventListener( 'input', autoGrow );
 			input.addEventListener( 'keydown', function ( e ) { if ( e.key === 'Enter' && ! e.shiftKey ) { e.preventDefault(); submit( input.value ); } } );

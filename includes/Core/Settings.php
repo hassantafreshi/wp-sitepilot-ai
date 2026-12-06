@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Core;
-use AISAAutoPilot\Security\KeyVault;
+namespace WSAISA\Core;
+use WSAISA\Security\KeyVault;
 
 final class Settings {
-	public const OPTION                = 'aisaautopilot_settings';
-	public const KEY_OPTION            = 'aisaautopilot_provider_key';
-	public const EMBED_KEY_OPTION      = 'aisaautopilot_embedding_key';
-	public const HANDOFF_SECRET_OPTION = 'aisaautopilot_handoff_secrets';
+	public const OPTION                = 'wsaisa_settings';
+	public const KEY_OPTION            = 'wsaisa_provider_key';
+	public const EMBED_KEY_OPTION      = 'wsaisa_embedding_key';
+	public const HANDOFF_SECRET_OPTION = 'wsaisa_handoff_secrets';
 
 	/** @var string[] */
 	private const HANDOFF_SECRET_KEYS = array(
@@ -94,7 +94,7 @@ final class Settings {
 					'claude-haiku-4-5'  => 'Claude Haiku 4.5',
 					'claude-fable-5'    => 'Claude Fable 5',
 				),
-				'note'     => __( 'Anthropic speaks its own Messages API, which AISAAutoPilot handles natively. It has no embeddings endpoint, so semantic search needs a separate embedding provider below.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'Anthropic speaks its own Messages API, which AI Site Assistant handles natively. It has no embeddings endpoint, so semantic search needs a separate embedding provider below.', 'whitestudio-ai-site-assistant' ),
 			),
 			'gemini'     => array(
 				'label'      => 'Google Gemini',
@@ -115,7 +115,7 @@ final class Settings {
 				'embeddings' => array(
 					'gemini-embedding-001' => 'gemini-embedding-001',
 				),
-				'note'       => __( 'Uses Google’s OpenAI-compatible endpoint, so the same key works for chat and embeddings.', 'ai-site-assistant-autopilot' ),
+				'note'       => __( 'Uses Google’s OpenAI-compatible endpoint, so the same key works for chat and embeddings.', 'whitestudio-ai-site-assistant' ),
 			),
 			'deepseek'   => array(
 				'label'    => 'DeepSeek',
@@ -145,7 +145,7 @@ final class Settings {
 					'text-embedding-v4' => 'text-embedding-v4',
 					'text-embedding-v3' => 'text-embedding-v3',
 				),
-				'note'       => __( 'Mainland-China accounts use https://dashscope.aliyuncs.com/compatible-mode/v1 instead.', 'ai-site-assistant-autopilot' ),
+				'note'       => __( 'Mainland-China accounts use https://dashscope.aliyuncs.com/compatible-mode/v1 instead.', 'whitestudio-ai-site-assistant' ),
 			),
 			'mistral'    => array(
 				'label'      => 'Mistral AI',
@@ -181,7 +181,7 @@ final class Settings {
 					'groq/compound'           => 'Groq Compound',
 					'groq/compound-mini'      => 'Groq Compound Mini',
 				),
-				'note'     => __( 'Groq is very fast but has no embeddings endpoint — pick a separate embedding provider for semantic search.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'Groq is very fast but has no embeddings endpoint — pick a separate embedding provider for semantic search.', 'whitestudio-ai-site-assistant' ),
 			),
 			'perplexity' => array(
 				'label'    => 'Perplexity',
@@ -194,7 +194,7 @@ final class Settings {
 					'sonar-reasoning-pro' => 'Sonar Reasoning Pro',
 					'sonar-deep-research' => 'Sonar Deep Research',
 				),
-				'note'     => __( 'Perplexity answers from live web search. Its OpenAI-compatible Sonar endpoint is scheduled to retire on 27 September 2026 in favour of the Agent API, so treat this provider as short-term.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'Perplexity answers from live web search. Its OpenAI-compatible Sonar endpoint is scheduled to retire on 27 September 2026 in favour of the Agent API, so treat this provider as short-term.', 'whitestudio-ai-site-assistant' ),
 			),
 			'azure'      => array(
 				'label'    => 'Azure OpenAI',
@@ -202,7 +202,7 @@ final class Settings {
 				'model'    => '',
 				'key_url'  => 'https://portal.azure.com/',
 				'auth'     => 'api-key',
-				'note'     => __( 'Replace YOUR-RESOURCE with your Azure resource name. The model is your deployment name, so pick it from your Azure portal rather than a fixed list.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'Replace YOUR-RESOURCE with your Azure resource name. The model is your deployment name, so pick it from your Azure portal rather than a fixed list.', 'whitestudio-ai-site-assistant' ),
 			),
 			'openrouter' => array(
 				'label'    => 'OpenRouter',
@@ -219,7 +219,7 @@ final class Settings {
 					'deepseek/deepseek-v4-flash' => 'DeepSeek V4 Flash',
 					'mistralai/mistral-large-3'  => 'Mistral Large 3',
 				),
-				'note'     => __( 'One key for many vendors. Use “Refresh from provider” to pull OpenRouter’s current catalogue.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'One key for many vendors. Use “Refresh from provider” to pull OpenRouter’s current catalogue.', 'whitestudio-ai-site-assistant' ),
 			),
 			'aimlapi'    => array(
 				'label'    => 'AI/ML API',
@@ -227,7 +227,7 @@ final class Settings {
 				'model'    => '',
 				'key_url'  => 'https://aimlapi.com/app/keys',
 				'group'    => 'gateway',
-				'note'     => __( 'Aggregator with 1000+ models behind one key. Use “Refresh from provider” to load the current list.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'Aggregator with 1000+ models behind one key. Use “Refresh from provider” to load the current list.', 'whitestudio-ai-site-assistant' ),
 			),
 			'novita'     => array(
 				'label'    => 'Novita AI',
@@ -235,7 +235,7 @@ final class Settings {
 				'model'    => '',
 				'key_url'  => 'https://novita.ai/settings/key-management',
 				'group'    => 'gateway',
-				'note'     => __( 'Open-model inference cloud. Use “Refresh from provider” to load the current list.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'Open-model inference cloud. Use “Refresh from provider” to load the current list.', 'whitestudio-ai-site-assistant' ),
 			),
 			'edenai'     => array(
 				'label'    => 'Eden AI',
@@ -243,7 +243,7 @@ final class Settings {
 				'model'    => '',
 				'key_url'  => 'https://app.edenai.run/admin/iam/api-keys',
 				'group'    => 'gateway',
-				'note'     => __( 'Multi-provider gateway. Model names are vendor-prefixed — use “Refresh from provider” to load them.', 'ai-site-assistant-autopilot' ),
+				'note'     => __( 'Multi-provider gateway. Model names are vendor-prefixed — use “Refresh from provider” to load them.', 'whitestudio-ai-site-assistant' ),
 			),
 			'clusy'      => array(
 				'label'    => 'Clusy.io',
@@ -254,11 +254,30 @@ final class Settings {
 				'models'   => array( 'clusy-chat' => 'clusy-chat' ),
 			),
 			'custom'     => array(
-				'label' => __( 'Custom (OpenAI-compatible)', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Custom (OpenAI-compatible)', 'whitestudio-ai-site-assistant' ),
 				'group' => 'custom',
-				'note'  => __( 'Any endpoint that implements POST /chat/completions. Paste the base URL up to but not including /chat/completions.', 'ai-site-assistant-autopilot' ),
+				'note'  => __( 'Any endpoint that implements POST /chat/completions. Paste the base URL up to but not including /chat/completions.', 'whitestudio-ai-site-assistant' ),
 			),
 		);
+
+		// WordPress 7.0+ ships its own AI Client. When it is present, offer it
+		// first: the site owner connects a provider once in Settings →
+		// Connectors and this plugin uses it without storing a key of its own.
+		if ( \WSAISA\Providers\WordPressAiClientProvider::is_available() ) {
+			$presets = array(
+				\WSAISA\Providers\WordPressAiClientProvider::PRESET => array(
+					'label'  => __( 'WordPress AI (Settings → Connectors)', 'whitestudio-ai-site-assistant' ),
+					'api'    => \WSAISA\Providers\WordPressAiClientProvider::API,
+					'auth'   => 'none',
+					'group'  => 'wordpress',
+					'model'  => \WSAISA\Providers\WordPressAiClientProvider::SITE_DEFAULT_MODEL,
+					'models' => array(
+						\WSAISA\Providers\WordPressAiClientProvider::SITE_DEFAULT_MODEL => __( 'Site default (chosen by WordPress)', 'whitestudio-ai-site-assistant' ),
+					),
+					'note'   => __( 'Uses the AI provider connected in Settings → Connectors. This plugin stores no key in this mode.', 'whitestudio-ai-site-assistant' ),
+				),
+			) + $presets;
+		}
 
 		foreach ( $presets as $key => $preset ) {
 			$presets[ $key ] = array_merge( self::PRESET_DEFAULTS, $preset );
@@ -272,7 +291,7 @@ final class Settings {
 		 *
 		 * @param array<string, array<string, mixed>> $presets
 		 */
-		$filtered = apply_filters( 'aisaautopilot_provider_presets', $presets );
+		$filtered = apply_filters( 'wsaisa_provider_presets', $presets );
 
 		return is_array( $filtered ) && array() !== $filtered ? $filtered : $presets;
 	}
@@ -296,9 +315,10 @@ final class Settings {
 	 */
 	public static function preset_groups(): array {
 		return array(
-			'direct'  => __( 'Direct providers', 'ai-site-assistant-autopilot' ),
-			'gateway' => __( 'Gateways & aggregators', 'ai-site-assistant-autopilot' ),
-			'custom'  => __( 'Custom endpoint', 'ai-site-assistant-autopilot' ),
+			'wordpress' => __( 'WordPress AI Client', 'whitestudio-ai-site-assistant' ),
+			'direct'    => __( 'Direct providers', 'whitestudio-ai-site-assistant' ),
+			'gateway'   => __( 'Gateways & aggregators', 'whitestudio-ai-site-assistant' ),
+			'custom'    => __( 'Custom endpoint', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
@@ -307,6 +327,21 @@ final class Settings {
 	 */
 	public static function provider_api(): string {
 		return 'anthropic' === self::preset( (string) self::get( 'provider', '' ) )['api'] ? 'anthropic' : 'openai';
+	}
+
+	/**
+	 * Whether a preset needs its own endpoint and API key. The WordPress AI
+	 * Client preset does not: WordPress holds the connection.
+	 */
+	public static function preset_needs_key( string $provider ): bool {
+		return \WSAISA\Providers\WordPressAiClientProvider::API !== self::preset( $provider )['api'];
+	}
+
+	/**
+	 * Whether the saved provider is the WordPress AI Client (no plugin-held key).
+	 */
+	public static function uses_wp_ai_client(): bool {
+		return \WSAISA\Providers\WordPressAiClientProvider::API === self::preset( (string) self::get( 'provider', '' ) )['api'];
 	}
 
 	/**
@@ -437,7 +472,7 @@ final class Settings {
 			'theme'                        => 'light',
 			'color'                        => '#202a8d',
 			'bg'                           => '#ffffff',
-			'title'                        => 'AI Site Assistant AutoPilot',
+			'title'                        => 'WhiteStudio AI Site Assistant',
 			'subtitle'                     => 'AI Assistant',
 			'greeting'                     => 'Hi! How can I help you?',
 			'suggestions'                  => array(),
@@ -565,10 +600,10 @@ final class Settings {
 	 */
 	public static function widget_default_copy(): array {
 		return array(
-			'title'               => __( 'AI Site Assistant AutoPilot', 'ai-site-assistant-autopilot' ),
-			'subtitle'            => __( 'AI Assistant', 'ai-site-assistant-autopilot' ),
-			'greeting'            => __( 'Hi! How can I help you?', 'ai-site-assistant-autopilot' ),
-			'conversation_notice' => __( 'This conversation may be recorded to help our support team.', 'ai-site-assistant-autopilot' ),
+			'title'               => __( 'WhiteStudio AI Site Assistant', 'whitestudio-ai-site-assistant' ),
+			'subtitle'            => __( 'AI Assistant', 'whitestudio-ai-site-assistant' ),
+			'greeting'            => __( 'Hi! How can I help you?', 'whitestudio-ai-site-assistant' ),
+			'conversation_notice' => __( 'This conversation may be recorded to help our support team.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
@@ -898,7 +933,7 @@ final class Settings {
 	}
 
 	/**
-	 * The one approved recipient for new independent AISAAutoPilot Forms.
+	 * The one approved recipient for new independent AI Site Assistant Forms.
 	 *
 	 * Form instructions cannot set or override this value. A form stores the
 	 * resolved address at approval time so later settings changes do not reroute

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Chat\VisitorConversationStore;
+use WSAISA\Chat\VisitorConversationStore;
 
 /** Protected read-only API for opt-in widget conversation records. */
 final class VisitorConversationController {
@@ -25,7 +25,7 @@ final class VisitorConversationController {
 				array(
 					'ok'      => false,
 					'code'    => 'not_found',
-					'message' => __( 'Conversation not found.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Conversation not found.', 'whitestudio-ai-site-assistant' ),
 				),
 				404
 			);

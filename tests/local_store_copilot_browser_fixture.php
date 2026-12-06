@@ -1,6 +1,6 @@
 <?php
 /**
- * Creates and removes the exact local fixture used by Store Copilot browser QA.
+ * Creates and removes the exact local fixture used by Store Assistant browser QA.
  *
  * It saves the complete previous plugin setting array, creates at most one
  * named WooCommerce draft marker, and restores/deletes only those owned
@@ -14,14 +14,14 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Core\Settings;
 
-const FIXTURE_OPTION = 'aisaautopilot_store_copilot_browser_fixture';
-const FIXTURE_META   = '_aisaautopilot_store_copilot_browser_fixture';
+const FIXTURE_OPTION = 'wsaisa_store_copilot_browser_fixture';
+const FIXTURE_META   = '_wsaisa_store_copilot_browser_fixture';
 
 $restore = static function (): void {
 	$record = get_option( FIXTURE_OPTION, null );
@@ -31,7 +31,7 @@ $restore = static function (): void {
 		return;
 	}
 	if ( ! is_array( $record ) || ! array_key_exists( 'had_settings', $record ) ) {
-		throw new RuntimeException( 'Store Copilot fixture snapshot is invalid; live settings were left untouched.' );
+		throw new RuntimeException( 'Store Assistant fixture snapshot is invalid; live settings were left untouched.' );
 	}
 
 	$product_id = absint( $record['product_id'] ?? 0 );
@@ -48,7 +48,7 @@ $restore = static function (): void {
 
 if ( 'restore' === $mode ) {
 	$restore();
-	echo "Store Copilot browser fixture removed.\n";
+	echo "Store Assistant browser fixture removed.\n";
 	exit( 0 );
 }
 
@@ -75,7 +75,7 @@ try {
 			array(
 				'post_type'   => 'product',
 				'post_status' => 'draft',
-				'post_title'  => 'AISAAutoPilot Store browser QA draft',
+				'post_title'  => 'AI Site Assistant Store browser QA draft',
 			),
 			true
 		);
@@ -86,7 +86,7 @@ try {
 		if ( $product_id <= 0 ) {
 			throw new RuntimeException( 'WooCommerce did not create the browser fixture product.' );
 		}
-		update_post_meta( $product_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $product_id, '_wsaisa_generated', '1' );
 		update_post_meta( $product_id, FIXTURE_META, '1' );
 	}
 

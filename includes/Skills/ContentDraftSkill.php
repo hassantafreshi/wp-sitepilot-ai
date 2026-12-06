@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Skills;
+namespace WSAISA\Skills;
 
-use AISAAutoPilot\Providers\ProviderInterface;
+use WSAISA\Providers\ProviderInterface;
 
 /** Converts a writing request into a validated, approval-gated content draft. */
 final class ContentDraftSkill {
@@ -25,7 +25,7 @@ final class ContentDraftSkill {
 		return implode(
 			"\n",
 			array(
-				'You are AutoPilot AI Content Studio for a WordPress administrator.',
+				'You are AI Site Assistant Content Studio for a WordPress administrator.',
 				'Return only one JSON object, never Markdown or prose outside the JSON.',
 				'Create a useful, original draft for a WordPress post or page. Do not claim facts, prices, policies, citations, testimonials, medical/legal/financial advice, or business information that the request did not provide.',
 				'Never produce scripts, iframes, forms, tracking pixels, shortcodes, login/payment instructions, or calls to publish content.',

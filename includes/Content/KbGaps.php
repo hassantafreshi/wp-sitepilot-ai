@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
-use AISAAutoPilot\Support\OptionLock;
+use WSAISA\Support\OptionLock;
 
 /**
  * Records questions the Knowledge Base could NOT answer, so the site owner
@@ -15,7 +15,7 @@ use AISAAutoPilot\Support\OptionLock;
  */
 final class KbGaps {
 
-	private const OPTION   = 'aisaautopilot_kb_gaps';
+	private const OPTION   = 'wsaisa_kb_gaps';
 	private const MAX_KEEP = 200;
 
 	/** Why a question counted as unanswered, set where ChatEngine records it. */
@@ -140,7 +140,7 @@ final class KbGaps {
 			$g['reason_label'] = self::reason_label( $g['reason'] );
 			$g['asked_label']  = sprintf(
 				/* translators: %s: how many times visitors asked the question. */
-				_n( 'Asked %s time', 'Asked %s times', $g['count'], 'ai-site-assistant-autopilot' ),
+				_n( 'Asked %s time', 'Asked %s times', $g['count'], 'whitestudio-ai-site-assistant' ),
 				number_format_i18n( $g['count'] )
 			);
 			$g['draft'] = $this->draft( $g['draft_post_id'] );
@@ -214,15 +214,15 @@ final class KbGaps {
 	public static function reason_label( string $reason ): string {
 		switch ( $reason ) {
 			case 'no_context':
-				return __( 'Nothing indexed on your site matched this question.', 'ai-site-assistant-autopilot' );
+				return __( 'Nothing indexed on your site matched this question.', 'whitestudio-ai-site-assistant' );
 			case 'model_not_found':
-				return __( 'Related pages were found, but none of them answered it.', 'ai-site-assistant-autopilot' );
+				return __( 'Related pages were found, but none of them answered it.', 'whitestudio-ai-site-assistant' );
 			case 'empty_answer':
-				return __( 'The AI service returned an empty answer.', 'ai-site-assistant-autopilot' );
+				return __( 'The AI service returned an empty answer.', 'whitestudio-ai-site-assistant' );
 			case 'no_citation':
-				return __( 'An answer was given without citing a page, so it may not come from your site.', 'ai-site-assistant-autopilot' );
+				return __( 'An answer was given without citing a page, so it may not come from your site.', 'whitestudio-ai-site-assistant' );
 		}
-		return __( 'Recorded before reasons were kept.', 'ai-site-assistant-autopilot' );
+		return __( 'Recorded before reasons were kept.', 'whitestudio-ai-site-assistant' );
 	}
 
 	/** Whether a gap last seen at an ISO time falls inside a window ('all' or '7d'). */
@@ -277,7 +277,7 @@ final class KbGaps {
 			return null;
 		}
 		$post = get_post( $post_id );
-		if ( ! $post instanceof \WP_Post || ! current_user_can( 'edit_post', $post_id ) || '1' !== (string) get_post_meta( $post_id, '_aisaautopilot_generated', true ) ) {
+		if ( ! $post instanceof \WP_Post || ! current_user_can( 'edit_post', $post_id ) || '1' !== (string) get_post_meta( $post_id, '_wsaisa_generated', true ) ) {
 			return null;
 		}
 		return array(

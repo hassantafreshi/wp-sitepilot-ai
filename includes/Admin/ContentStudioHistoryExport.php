@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Content\ContentStudioReadModel;
+use WSAISA\Content\ContentStudioReadModel;
 
 /**
  * Capability- and nonce-checked CSV export for Content Studio History.
@@ -15,7 +15,7 @@ use AISAAutoPilot\Content\ContentStudioReadModel;
  */
 final class ContentStudioHistoryExport {
 
-	private const ACTION  = 'aisaautopilot_export_content_studio_history';
+	private const ACTION  = 'wsaisa_export_content_studio_history';
 	private const COLUMNS = array( 'created_at', 'title', 'destination', 'state', 'template', 'usage', 'edit_url' );
 
 	public function register(): void {
@@ -81,18 +81,18 @@ final class ContentStudioHistoryExport {
 
 	public function handle_export(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to export Content Studio history.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to export Content Studio history.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		check_admin_referer( self::ACTION );
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename=aisaautopilot-content-studio-history-' . gmdate( 'Ymd-His' ) . '.csv' );
+		header( 'Content-Disposition: attachment; filename=wsaisa-content-studio-history-' . gmdate( 'Ymd-His' ) . '.csv' );
 
 		$stream = fopen( 'php://output', 'w' );
 		if ( false === $stream ) {
-			wp_die( esc_html__( 'Could not open the export stream.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'Could not open the export stream.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$this->write_csv( $stream );

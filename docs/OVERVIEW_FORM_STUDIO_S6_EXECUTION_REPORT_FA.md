@@ -1,11 +1,11 @@
 # گزارش اجرای S6 — بازآرایی IA و Form Studio
 
 تاریخ پایان: ۲۰۲۶-۰۹-۱۸
-مرجع: دستور مستقیم مالک ۲۰۲۶-۰۹-۱۷ (D-23)؛ ظاهر هر صفحه همچنان از `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html` و `Form Composer.dc.html` پیروی می‌کند. برنامه و ریزتسک‌ها: `OVERVIEW_FORM_STUDIO_S6_AUDIT_AND_PLAN_FA.md`.
+مرجع: دستور مستقیم مالک ۲۰۲۶-۰۹-۱۷ (D-23)؛ ظاهر هر صفحه همچنان از `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html` و `Form Composer.dc.html` پیروی می‌کند. برنامه و ریزتسک‌ها: `OVERVIEW_FORM_STUDIO_S6_AUDIT_AND_PLAN_FA.md`.
 
 ## نتیجه
 
-منوی AutoPilot از ده آیتم به **هشت** رسید، به ترتیب D-23: Overview، Setup & Connection، Integrations، Site Knowledge، Answer Desk، Store Copilot، Content Studio، Form Studio. Usage & Cost، Health و Activity Log چهار تب بالای Overview شدند و هرکدام slug، کلاس و نشانی قدیمی خود را نگه داشتند (alias پنهان با مالک Overview). Form Composer با نام تازهٔ «Form Studio» (فارسی: «استودیوی فرم») صفحهٔ اصلی مستقل شد و لینک عمیق قدیمی `page=aisaautopilot-form-builder&mode=forms` همان صفحه را بدون redirect نشان می‌دهد. قرارداد JSON فرم‌ها با `form_structer` در Easy Form Builder از پیش سازگار بود و فقط مستند شد (T55). کل این IA در T56 برای نخستین بار در مرورگر واقعی، در `en_US` و `fa_IR` و در 1440×960 و 390×844 سنجیده شد.
+منوی AI Site Assistant از ده آیتم به **هشت** رسید، به ترتیب D-23: Overview، Setup & Connection، Integrations، Site Knowledge، Answer Desk، Store Assistant، Content Studio، Form Studio. Usage & Cost، Health و Activity Log چهار تب بالای Overview شدند و هرکدام slug، کلاس و نشانی قدیمی خود را نگه داشتند (alias پنهان با مالک Overview). Form Composer با نام تازهٔ «Form Studio» (فارسی: «استودیوی فرم») صفحهٔ اصلی مستقل شد و لینک عمیق قدیمی `page=wsaisa-form-builder&mode=forms` همان صفحه را بدون redirect نشان می‌دهد. قرارداد JSON فرم‌ها با `form_structer` در Easy Form Builder از پیش سازگار بود و فقط مستند شد (T55). کل این IA در T56 برای نخستین بار در مرورگر واقعی، در `en_US` و `fa_IR` و در 1440×960 و 390×844 سنجیده شد.
 
 ## تغییرات فنی و UI
 
@@ -27,7 +27,7 @@
 
 ## محدودیت‌های باز
 
-- **برخورد QA با نشست هم‌زمان (افشا):** اجرای چهارم matrix هم‌زمان با `widget_customise_browser_matrix.cjs` نشستی دیگر اجرا شد. هر دو حساب QA مشترک `aisaautopilot_local_browser_user` را به کار می‌برند: matrix من locale آن را به `fa_IR` برگرداند و در `finally` حساب را حذف کرد، پس اجرای چهارم (68 FAIL) و احتمالاً اجرای آن نشست بی‌اعتبارند. به آن نشست پیام داده شد تا دوباره اجرا کند؛ نگهبان exit 2 در matrix افزوده شد. اجرای معتبر پس از خالی شدن محیط گرفته شد.
+- **برخورد QA با نشست هم‌زمان (افشا):** اجرای چهارم matrix هم‌زمان با `widget_customise_browser_matrix.cjs` نشستی دیگر اجرا شد. هر دو حساب QA مشترک `wsaisa_local_browser_user` را به کار می‌برند: matrix من locale آن را به `fa_IR` برگرداند و در `finally` حساب را حذف کرد، پس اجرای چهارم (68 FAIL) و احتمالاً اجرای آن نشست بی‌اعتبارند. به آن نشست پیام داده شد تا دوباره اجرا کند؛ نگهبان exit 2 در matrix افزوده شد. اجرای معتبر پس از خالی شدن محیط گرفته شد.
 - عنوان ردیف «Embeddings» در Health در `fa_IR` لاتین («Embedding») و سمت چپ ستون عنوان می‌نشیند؛ مربوط به IA نیست و برای T17 (ممیزی دسترس‌پذیری و RTL) ثبت شد.
 - نگهبان matrix فقط هنگام شروع می‌سنجد؛ jobی که پس از شروع این matrix آغاز شود هنوز می‌تواند همان حساب را بردارد. راه‌حل ریشه‌ای (نام حساب جدا برای هر job در `local_browser_user.php`) به T15/T17 سپرده شد، چون همهٔ matrixها را لمس می‌کند.
 

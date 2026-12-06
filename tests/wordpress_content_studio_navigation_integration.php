@@ -10,14 +10,14 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\ContentStudioNavigation;
-use AISAAutoPilot\Admin\CopilotPage;
-use AISAAutoPilot\Admin\HistoryPage;
-use AISAAutoPilot\Admin\NativeFormsPage;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\ContentStudioNavigation;
+use WSAISA\Admin\CopilotPage;
+use WSAISA\Admin\HistoryPage;
+use WSAISA\Admin\NativeFormsPage;
 
 $original_get     = $_GET;
 $original_user_id = get_current_user_id();
@@ -41,7 +41,7 @@ $scripts_for = static function ( array $query ): array {
 	$_GET = $query; // phpcs:ignore WordPress.Variables.GlobalVariables.OverrideProhibited -- isolated asset-route assertion.
 	wp_styles()->queue  = array();
 	wp_scripts()->queue = array();
-	( new AdminMenu() )->enqueue_assets( 'aisaautopilot-navigation-contract' );
+	( new AdminMenu() )->enqueue_assets( 'wsaisa-navigation-contract' );
 	return wp_scripts()->queue;
 };
 
@@ -96,7 +96,7 @@ try {
 	$form_studio_top_level = (string) ob_get_clean();
 	$native_forms          = $render( new NativeFormsPage(), array( 'page' => AdminMenu::SLUG_FORMS ) );
 	$check(
-		false !== strpos( $form_studio_legacy_link, 'data-aisaautopilot-copilot' )
+		false !== strpos( $form_studio_legacy_link, 'data-wsaisa-copilot' )
 		&& false === strpos( $form_studio_legacy_link, 'data-sp-content-studio' )
 		&& false === strpos( $form_studio_legacy_link, 'data-sp-subtab=' )
 		&& false !== strpos( $form_studio_legacy_link, 'Form Studio' )
@@ -110,15 +110,15 @@ try {
 	$history_scripts   = $scripts_for( array( 'page' => AdminMenu::SLUG_FORM_BUILDER, 'tab' => 'history' ) );
 	$forms_scripts     = $scripts_for( array( 'page' => AdminMenu::SLUG_FORM_BUILDER, 'mode' => 'forms' ) );
 	$check(
-		in_array( 'aisaautopilot-content-studio', $write_scripts, true )
-		&& in_array( 'aisaautopilot-content-studio', $templates_scripts, true )
-		&& in_array( 'aisaautopilot-shell', $history_scripts, true )
-		&& ! in_array( 'aisaautopilot-logs', $history_scripts, true )
-		&& ! in_array( 'aisaautopilot-content-studio', $history_scripts, true )
-		&& ! in_array( 'aisaautopilot-form-builder', $history_scripts, true )
-		&& in_array( 'aisaautopilot-form-builder', $forms_scripts, true )
-		&& ! in_array( 'aisaautopilot-form-builder', $write_scripts, true )
-		&& ! in_array( 'aisaautopilot-content-studio', $forms_scripts, true ),
+		in_array( 'wsaisa-content-studio', $write_scripts, true )
+		&& in_array( 'wsaisa-content-studio', $templates_scripts, true )
+		&& in_array( 'wsaisa-shell', $history_scripts, true )
+		&& ! in_array( 'wsaisa-logs', $history_scripts, true )
+		&& ! in_array( 'wsaisa-content-studio', $history_scripts, true )
+		&& ! in_array( 'wsaisa-form-builder', $history_scripts, true )
+		&& in_array( 'wsaisa-form-builder', $forms_scripts, true )
+		&& ! in_array( 'wsaisa-form-builder', $write_scripts, true )
+		&& ! in_array( 'wsaisa-content-studio', $forms_scripts, true ),
 		'Write and Templates receive their matching script while History keeps only the shared shell and the legacy Form Studio deep link stays isolated'
 	);
 } finally {

@@ -1,4 +1,4 @@
-# فرم‌ها، Content Studio، Store Copilot، Health و Activity Log
+# فرم‌ها، Content Studio، Store Assistant، Health و Activity Log
 
 ## زنجیرهٔ «پیشنهاد، تأیید، اجرا»
 
@@ -12,14 +12,14 @@
 
 ## فرم بومی
 
-- **ذخیره:** `NativeFormConnector` plan تأییدشده را در post type `aisaautopilot_form` نگه می‌دارد. plan در meta تغییرناپذیر است و از آن رندر می‌شود.
-- **نمایش:** `FormShortcode` فرم را با `[aisaautopilot_form id="123"]` نمایش می‌دهد.
-- **ارسال:** به `admin-post.php` با action `aisaautopilot_form_submit` می‌رود. `NativeFormSubmission::validate()` پاسخ را با همان plan می‌سنجد و پاسخ فقط به `form_notification_email` یا ایمیل مدیریت فرستاده می‌شود. پاسخ در وردپرس ذخیره نمی‌شود.
-- **صفحهٔ «Your forms»:** alias `aisaautopilot-forms` (`NativeFormsPage`) است. فرم‌ها، شمار فیلد، shortcode با دکمهٔ کپی و آزمون تحویل (`/forms/delivery/test`) را نشان می‌دهد.
+- **ذخیره:** `NativeFormConnector` plan تأییدشده را در post type `wsaisa_form` نگه می‌دارد. plan در meta تغییرناپذیر است و از آن رندر می‌شود.
+- **نمایش:** `FormShortcode` فرم را با `[wsaisa_form id="123"]` نمایش می‌دهد.
+- **ارسال:** به `admin-post.php` با action `wsaisa_form_submit` می‌رود. `NativeFormSubmission::validate()` پاسخ را با همان plan می‌سنجد و پاسخ فقط به `form_notification_email` یا ایمیل مدیریت فرستاده می‌شود. پاسخ در وردپرس ذخیره نمی‌شود.
+- **صفحهٔ «Your forms»:** alias `wsaisa-forms` (`NativeFormsPage`) است. فرم‌ها، شمار فیلد، shortcode با دکمهٔ کپی و آزمون تحویل (`/forms/delivery/test`) را نشان می‌دهد.
 
 ## Form Studio (نام تازه؛ تا ۲۰۲۶-۰۹-۱۷ «Form Composer»)
 
-D-23 (۲۰۲۶-۰۹-۱۷): این صفحه از یک deep link زیر Content Studio (`page=aisaautopilot-form-builder&mode=forms`) به صفحهٔ اصلی مستقل هشتم ترویج یافت (`page=aisaautopilot-form-studio`، ثابت `AdminMenu::SLUG_FORM_STUDIO`). رندرکنندهٔ آن همچنان همان کلاس `CopilotPage` است؛ متد عمومی `render_forms()` بدنهٔ compose/review/result را نگه می‌دارد و از هر دو مسیر (صفحهٔ تازه مستقیم، و لینک قدیمی برای سازگاری) صدا زده می‌شود. `ContentStudioNavigation::forms_url()` از این پس به مسیر تازه اشاره می‌کند. فقط برچسب نمایشی عوض شد؛ کلید تنظیمات `form_composer_enabled` و id ماشینی `form-composer` (در Integrations/Overview) عمداً دست‌نخورده ماندند.
+D-23 (۲۰۲۶-۰۹-۱۷): این صفحه از یک deep link زیر Content Studio (`page=wsaisa-form-builder&mode=forms`) به صفحهٔ اصلی مستقل هشتم ترویج یافت (`page=wsaisa-form-studio`، ثابت `AdminMenu::SLUG_FORM_STUDIO`). رندرکنندهٔ آن همچنان همان کلاس `CopilotPage` است؛ متد عمومی `render_forms()` بدنهٔ compose/review/result را نگه می‌دارد و از هر دو مسیر (صفحهٔ تازه مستقیم، و لینک قدیمی برای سازگاری) صدا زده می‌شود. `ContentStudioNavigation::forms_url()` از این پس به مسیر تازه اشاره می‌کند. فقط برچسب نمایشی عوض شد؛ کلید تنظیمات `form_composer_enabled` و id ماشینی `form-composer` (در Integrations/Overview) عمداً دست‌نخورده ماندند.
 
 - **جایگاه:** صفحهٔ مستقل Form Studio (پیش‌تر: نمای Forms در Content Studio). `content-studio.js` و مسیرهای `/forms/plan`، `/forms/execute` و `/forms/voice/transcribe` را به کار می‌گیرد.
 - **انتخاب connector:** `ConnectorRegistry::resolve()` برای قابلیت `form.create` تصمیم می‌گیرد. اگر `prefer_efb` روشن و `EasyFormBuilderConnector::is_available()` صادق باشد، فرم در EFB ساخته می‌شود؛ در غیر این صورت connector بومی.
@@ -42,12 +42,12 @@ D-23 (۲۰۲۶-۰۹-۱۷): این صفحه از یک deep link زیر Content St
 
 ## Easy Form Builder
 
-- **تشخیص:** `EasyFormBuilderConnector::get_health()` این کلیدها را برمی‌گرداند: `available`، `active`، `version`، `compatible`، `notes`. حداقل نسخه 4.1 است و schema جدول EFB هم سنجیده می‌شود. filterهای `aisaautopilot_efb_available` و `aisaautopilot_efb_create_form` هم هستند.
+- **تشخیص:** `EasyFormBuilderConnector::get_health()` این کلیدها را برمی‌گرداند: `available`، `active`، `version`، `compatible`، `notes`. حداقل نسخه 4.1 است و schema جدول EFB هم سنجیده می‌شود. filterهای `wsaisa_efb_available` و `wsaisa_efb_create_form` هم هستند.
 - **Copilot درون ویرایشگر:** `EfbBuilderButton` دکمهٔ شناور و پنل را روی `page=Emsfb` و `page=Emsfb_create` قرار می‌دهد (`efb-copilot.js` و `efb-copilot.css`). مسیرهای `/efb/*` پشت `can_manage_efb_copilot` هستند.
-  - **متن رابط Copilot:** همهٔ رشته‌های نمایشی از `AISAAutoPilotEFB.i18n` می‌آیند، که در `EfbBuilderButton::enqueue()` با `__()` ساخته می‌شود. JS فقط fallback انگلیسی دارد. `t( key, fallback, value | [values] )` هم `%s` و هم `%1$s`/`%2$s` را جایگزین می‌کند. متن‌های `clientLog` و `history` داخلی‌اند و ترجمه نمی‌شوند.
+  - **متن رابط Copilot:** همهٔ رشته‌های نمایشی از `WSAISAEFB.i18n` می‌آیند، که در `EfbBuilderButton::enqueue()` با `__()` ساخته می‌شود. JS فقط fallback انگلیسی دارد. `t( key, fallback, value | [values] )` هم `%s` و هم `%1$s`/`%2$s` را جایگزین می‌کند. متن‌های `clientLog` و `history` داخلی‌اند و ترجمه نمی‌شوند.
   - **hookهای یادداشت نتیجه:** هر یادداشت `data-sp-efb-note` دارد (`applied`، `failed`، `no-change`، `server`، `save-ownership`، `render-failed`). یادداشت شکست `data-sp-efb-reason` هم دارد، با کد پایدار مانند `field_not_found` یا `invalid_form_property_value` (برای خطای JS: `exception`؛ برای رسم دوباره: `render`). رابط جملهٔ ترجمه‌شده را نشان می‌دهد و کد خام فقط در client log ثبت می‌شود. check مرورگر از همین hook و زبان رابط استفاده می‌کند، نه از متن انگلیسی.
   - **chipها فقط پر می‌کنند:** chipهای خوشامد و chipهای پیشنهاد موضوع (`data-sp-efb-chips` روی جعبه و `data-sp-efb-chip` روی هر دکمه، با مقدار `starter` یا `suggestion`) متن خود را در composer می‌گذارند، focus را به composer می‌برند و هیچ درخواستی نمی‌فرستند. ارسال فقط با دکمهٔ ارسال یا Enter است و Shift+Enter خط تازه می‌سازد. موکاپ chip را بلافاصله اجرا می‌کند؛ این اختلاف عمدی است و در گزارش S3.2 ثبت شده است.
-  - **پیام زمینهٔ انتخاب:** پیام «فیلدی را انتخاب کرده‌اید…» و خوشامد هر دو `data-sp-efb-intro` دارند (`field`، `form` یا `new-form`). پیام انتخاب برای همان فیلد تکرار نمی‌شود؛ `lastIntroFieldId` تا ارسال پیام بعدی یا New chat نگه داشته می‌شود. New chat افزون بر transcript، نوار وضعیت میکروفن (`#aisaautopilot-efb-voice-status`) را هم پاک می‌کند.
+  - **پیام زمینهٔ انتخاب:** پیام «فیلدی را انتخاب کرده‌اید…» و خوشامد هر دو `data-sp-efb-intro` دارند (`field`، `form` یا `new-form`). پیام انتخاب برای همان فیلد تکرار نمی‌شود؛ `lastIntroFieldId` تا ارسال پیام بعدی یا New chat نگه داشته می‌شود. New chat افزون بر transcript، نوار وضعیت میکروفن (`#wsaisa-efb-voice-status`) را هم پاک می‌کند.
 - **گفت‌وگو و راهنما:** `EfbChatSkill` هماهنگ‌کنندهٔ گفت‌وگوست و `EfbKnowledge` به «چطور…» از دانش گردآوری‌شده پاسخ می‌دهد.
 - **ساخت فرم:** `EfbFormSkill` plan می‌سازد و `EfbFormConverter` آن را به `form_structer` واقعی EFB تبدیل می‌کند.
 - **ویرایش فرم باز:** `EfbCustomizeSkill` فرمان را به عملیات می‌سازد. `EfbCustomizeSkill::OPS` این عملیات را دارد:
@@ -62,16 +62,16 @@ D-23 (۲۰۲۶-۰۹-۱۷): این صفحه از یک deep link زیر Content St
   - 38 ویژگی فرم، که 26 تا `ai_writable` دارند؛
   - فهرست `safe_ai_contract.blocked`: تنظیمات سراسری، فعال‌سازی افزونهٔ جانبی، اطلاعات ورود و کلید API، پرداخت و قیمت، HTML خام، URL غیرمجاز، منطق شرطی و دادهٔ ارسال‌شده.
 - **پلن EFB:** `EfbLicense` پلن EFB را آینه می‌کند. ویژگی‌های Pro در `EfbFormModel` قفل می‌شوند.
-- **صفحهٔ جزئیات:** `aisaautopilot-efb` همین عملیات، شمارها، حوزه‌های ممنوع و آخرین `efb.apply*` لاگ را نشان می‌دهد.
+- **صفحهٔ جزئیات:** `wsaisa-efb` همین عملیات، شمارها، حوزه‌های ممنوع و آخرین `efb.apply*` لاگ را نشان می‌دهد.
 
 ## Content Studio
 
 - **نماها:** `CopilotPage` با `ContentStudioNavigation` نماهای Write، Templates، History و Forms را نمایش می‌دهد.
 - **نوشتن:** `/content/plan` plan پیش‌نویس را با `ContentDraftSkill` و `ContentPlanSchema` می‌سازد. `/content/execute` با `ContentDraftExecutor` **فقط پیش‌نویس** نوشته یا برگه می‌سازد.
-- **تاریخچه:** `ContentStudioReadModel` فقط پیش‌نویس‌هایی را فهرست می‌کند که واقعاً Content Studio ساخته است. خروجی CSV با `aisaautopilot_export_content_studio_history` است.
+- **تاریخچه:** `ContentStudioReadModel` فقط پیش‌نویس‌هایی را فهرست می‌کند که واقعاً Content Studio ساخته است. خروجی CSV با `wsaisa_export_content_studio_history` است.
 - **هنوز ساخته نشده:** لحن Formal و Plain (T32)، شمار استفادهٔ الگو (T33)، ویرایشگر الگوی سفارشی (T34) و «Publish on approval» (T52).
 
-## Store Copilot
+## Store Assistant
 
 - **قرارداد قابلیت:** `WooCommerceConnector::get_capabilities()` این قرارداد را برمی‌گرداند:
 
@@ -91,5 +91,5 @@ D-23 (۲۰۲۶-۰۹-۱۷): این صفحه از یک deep link زیر Content St
 - **رکوردها:** `Logger` حداکثر 200 رکورد دارد، با قفل هم‌زمانی و `Redactor`.
 - **read modelها:** `ActivityFeed` و `ActivityTimeline` رکوردها را برای Activity Log به کارت روز، ردیف با عنوان واقعی و پیوند «Open» تبدیل می‌کنند. `/activity` همان خوراک پاک‌سازی‌شده است.
 - **جمع شدن تاریخچه:** `LogsPage` روزهای قدیمی‌تر از `VISIBLE_DAYS` و ردیف‌های بیشتر از `VISIBLE_ROWS` را با `<details>` جمع می‌کند.
-- **خروجی:** `aisaautopilot_export_logs` خروجی CSV کامل می‌دهد.
+- **خروجی:** `wsaisa_export_logs` خروجی CSV کامل می‌دهد.
 - **هنوز ساخته نشده:** ردیف‌های «منتظر تأیید» از proposal واقعی، و Undo و Restore (T41).

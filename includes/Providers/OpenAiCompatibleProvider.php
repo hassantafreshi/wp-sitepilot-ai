@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Providers;
+namespace WSAISA\Providers;
 
 /*
  * Exception messages here are never echoed: they travel back through the REST
@@ -11,7 +11,7 @@ namespace AISAAutoPilot\Providers;
  */
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * Talks directly to any OpenAI-compatible Chat Completions API
@@ -113,7 +113,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	public function generate_embedding( string $text ): array {
 		$text = trim( $text );
 		if ( '' === $text ) {
-			throw new ProviderException( 'empty_input', __( 'Cannot embed empty text.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'empty_input', __( 'Cannot embed empty text.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$endpoint = self::join_endpoint( $this->embedding_base_url, '/embeddings' );
@@ -132,7 +132,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 				'provider_unreachable',
 				sprintf(
 				/* translators: 1: error details */
-					__( 'Could not reach the embedding endpoint (%1$s). Check the base URL and your connection.', 'ai-site-assistant-autopilot' ),
+					__( 'Could not reach the embedding endpoint (%1$s). Check the base URL and your connection.', 'whitestudio-ai-site-assistant' ),
 					$error_msg
 				)
 			);
@@ -140,20 +140,20 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 401 === $code || 403 === $code ) {
-			throw new ProviderException( 'provider_unauthorized', __( 'The embedding provider rejected your API key.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_unauthorized', __( 'The embedding provider rejected your API key.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 404 === $code ) {
-			throw new ProviderException( 'embeddings_unsupported', __( 'This provider does not offer an embeddings endpoint. Set an embedding provider that does (e.g. OpenAI).', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'embeddings_unsupported', __( 'This provider does not offer an embeddings endpoint. Set an embedding provider that does (e.g. OpenAI).', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( $code < 200 || $code >= 300 ) {
-			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The embedding provider returned an error (HTTP %d).', 'ai-site-assistant-autopilot' ), $code ) );
+			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The embedding provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code ) );
 		}
 
 		$decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 		$vector  = $decoded['data'][0]['embedding'] ?? null;
 
 		if ( ! is_array( $vector ) || empty( $vector ) ) {
-			throw new ProviderException( 'provider_empty_response', __( 'The embedding provider returned no vector.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_empty_response', __( 'The embedding provider returned no vector.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$vector = array_map( 'floatval', $vector );
@@ -191,14 +191,14 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			return array(
 				'ok'      => false,
 				'code'    => 'no_api_key',
-				'message' => __( 'No API key is set.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'No API key is set.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 		if ( '' === $this->base_url || '' === $this->model ) {
 			return array(
 				'ok'      => false,
 				'code'    => 'invalid_config',
-				'message' => __( 'Base URL and model are required.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Base URL and model are required.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -218,7 +218,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			return array(
 				'ok'      => true,
 				'code'    => 'connected',
-				'message' => __( 'Connection successful.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Connection successful.', 'whitestudio-ai-site-assistant' ),
 			);
 		} catch ( ProviderException $e ) {
 			$message = $e->getMessage();
@@ -227,14 +227,14 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			if ( 'provider_unreachable' === $code ) {
 				$message = sprintf(
 					/* translators: 1: original error message, 2: base URL */
-					__( 'Could not reach the AI provider (%1$s). Check the base URL (%2$s) and your network connection.', 'ai-site-assistant-autopilot' ),
+					__( 'Could not reach the AI provider (%1$s). Check the base URL (%2$s) and your network connection.', 'whitestudio-ai-site-assistant' ),
 					$message,
 					$this->base_url
 				);
 			} elseif ( 'model_not_found' === $code ) {
 				$message = sprintf(
 					/* translators: 1: provider error message, 2: model name */
-					__( 'The model "%2$s" was not found or is not available on this provider: %1$s', 'ai-site-assistant-autopilot' ),
+					__( 'The model "%2$s" was not found or is not available on this provider: %1$s', 'whitestudio-ai-site-assistant' ),
 					$message,
 					$this->model
 				);
@@ -267,7 +267,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 				'provider_unreachable',
 				sprintf(
 				/* translators: 1: error details */
-					__( 'Could not reach the AI provider (%1$s). Check the base URL and your connection.', 'ai-site-assistant-autopilot' ),
+					__( 'Could not reach the AI provider (%1$s). Check the base URL and your connection.', 'whitestudio-ai-site-assistant' ),
 					$error_msg
 				)
 			);
@@ -275,13 +275,13 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 401 === $code || 403 === $code ) {
-			throw new ProviderException( 'provider_unauthorized', __( 'The AI provider rejected your API key.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_unauthorized', __( 'The AI provider rejected your API key.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 404 === $code ) {
-			throw new ProviderException( 'models_unsupported', __( 'This provider does not publish a model list. Type the model name instead.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'models_unsupported', __( 'This provider does not publish a model list. Type the model name instead.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( $code < 200 || $code >= 300 ) {
-			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'ai-site-assistant-autopilot' ), $code ) );
+			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code ) );
 		}
 
 		$decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
@@ -362,7 +362,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 				'provider_unreachable',
 				sprintf(
 				/* translators: 1: error details */
-					__( 'Could not reach the AI provider (%1$s). Check the base URL and your connection.', 'ai-site-assistant-autopilot' ),
+					__( 'Could not reach the AI provider (%1$s). Check the base URL and your connection.', 'whitestudio-ai-site-assistant' ),
 					$error_msg
 				)
 			);
@@ -376,42 +376,42 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 		}
 
 		if ( 401 === $code || 403 === $code ) {
-			throw new ProviderException( 'provider_unauthorized', __( 'The AI provider rejected your API key.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_unauthorized', __( 'The AI provider rejected your API key.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 404 === $code ) {
 			$provider_msg = $decoded['error']['message'] ?? '';
 			$message      = '' !== $provider_msg
 				? sprintf(
 					/* translators: 1: provider error message */
-					__( 'Model not found: %1$s', 'ai-site-assistant-autopilot' ),
+					__( 'Model not found: %1$s', 'whitestudio-ai-site-assistant' ),
 					$provider_msg
 				)
-				: __( 'The selected model was not found. Check the model name or pick a different one.', 'ai-site-assistant-autopilot' );
+				: __( 'The selected model was not found. Check the model name or pick a different one.', 'whitestudio-ai-site-assistant' );
 			throw new ProviderException( 'model_not_found', $message );
 		}
 		if ( 402 === $code ) {
-			throw new ProviderException( 'provider_payment_required', __( 'The AI provider requires an active billing account or available credit.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_payment_required', __( 'The AI provider requires an active billing account or available credit.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 429 === $code ) {
-			throw new ProviderException( 'provider_rate_limited', __( 'The AI provider is rate-limiting requests. Please try again shortly.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_rate_limited', __( 'The AI provider is rate-limiting requests. Please try again shortly.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( $code < 200 || $code >= 300 ) {
 			$provider_msg = $decoded['error']['message'] ?? '';
 			$message      = '' !== $provider_msg
 				? sprintf(
 					/* translators: 1: HTTP status code, 2: provider error message */
-					__( 'The AI provider returned an error (HTTP %1$d): %2$s', 'ai-site-assistant-autopilot' ),
+					__( 'The AI provider returned an error (HTTP %1$d): %2$s', 'whitestudio-ai-site-assistant' ),
 					$code,
 					$provider_msg
 				)
-				: sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'ai-site-assistant-autopilot' ), $code );
+				: sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code );
 			throw new ProviderException( 'provider_error', $message );
 		}
 
 		$content = $decoded['choices'][0]['message']['content'] ?? null;
 
 		if ( ! is_string( $content ) || '' === trim( $content ) ) {
-			throw new ProviderException( 'provider_empty_response', __( 'The AI provider returned an empty response.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_empty_response', __( 'The AI provider returned an empty response.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		// Extract usage from the API response.
@@ -500,7 +500,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 		}
 
 		if ( ! is_array( $decoded ) ) {
-			throw new ProviderException( 'invalid_ai_output', __( 'The AI did not return a valid structured result. Please simplify your request and try again.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'invalid_ai_output', __( 'The AI did not return a valid structured result. Please simplify your request and try again.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		return $decoded;

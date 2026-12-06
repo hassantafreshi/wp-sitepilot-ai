@@ -1,10 +1,10 @@
-# گزارش اجرایی Store Copilot - A2.6
+# گزارش اجرایی Store Assistant - A2.6
 
 تاریخ تکمیل و اجرای QA: ۲۰۲۶-۰۹-۰۱
 
 ## وضعیت فعلی
 
-چهار سطح Store Copilot پیاده‌سازی، در WordPress محلی اجرا و با گیت‌های کامل تأیید شد. وضعیت A2.6 اکنون **تکمیل‌شده** است: lint، تست‌های WordPress integration، suite رگرسیون، QA مرورگر در دسکتاپ/RTL/390px و بازبینی مستقیم screenshotها همگی پاس شده‌اند. هر دو fixture و حساب موقت QA پس از هر اجرا پاک شدند.
+چهار سطح Store Assistant پیاده‌سازی، در WordPress محلی اجرا و با گیت‌های کامل تأیید شد. وضعیت A2.6 اکنون **تکمیل‌شده** است: lint، تست‌های WordPress integration، suite رگرسیون، QA مرورگر در دسکتاپ/RTL/390px و بازبینی مستقیم screenshotها همگی پاس شده‌اند. هر دو fixture و حساب موقت QA پس از هر اجرا پاک شدند.
 
 | کار ریز | وضعیت کد | گیت پذیرش باقی‌مانده |
 |---|---|---|
@@ -20,10 +20,10 @@
 |---|---|---|
 | `New product` | `StoreCopilotPage::render_new_product()` | prompt → proposal → TTL پانزده‌دقیقه‌ای → تأیید صریح → فقط یک WooCommerce draft ساده. پیش از تأیید هیچ تغییری در فروشگاه رخ نمی‌دهد. |
 | `What it can do` | `StoreCopilotPage::render_capabilities()` | ۹ ردیف capability، ۶ ردیف status، دو setting زنده و دو setting قفل‌شدهٔ Phase 2. |
-| `Products` | `StoreCopilotPage::render_products()` | فهرست واقعی و compact محصولات، با marker واقعی `_aisaautopilot_generated` برای draft ساخته‌شده توسط AutoPilot؛ بدون edit/publish/bulk CTA. |
+| `Products` | `StoreCopilotPage::render_products()` | فهرست واقعی و compact محصولات، با marker واقعی `_wsaisa_generated` برای draft ساخته‌شده توسط AI Site Assistant؛ بدون edit/publish/bulk CTA. |
 | `Orders` | `StoreCopilotPage::render_orders()` | قرارداد واقعی permissionها را نشان می‌دهد؛ UI ساختگی سفارش، refund یا status-change ندارد. |
 
-هر دو route قدیمی `aisaautopilot-wc-dashboard` و `aisaautopilot-woocommerce` حفظ شده‌اند. اولی renderer canonical را نمایش می‌دهد و دومی به tab `What it can do` می‌رود تا copy قدیمیِ create/edit/bulk قابل‌برداشت نادرست نباشد.
+هر دو route قدیمی `wsaisa-wc-dashboard` و `wsaisa-woocommerce` حفظ شده‌اند. اولی renderer canonical را نمایش می‌دهد و دومی به tab `What it can do` می‌رود تا copy قدیمیِ create/edit/bulk قابل‌برداشت نادرست نباشد.
 
 ## قرارداد فنی و ایمنی
 
@@ -61,6 +61,6 @@
 4. `wordpress_store_copilot_page_integration.php`: **6/0**؛ ترتیب چهار tab، proposal/TTL، capability/status/settings، alias و حذف dashboard قدیمی.
 5. `woo_draft_smoke.php`: **3/0**؛ یک draft سادهٔ WooCommerce با marker مالکیتی، replay و publish validator. `wordpress_store_copilot_read_model_integration.php`: **3/0**؛ read-model واقعی، marker و cleanup در `finally`.
 6. `local_admin_assets_smoke.php`: **18** قرارداد route/asset پاس؛ `local_admin_render_smoke.php` چهار tab Store را روی WordPress محلی render کرد. regression: `wordpress_phase1_integration.php` **45/0** و PHPUnit **131 test / 429 assertion**.
-7. browser release check روی هر دو alias `aisaautopilot-wc-dashboard` و `aisaautopilot-woocommerce`: **exit 0**. desktop، toggle persistence، Products/Orders contract، 390px، console/pageerror و screenshot review پاس شدند. RTL هم یک‌بار با تغییر کنترل‌شدهٔ `dir` و یک‌بار با shell واقعی WordPress در locale `fa_IR` اجرا شد؛ title، description و capability panels همگی داخل viewport ماندند.
+7. browser release check روی هر دو alias `wsaisa-wc-dashboard` و `wsaisa-woocommerce`: **exit 0**. desktop، toggle persistence، Products/Orders contract، 390px، console/pageerror و screenshot review پاس شدند. RTL هم یک‌بار با تغییر کنترل‌شدهٔ `dir` و یک‌بار با shell واقعی WordPress در locale `fa_IR` اجرا شد؛ title، description و capability panels همگی داخل viewport ماندند.
 
 همهٔ گیت‌های A2.6 سبز هستند و نتیجهٔ PASS در tracker اصلی ثبت شده است. موفقیت provider واقعی خارج از این suite باقی می‌ماند، زیرا QA عمداً هیچ درخواست provider خارجی ایجاد نمی‌کند.

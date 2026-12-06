@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Providers\ProviderManager;
 
 /**
  * Ask your knowledge base — the administrator console for testing grounded answers.
@@ -15,11 +15,11 @@ use AISAAutoPilot\Providers\ProviderManager;
  */
 final class ChatPage {
 
-	public const SLUG = 'aisaautopilot-chat';
+	public const SLUG = 'wsaisa-chat';
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$configured = ( new ProviderManager() )->is_configured();
@@ -36,9 +36,9 @@ final class ChatPage {
 		$setup_url   = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
 
 		$samples = array(
-			__( 'What is this website about?', 'ai-site-assistant-autopilot' ),
-			__( 'How can I get in touch?', 'ai-site-assistant-autopilot' ),
-			__( 'What do you offer?', 'ai-site-assistant-autopilot' ),
+			__( 'What is this website about?', 'whitestudio-ai-site-assistant' ),
+			__( 'How can I get in touch?', 'whitestudio-ai-site-assistant' ),
+			__( 'What do you offer?', 'whitestudio-ai-site-assistant' ),
 		);
 
 		Ui::grad_defs();
@@ -48,12 +48,12 @@ final class ChatPage {
 				<?php
 				// A retained Site Knowledge sub-surface (the "Ask" console), so it uses the shared header.
 				Ui::page_header(
-					__( 'Ask your knowledge base', 'ai-site-assistant-autopilot' ),
-					__( 'Test what AutoPilot answers from your indexed content. Visitors never see these conversations.', 'ai-site-assistant-autopilot' ),
+					__( 'Ask your knowledge base', 'whitestudio-ai-site-assistant' ),
+					__( 'Test what AI Site Assistant answers from your indexed content. Visitors never see these conversations.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'   => $chip,
 						'action' => array(
-							'label' => __( 'Back to Site Knowledge', 'ai-site-assistant-autopilot' ),
+							'label' => __( 'Back to Site Knowledge', 'whitestudio-ai-site-assistant' ),
 							'url'   => $kb_url,
 						),
 					)
@@ -63,55 +63,55 @@ final class ChatPage {
 				<div class="sp-chat" data-sp-chat-console>
 					<aside class="sp-chat__aside" aria-labelledby="sp-chat-list-title">
 						<div class="sp-chat__aside-head">
-							<h2 class="sp-chat__aside-title" id="sp-chat-list-title"><?php esc_html_e( 'Conversations', 'ai-site-assistant-autopilot' ); ?></h2>
-							<button type="button" id="sp-chat-new" class="sp-chat__new" title="<?php esc_attr_e( 'New conversation', 'ai-site-assistant-autopilot' ); ?>" aria-label="<?php esc_attr_e( 'New conversation', 'ai-site-assistant-autopilot' ); ?>">
-								<?php echo Ui::icon( 'plus', 14, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+							<h2 class="sp-chat__aside-title" id="sp-chat-list-title"><?php esc_html_e( 'Conversations', 'whitestudio-ai-site-assistant' ); ?></h2>
+							<button type="button" id="sp-chat-new" class="sp-chat__new" title="<?php esc_attr_e( 'New conversation', 'whitestudio-ai-site-assistant' ); ?>" aria-label="<?php esc_attr_e( 'New conversation', 'whitestudio-ai-site-assistant' ); ?>">
+								<?php echo wp_kses( Ui::icon( 'plus', 14, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							</button>
 						</div>
 						<div id="sp-chat-list" class="sp-chat__list" aria-busy="true">
-							<p class="sp-chat__list-note"><?php esc_html_e( 'Loading…', 'ai-site-assistant-autopilot' ); ?></p>
+							<p class="sp-chat__list-note"><?php esc_html_e( 'Loading…', 'whitestudio-ai-site-assistant' ); ?></p>
 						</div>
-						<p class="sp-chat__aside-foot"><?php esc_html_e( 'Only administrators see this console. Visitors use the widget.', 'ai-site-assistant-autopilot' ); ?></p>
+						<p class="sp-chat__aside-foot"><?php esc_html_e( 'Only administrators see this console. Visitors use the widget.', 'whitestudio-ai-site-assistant' ); ?></p>
 					</aside>
 
-					<section class="sp-chat__main" aria-label="<?php esc_attr_e( 'Conversation', 'ai-site-assistant-autopilot' ); ?>">
+					<section class="sp-chat__main" aria-label="<?php esc_attr_e( 'Conversation', 'whitestudio-ai-site-assistant' ); ?>">
 						<div class="sp-chat__meta" data-sp-chat-meta>
-							<?php echo Ui::icon( 'book', 14, '#202a8d', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+							<?php echo wp_kses( Ui::icon( 'book', 14, '#202a8d', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							<span><?php echo esc_html( $this->meta_line( $configured, $kb_total, $chip ) ); ?></span>
 						</div>
 
 						<?php if ( '' !== $lock ) : ?>
 							<div class="sp-chat__notice" data-sp-chat-notice="<?php echo esc_attr( $lock ); ?>">
-								<span class="sp-chat__notice-icon" aria-hidden="true"><?php echo Ui::icon( 'lock', 16, 'currentColor', 2.1 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+								<span class="sp-chat__notice-icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'lock', 16, 'currentColor', 2.1 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 								<div class="sp-chat__notice-body">
-									<strong class="sp-chat__notice-title"><?php esc_html_e( 'Asking is locked', 'ai-site-assistant-autopilot' ); ?></strong>
+									<strong class="sp-chat__notice-title"><?php esc_html_e( 'Asking is locked', 'whitestudio-ai-site-assistant' ); ?></strong>
 									<p class="sp-chat__notice-text"><?php echo esc_html( $this->lock_reason( $lock, $kb_total ) ); ?></p>
 								</div>
 								<?php if ( 'provider' === $lock ) : ?>
-									<a class="sp-chat__notice-btn" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open Setup & Connection', 'ai-site-assistant-autopilot' ); ?></a>
+									<a class="sp-chat__notice-btn" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open Setup & Connection', 'whitestudio-ai-site-assistant' ); ?></a>
 								<?php else : ?>
-									<a class="sp-chat__notice-btn" href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'ai-site-assistant-autopilot' ); ?></a>
+									<a class="sp-chat__notice-btn" href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'whitestudio-ai-site-assistant' ); ?></a>
 								<?php endif; ?>
 							</div>
 						<?php endif; ?>
 
-						<div id="sp-chat-messages" class="sp-chat__msgs" role="log" aria-live="polite" aria-label="<?php esc_attr_e( 'Messages', 'ai-site-assistant-autopilot' ); ?>">
+						<div id="sp-chat-messages" class="sp-chat__msgs" role="log" aria-live="polite" aria-label="<?php esc_attr_e( 'Messages', 'whitestudio-ai-site-assistant' ); ?>">
 							<div class="sp-chat__welcome<?php echo '' !== $lock ? ' is-locked' : ''; ?>" data-sp-chat-welcome>
 								<span class="sp-chat__welcome-icon" aria-hidden="true">
-									<?php echo Ui::icon( '' !== $lock ? 'lock' : 'chat', 22, '' !== $lock ? 'currentColor' : '#202a8d', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+									<?php echo wp_kses( Ui::icon( '' !== $lock ? 'lock' : 'chat', 22, '' !== $lock ? 'currentColor' : '#202a8d', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								</span>
 								<h2 class="sp-chat__welcome-title"><?php echo esc_html( $this->welcome_title( $lock ) ); ?></h2>
 								<p class="sp-chat__welcome-text"><?php echo esc_html( $this->welcome_text( $lock ) ); ?></p>
 								<?php if ( 'provider' === $lock ) : ?>
 									<div class="sp-chat__welcome-actions" data-sp-chat-lock-actions>
-										<a class="sp-btn sp-btn--r8" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open Setup & Connection', 'ai-site-assistant-autopilot' ); ?></a>
+										<a class="sp-btn sp-btn--r8" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open Setup & Connection', 'whitestudio-ai-site-assistant' ); ?></a>
 										<?php if ( $has_kb ) : ?>
-											<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( $entries_url ); ?>"><?php esc_html_e( 'See what is indexed', 'ai-site-assistant-autopilot' ); ?></a>
+											<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( $entries_url ); ?>"><?php esc_html_e( 'See what is indexed', 'whitestudio-ai-site-assistant' ); ?></a>
 										<?php endif; ?>
 									</div>
 								<?php elseif ( 'knowledge' === $lock ) : ?>
 									<div class="sp-chat__welcome-actions" data-sp-chat-lock-actions>
-										<a class="sp-btn sp-btn--r8" href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'ai-site-assistant-autopilot' ); ?></a>
+										<a class="sp-btn sp-btn--r8" href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'whitestudio-ai-site-assistant' ); ?></a>
 									</div>
 								<?php endif; ?>
 								<div class="sp-chat__chips">
@@ -119,7 +119,7 @@ final class ChatPage {
 										<button type="button" class="sp-chat__chip" data-question="<?php echo esc_attr( $sample ); ?>" <?php disabled( ! $ready ); ?>>
 											<?php
 											if ( ! $ready ) {
-												echo Ui::icon( 'lock', 12, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup.
+												echo wp_kses( Ui::icon( 'lock', 12, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() );
 											}
 											echo esc_html( $sample );
 											?>
@@ -131,8 +131,8 @@ final class ChatPage {
 									<?php
 									echo esc_html(
 										'provider' === $lock
-											? __( 'Suggestions stay locked until a service is connected.', 'ai-site-assistant-autopilot' )
-											: __( 'Suggestions stay locked until content is indexed.', 'ai-site-assistant-autopilot' )
+											? __( 'Suggestions stay locked until a service is connected.', 'whitestudio-ai-site-assistant' )
+											: __( 'Suggestions stay locked until content is indexed.', 'whitestudio-ai-site-assistant' )
 									);
 									?>
 									</p>
@@ -143,21 +143,21 @@ final class ChatPage {
 						<div class="sp-chat__composer">
 							<p id="sp-chat-status" class="sp-chat__status" role="status" aria-live="polite"></p>
 							<div class="sp-chat__field<?php echo $ready ? '' : ' is-disabled'; ?>">
-								<label class="sp-sr" for="sp-chat-input"><?php esc_html_e( 'Your question', 'ai-site-assistant-autopilot' ); ?></label>
+								<label class="sp-sr" for="sp-chat-input"><?php esc_html_e( 'Your question', 'whitestudio-ai-site-assistant' ); ?></label>
 								<textarea id="sp-chat-input" rows="1" maxlength="2000" placeholder="<?php echo esc_attr( $this->placeholder( $lock ) ); ?>" aria-describedby="sp-chat-foot" <?php disabled( ! $ready ); ?>></textarea>
-								<button type="button" id="sp-mic-btn" class="sp-mic" aria-pressed="false" aria-label="<?php esc_attr_e( 'Record a question', 'ai-site-assistant-autopilot' ); ?>" title="<?php esc_attr_e( 'Record a question', 'ai-site-assistant-autopilot' ); ?>" <?php disabled( ! $ready ); ?>>
-									<?php echo Ui::icon( 'mic', 16, 'currentColor', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+								<button type="button" id="sp-mic-btn" class="sp-mic" aria-pressed="false" aria-label="<?php esc_attr_e( 'Record a question', 'whitestudio-ai-site-assistant' ); ?>" title="<?php esc_attr_e( 'Record a question', 'whitestudio-ai-site-assistant' ); ?>" <?php disabled( ! $ready ); ?>>
+									<?php echo wp_kses( Ui::icon( 'mic', 16, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								</button>
-								<button type="button" id="sp-chat-send" class="sp-send" aria-label="<?php esc_attr_e( 'Send', 'ai-site-assistant-autopilot' ); ?>" title="<?php esc_attr_e( 'Send', 'ai-site-assistant-autopilot' ); ?>" disabled>
-									<?php echo Ui::icon( 'send', 16, 'currentColor', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+								<button type="button" id="sp-chat-send" class="sp-send" aria-label="<?php esc_attr_e( 'Send', 'whitestudio-ai-site-assistant' ); ?>" title="<?php esc_attr_e( 'Send', 'whitestudio-ai-site-assistant' ); ?>" disabled>
+									<?php echo wp_kses( Ui::icon( 'send', 16, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								</button>
 							</div>
 							<p id="sp-chat-foot" class="sp-chat__foot">
 							<?php
 							echo esc_html(
 								'' !== $lock
-									? __( 'Nothing is sent while this is locked.', 'ai-site-assistant-autopilot' )
-									: __( 'Each question uses tokens from your monthly cap.', 'ai-site-assistant-autopilot' )
+									? __( 'Nothing is sent while this is locked.', 'whitestudio-ai-site-assistant' )
+									: __( 'Each question uses tokens from your monthly cap.', 'whitestudio-ai-site-assistant' )
 							);
 							?>
 							</p>
@@ -189,18 +189,18 @@ final class ChatPage {
 	 */
 	private function meta_line( bool $configured, int $kb_total, array $chip ): string {
 		if ( ! $configured ) {
-			return __( 'Not connected — answers are paused', 'ai-site-assistant-autopilot' );
+			return __( 'Not connected — answers are paused', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'warn' === $chip['tone'] ) {
 			return $chip['label'];
 		}
 		if ( $kb_total <= 0 ) {
-			return __( 'No indexed content yet — answers need something to read', 'ai-site-assistant-autopilot' );
+			return __( 'No indexed content yet — answers need something to read', 'whitestudio-ai-site-assistant' );
 		}
 
 		return sprintf(
 			/* translators: 1: number of indexed items, 2: AI service and model. */
-			_n( 'Answers from %1$s indexed item · %2$s', 'Answers from %1$s indexed items · %2$s', $kb_total, 'ai-site-assistant-autopilot' ),
+			_n( 'Answers from %1$s indexed item · %2$s', 'Answers from %1$s indexed items · %2$s', $kb_total, 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $kb_total ),
 			$chip['label']
 		);
@@ -211,50 +211,50 @@ final class ChatPage {
 	 */
 	private function lock_reason( string $lock, int $kb_total ): string {
 		if ( 'knowledge' === $lock ) {
-			return __( 'Nothing has been indexed yet, so there is nothing to answer from. Index your content in Site Knowledge first.', 'ai-site-assistant-autopilot' );
+			return __( 'Nothing has been indexed yet, so there is nothing to answer from. Index your content in Site Knowledge first.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( $kb_total > 0 ) {
 			return sprintf(
 				/* translators: %s: number of indexed items. */
-				_n( 'No AI service is connected, so nothing can answer yet. Your content is ready — %s item is indexed.', 'No AI service is connected, so nothing can answer yet. Your content is ready — %s items are indexed.', $kb_total, 'ai-site-assistant-autopilot' ),
+				_n( 'No AI service is connected, so nothing can answer yet. Your content is ready — %s item is indexed.', 'No AI service is connected, so nothing can answer yet. Your content is ready — %s items are indexed.', $kb_total, 'whitestudio-ai-site-assistant' ),
 				number_format_i18n( $kb_total )
 			);
 		}
 
-		return __( 'No AI service is connected and nothing has been indexed yet, so nothing can answer.', 'ai-site-assistant-autopilot' );
+		return __( 'No AI service is connected and nothing has been indexed yet, so nothing can answer.', 'whitestudio-ai-site-assistant' );
 	}
 
 	private function welcome_title( string $lock ): string {
 		if ( 'provider' === $lock ) {
-			return __( 'Asking is locked until a service is connected', 'ai-site-assistant-autopilot' );
+			return __( 'Asking is locked until a service is connected', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'knowledge' === $lock ) {
-			return __( 'Asking is locked until content is indexed', 'ai-site-assistant-autopilot' );
+			return __( 'Asking is locked until content is indexed', 'whitestudio-ai-site-assistant' );
 		}
 
-		return __( 'Ask what your visitors would ask', 'ai-site-assistant-autopilot' );
+		return __( 'Ask what your visitors would ask', 'whitestudio-ai-site-assistant' );
 	}
 
 	private function welcome_text( string $lock ): string {
 		if ( 'provider' === $lock ) {
-			return __( 'The message box, the microphone and the suggestions below stay locked. Connect a service in Setup & Connection, then come back here.', 'ai-site-assistant-autopilot' );
+			return __( 'The message box, the microphone and the suggestions below stay locked. Connect a service in Setup & Connection, then come back here.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'knowledge' === $lock ) {
-			return __( 'The message box, the microphone and the suggestions below stay locked. Index your content in Site Knowledge, then come back here.', 'ai-site-assistant-autopilot' );
+			return __( 'The message box, the microphone and the suggestions below stay locked. Index your content in Site Knowledge, then come back here.', 'whitestudio-ai-site-assistant' );
 		}
 
-		return __( 'Answers come only from indexed content, with the pages they used. It is the quickest way to spot a missing page.', 'ai-site-assistant-autopilot' );
+		return __( 'Answers come only from indexed content, with the pages they used. It is the quickest way to spot a missing page.', 'whitestudio-ai-site-assistant' );
 	}
 
 	private function placeholder( string $lock ): string {
 		if ( 'provider' === $lock ) {
-			return __( 'Locked — connect an AI service to ask a question', 'ai-site-assistant-autopilot' );
+			return __( 'Locked — connect an AI service to ask a question', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'knowledge' === $lock ) {
-			return __( 'Locked — index your content to ask a question', 'ai-site-assistant-autopilot' );
+			return __( 'Locked — index your content to ask a question', 'whitestudio-ai-site-assistant' );
 		}
 
-		return __( 'Ask anything about your site…', 'ai-site-assistant-autopilot' );
+		return __( 'Ask anything about your site…', 'whitestudio-ai-site-assistant' );
 	}
 
 	/**
@@ -264,44 +264,44 @@ final class ChatPage {
 	 */
 	private function strings(): array {
 		return array(
-			'noConversations'  => __( 'No conversations yet. Your questions appear here.', 'ai-site-assistant-autopilot' ),
-			'listFailed'       => __( 'Could not load conversations.', 'ai-site-assistant-autopilot' ),
-			'untitled'         => __( 'New conversation', 'ai-site-assistant-autopilot' ),
-			'today'            => __( 'Today', 'ai-site-assistant-autopilot' ),
-			'yesterday'        => __( 'Yesterday', 'ai-site-assistant-autopilot' ),
+			'noConversations'  => __( 'No conversations yet. Your questions appear here.', 'whitestudio-ai-site-assistant' ),
+			'listFailed'       => __( 'Could not load conversations.', 'whitestudio-ai-site-assistant' ),
+			'untitled'         => __( 'New conversation', 'whitestudio-ai-site-assistant' ),
+			'today'            => __( 'Today', 'whitestudio-ai-site-assistant' ),
+			'yesterday'        => __( 'Yesterday', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: conversation title. */
-			'deleteLabel'      => __( 'Delete “%s”', 'ai-site-assistant-autopilot' ),
-			'deleteTitle'      => __( 'Delete this conversation?', 'ai-site-assistant-autopilot' ),
-			'deleteBody'       => __( 'It is removed from this console for good. Nothing on your site changes.', 'ai-site-assistant-autopilot' ),
-			'deleteCta'        => __( 'Delete conversation', 'ai-site-assistant-autopilot' ),
-			'deleted'          => __( 'Conversation deleted.', 'ai-site-assistant-autopilot' ),
-			'deleteFailed'     => __( 'Could not delete the conversation. Please try again.', 'ai-site-assistant-autopilot' ),
-			'openFailed'       => __( 'Could not open this conversation. Please try again.', 'ai-site-assistant-autopilot' ),
-			'sources'          => __( 'From:', 'ai-site-assistant-autopilot' ),
-			'notFound'         => __( 'Not in your content', 'ai-site-assistant-autopilot' ),
-			'seeGaps'          => __( 'See questions your site could not answer', 'ai-site-assistant-autopilot' ),
-			'handoffNote'      => __( 'Visitors are offered a person at this point.', 'ai-site-assistant-autopilot' ),
-			'thinking'         => __( 'Finding an answer…', 'ai-site-assistant-autopilot' ),
-			'answerFailed'     => __( 'Could not get an answer. Please try again.', 'ai-site-assistant-autopilot' ),
-			'networkError'     => __( 'Network error. Please try again.', 'ai-site-assistant-autopilot' ),
-			'errorTitle'       => __( 'No answer came back', 'ai-site-assistant-autopilot' ),
-			'errorProvider'    => __( 'The AI service did not return an answer. Ask again, or check the connection in Health.', 'ai-site-assistant-autopilot' ),
-			'askAgain'         => __( 'Ask again', 'ai-site-assistant-autopilot' ),
-			'openHealth'       => __( 'Open Health', 'ai-site-assistant-autopilot' ),
-			'openUsage'        => __( 'Open Usage & Cost', 'ai-site-assistant-autopilot' ),
-			'listen'           => __( 'Listen', 'ai-site-assistant-autopilot' ),
-			'stopAudio'        => __( 'Stop audio', 'ai-site-assistant-autopilot' ),
-			'recordStart'      => __( 'Record a question', 'ai-site-assistant-autopilot' ),
-			'recordStop'       => __( 'Stop recording', 'ai-site-assistant-autopilot' ),
-			'listening'        => __( 'Listening… Select the microphone again when you are finished.', 'ai-site-assistant-autopilot' ),
-			'transcribing'     => __( 'Transcribing your question…', 'ai-site-assistant-autopilot' ),
-			'transcriptReady'  => __( 'Transcript ready — check it, then send. Nothing is sent on its own.', 'ai-site-assistant-autopilot' ),
-			'transcribeFailed' => __( 'Voice transcription failed. Please try again.', 'ai-site-assistant-autopilot' ),
-			'noAudio'          => __( 'No audio was captured. Please try again.', 'ai-site-assistant-autopilot' ),
-			'maxDuration'      => __( 'Maximum recording time reached. Transcribing…', 'ai-site-assistant-autopilot' ),
-			'micUnsupported'   => __( 'Voice recording is not supported in this browser.', 'ai-site-assistant-autopilot' ),
-			'micDenied'        => __( 'Microphone access was denied. Allow it in your browser, then try again.', 'ai-site-assistant-autopilot' ),
-			'recorderFailed'   => __( 'This browser cannot create a supported voice recording.', 'ai-site-assistant-autopilot' ),
+			'deleteLabel'      => __( 'Delete “%s”', 'whitestudio-ai-site-assistant' ),
+			'deleteTitle'      => __( 'Delete this conversation?', 'whitestudio-ai-site-assistant' ),
+			'deleteBody'       => __( 'It is removed from this console for good. Nothing on your site changes.', 'whitestudio-ai-site-assistant' ),
+			'deleteCta'        => __( 'Delete conversation', 'whitestudio-ai-site-assistant' ),
+			'deleted'          => __( 'Conversation deleted.', 'whitestudio-ai-site-assistant' ),
+			'deleteFailed'     => __( 'Could not delete the conversation. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'openFailed'       => __( 'Could not open this conversation. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'sources'          => __( 'From:', 'whitestudio-ai-site-assistant' ),
+			'notFound'         => __( 'Not in your content', 'whitestudio-ai-site-assistant' ),
+			'seeGaps'          => __( 'See questions your site could not answer', 'whitestudio-ai-site-assistant' ),
+			'handoffNote'      => __( 'Visitors are offered a person at this point.', 'whitestudio-ai-site-assistant' ),
+			'thinking'         => __( 'Finding an answer…', 'whitestudio-ai-site-assistant' ),
+			'answerFailed'     => __( 'Could not get an answer. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'networkError'     => __( 'Network error. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'errorTitle'       => __( 'No answer came back', 'whitestudio-ai-site-assistant' ),
+			'errorProvider'    => __( 'The AI service did not return an answer. Ask again, or check the connection in Health.', 'whitestudio-ai-site-assistant' ),
+			'askAgain'         => __( 'Ask again', 'whitestudio-ai-site-assistant' ),
+			'openHealth'       => __( 'Open Health', 'whitestudio-ai-site-assistant' ),
+			'openUsage'        => __( 'Open Usage & Cost', 'whitestudio-ai-site-assistant' ),
+			'listen'           => __( 'Listen', 'whitestudio-ai-site-assistant' ),
+			'stopAudio'        => __( 'Stop audio', 'whitestudio-ai-site-assistant' ),
+			'recordStart'      => __( 'Record a question', 'whitestudio-ai-site-assistant' ),
+			'recordStop'       => __( 'Stop recording', 'whitestudio-ai-site-assistant' ),
+			'listening'        => __( 'Listening… Select the microphone again when you are finished.', 'whitestudio-ai-site-assistant' ),
+			'transcribing'     => __( 'Transcribing your question…', 'whitestudio-ai-site-assistant' ),
+			'transcriptReady'  => __( 'Transcript ready — check it, then send. Nothing is sent on its own.', 'whitestudio-ai-site-assistant' ),
+			'transcribeFailed' => __( 'Voice transcription failed. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'noAudio'          => __( 'No audio was captured. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'maxDuration'      => __( 'Maximum recording time reached. Transcribing…', 'whitestudio-ai-site-assistant' ),
+			'micUnsupported'   => __( 'Voice recording is not supported in this browser.', 'whitestudio-ai-site-assistant' ),
+			'micDenied'        => __( 'Microphone access was denied. Allow it in your browser, then try again.', 'whitestudio-ai-site-assistant' ),
+			'recorderFailed'   => __( 'This browser cannot create a supported voice recording.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 }

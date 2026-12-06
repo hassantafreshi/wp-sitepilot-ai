@@ -1,8 +1,8 @@
-# Workflow اجرایی بازطراحی UI/UX موکاپ — AutoPilot AI
+# Workflow اجرایی بازطراحی UI/UX موکاپ — AI Site Assistant
 
 وضعیت: بازبینی تطبیق صفحه‌به‌صفحه در جریان؛ تکمیل نهایی تأیید نشده  
 تاریخ: 2026-08-26  
-دامنه: `apps/wordpress-plugin/ai-site-assistant-autopilot`
+دامنه: `apps/wordpress-plugin/whitestudio-ai-site-assistant`
 
 ## 1. هدف و منبع حقیقت
 
@@ -10,7 +10,7 @@
 
 منبع حقیقت بصری و رفتاری:
 
-- `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html`
+- `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html`
 - `mockups/design_handoff_admin_redesign/Form Composer.dc.html`
 - `mockups/design_handoff_admin_redesign/EFB Builder Chat.dc.html`
 - `mockups/design_handoff_admin_redesign/Front Chat Widget.dc.html`
@@ -19,7 +19,7 @@
 
 ## 2. قراردادهای غیرقابل‌تغییر
 
-1. namespace `AISAAutoPilot`، پیشوندهای `aisaautopilot_*` و REST namespace `aisaautopilot/v1` ثابت می‌مانند.
+1. namespace `WSAISA`، پیشوندهای `wsaisa_*` و REST namespace `wsaisa/v1` ثابت می‌مانند.
 2. قرارداد WooCommerce ثابت است: فقط ساخت product draft؛ هرگونه publish/edit/bulk یا تغییر/refund سفارش در UI قفل‌شده و غیرعملیاتی می‌ماند.
 3. API key و secret هرگز به DOM، REST response یا log برنمی‌گردد.
 4. route و قابلیت قدیمی حذف نمی‌شود. اگر صفحه‌ای از IA جدید حذف شد، slug آن alias قابل‌دسترسی باقی می‌ماند و فقط از منو پنهان می‌شود.
@@ -35,12 +35,12 @@
 | Integrations | `IntegrationsPage` جدید، مبتنی بر Settings و detectorهای فعلی |
 | Site Knowledge | `KnowledgeBasePage` با tabها؛ AI Chat ادمین زیر-tab «Ask your knowledge base» |
 | Answer Desk | `ChatWidgetSettings` با tabهای Conversations/Widget/Handoff/Voice؛ widget عمومی هم‌سو |
-| Store Copilot | سطح یکپارچهٔ `WooCommerceDashboardPage` و `WooCommerceSettings` با tab؛ slugهای قدیمی alias |
+| Store Assistant | سطح یکپارچهٔ `WooCommerceDashboardPage` و `WooCommerceSettings` با tab؛ slugهای قدیمی alias |
 | Content Studio | `CopilotPage` + `NativeFormsPage` در tab «Your forms»؛ فرم، blog/page/meta draft با preview و approval واقعی |
 | Activity Log | نمایش واحد از `LogsPage` و `HistoryPage`؛ هر دو slug alias |
 | EFB Copilot | صفحهٔ EFB و FAB/modal با field-selection awareness |
 
-نام نمایشی در UI: **AutoPilot AI**. این نام فقط رشتهٔ نمایشی است و هیچ شناسهٔ فنی را عوض نمی‌کند.
+نام نمایشی در UI: **AI Site Assistant**. این نام فقط رشتهٔ نمایشی است و هیچ شناسهٔ فنی را عوض نمی‌کند.
 
 ## 4. ترتیب اجرایی (تنها ترتیب مجاز تغییر)
 
@@ -52,7 +52,7 @@
 - [~] 5. Creation: Content Studio به form و blog/page/meta draft واقعی با plan/validate/preview/approval/execute متصل شد؛ اما Templates/History موکاپ هنوز یکپارچه نشده‌اند.
 - [~] 6. Setup + Integrations: wizard چهارمرحله‌ای و hub دارای feature-gate واقعی؛ تطبیق visual/live باقی است.
 - [~] 7. Answer Desk + frontend: widget، conversation opt-in، handoff inbox، voice و RTL/LTR public UI؛ IA کامل موکاپ و real-time voice تکمیل نشده‌اند.
-- [ ] 8. Store + EFB: Store Copilot draft-only و EFB modal/FAB/field selection.
+- [ ] 8. Store + EFB: Store Assistant draft-only و EFB modal/FAB/field selection.
 - [~] 9. QA: syntax PHP، PHPUnit و PHPCS فایل‌های تغییرکرده انجام شد؛ بررسی live WordPress/Playwright، POT/fa_IR و audit صفحه‌به‌صفحه باز هستند. مرجع وضعیت: `MOCKUP_PARITY_AUDIT_FA.md`.
 
 هر مرحله فقط پس از عبور از معیار پذیرش خودش به مرحلهٔ بعد می‌رود؛ هر تغییر خارج از این دامنه باید ابتدا به این فایل افزوده شود.

@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Execution\ContentDraftExecutor;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Execution\ContentDraftExecutor;
 
 final class ActionStoreTest extends TestCase {
 
 	protected function setUp(): void {
-		$GLOBALS['aisaautopilot_test_transients'] = array();
-		$GLOBALS['aisaautopilot_test_added_options'] = array();
-		$GLOBALS['aisaautopilot_test_user_id'] = 7;
+		$GLOBALS['wsaisa_test_transients'] = array();
+		$GLOBALS['wsaisa_test_added_options'] = array();
+		$GLOBALS['wsaisa_test_user_id'] = 7;
 	}
 
 	public function test_wrong_user_cannot_consume_another_users_proposal(): void {
@@ -49,8 +49,8 @@ final class ActionStoreTest extends TestCase {
 		self::assertSame( 'invalid_action', $result['code'] );
 		self::assertNotNull( $store->get( $id ), 'A Content Studio mismatch must leave the proposal available.' );
 		self::assertArrayNotHasKey(
-			'aisaautopilot_action_claim_' . str_replace( '-', '', $id ),
-			$GLOBALS['aisaautopilot_test_added_options'],
+			'wsaisa_action_claim_' . str_replace( '-', '', $id ),
+			$GLOBALS['wsaisa_test_added_options'],
 			'A connector mismatch must not create a replay lock.'
 		);
 

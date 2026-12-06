@@ -10,10 +10,10 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
@@ -32,7 +32,7 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 $dispatch = static function ( int $user_id, array $params ): \WP_REST_Response {
 	wp_set_current_user( $user_id );
 
-	$request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/widget/admin-settings' );
+	$request = new WP_REST_Request( 'POST', '/wsaisa/v1/widget/admin-settings' );
 	foreach ( $params as $key => $value ) {
 		$request->set_param( $key, $value );
 	}
@@ -66,13 +66,13 @@ try {
 	do_action( 'rest_api_init' );
 	$routes = rest_get_server()->get_routes();
 	$check(
-		isset( $routes['/aisaautopilot/v1/widget/admin-settings'] ),
+		isset( $routes['/wsaisa/v1/widget/admin-settings'] ),
 		'Compact Widget update route is registered separately from public widget settings'
 	);
 
 	$subscriber_id = wp_insert_user(
 		array(
-			'user_login' => 'aisaautopilot_widget_' . wp_generate_password( 12, false, false ),
+			'user_login' => 'wsaisa_widget_' . wp_generate_password( 12, false, false ),
 			'user_pass'  => wp_generate_password( 24, true, true ),
 			'user_email' => 'widget-' . wp_generate_password( 12, false, false ) . '@example.test',
 			'role'       => 'subscriber',

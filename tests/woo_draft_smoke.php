@@ -3,7 +3,7 @@
  * Isolated Phase 1 WooCommerce draft workflow check.
  *
  * The local XAMPP install keeps WooCommerce inactive, so this test supplies a
- * tiny WooCommerce CRUD double. It verifies AISAAutoPilot's contract without
+ * tiny WooCommerce CRUD double. It verifies AI Site Assistant's contract without
  * modifying a store: only a simple draft is created and the proposal cannot
  * be replayed.
  */
@@ -11,9 +11,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
 
-use AISAAutoPilot\Connectors\WooCommerceProductSkill;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Skills\ProductPlanValidator;
+use WSAISA\Connectors\WooCommerceProductSkill;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Skills\ProductPlanValidator;
 
 if ( ! class_exists( 'WooCommerce' ) ) {
 	final class WooCommerce {}
@@ -54,9 +54,9 @@ $check = static function ( bool $ok, string $name ) use ( &$passed, &$failed ): 
 	$ok ? ++$passed : ++$failed;
 };
 
-$GLOBALS['aisaautopilot_test_transients'] = array();
-$GLOBALS['aisaautopilot_test_added_options'] = array();
-$GLOBALS['aisaautopilot_test_user_id'] = 7;
+$GLOBALS['wsaisa_test_transients'] = array();
+$GLOBALS['wsaisa_test_added_options'] = array();
+$GLOBALS['wsaisa_test_user_id'] = 7;
 
 $plan = array(
 	'name' => 'P1 Coffee', 'description' => 'Temporary draft description.', 'short_description' => 'Coffee.',
@@ -66,7 +66,7 @@ $plan = array(
 $store = new ActionStore();
 $id = $store->create( $plan, 'woocommerce_product_draft' );
 $result = ( new WooCommerceProductSkill( $store ) )->execute( $id );
-$check( ! empty( $result['ok'] ) && 9101 === (int) ( $result['product_id'] ?? 0 ) && 'draft' === ( WC_Product_Simple::$last['status'] ?? '' ) && 'simple' === $plan['type'] && '1' === ( WC_Product_Simple::$last['meta']['_aisaautopilot_generated'] ?? '' ), 'approved proposal creates one simple WooCommerce draft with an AutoPilot source marker' );
+$check( ! empty( $result['ok'] ) && 9101 === (int) ( $result['product_id'] ?? 0 ) && 'draft' === ( WC_Product_Simple::$last['status'] ?? '' ) && 'simple' === $plan['type'] && '1' === ( WC_Product_Simple::$last['meta']['_wsaisa_generated'] ?? '' ), 'approved proposal creates one simple WooCommerce draft with an AI Site Assistant source marker' );
 $replay = ( new WooCommerceProductSkill( $store ) )->execute( $id );
 $check( empty( $replay['ok'] ) && 'action_expired' === ( $replay['code'] ?? '' ), 'WooCommerce product draft proposal cannot be replayed' );
 $invalid = ( new ProductPlanValidator() )->validate( array_merge( $plan, array( 'status' => 'publish' ) ) );

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Skills\FormPlanValidator;
+use WSAISA\Skills\FormPlanValidator;
 
 final class FormPlanValidatorTest extends TestCase {
 

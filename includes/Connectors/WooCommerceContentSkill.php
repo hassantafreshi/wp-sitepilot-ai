@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Connectors;
+namespace WSAISA\Connectors;
 
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ProviderManager;
 
 /**
  * WooCommerce Content + SEO Skill.
@@ -42,7 +42,7 @@ class WooCommerceContentSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -51,7 +51,7 @@ class WooCommerceContentSkill {
 			if ( ! $product ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Product not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Product not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -59,7 +59,7 @@ class WooCommerceContentSkill {
 			if ( ! $manager->is_configured() ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'AI provider is not configured.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'AI provider is not configured.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -82,10 +82,10 @@ class WooCommerceContentSkill {
 			}
 
 			$tone_map = array(
-				'professional' => __( 'Professional and informative', 'ai-site-assistant-autopilot' ),
-				'friendly'     => __( 'Friendly and approachable', 'ai-site-assistant-autopilot' ),
-				'luxury'       => __( 'Luxurious and premium', 'ai-site-assistant-autopilot' ),
-				'technical'    => __( 'Technical and detailed', 'ai-site-assistant-autopilot' ),
+				'professional' => __( 'Professional and informative', 'whitestudio-ai-site-assistant' ),
+				'friendly'     => __( 'Friendly and approachable', 'whitestudio-ai-site-assistant' ),
+				'luxury'       => __( 'Luxurious and premium', 'whitestudio-ai-site-assistant' ),
+				'technical'    => __( 'Technical and detailed', 'whitestudio-ai-site-assistant' ),
 			);
 
 			$tone_desc = $tone_map[ $tone ] ?? $tone_map['professional'];
@@ -140,7 +140,7 @@ class WooCommerceContentSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -149,7 +149,7 @@ class WooCommerceContentSkill {
 			if ( ! $product ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Product not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Product not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -157,7 +157,7 @@ class WooCommerceContentSkill {
 			if ( ! $manager->is_configured() ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'AI provider is not configured.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'AI provider is not configured.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -214,7 +214,7 @@ class WooCommerceContentSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -223,7 +223,7 @@ class WooCommerceContentSkill {
 			if ( ! $product ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Product not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Product not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -231,7 +231,7 @@ class WooCommerceContentSkill {
 			if ( ! $manager->is_configured() ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'AI provider is not configured.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'AI provider is not configured.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -240,9 +240,9 @@ class WooCommerceContentSkill {
 			$sale_price = $product->get_sale_price();
 
 			$type_map = array(
-				'short'  => __( 'Short social media post (max 280 characters). Include emojis and hashtags.', 'ai-site-assistant-autopilot' ),
-				'medium' => __( 'Medium email newsletter paragraph (100-150 words). Engaging and persuasive.', 'ai-site-assistant-autopilot' ),
-				'long'   => __( 'Long blog-style promotional article (300-400 words). Storytelling approach.', 'ai-site-assistant-autopilot' ),
+				'short'  => __( 'Short social media post (max 280 characters). Include emojis and hashtags.', 'whitestudio-ai-site-assistant' ),
+				'medium' => __( 'Medium email newsletter paragraph (100-150 words). Engaging and persuasive.', 'whitestudio-ai-site-assistant' ),
+				'long'   => __( 'Long blog-style promotional article (300-400 words). Storytelling approach.', 'whitestudio-ai-site-assistant' ),
 			);
 
 			$type_desc = $type_map[ $type ] ?? $type_map['short'];
@@ -290,7 +290,7 @@ class WooCommerceContentSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -310,7 +310,7 @@ class WooCommerceContentSkill {
 				$results[] = array(
 					'product_id'  => $pid,
 					/* translators: %d: WooCommerce product ID. */
-					'product'     => $r['product'] ?? sprintf( __( 'Product #%d', 'ai-site-assistant-autopilot' ), $pid ),
+					'product'     => $r['product'] ?? sprintf( __( 'Product #%d', 'whitestudio-ai-site-assistant' ), $pid ),
 					'description' => $r['description'],
 					'status'      => 'generated',
 				);
@@ -346,7 +346,7 @@ class WooCommerceContentSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -355,7 +355,7 @@ class WooCommerceContentSkill {
 			if ( ! $product ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Product not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Product not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -402,27 +402,27 @@ class WooCommerceContentSkill {
 			'templates' => array(
 				array(
 					'id'    => 'description',
-					'name'  => __( 'Product Description', 'ai-site-assistant-autopilot' ),
+					'name'  => __( 'Product Description', 'whitestudio-ai-site-assistant' ),
 					'tones' => array( 'professional', 'friendly', 'luxury', 'technical' ),
 				),
 				array(
 					'id'    => 'seo',
-					'name'  => __( 'SEO Title + Meta', 'ai-site-assistant-autopilot' ),
+					'name'  => __( 'SEO Title + Meta', 'whitestudio-ai-site-assistant' ),
 					'tones' => array(),
 				),
 				array(
 					'id'    => 'promo_short',
-					'name'  => __( 'Social Media Post', 'ai-site-assistant-autopilot' ),
+					'name'  => __( 'Social Media Post', 'whitestudio-ai-site-assistant' ),
 					'tones' => array(),
 				),
 				array(
 					'id'    => 'promo_medium',
-					'name'  => __( 'Email Newsletter', 'ai-site-assistant-autopilot' ),
+					'name'  => __( 'Email Newsletter', 'whitestudio-ai-site-assistant' ),
 					'tones' => array(),
 				),
 				array(
 					'id'    => 'promo_long',
-					'name'  => __( 'Blog Article', 'ai-site-assistant-autopilot' ),
+					'name'  => __( 'Blog Article', 'whitestudio-ai-site-assistant' ),
 					'tones' => array(),
 				),
 			),

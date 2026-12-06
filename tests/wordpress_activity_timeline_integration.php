@@ -8,15 +8,15 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Activity\ActivityFeed;
-use AISAAutoPilot\Activity\ActivityTimeline;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Activity\ActivityFeed;
+use WSAISA\Activity\ActivityTimeline;
+use WSAISA\Logging\Logger;
 
 $original_user_id  = get_current_user_id();
-$original_logs     = get_option( 'aisaautopilot_logs', null );
+$original_logs     = get_option( 'wsaisa_logs', null );
 $original_timezone = get_option( 'timezone_string', null );
 $original_offset   = get_option( 'gmt_offset', null );
 $checks            = array();
@@ -61,7 +61,7 @@ try {
 			array(
 				'post_type'   => 'post',
 				'post_status' => 'draft',
-				'post_title'  => 'AISAAutoPilot Activity Timeline fixture',
+				'post_title'  => 'AI Site Assistant Activity Timeline fixture',
 			)
 		),
 		true
@@ -70,12 +70,12 @@ try {
 		$post_id = 0;
 	} else {
 		$post_id = (int) $post_id;
-		update_post_meta( $post_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $post_id, '_wsaisa_generated', '1' );
 	}
 
 	$now = (int) strtotime( '2026-09-06T18:00:00+00:00' );
 	update_option(
-		'aisaautopilot_logs',
+		'wsaisa_logs',
 		array(
 			array(
 				'time'    => gmdate( 'c', $now - ( 2 * DAY_IN_SECONDS ) ),
@@ -135,39 +135,39 @@ try {
 		'Activity feed keeps only the non-sensitive resource identifiers needed for a truthful row action'
 	);
 
-	$today       = $find_group( $groups, __( 'Today', 'ai-site-assistant-autopilot' ) );
+	$today       = $find_group( $groups, __( 'Today', 'whitestudio-ai-site-assistant' ) );
 	$content_row = $find_row( $groups, 'Timeline content draft' );
 	$store_row   = $find_row( $groups, 'Timeline missing product' );
 	$check(
 		2 === count( (array) ( $today['rows'] ?? array() ) )
 		&& 'Timeline missing product' === ( $today['rows'][0]['summary'] ?? '' )
-		&& __( 'Content Studio', 'ai-site-assistant-autopilot' ) === ( $content_row['feature'] ?? '' )
-		&& __( 'Recorded', 'ai-site-assistant-autopilot' ) === ( $content_row['state'] ?? '' )
+		&& __( 'Content Studio', 'whitestudio-ai-site-assistant' ) === ( $content_row['feature'] ?? '' )
+		&& __( 'Recorded', 'whitestudio-ai-site-assistant' ) === ( $content_row['state'] ?? '' )
 		&& 'off' === ( $content_row['tone'] ?? '' )
-		&& __( 'Open draft', 'ai-site-assistant-autopilot' ) === ( $content_row['action']['label'] ?? '' )
+		&& __( 'Open draft', 'whitestudio-ai-site-assistant' ) === ( $content_row['action']['label'] ?? '' )
 		&& false !== strpos( (string) ( $content_row['action']['url'] ?? '' ), 'post=' . $post_id ),
 		'Today groups newest-first and exposes Open draft only for the generated draft that still exists'
 	);
 	$check(
-		__( 'Store Copilot', 'ai-site-assistant-autopilot' ) === ( $store_row['feature'] ?? '' )
+		__( 'Store Assistant', 'whitestudio-ai-site-assistant' ) === ( $store_row['feature'] ?? '' )
 		&& array_key_exists( 'action', $store_row )
 		&& null === $store_row['action']
-		&& __( 'Answer Desk', 'ai-site-assistant-autopilot' ) === ( $find_row( $groups, 'Timeline handoff review' )['feature'] ?? '' )
-		&& __( 'Review', 'ai-site-assistant-autopilot' ) === ( $find_row( $groups, 'Timeline handoff review' )['state'] ?? '' )
-		&& __( 'Site Knowledge', 'ai-site-assistant-autopilot' ) === ( $find_row( $groups, 'Timeline old index issue' )['feature'] ?? '' )
-		&& __( 'Needs attention', 'ai-site-assistant-autopilot' ) === ( $find_row( $groups, 'Timeline old index issue' )['state'] ?? '' ),
+		&& __( 'Answer Desk', 'whitestudio-ai-site-assistant' ) === ( $find_row( $groups, 'Timeline handoff review' )['feature'] ?? '' )
+		&& __( 'Review', 'whitestudio-ai-site-assistant' ) === ( $find_row( $groups, 'Timeline handoff review' )['state'] ?? '' )
+		&& __( 'Site Knowledge', 'whitestudio-ai-site-assistant' ) === ( $find_row( $groups, 'Timeline old index issue' )['feature'] ?? '' )
+		&& __( 'Needs attention', 'whitestudio-ai-site-assistant' ) === ( $find_row( $groups, 'Timeline old index issue' )['state'] ?? '' ),
 		'Feature and status labels are derived from actual event namespaces and levels without guessed actors or rollback controls'
 	);
 	$invalid_row = $find_row( $groups, 'Timeline invalid date' );
 	$check(
-		__( 'Date unavailable', 'ai-site-assistant-autopilot' ) === ( $groups[0]['label'] ?? '' )
+		__( 'Date unavailable', 'whitestudio-ai-site-assistant' ) === ( $groups[0]['label'] ?? '' )
 		&& '—' === ( $invalid_row['when'] ?? '' )
 		&& '' === ( $invalid_row['time_iso'] ?? '' ),
 		'Invalid timestamps remain explicit and never receive a false Today label'
 	);
 
 	$seed = static function ( array $entries ): void {
-		update_option( 'aisaautopilot_logs', $entries, false );
+		update_option( 'wsaisa_logs', $entries, false );
 	};
 	$entry = array( 'time' => gmdate( 'c', $now ), 'level' => 'info', 'event' => 'content.draft_created', 'message' => 'Guarded draft', 'context' => array( 'post_id' => $post_id ) );
 	foreach ( array( -$post_id, (string) $post_id . 'invalid', (float) $post_id, array( $post_id ), true ) as $invalid_id ) {
@@ -180,9 +180,9 @@ try {
 	wp_set_current_user( 0 );
 	$check( null === ( new ActivityTimeline( $feed ) )->groups( 100, $now )[0]['rows'][0]['action'], 'A user without edit permission gets no resource action' );
 	wp_set_current_user( 1 );
-	delete_post_meta( $post_id, '_aisaautopilot_generated' );
+	delete_post_meta( $post_id, '_wsaisa_generated' );
 	$check( null === ( new ActivityTimeline( $feed ) )->groups( 100, $now )[0]['rows'][0]['action'], 'An unmarked resource gets no generated-draft action' );
-	update_post_meta( $post_id, '_aisaautopilot_generated', '1' );
+	update_post_meta( $post_id, '_wsaisa_generated', '1' );
 	wp_update_post( array( 'ID' => $post_id, 'post_status' => 'trash' ) );
 	$check( null === ( new ActivityTimeline( $feed ) )->groups( 100, $now )[0]['rows'][0]['action'], 'A trashed resource gets no edit action' );
 	wp_update_post( array( 'ID' => $post_id, 'post_status' => 'draft' ) );
@@ -192,17 +192,17 @@ try {
 	$check( null === ( new ActivityTimeline( $feed ) )->groups( 100, $now )[0]['rows'][0]['action'], 'A post cannot be mistaken for a WooCommerce product' );
 
 	$entry['event'] = 'action.executed';
-	foreach ( array( 'content_draft' => 'Content Studio', 'woocommerce_product_draft' => 'Store Copilot', 'native_form' => 'Form Studio', 'easy_form_builder' => 'Form Studio', 'unknown' => 'AutoPilot' ) as $connector => $feature ) {
+	foreach ( array( 'content_draft' => 'Content Studio', 'woocommerce_product_draft' => 'Store Assistant', 'native_form' => 'Form Studio', 'easy_form_builder' => 'Form Studio', 'unknown' => 'AI Site Assistant' ) as $connector => $feature ) {
 		$entry['context'] = array( 'connector_id' => $connector );
 		$seed( array( $entry ) );
 		$check( $feature === ( new ActivityTimeline( $feed ) )->groups( 100, $now )[0]['rows'][0]['feature'], 'Generic action uses the actual connector: ' . $connector );
 	}
-	// T16: the copilot inside the Easy Form Builder editor writes efb.*; Form Studio does not.
+	// T16: the assistant inside the Easy Form Builder editor writes efb.*; Form Studio does not.
 	foreach ( array( 'efb.client.chat', 'efb.customize', 'efb.save', 'efb.apply', 'efb.plan.provider_error' ) as $efb_event ) {
 		$entry['event']   = $efb_event;
 		$entry['context'] = array();
 		$seed( array( $entry ) );
-		$check( __( 'Easy Form Builder Copilot', 'ai-site-assistant-autopilot' ) === ( new ActivityTimeline( $feed ) )->groups( 100, $now )[0]['rows'][0]['feature'], 'EFB copilot event is labelled Easy Form Builder Copilot, not Form Studio: ' . $efb_event );
+		$check( __( 'Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' ) === ( new ActivityTimeline( $feed ) )->groups( 100, $now )[0]['rows'][0]['feature'], 'EFB copilot event is labelled Easy Form Builder Assistant, not Form Studio: ' . $efb_event );
 	}
 	$entry['event'] = 'action.executed';
 	foreach ( array( 'tomorrow', '2026-09-06 18:00:00', '2026-02-30T18:00:00Z', '2026-09-06T25:00:00Z' ) as $invalid_time ) {
@@ -214,7 +214,7 @@ try {
 	$entry['time'] = '2026-09-06T21:00:00Z';
 	$seed( array( $entry ) );
 	$local_groups = ( new ActivityTimeline( $feed ) )->groups( 100, (int) strtotime( '2026-09-06T21:30:00Z' ) );
-	$check( '2026-09-07' === $local_groups[0]['day_key'] && __( 'Today', 'ai-site-assistant-autopilot' ) === $local_groups[0]['label'] && '00:30' === $local_groups[0]['rows'][0]['when'], 'UTC midnight boundary uses the WordPress timezone and accepts ISO Z timestamps' );
+	$check( '2026-09-07' === $local_groups[0]['day_key'] && __( 'Today', 'whitestudio-ai-site-assistant' ) === $local_groups[0]['label'] && '00:30' === $local_groups[0]['rows'][0]['when'], 'UTC midnight boundary uses the WordPress timezone and accepts ISO Z timestamps' );
 	$seed( array( null, 'malformed', array( 'time' => array(), 'level' => array(), 'event' => array(), 'message' => '<b>Bearer fixture-token</b>', 'context' => array( 'trace_id' => array() ) ) ) );
 	$items = $feed->recent( 100 );
 	$check( 1 === count( $items ) && '[REDACTED]' === $items[0]['message'] && '' === $items[0]['trace_id'] && '' === $items[0]['time'], 'Malformed stored rows are safe and legacy messages are redacted on read' );
@@ -225,9 +225,9 @@ try {
 		wp_delete_post( $post_id, true );
 	}
 	if ( null === $original_logs ) {
-		delete_option( 'aisaautopilot_logs' );
+		delete_option( 'wsaisa_logs' );
 	} else {
-		update_option( 'aisaautopilot_logs', $original_logs, false );
+		update_option( 'wsaisa_logs', $original_logs, false );
 	}
 	if ( null === $original_timezone ) {
 		delete_option( 'timezone_string' );

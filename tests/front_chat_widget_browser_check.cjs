@@ -15,12 +15,12 @@ const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const { chromium } = require( 'playwright-core' );
 
-const baseUrl = ( process.env.AISAAUTOPILOT_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' ) + '/';
-const chromePath = process.env.AISAAUTOPILOT_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const locale = process.env.AISAAUTOPILOT_BROWSER_LOCALE || 'en_US';
-const scenario = process.env.AISAAUTOPILOT_FRONT_WIDGET_SCENARIO || 'main';
-const screenshotDir = process.env.AISAAUTOPILOT_SCREENSHOT_DIR || path.join( process.env.TEMP || '.', 'front-chat-widget', locale );
-const suggestions = parseInt( process.env.AISAAUTOPILOT_FRONT_WIDGET_SUGGESTIONS || '3', 10 );
+const baseUrl = ( process.env.WSAISA_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' ) + '/';
+const chromePath = process.env.WSAISA_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const locale = process.env.WSAISA_BROWSER_LOCALE || 'en_US';
+const scenario = process.env.WSAISA_FRONT_WIDGET_SCENARIO || 'main';
+const screenshotDir = process.env.WSAISA_SCREENSHOT_DIR || path.join( process.env.TEMP || '.', 'front-chat-widget', locale );
+const suggestions = parseInt( process.env.WSAISA_FRONT_WIDGET_SUGGESTIONS || '3', 10 );
 const persianRun = locale.startsWith( 'fa' );
 const pageDirection = persianRun ? 'rtl' : 'ltr';
 const views = [
@@ -217,7 +217,7 @@ async function instrument( page, ctx ) {
 		ctx.consoleErrors.push( m.text().slice( 0, 200 ) + ' @ ' + url.slice( 0, 120 ) );
 	} );
 	page.on( 'pageerror', ( e ) => ctx.consoleErrors.push( 'pageerror: ' + String( e.message ).slice( 0, 200 ) ) );
-	page.on( 'request', ( r ) => { if ( r.url().includes( '/aisaautopilot/v1/' ) ) { ctx.requests.push( r.method() + ' ' + r.url().replace( /^.*aisaautopilot\/v1\//, '' ) ); } } );
+	page.on( 'request', ( r ) => { if ( r.url().includes( '/wsaisa/v1/' ) ) { ctx.requests.push( r.method() + ' ' + r.url().replace( /^.*wsaisa\/v1\//, '' ) ); } } );
 	page.on( 'response', ( r ) => {
 		if ( r.status() < 400 || ctx.mockedRefusal( r.url() ) ) { return; }
 		// Another plugin's Jetpack probe may 4xx on a local site; never a failure of this plugin.
@@ -228,31 +228,31 @@ async function instrument( page, ctx ) {
 
 function newCtx() {
 	const ctx = { requests: [], consoleErrors: [], httpFailures: [], ask: 'answer', askDelay: 0, handoff: 'sent', handoffBodies: [], uploads: 0, refusalsFromMocks: false };
-	ctx.mockedRefusal = ( url ) => ctx.refusalsFromMocks && ( url.includes( '/aisaautopilot/v1/widget/ask' ) || url.includes( '/aisaautopilot/v1/widget/handoff' ) );
+	ctx.mockedRefusal = ( url ) => ctx.refusalsFromMocks && ( url.includes( '/wsaisa/v1/widget/ask' ) || url.includes( '/wsaisa/v1/widget/handoff' ) );
 	return ctx;
 }
 
 async function mockRoutes( page, ctx ) {
-	await page.route( '**/aisaautopilot/v1/widget/ask**', async ( route ) => {
+	await page.route( '**/wsaisa/v1/widget/ask**', async ( route ) => {
 		const reply = ASK[ ctx.ask ];
 		if ( ctx.askDelay ) { await new Promise( ( resolve ) => setTimeout( resolve, ctx.askDelay ) ); }
 		try {
 			await route.fulfill( { status: reply.status, contentType: 'application/json', body: JSON.stringify( reply.body ) } );
 		} catch ( e ) { /* the visitor stopped waiting and the request is gone */ }
 	} );
-	await page.route( '**/aisaautopilot/v1/widget/handoff**', async ( route ) => {
+	await page.route( '**/wsaisa/v1/widget/handoff**', async ( route ) => {
 		try { ctx.handoffBodies.push( JSON.parse( route.request().postData() || '{}' ) ); } catch ( e ) { ctx.handoffBodies.push( { parseError: true } ); }
 		const reply = HANDOFF[ ctx.handoff ];
 		await route.fulfill( { status: reply.status, contentType: 'application/json', body: JSON.stringify( reply.body ) } );
 	} );
-	await page.route( '**/aisaautopilot/v1/public/voice**', async ( route ) => {
+	await page.route( '**/wsaisa/v1/public/voice**', async ( route ) => {
 		ctx.uploads += 1;
 		// Held open so the "transcribing" phase can be observed while the upload is in flight.
 		await new Promise( ( resolve ) => setTimeout( resolve, 1200 ) );
 		await route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, transcript: TRANSCRIPT, language: persianRun ? 'fa' : 'en' } ) } );
 	} );
 	// Any other public route would reach a provider; none is expected.
-	await page.route( '**/aisaautopilot/v1/public/chat**', ( route ) => route.abort() );
+	await page.route( '**/wsaisa/v1/public/chat**', ( route ) => route.abort() );
 }
 
 async function lastAi( page ) {
@@ -963,7 +963,7 @@ async function runQuiet( browser, view ) {
 		/* The one real call of the matrix: it carries no audio and is refused by the voice gate before
 		   the rate limiter and any provider lookup. It goes through the context's request API, so the
 		   deliberate 403 is not a page failure. */
-		const refused = await context.request.post( baseUrl + 'wp-json/aisaautopilot/v1/public/voice', { failOnStatusCode: false } );
+		const refused = await context.request.post( baseUrl + 'wp-json/wsaisa/v1/public/voice', { failOnStatusCode: false } );
 		const body = await refused.json();
 		check( refused.status() === 403 && body.code === 'voice_disabled', `${ tag } POST /public/voice is refused with 403 voice_disabled while the mic is off (F-09): ${ refused.status() } ${ body.code }` );
 		check( inLocale( body.message, 'Voice input is turned off for this site.' ), `${ tag } the refusal explains itself in the site language ("${ body.message }")` );

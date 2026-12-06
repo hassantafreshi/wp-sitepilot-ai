@@ -1,5 +1,5 @@
 /**
- * Your forms (native AISAAutoPilot forms list).
+ * Your forms (native AI Site Assistant forms list).
  *
  * Copies a form's shortcode and sends the delivery test email through the
  * protected REST route. Nothing else on this screen changes data.
@@ -7,7 +7,7 @@
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAAI || {};
 	var i18n = cfg.i18n || {};
 
 	function t( key, fallback ) {
@@ -15,7 +15,7 @@
 	}
 
 	function toast( message ) {
-		var shell = window.AISAAutoPilotShell;
+		var shell = window.WSAISAShell;
 		if ( shell && typeof shell.toast === 'function' ) {
 			shell.toast( message );
 		}

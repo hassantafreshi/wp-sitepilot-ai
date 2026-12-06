@@ -34,7 +34,7 @@ jobs:
     - name: PHP Syntax Check
       run: |
         find includes -name "*.php" -exec php -l {} \;
-        php -l ai-site-assistant-autopilot.php
+        php -l whitestudio-ai-site-assistant.php
         php -l uninstall.php
 
   quality:

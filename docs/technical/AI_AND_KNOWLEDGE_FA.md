@@ -7,10 +7,10 @@
 - **نوع provider:**
   - `OpenAiCompatibleProvider` با هر endpoint سازگار با Chat Completions کار می‌کند؛ OpenAI، Gemini، DeepSeek، Qwen، Mistral، Groq، OpenRouter و endpoint سفارشی.
   - `AnthropicProvider` با Messages API کار می‌کند.
-- **presetها:** از `Settings::presets()` می‌آیند و با filter `aisaautopilot_provider_presets` قابل گسترش‌اند. هر preset این کلیدها را دارد: `label`، `group` (مستقیم یا gateway)، `api`، `baseUrl`، `model`، `models`، `embeddings`، `note` و `keyUrl`.
+- **presetها:** از `Settings::presets()` می‌آیند و با filter `wsaisa_provider_presets` قابل گسترش‌اند. هر preset این کلیدها را دارد: `label`، `group` (مستقیم یا gateway)، `api`، `baseUrl`، `model`، `models`، `embeddings`، `note` و `keyUrl`.
 - **خطا:** `ProviderException` کد پایدار و امن دارد و هرگز متن کلید در آن نیست. تشخیص‌های تنظیمات این‌ها هستند: `no_api_key`، `provider_unauthorized`، `provider_payment_required`، `provider_rate_limited`، `provider_unreachable`، `model_not_found`، `invalid_config`.
 - **قواعد HTTP در trait `SafeHttp`:**
-  - فقط HTTPS؛ HTTP ساده فقط با filter `aisaautopilot_allow_insecure_provider_url` برای شبکهٔ خصوصی مورد اعتماد.
+  - فقط HTTPS؛ HTTP ساده فقط با filter `wsaisa_allow_insecure_provider_url` برای شبکهٔ خصوصی مورد اعتماد.
   - URL نباید نام کاربری یا گذرواژه در بخش authority داشته باشد.
   - `redirection` برابر 0 و `reject_unsafe_urls` برابر true.
 
@@ -31,7 +31,7 @@
 1. **شروع:** `ContentIndexer::process_batch()` نوشته‌ها و برگه‌ها و CPTهای منتشرشدهٔ عمومی را در دسته‌های کوچک می‌خواند. محتوایی که `content_hash` آن تغییر نکرده رد می‌شود.
 2. **خلاصه:** `ContentSummarizer` متن را به provider می‌فرستد و JSON ساختاریافته برمی‌گرداند: `title`، `summary`، `keywords`، `category`. نتیجه با `KnowledgeBase::upsert()` بر اساس `post_id` ذخیره می‌شود.
 3. **embedding:** اگر `embeddings_enabled` روشن باشد، embedding با `embedding_model` ساخته و در ستون `embedding` ذخیره می‌شود.
-4. **هم‌گام ماندن:** `ContentHooks` پس از انتشار یا به‌روزرسانی، و فقط وقتی `kb_auto_index` روشن است، cron `aisaautopilot_index_post` را 5 ثانیه بعد زمان‌بندی می‌کند. خروج از انتشار، زباله‌دان و حذف همیشه مدخل را پاک می‌کنند.
+4. **هم‌گام ماندن:** `ContentHooks` پس از انتشار یا به‌روزرسانی، و فقط وقتی `kb_auto_index` روشن است، cron `wsaisa_index_post` را 5 ثانیه بعد زمان‌بندی می‌کند. خروج از انتشار، زباله‌دان و حذف همیشه مدخل را پاک می‌کنند.
 5. **رابط:** دانش سایت ایندکس را در مرورگر و با `/kb/index/batch` پیش می‌برد و تب باید باز بماند. صف پایدار سمت سرور هنوز وجود ندارد (T44).
 
 ### بازیابی و پاسخ
@@ -52,7 +52,7 @@
 
 - **`KbGaps`:** پرسش را با hash نگه می‌دارد، بدون شناسهٔ پرسنده. هر ورودی `count`، `first_seen` و `last_seen` (ISO)، `reason` و `draft_post_id` دارد. ورودی‌های قدیمی با `first` و `last` (MySQL GMT) و بدون دلیل با `normalize_entry()` در همین شکل خوانده می‌شوند و مهاجرت مخربی لازم ندارند.
 - **نوشتن هم‌زمان:** `record()`، `dismiss()` و `link_draft()` از `Support\OptionLock::mutate()` استفاده می‌کنند. این تابع زیر قفل نام‌دار `GET_LOCK` ردیف option را مستقیم از پایگاه‌داده می‌خواند، نه از کش درخواست، و سپس می‌نویسد. پس پرسشی که درخواست هم‌زمان دیگری ثبت کرده از دست نمی‌رود.
-- **فهرست:** `open_list( $limit, $window )` بر اساس بیشترین تکرار مرتب می‌شود. `window` یکی از `all` یا `7d` است (`last_seen` در ۷ روز گذشته). هر مورد `reason_label`، `asked_label` («Asked N times») و `draft` دارد. `draft` فقط وقتی پر است که پست هنوز هست، نشانهٔ `_aisaautopilot_generated` دارد و کاربر جاری `edit_post` دارد.
+- **فهرست:** `open_list( $limit, $window )` بر اساس بیشترین تکرار مرتب می‌شود. `window` یکی از `all` یا `7d` است (`last_seen` در ۷ روز گذشته). هر مورد `reason_label`، `asked_label` («Asked N times») و `draft` دارد. `draft` فقط وقتی پر است که پست هنوز هست، نشانهٔ `_wsaisa_generated` دارد و کاربر جاری `edit_post` دارد.
 - **حذف:** `dismiss( $hash )` یک پرسش را کنار می‌گذارد و `clear()` همه را پاک می‌کند.
 
 ### «Write it»: پیش‌نویس برای پرسش بی‌پاسخ (T30)
@@ -60,12 +60,12 @@
 1. `GET /kb/gaps` برای هر مورد `write_url` می‌سازد: `ContentStudioNavigation::write_url( $brief, $hash )`، با brief ویرایش‌پذیر «Write a help article that answers this question from a site visitor: …» به زبان مدیر و `source_gap`.
 2. صفحهٔ Write با `write_source_gap()` هش را می‌خواند. اگر پرسش هنوز باز باشد، خط «Drafting an answer to: …» نشان داده می‌شود و `content-studio.js` هش را همراه `prompt` به `/content/plan` می‌فرستد. هیچ درخواستی خودکار فرستاده نمی‌شود.
 3. `ContentController::plan` پیش از بررسی سقف مصرف و provider، هشِ نامعتبر یا بسته را با 400 `invalid_source_gap` رد می‌کند. `ActionStore::create()` هش معتبر را در `execution_context.source_gap` proposal نگه می‌دارد و هر مقدار دیگری را خالی می‌کند.
-4. پس از تأیید، `ContentDraftExecutor` با `KbGaps::link_draft()` پیش‌نویس را به پرسش پیوند می‌دهد و meta `_aisaautopilot_source_gap` را می‌نویسد. کلاینت هرگز `post_id` را برای پیوند نمی‌فرستد.
+4. پس از تأیید، `ContentDraftExecutor` با `KbGaps::link_draft()` پیش‌نویس را به پرسش پیوند می‌دهد و meta `_wsaisa_source_gap` را می‌نویسد. کلاینت هرگز `post_id` را برای پیوند نمی‌فرستد.
 5. پرسش تا «Dismiss» باز می‌ماند و در فهرست به‌جای «Write it»، «Open draft» و نشان «Draft ready» دارد.
 
 ### پاسخ‌های ذخیره‌شده (`Content\SavedAnswers`)
 
-- **جای نگهداری:** option `aisaautopilot_kb_saved_answers`، حداکثر 200 پاسخ. هر پاسخ `question` (تا 300 نویسه)، `answer` (متن ساده تا 2000 نویسه)، `created`، `updated`، `hits` و `last_used` دارد. همهٔ نوشتن‌ها با `OptionLock` است.
+- **جای نگهداری:** option `wsaisa_kb_saved_answers`، حداکثر 200 پاسخ. هر پاسخ `question` (تا 300 نویسه)، `answer` (متن ساده تا 2000 نویسه)، `created`، `updated`، `hits` و `last_used` دارد. همهٔ نوشتن‌ها با `OptionLock` است.
 - **کلید و جور شدن:** `SavedAnswers::key()` روی متن پرسش این کارها را انجام می‌دهد و سپس md5 می‌گیرد:
   - decode کردن entityهای HTML؛
   - کوچک کردن حروف؛
@@ -100,5 +100,5 @@
 ## تشخیص سلامت
 
 - **`HealthDiagnostics::report()`:** هشت بررسی را از وضعیت فعلی سایت می‌سازد.
-- **`run()`:** تنها درخواست مجاز provider را اجرا و نتیجهٔ امن را در `aisaautopilot_health_diagnostics` ذخیره می‌کند.
+- **`run()`:** تنها درخواست مجاز provider را اجرا و نتیجهٔ امن را در `wsaisa_health_diagnostics` ذخیره می‌کند.
 - **جزئیات:** در مرورگر به‌صورت متن، نه HTML، اعمال می‌شوند.

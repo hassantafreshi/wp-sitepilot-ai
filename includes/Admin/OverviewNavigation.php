@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
 /**
  * Shared sub-navigation for Overview (D-23, 2026-09-17).
@@ -50,7 +50,7 @@ final class OverviewNavigation {
 	public static function render( string $current ): void {
 		$items = self::items();
 		?>
-		<nav class="sp-tabs sp-tabs--boxed sp-overview-tabs" aria-label="<?php esc_attr_e( 'Overview sections', 'ai-site-assistant-autopilot' ); ?>">
+		<nav class="sp-tabs sp-tabs--boxed sp-overview-tabs" aria-label="<?php esc_attr_e( 'Overview sections', 'whitestudio-ai-site-assistant' ); ?>">
 		<?php foreach ( $items as $key => $item ) : ?>
 				<a class="sp-tabs__btn<?php echo $current === $key ? ' is-on' : ''; ?>" href="<?php echo esc_url( (string) $item[1] ); ?>" <?php echo $current === $key ? 'aria-current="page"' : ''; ?>>
 			<?php echo esc_html( (string) $item[0] ); ?>
@@ -94,10 +94,10 @@ final class OverviewNavigation {
 	 */
 	private static function items(): array {
 		return array(
-			self::TAB_OVERVIEW => array( __( 'Overview', 'ai-site-assistant-autopilot' ), self::url( self::TAB_OVERVIEW ) ),
-			self::TAB_USAGE    => array( __( 'Usage & Cost', 'ai-site-assistant-autopilot' ), self::url( self::TAB_USAGE ) ),
-			self::TAB_HEALTH   => array( __( 'Health', 'ai-site-assistant-autopilot' ), self::url( self::TAB_HEALTH ) ),
-			self::TAB_LOGS     => array( __( 'Activity Log', 'ai-site-assistant-autopilot' ), self::url( self::TAB_LOGS ) ),
+			self::TAB_OVERVIEW => array( __( 'Overview', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_OVERVIEW ) ),
+			self::TAB_USAGE    => array( __( 'Usage & Cost', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_USAGE ) ),
+			self::TAB_HEALTH   => array( __( 'Health', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_HEALTH ) ),
+			self::TAB_LOGS     => array( __( 'Activity Log', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_LOGS ) ),
 		);
 	}
 }

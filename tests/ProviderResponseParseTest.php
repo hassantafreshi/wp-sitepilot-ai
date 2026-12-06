@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Providers\OpenAiCompatibleProvider;
-use AISAAutoPilot\Providers\ProviderException;
+use WSAISA\Providers\OpenAiCompatibleProvider;
+use WSAISA\Providers\ProviderException;
 
 final class ProviderResponseParseTest extends TestCase {
 

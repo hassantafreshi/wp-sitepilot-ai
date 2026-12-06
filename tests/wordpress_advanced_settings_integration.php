@@ -11,12 +11,12 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\SettingsPage;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\SettingsPage;
+use WSAISA\Core\Settings;
 
 $missing       = new stdClass();
 $snapshots     = array();
@@ -94,7 +94,7 @@ try {
 
 	$saved_html = $render(
 		array(
-			'aisaautopilot_settings_nonce' => wp_create_nonce( 'aisaautopilot_settings_save' ),
+			'wsaisa_settings_nonce' => wp_create_nonce( 'wsaisa_settings_save' ),
 			'advanced_settings'            => '1',
 			'embeddings_enabled'           => '1',
 			'embedding_model'              => 'text-embedding-3-large',
@@ -138,7 +138,7 @@ try {
 
 	$render(
 		array(
-			'aisaautopilot_settings_nonce' => wp_create_nonce( 'aisaautopilot_settings_save' ),
+			'wsaisa_settings_nonce' => wp_create_nonce( 'wsaisa_settings_save' ),
 			'advanced_settings'            => '1',
 			'clear_embedding_key'          => '1',
 			'embeddings_enabled'           => '0',
@@ -148,7 +148,7 @@ try {
 
 	$render(
 		array(
-			'aisaautopilot_settings_nonce' => 'not-a-valid-nonce',
+			'wsaisa_settings_nonce' => 'not-a-valid-nonce',
 			'advanced_settings'            => '1',
 			'prefer_efb'                   => '0',
 		)

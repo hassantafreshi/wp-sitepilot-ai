@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Core;
+namespace WSAISA\Core;
 
 /**
  * WordPress 7.0+ Connectors API integration.
  *
  * When WordPress 7's Connectors API is available, the user can choose to
  * manage their AI provider API key through the native Settings → Connectors
- * screen instead of (or alongside) AISAAutoPilot's own encrypted KeyVault.
+ * screen instead of (or alongside) AI Site Assistant's own encrypted KeyVault.
  *
  * The integration is fully backward-compatible: on WordPress < 7.0 the
  * Connectors API functions don't exist, so we fall back to KeyVault silently.
@@ -18,10 +18,10 @@ namespace AISAAutoPilot\Core;
 final class WpConnectors {
 
 	/** The connector slug registered with WordPress. */
-	public const CONNECTOR_ID = 'ai-site-assistant-autopilot';
+	public const CONNECTOR_ID = 'whitestudio-ai-site-assistant';
 
 	/** The wp_options key where WP Connectors stores the API key. */
-	public const WP_OPTION_KEY = 'aisaautopilot_wp_connector_key';
+	public const WP_OPTION_KEY = 'wsaisa_wp_connector_key';
 
 	/**
 	 * Check whether the WordPress Connectors API is available (WP 7.0+).
@@ -36,7 +36,7 @@ final class WpConnectors {
 	}
 
 	/**
-	 * Register AI Site Assistant AutoPilot as a connector in WordPress 7's Connectors API.
+	 * Register WhiteStudio AI Site Assistant as a connector in WordPress 7's Connectors API.
 	 * Called while the plugin boots, before `init` — safe on WP < 7 (no-ops gracefully).
 	 */
 	public static function register(): void {
@@ -50,16 +50,16 @@ final class WpConnectors {
 		}
 
 		$args = array(
-			'label'       => __( 'AI Site Assistant AutoPilot', 'ai-site-assistant-autopilot' ),
-			'description' => __( 'AI copilot for WordPress — form creation, content intelligence, and site assistance.', 'ai-site-assistant-autopilot' ),
+			'label'       => __( 'WhiteStudio AI Site Assistant', 'whitestudio-ai-site-assistant' ),
+			'description' => __( 'AI assistant for WordPress — form creation, content intelligence, and site assistance.', 'whitestudio-ai-site-assistant' ),
 			'icon'        => 'dashicons-superhero',
 			'auth'        => array(
 				'type'          => 'api_key',
 				'setting_name'  => self::WP_OPTION_KEY,
-				'env_var_name'  => 'AISAAUTOPILOT_API_KEY',
-				'constant_name' => 'AISAAUTOPILOT_API_KEY',
-				'label'         => __( 'API Key', 'ai-site-assistant-autopilot' ),
-				'description'   => __( 'Enter your AI provider API key (DeepSeek, OpenAI, Qwen, Clusy.io, or any OpenAI-compatible provider).', 'ai-site-assistant-autopilot' ),
+				'env_var_name'  => 'WSAISA_API_KEY',
+				'constant_name' => 'WSAISA_API_KEY',
+				'label'         => __( 'API Key', 'whitestudio-ai-site-assistant' ),
+				'description'   => __( 'Enter your AI provider API key (DeepSeek, OpenAI, Qwen, Clusy.io, or any OpenAI-compatible provider).', 'whitestudio-ai-site-assistant' ),
 				'key_url'       => 'https://platform.deepseek.com/api_keys',
 			),
 		);
@@ -73,9 +73,9 @@ final class WpConnectors {
 	}
 
 	/**
-	 * Add the AutoPilot key slot to the WordPress 7 connector registry.
+	 * Add the AI Site Assistant key slot to the WordPress 7 connector registry.
 	 *
-	 * The setting name is the option AutoPilot already reads, so a key saved
+	 * The setting name is the option AI Site Assistant already reads, so a key saved
 	 * in Settings → Connectors is the key get_api_key() returns. The type is
 	 * not `ai_provider`: that type is reserved for WP AI Client providers and
 	 * would report the slot as disconnected even when a key is stored.
@@ -93,17 +93,17 @@ final class WpConnectors {
 		$registry->register(
 			self::CONNECTOR_ID,
 			array(
-				'name'           => __( 'AI Site Assistant AutoPilot', 'ai-site-assistant-autopilot' ),
-				'description'    => __( 'The AI provider key AutoPilot uses when Setup is set to WordPress Connector.', 'ai-site-assistant-autopilot' ),
+				'name'           => __( 'WhiteStudio AI Site Assistant', 'whitestudio-ai-site-assistant' ),
+				'description'    => __( 'The AI provider key AI Site Assistant uses when Setup is set to WordPress Connector.', 'whitestudio-ai-site-assistant' ),
 				'type'           => 'ai_assistant',
 				'authentication' => array(
 					'method'        => 'api_key',
 					'setting_name'  => self::WP_OPTION_KEY,
-					'constant_name' => 'AISAAUTOPILOT_API_KEY',
-					'env_var_name'  => 'AISAAUTOPILOT_API_KEY',
+					'constant_name' => 'WSAISA_API_KEY',
+					'env_var_name'  => 'WSAISA_API_KEY',
 				),
 				'plugin'         => array(
-					'file'      => plugin_basename( AISAAUTOPILOT_FILE ),
+					'file'      => plugin_basename( WSAISA_FILE ),
 					'is_active' => '__return_true',
 				),
 			)
@@ -114,22 +114,22 @@ final class WpConnectors {
 	 * Get the API key from the WordPress Connectors system.
 	 *
 	 * Resolution order (matches WP Connectors convention):
-	 * 1. Environment variable (AISAAUTOPILOT_API_KEY)
-	 * 2. PHP constant (AISAAUTOPILOT_API_KEY)
+	 * 1. Environment variable (WSAISA_API_KEY)
+	 * 2. PHP constant (WSAISA_API_KEY)
 	 * 3. wp_options (set via Settings → Connectors UI)
 	 *
 	 * @return string The API key, or empty string if not set.
 	 */
 	public static function get_api_key(): string {
 		// 1. Environment variable.
-		$env = getenv( 'AISAAUTOPILOT_API_KEY' );
+		$env = getenv( 'WSAISA_API_KEY' );
 		if ( is_string( $env ) && '' !== trim( $env ) ) {
 			return trim( $env );
 		}
 
 		// 2. PHP constant.
-		if ( defined( 'AISAAUTOPILOT_API_KEY' ) && '' !== trim( (string) constant( 'AISAAUTOPILOT_API_KEY' ) ) ) {
-			return trim( (string) constant( 'AISAAUTOPILOT_API_KEY' ) );
+		if ( defined( 'WSAISA_API_KEY' ) && '' !== trim( (string) constant( 'WSAISA_API_KEY' ) ) ) {
+			return trim( (string) constant( 'WSAISA_API_KEY' ) );
 		}
 
 		// 3. wp_options (set via WP Connectors UI or our fallback).
@@ -148,12 +148,12 @@ final class WpConnectors {
 	 * @return string 'environment'|'constant'|'wordpress_connectors'|'none'
 	 */
 	public static function get_api_key_source(): string {
-		$env = getenv( 'AISAAUTOPILOT_API_KEY' );
+		$env = getenv( 'WSAISA_API_KEY' );
 		if ( is_string( $env ) && '' !== trim( $env ) ) {
 			return 'environment';
 		}
 
-		if ( defined( 'AISAAUTOPILOT_API_KEY' ) && '' !== trim( (string) constant( 'AISAAUTOPILOT_API_KEY' ) ) ) {
+		if ( defined( 'WSAISA_API_KEY' ) && '' !== trim( (string) constant( 'WSAISA_API_KEY' ) ) ) {
 			return 'constant';
 		}
 
@@ -218,7 +218,7 @@ final class WpConnectors {
 	 *
 	 * Priority:
 	 * 1. If user chose "wp_connectors" and it's available → use WP Connectors key
-	 * 2. Otherwise → use AISAAutoPilot KeyVault (encrypted)
+	 * 2. Otherwise → use AI Site Assistant KeyVault (encrypted)
 	 * 3. Fallback → check WP Connectors anyway (in case key was set there)
 	 */
 	public static function get_effective_api_key(): string {
@@ -245,9 +245,9 @@ final class WpConnectors {
 		$mode = self::get_active_mode();
 
 		return match ( $mode ) {
-			'wp_connectors' => __( 'WordPress Connectors (Settings → Connectors)', 'ai-site-assistant-autopilot' ),
-			'keyvault'      => __( 'AISAAutoPilot Encrypted Vault', 'ai-site-assistant-autopilot' ),
-			default         => __( 'No API key configured', 'ai-site-assistant-autopilot' ),
+			'wp_connectors' => __( 'WordPress Connectors (Settings → Connectors)', 'whitestudio-ai-site-assistant' ),
+			'keyvault'      => __( 'AI Site Assistant Encrypted Vault', 'whitestudio-ai-site-assistant' ),
+			default         => __( 'No API key configured', 'whitestudio-ai-site-assistant' ),
 		};
 	}
 }

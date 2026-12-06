@@ -18,15 +18,15 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
-const FIXTURE_OPTION = 'aisaautopilot_widget_customise_browser_fixture';
-const QA_PAGE_META   = '_aisaautopilot_browser_fixture';
+const FIXTURE_OPTION = 'wsaisa_widget_customise_browser_fixture';
+const QA_PAGE_META   = '_wsaisa_browser_fixture';
 const QA_PAGE_MARKER = 'widget-visibility';
-const QA_PAGE_TITLE  = 'Visibility QA checkout aisaautopilot-visibility-qa';
+const QA_PAGE_TITLE  = 'Visibility QA checkout wsaisa-visibility-qa';
 
 $delete_qa_pages = static function (): void {
 	$ids = get_posts(
@@ -42,7 +42,7 @@ $delete_qa_pages = static function (): void {
 	foreach ( $ids as $id ) {
 		$entry = get_post( (int) $id );
 		if ( $entry instanceof WP_Post && QA_PAGE_TITLE === $entry->post_title ) {
-			wp_clear_scheduled_hook( \AISAAutoPilot\Content\ContentHooks::CRON_ACTION, array( (int) $id ) );
+			wp_clear_scheduled_hook( \WSAISA\Content\ContentHooks::CRON_ACTION, array( (int) $id ) );
 			wp_delete_post( (int) $id, true );
 		}
 	}

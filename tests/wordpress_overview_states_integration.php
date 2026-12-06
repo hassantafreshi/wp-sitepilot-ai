@@ -7,15 +7,15 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\HomePage;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\HomePage;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Usage\UsageTracker;
 
 wp_set_current_user( 1 );
 
@@ -25,9 +25,9 @@ $missing = new stdClass();
 $original_settings       = get_option( Settings::OPTION, $missing );
 $original_key            = get_option( Settings::KEY_OPTION, $missing );
 $original_connector_key  = get_option( WpConnectors::WP_OPTION_KEY, $missing );
-$original_usage_budget   = get_option( 'aisaautopilot_monthly_budget', $missing );
-$original_usage_totals   = get_option( 'aisaautopilot_usage_totals', $missing );
-$original_usage_period   = get_option( 'aisaautopilot_usage_period', $missing );
+$original_usage_budget   = get_option( 'wsaisa_monthly_budget', $missing );
+$original_usage_totals   = get_option( 'wsaisa_usage_totals', $missing );
+$original_usage_period   = get_option( 'wsaisa_usage_period', $missing );
 
 $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 	$checks[] = array(
@@ -90,9 +90,9 @@ try {
 	update_option( Settings::OPTION, $paused_settings, false );
 	Settings::set_api_key( 'overview-state-test-key' );
 	( new UsageTracker() )->set_budget( 100 );
-	update_option( 'aisaautopilot_usage_period', wp_date( 'Y-m' ), false );
+	update_option( 'wsaisa_usage_period', wp_date( 'Y-m' ), false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 60,
 			'completion_tokens' => 40,
@@ -112,9 +112,9 @@ try {
 	$restore_option( Settings::OPTION, $original_settings );
 	$restore_option( Settings::KEY_OPTION, $original_key );
 	$restore_option( WpConnectors::WP_OPTION_KEY, $original_connector_key );
-	$restore_option( 'aisaautopilot_monthly_budget', $original_usage_budget );
-	$restore_option( 'aisaautopilot_usage_totals', $original_usage_totals );
-	$restore_option( 'aisaautopilot_usage_period', $original_usage_period );
+	$restore_option( 'wsaisa_monthly_budget', $original_usage_budget );
+	$restore_option( 'wsaisa_usage_totals', $original_usage_totals );
+	$restore_option( 'wsaisa_usage_period', $original_usage_period );
 }
 
 $failed = array_filter( $checks, static fn( array $check ): bool => ! $check['ok'] );

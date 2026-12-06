@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Activity;
+namespace WSAISA\Activity;
 
 /**
  * Mockup-shaped, truthful read model for the Activity Log.
@@ -46,7 +46,7 @@ final class ActivityTimeline {
 			$count                     = count( $group['rows'] );
 			$groups[ $key ]['summary'] = sprintf(
 				/* translators: %s: number of logged events. */
-				_n( '%s recorded event', '%s recorded events', $count, 'ai-site-assistant-autopilot' ),
+				_n( '%s recorded event', '%s recorded events', $count, 'whitestudio-ai-site-assistant' ),
 				number_format_i18n( $count )
 			);
 		}
@@ -67,7 +67,7 @@ final class ActivityTimeline {
 			'time_iso' => $timestamp > 0 ? gmdate( 'c', $timestamp ) : '',
 			'when'     => $timestamp > 0 ? wp_date( 'H:i', $timestamp ) : '—',
 			'feature'  => $this->feature( $event, (string) $item['connector_id'] ),
-			'summary'  => '' !== $message ? $message : __( 'Activity recorded.', 'ai-site-assistant-autopilot' ),
+			'summary'  => '' !== $message ? $message : __( 'Activity recorded.', 'whitestudio-ai-site-assistant' ),
 			'state'    => $status['label'],
 			'tone'     => $status['tone'],
 			'action'   => $this->action( $event, $item ),
@@ -79,7 +79,7 @@ final class ActivityTimeline {
 		if ( $timestamp <= 0 ) {
 			return array(
 				'key'   => 'unavailable',
-				'label' => __( 'Date unavailable', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Date unavailable', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -88,13 +88,13 @@ final class ActivityTimeline {
 		if ( $day === $local_now->format( 'Y-m-d' ) ) {
 			return array(
 				'key'   => $day,
-				'label' => __( 'Today', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Today', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 		if ( $day === $local_now->modify( '-1 day' )->format( 'Y-m-d' ) ) {
 			return array(
 				'key'   => $day,
-				'label' => __( 'Yesterday', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Yesterday', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -109,17 +109,17 @@ final class ActivityTimeline {
 		switch ( sanitize_key( $level ) ) {
 			case 'error':
 				return array(
-					'label' => __( 'Needs attention', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Needs attention', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'bad',
 				);
 			case 'warning':
 				return array(
-					'label' => __( 'Review', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Review', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'warn',
 				);
 			default:
 				return array(
-					'label' => __( 'Recorded', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Recorded', 'whitestudio-ai-site-assistant' ),
 					'tone'  => 'off',
 				);
 		}
@@ -129,43 +129,43 @@ final class ActivityTimeline {
 		$event = strtolower( $event );
 		if ( 0 === strpos( $event, 'action.' ) ) {
 			if ( 'content_draft' === $connector ) {
-				return __( 'Content Studio', 'ai-site-assistant-autopilot' );
+				return __( 'Content Studio', 'whitestudio-ai-site-assistant' );
 			}
 			if ( 'woocommerce_product_draft' === $connector ) {
-				return __( 'Store Copilot', 'ai-site-assistant-autopilot' );
+				return __( 'Store Assistant', 'whitestudio-ai-site-assistant' );
 			}
 			if ( ! in_array( $connector, array( 'native_form', 'easy_form_builder' ), true ) ) {
-				return __( 'AutoPilot', 'ai-site-assistant-autopilot' );
+				return __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' );
 			}
 		}
 		if ( 0 === strpos( $event, 'content.' ) ) {
-			return __( 'Content Studio', 'ai-site-assistant-autopilot' );
+			return __( 'Content Studio', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 0 === strpos( $event, 'woo.' ) || 0 === strpos( $event, 'wc_' ) ) {
-			return __( 'Store Copilot', 'ai-site-assistant-autopilot' );
+			return __( 'Store Assistant', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 0 === strpos( $event, 'kb_' ) || 0 === strpos( $event, 'kb.' ) || 0 === strpos( $event, 'vector_' ) ) {
-			return __( 'Site Knowledge', 'ai-site-assistant-autopilot' );
+			return __( 'Site Knowledge', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 0 === strpos( $event, 'chat_' ) || 0 === strpos( $event, 'handoff_' ) || 0 === strpos( $event, 'voice_' ) ) {
-			return __( 'Answer Desk', 'ai-site-assistant-autopilot' );
+			return __( 'Answer Desk', 'whitestudio-ai-site-assistant' );
 		}
-		// Every efb.* event is written by the copilot inside the Easy Form Builder editor
+		// Every efb.* event is written by the assistant inside the Easy Form Builder editor
 		// (EfbCopilotController), not by Form Studio (T16).
 		if ( 0 === strpos( $event, 'efb.' ) ) {
-			return __( 'Easy Form Builder Copilot', 'ai-site-assistant-autopilot' );
+			return __( 'Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 0 === strpos( $event, 'form.' ) || 0 === strpos( $event, 'action.' ) || 0 === strpos( $event, 'plan.' ) ) {
-			return __( 'Form Studio', 'ai-site-assistant-autopilot' );
+			return __( 'Form Studio', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 0 === strpos( $event, 'usage.' ) ) {
-			return __( 'Usage & Cost', 'ai-site-assistant-autopilot' );
+			return __( 'Usage & Cost', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 0 === strpos( $event, 'health.' ) ) {
-			return __( 'Health', 'ai-site-assistant-autopilot' );
+			return __( 'Health', 'whitestudio-ai-site-assistant' );
 		}
 
-		return __( 'AutoPilot', 'ai-site-assistant-autopilot' );
+		return __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' );
 	}
 
 	/**
@@ -185,7 +185,7 @@ final class ActivityTimeline {
 		}
 
 		$post = get_post( $post_id );
-		if ( ! $post instanceof \WP_Post || '1' !== (string) get_post_meta( $post->ID, '_aisaautopilot_generated', true ) ) {
+		if ( ! $post instanceof \WP_Post || '1' !== (string) get_post_meta( $post->ID, '_wsaisa_generated', true ) ) {
 			return null;
 		}
 		$types = 'woo.draft.created' === $event ? array( 'product' ) : array( 'post', 'page' );
@@ -199,7 +199,7 @@ final class ActivityTimeline {
 		}
 
 		return array(
-			'label' => 'draft' === $post->post_status ? __( 'Open draft', 'ai-site-assistant-autopilot' ) : __( 'Open in WordPress', 'ai-site-assistant-autopilot' ),
+			'label' => 'draft' === $post->post_status ? __( 'Open draft', 'whitestudio-ai-site-assistant' ) : __( 'Open in WordPress', 'whitestudio-ai-site-assistant' ),
 			'url'   => $url,
 		);
 	}

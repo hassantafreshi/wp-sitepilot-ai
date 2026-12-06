@@ -87,7 +87,7 @@
 	var discard = form.querySelector( '[data-sp-discard]' );
 	if ( discard ) {
 		discard.addEventListener( 'click', function () {
-			var shell = window.AISAAutoPilotShell;
+			var shell = window.WSAISAShell;
 			var ask = shell && 'function' === typeof shell.confirm
 				? shell.confirm( {
 					title: t( 'discardTitle', 'Discard your changes?' ),
@@ -371,7 +371,7 @@
 		var url = card.getAttribute( 'data-sp-where-url' ) || '';
 		var max = parseInt( card.getAttribute( 'data-sp-where-max' ), 10 ) || 200;
 		var typeLabels = readJson( 'sp-wz-where-types' );
-		var config = window.AISAAutoPilotAI || {};
+		var config = window.WSAISAAI || {};
 		var timer = null;
 		var latest = 0;
 

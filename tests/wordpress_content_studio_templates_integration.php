@@ -8,12 +8,12 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\ContentStudioNavigation;
-use AISAAutoPilot\Admin\CopilotPage;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\ContentStudioNavigation;
+use WSAISA\Admin\CopilotPage;
 
 $original_get     = $_GET;
 $original_user_id = get_current_user_id();

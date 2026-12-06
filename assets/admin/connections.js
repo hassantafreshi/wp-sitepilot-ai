@@ -1,4 +1,4 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 /**
  * Canonical Health interaction.
  *
@@ -17,7 +17,7 @@
 	var rows = Array.prototype.slice.call( list.querySelectorAll( '[data-sp-health-row]' ) );
 	if ( 8 !== rows.length ) { return; }
 
-	var cfg = window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAAI || {};
 	var T = ( function () {
 		try {
 			var node = document.getElementById( 'sp-conn-i18n' );

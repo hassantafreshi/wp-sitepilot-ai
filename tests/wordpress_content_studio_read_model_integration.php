@@ -6,10 +6,10 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Content\ContentStudioReadModel;
+use WSAISA\Content\ContentStudioReadModel;
 
 $original_user_id = get_current_user_id();
 $checks           = array();
@@ -33,7 +33,7 @@ $create = static function ( array $post ) use ( &$post_ids ): int {
 
 try {
 	wp_set_current_user( 1 );
-	$prefix     = 'AISAAutoPilot Content Studio read model ' . wp_generate_password( 8, false, false );
+	$prefix     = 'AI Site Assistant Content Studio read model ' . wp_generate_password( 8, false, false );
 	$draft_id   = $create(
 		array(
 			'post_type'    => 'post',
@@ -59,10 +59,10 @@ try {
 		)
 	);
 	if ( $draft_id > 0 ) {
-		update_post_meta( $draft_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $draft_id, '_wsaisa_generated', '1' );
 	}
 	if ( $page_id > 0 ) {
-		update_post_meta( $page_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $page_id, '_wsaisa_generated', '1' );
 	}
 
 	$rows       = ( new ContentStudioReadModel() )->recent_drafts( 20 );
@@ -79,9 +79,9 @@ try {
 		'Content Studio reads only marked post and page output, never an unmarked draft'
 	);
 	$check(
-		__( 'Draft saved', 'ai-site-assistant-autopilot' ) === ( $draft_row['state'] ?? '' )
+		__( 'Draft saved', 'whitestudio-ai-site-assistant' ) === ( $draft_row['state'] ?? '' )
 		&& 'warn' === ( $draft_row['tone'] ?? '' )
-		&& __( 'Published by you', 'ai-site-assistant-autopilot' ) === ( $page_row['state'] ?? '' )
+		&& __( 'Published by you', 'whitestudio-ai-site-assistant' ) === ( $page_row['state'] ?? '' )
 		&& 'ok' === ( $page_row['tone'] ?? '' )
 		&& '' !== ( $draft_row['kind'] ?? '' )
 		&& '' !== ( $page_row['edit_url'] ?? '' ),

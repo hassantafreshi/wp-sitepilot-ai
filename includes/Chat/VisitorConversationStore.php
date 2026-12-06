@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Chat;
+namespace WSAISA\Chat;
 
 /** Private audit store for widget conversations when the site owner opts in. */
 final class VisitorConversationStore {
 
-	public const TABLE           = 'aisaautopilot_widget_chats';
-	private const SCHEMA_OPTION  = 'aisaautopilot_widget_chat_schema';
+	public const TABLE           = 'wsaisa_widget_chats';
+	private const SCHEMA_OPTION  = 'wsaisa_widget_chat_schema';
 	private const SCHEMA_VERSION = '1';
 	private \wpdb $db;
 

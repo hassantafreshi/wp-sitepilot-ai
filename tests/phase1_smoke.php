@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
 
-use AISAAutoPilot\Connectors\ConnectorInterface;
-use AISAAutoPilot\Connectors\ConnectorRegistry;
-use AISAAutoPilot\Connectors\NativeFormConnector;
-use AISAAutoPilot\Execution\ActionExecutor;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Forms\NativeFormSubmission;
-use AISAAutoPilot\Skills\FormPlanValidator;
+use WSAISA\Connectors\ConnectorInterface;
+use WSAISA\Connectors\ConnectorRegistry;
+use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Execution\ActionExecutor;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Forms\NativeFormSubmission;
+use WSAISA\Skills\FormPlanValidator;
 
 $passed = 0;
 $failed = 0;
@@ -58,9 +58,9 @@ $tampered_submission = $submission->validate( $fields, array( 'sp_field_name' =>
 $check( ! $tampered_submission['ok'] && in_array( 'invalid_topic', $tampered_submission['errors'], true ), 'submission rejects values outside approved options' );
 
 // P1-0 release contract: another administrator cannot consume the proposal.
-$GLOBALS['aisaautopilot_test_transients'] = array();
-$GLOBALS['aisaautopilot_test_added_options'] = array();
-$GLOBALS['aisaautopilot_test_user_id'] = 7;
+$GLOBALS['wsaisa_test_transients'] = array();
+$GLOBALS['wsaisa_test_added_options'] = array();
+$GLOBALS['wsaisa_test_user_id'] = 7;
 $store = new ActionStore();
 $check( 900 === ActionStore::ttl(), 'action proposal expiry is exposed for the review UI' );
 $id = $store->create( array( 'title' => 'Contact' ), 'pinned' );

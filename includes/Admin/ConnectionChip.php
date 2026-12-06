@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Core\Settings;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * Derives the header-bar connection chip (mockup `connChip`) from real state.
@@ -23,7 +23,7 @@ final class ConnectionChip {
 		if ( ! ( new ProviderManager() )->is_configured() ) {
 			return array(
 				'tone'  => 'err',
-				'label' => __( 'No AI service yet', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'No AI service yet', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -31,7 +31,7 @@ final class ConnectionChip {
 		if ( $tracker->is_exhausted() ) {
 			return array(
 				'tone'  => 'warn',
-				'label' => __( 'Generation paused — cap reached', 'ai-site-assistant-autopilot' ),
+				'label' => __( 'Generation paused — cap reached', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 

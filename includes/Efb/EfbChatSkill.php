@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Efb;
+namespace WSAISA\Efb;
 
-use AISAAutoPilot\Core\SiteLanguage;
-use AISAAutoPilot\Providers\ProviderInterface;
+use WSAISA\Core\SiteLanguage;
+use WSAISA\Providers\ProviderInterface;
 
 /**
  * Unified conversational orchestrator for the Easy Form Builder chat.
@@ -21,15 +21,14 @@ final class EfbChatSkill {
 	 * @param array<int,array{role:string,text:string}>            $history
 	 * @param array<int,array{id:string,label:string,type:string}> $fields
 	 * @param array<int,array{id:string,label:string}>             $steps
-	 * @param array<string,mixed>                                  $license
 	 * @param array{id:string,label:string,type:string}|null        $selected_field
 	 * @return array<string,mixed>
-	 * @throws \AISAAutoPilot\Providers\ProviderException
+	 * @throws \WSAISA\Providers\ProviderException
 	 */
-	public function respond( string $message, array $history, bool $has_form, array $fields, array $steps = array(), array $license = array(), ?array $selected_field = null ): array {
+	public function respond( string $message, array $history, bool $has_form, array $fields, array $steps = array(), ?array $selected_field = null ): array {
 		return $this->provider->generate_structured_output(
 			$this->system_prompt(),
-			$this->user_prompt( $message, $history, $has_form, $fields, $steps, $license, $selected_field )
+			$this->user_prompt( $message, $history, $has_form, $fields, $steps, $selected_field )
 		);
 	}
 
@@ -42,7 +41,7 @@ final class EfbChatSkill {
 		return implode(
 			"\n",
 			array(
-				'You are AISAAutoPilot, a friendly assistant embedded in the WordPress plugin Easy Form Builder.',
+				'You are AI Site Assistant, a friendly assistant embedded in the WordPress plugin Easy Form Builder.',
 				'You help an administrator design a new form, customize the open form, or answer a how-to question.',
 				"{$language_rule}",
 				'Always reply in the language used by the latest user message. Respond with ONLY one JSON object; no prose or Markdown.',
@@ -93,7 +92,7 @@ final class EfbChatSkill {
 				'',
 				"{$customization_capabilities}",
 				'',
-				'EFB FIELD CATALOGUE (exact palette IDs, plan and executable status):',
+				'EFB FIELD CATALOGUE (exact palette IDs and executable status):',
 				"{$field_types}",
 				'',
 				'CRITICAL CUSTOMIZE RULES:',
@@ -102,8 +101,7 @@ final class EfbChatSkill {
 				'- A Step / multi-step page is structural, not a field. Requests for a Step, multi-step form, or a',
 				'  Persian step request must use add_step. NEVER substitute a heading. A heading is display-only;',
 				'  EFB persists a real step as type="step".',
-				'- Use add_field only for IDs marked add_field in the catalogue. For a Pro field, emit that exact',
-				'  add_field operation; the server will display EFB\'s official Pro message and purchase link on Free.',
+				'- Use add_field only for IDs marked add_field in the catalogue.',
 				'- An ID marked "recognized; do not auto-create" needs an add-on, credentials, raw content, or special',
 				'  child data. Use answer_help; never substitute another field and never claim it was added.',
 				'- To replace a field, emit remove_field and add_field in the same operations array.',
@@ -124,12 +122,10 @@ final class EfbChatSkill {
 	 * @param array<int,array{role:string,text:string}>            $history
 	 * @param array<int,array{id:string,label:string,type:string}> $fields
 	 * @param array<int,array{id:string,label:string}>             $steps
-	 * @param array<string,mixed>                                  $license
 	 * @param array{id:string,label:string,type:string}|null        $selected_field
 	 */
-	private function user_prompt( string $message, array $history, bool $has_form, array $fields, array $steps, array $license, ?array $selected_field ): string {
-		$ctx  = 'FORM_OPEN=' . ( $has_form ? 'yes' : 'no' ) . "\n";
-		$ctx .= 'EFB_PLAN=' . (string) ( $license['tier'] ?? 'unknown' ) . "\n";
+	private function user_prompt( string $message, array $history, bool $has_form, array $fields, array $steps, ?array $selected_field ): string {
+		$ctx = 'FORM_OPEN=' . ( $has_form ? 'yes' : 'no' ) . "\n";
 		if ( $has_form && null !== $selected_field ) {
 			$ctx .= sprintf(
 				'SELECTED_FIELD: id="%s" label="%s" type=%s' . "\n",

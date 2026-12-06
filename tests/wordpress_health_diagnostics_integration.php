@@ -9,14 +9,14 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\HealthDiagnostics;
-use AISAAutoPilot\Admin\SettingsPage;
-use AISAAutoPilot\Api\RestRoutes;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
+use WSAISA\Admin\HealthDiagnostics;
+use WSAISA\Admin\SettingsPage;
+use WSAISA\Api\RestRoutes;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
 
 $missing          = new stdClass();
 $checks           = array();
@@ -121,7 +121,7 @@ try {
 	delete_option( HealthDiagnostics::OPTION );
 
 	$dispatch = static function (): WP_REST_Response {
-		return rest_do_request( new WP_REST_Request( 'POST', '/aisaautopilot/v1/health/diagnostics' ) );
+		return rest_do_request( new WP_REST_Request( 'POST', '/wsaisa/v1/health/diagnostics' ) );
 	};
 	$find = static function ( array $rows, string $id ): array {
 		foreach ( $rows as $row ) {
@@ -171,7 +171,7 @@ try {
 		default                => '',
 	};
 	$fallback_ok = 'Good' === ( $fallback_key['state'] ?? '' )
-		&& false === strpos( (string) ( $fallback_key['detail'] ?? '' ), 'Encrypted in the AISAAutoPilot vault' )
+		&& false === strpos( (string) ( $fallback_key['detail'] ?? '' ), 'Encrypted in the AI Site Assistant vault' )
 		&& '' !== $source_detail
 		&& false !== strpos( (string) ( $fallback_key['detail'] ?? '' ), $source_detail );
 	$check(
@@ -207,7 +207,7 @@ try {
 
 	$before_draft_test = get_option( HealthDiagnostics::OPTION, array() );
 	$state             = 'success';
-	$draft_request     = new WP_REST_Request( 'POST', '/aisaautopilot/v1/provider/test' );
+	$draft_request     = new WP_REST_Request( 'POST', '/wsaisa/v1/provider/test' );
 	$draft_request->set_param( 'provider', 'openai' );
 	$draft_request->set_param( 'base_url', 'https://unsaved-draft-provider.example/v1' );
 	$draft_request->set_param( 'model', 'draft-only-model' );
@@ -223,7 +223,7 @@ try {
 	$check( false, 'Health diagnostics integration completes without a fatal error' );
 } finally {
 	remove_filter( 'pre_http_request', $provider_filter, 10 );
-	delete_transient( 'aisaautopilot_provider_test_1' );
+	delete_transient( 'wsaisa_provider_test_1' );
 	foreach ( $originals as $key => $value ) {
 		$restore_option( $key, $value );
 	}

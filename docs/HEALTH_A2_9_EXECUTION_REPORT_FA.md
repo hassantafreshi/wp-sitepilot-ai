@@ -1,7 +1,7 @@
 # گزارش اجرای A2.9 — Health
 
 تاریخ: 2026-09-05  
-مرجع بصری: `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html`، Health در خطوط 1332 تا 1345 و stateها در 2572 تا 2592.
+مرجع بصری: `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html`، Health در خطوط 1332 تا 1345 و stateها در 2572 تا 2592.
 
 ## نتیجه
 
@@ -58,4 +58,4 @@ Health اکنون دقیقاً surface موکاپ را دارد: یک کارت �
 | PHPUnit | 133 test / 439 assertion |
 | browser QA واقعی `fa_IR` | 0 failure؛ state checking، lock/nonce، safe text، RTL بومی، 390px، console/pageerror |
 
-بازبینی تصویری desktop، RTL و 390px انجام شد. screenshotهای نهایی در `test-artifacts/aisaautopilot-health-{desktop,rtl,mobile}.png` هستند. حساب administrator موقت browser QA پس از اجرا حذف شد.
+بازبینی تصویری desktop، RTL و 390px انجام شد. screenshotهای نهایی در `test-artifacts/wsaisa-health-{desktop,rtl,mobile}.png` هستند. حساب administrator موقت browser QA پس از اجرا حذف شد.

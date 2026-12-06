@@ -1,35 +1,35 @@
-/* AI Site Assistant AutoPilot — front-end form styles. Minimal, inherits theme fonts. */
+/* WhiteStudio AI Site Assistant — front-end form styles. Minimal, inherits theme fonts. */
 
-.aisaautopilot-form {
+.wsaisa-form {
 	max-width: 560px;
 	margin: 1.5em 0;
 }
 
-.aisaautopilot-form__desc {
+.wsaisa-form__desc {
 	margin-bottom: 1em;
 	color: #555;
 }
 
-.aisaautopilot-form__row {
+.wsaisa-form__row {
 	margin-bottom: 1em;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 }
 
-.aisaautopilot-form__row label {
+.wsaisa-form__row label {
 	font-weight: 600;
 }
 
-.aisaautopilot-form__req {
+.wsaisa-form__req {
 	color: #d63638;
 }
 
-.aisaautopilot-form input[type="text"],
-.aisaautopilot-form input[type="email"],
-.aisaautopilot-form input[type="tel"],
-.aisaautopilot-form select,
-.aisaautopilot-form textarea {
+.wsaisa-form input[type="text"],
+.wsaisa-form input[type="email"],
+.wsaisa-form input[type="tel"],
+.wsaisa-form select,
+.wsaisa-form textarea {
 	width: 100%;
 	padding: 10px 12px;
 	border: 1px solid #ccc;
@@ -38,12 +38,12 @@
 	box-sizing: border-box;
 }
 
-.aisaautopilot-form textarea {
+.wsaisa-form textarea {
 	min-height: 110px;
 	resize: vertical;
 }
 
-.aisaautopilot-form__check {
+.wsaisa-form__check {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -51,7 +51,7 @@
 	margin-bottom: 4px;
 }
 
-.aisaautopilot-form__submit {
+.wsaisa-form__submit {
 	background: #202a8d;
 	color: #fff;
 	border: 0;
@@ -60,11 +60,11 @@
 	font-size: 15px;
 	cursor: pointer;
 }
-.aisaautopilot-form__submit:hover {
+.wsaisa-form__submit:hover {
 	background: #4338ca;
 }
 
-.aisaautopilot-form__confirmation {
+.wsaisa-form__confirmation {
 	background: #ecfdf5;
 	border: 1px solid #a7f3d0;
 	color: #065f46;
@@ -72,7 +72,7 @@
 	border-radius: 8px;
 }
 
-.aisaautopilot-form__error {
+.wsaisa-form__error {
 	background: #fef2f2;
 	border: 1px solid #fecaca;
 	color: #991b1b;
@@ -81,19 +81,19 @@
 	margin-bottom: 1em;
 }
 
-.aisaautopilot-form__choices {
+.wsaisa-form__choices {
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
 
-.aisaautopilot-form__choices legend {
+.wsaisa-form__choices legend {
 	padding: 0;
 	font-weight: 600;
 	margin-bottom: 6px;
 }
 
-.aisaautopilot-form__honeypot {
+.wsaisa-form__honeypot {
 	position: absolute !important;
 	/* Logical, so the trap stays off-canvas in both reading directions. */
 	inset-inline-start: -10000px !important;

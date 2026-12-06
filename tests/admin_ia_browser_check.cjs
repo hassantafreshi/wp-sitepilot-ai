@@ -11,34 +11,34 @@
 
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
-const { chromium } = require( process.env.AISAAUTOPILOT_PLAYWRIGHT_CORE || 'playwright-core' );
+const { chromium } = require( process.env.WSAISA_PLAYWRIGHT_CORE || 'playwright-core' );
 
-const baseUrl = ( process.env.AISAAUTOPILOT_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' );
-const username = process.env.AISAAUTOPILOT_BROWSER_USER || '';
-const password = process.env.AISAAUTOPILOT_BROWSER_PASSWORD || '';
-const chromePath = process.env.AISAAUTOPILOT_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const expectRtl = process.env.AISAAUTOPILOT_BROWSER_EXPECT_RTL === '1';
-const screenshotDir = process.env.AISAAUTOPILOT_SCREENSHOT_DIR || path.join( process.env.TEMP || '.', 'aisa-admin-ia' );
+const baseUrl = ( process.env.WSAISA_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' );
+const username = process.env.WSAISA_BROWSER_USER || '';
+const password = process.env.WSAISA_BROWSER_PASSWORD || '';
+const chromePath = process.env.WSAISA_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const expectRtl = process.env.WSAISA_BROWSER_EXPECT_RTL === '1';
+const screenshotDir = process.env.WSAISA_SCREENSHOT_DIR || path.join( process.env.TEMP || '.', 'aisa-admin-ia' );
 const failures = [];
 const PERSIAN = /[\u0600-\u06FF]/;
 
 // D-23 (2026-09-17): exactly these eight visible items, in this order.
 const MAIN_PAGES = [
-	{ slug: 'aisaautopilot-home', label: 'Overview' },
-	{ slug: 'aisaautopilot-setup', label: 'Setup & Connection' },
-	{ slug: 'aisaautopilot-integrations', label: 'Integrations' },
-	{ slug: 'aisaautopilot-kb', label: 'Site Knowledge' },
-	{ slug: 'aisaautopilot-conversations', label: 'Answer Desk' },
-	{ slug: 'aisaautopilot-wc-dashboard', label: 'Store Copilot' },
-	{ slug: 'aisaautopilot-form-builder', label: 'Content Studio' },
-	{ slug: 'aisaautopilot-form-studio', label: 'Form Studio' },
+	{ slug: 'wsaisa-home', label: 'Overview' },
+	{ slug: 'wsaisa-setup', label: 'Setup & Connection' },
+	{ slug: 'wsaisa-integrations', label: 'Integrations' },
+	{ slug: 'wsaisa-kb', label: 'Site Knowledge' },
+	{ slug: 'wsaisa-conversations', label: 'Answer Desk' },
+	{ slug: 'wsaisa-wc-dashboard', label: 'Store Assistant' },
+	{ slug: 'wsaisa-form-builder', label: 'Content Studio' },
+	{ slug: 'wsaisa-form-studio', label: 'Form Studio' },
 ];
 // The four Overview tabs: each is its own real page; the last three are hidden aliases owned by Overview.
 const OVERVIEW_TABS = [
-	{ slug: 'aisaautopilot-home', label: 'Overview' },
-	{ slug: 'aisaautopilot-usage', label: 'Usage & Cost' },
-	{ slug: 'aisaautopilot-connections', label: 'Health' },
-	{ slug: 'aisaautopilot-logs', label: 'Activity Log' },
+	{ slug: 'wsaisa-home', label: 'Overview' },
+	{ slug: 'wsaisa-usage', label: 'Usage & Cost' },
+	{ slug: 'wsaisa-connections', label: 'Health' },
+	{ slug: 'wsaisa-logs', label: 'Activity Log' },
 ];
 const VIEWPORTS = [
 	{ name: '1440', width: 1440, height: 960 },
@@ -87,9 +87,9 @@ async function open( page, query ) {
 	return response;
 }
 
-/** Visible top-level sidebar items of the AutoPilot menu, in DOM order. */
+/** Visible top-level sidebar items of the AI Site Assistant menu, in DOM order. */
 async function sidebarItems( page ) {
-	return page.$$eval( '#toplevel_page_aisaautopilot-home .wp-submenu > li:not(.wp-submenu-head) > a', ( links ) => links.map( ( a ) => ( {
+	return page.$$eval( '#toplevel_page_wsaisa-home .wp-submenu > li:not(.wp-submenu-head) > a', ( links ) => links.map( ( a ) => ( {
 		href: a.getAttribute( 'href' ) || '',
 		// The Answer Desk label may carry a count bubble; compare only the label text.
 		label: ( a.childNodes[ 0 ] && a.childNodes[ 0 ].nodeType === 3 ? a.childNodes[ 0 ].textContent : a.textContent ).trim(),
@@ -120,19 +120,19 @@ async function pageBasics( page, query, viewport, expectedOwner ) {
 	if ( expectRtl ) {
 		check( PERSIAN.test( heading ), tag + ' heading is Persian in fa_IR ("' + heading + '")' );
 	}
-	// The sidebar stays expanded on AutoPilot and highlights the owning main page.
+	// The sidebar stays expanded on AI Site Assistant and highlights the owning main page.
 	const items = await sidebarItems( page );
 	const current = items.filter( ( item ) => item.current );
 	check( current.length === 1 && slugOf( current[ 0 ].href ) === expectedOwner, tag + ' sidebar highlights exactly ' + expectedOwner + ' (got ' + current.map( ( item ) => slugOf( item.href ) ).join( ',' ) + ')' );
-	check( await page.locator( '#toplevel_page_aisaautopilot-home.wp-menu-open, #toplevel_page_aisaautopilot-home.wp-has-current-submenu' ).count() === 1, tag + ' AutoPilot menu stays open' );
+	check( await page.locator( '#toplevel_page_wsaisa-home.wp-menu-open, #toplevel_page_wsaisa-home.wp-has-current-submenu' ).count() === 1, tag + ' AI Site Assistant menu stays open' );
 	return heading;
 }
 
 async function checkSidebar( page ) {
 	console.log( 'CHECK sidebar (D-23)' );
-	await open( page, 'page=aisaautopilot-home' );
+	await open( page, 'page=wsaisa-home' );
 	const items = await sidebarItems( page );
-	check( items.length === 8, 'sidebar shows exactly 8 visible AutoPilot items (got ' + items.length + ')' );
+	check( items.length === 8, 'sidebar shows exactly 8 visible AI Site Assistant items (got ' + items.length + ')' );
 	const slugs = items.map( ( item ) => slugOf( item.href ) );
 	check( JSON.stringify( slugs ) === JSON.stringify( MAIN_PAGES.map( ( p ) => p.slug ) ), 'sidebar order matches D-23 (' + slugs.join( ' > ' ) + ')' );
 	for ( const [ index, expected ] of MAIN_PAGES.entries() ) {
@@ -144,7 +144,7 @@ async function checkSidebar( page ) {
 		}
 	}
 	// Legacy slugs stay registered but hidden: none of them may appear in the sidebar.
-	const hidden = [ 'aisaautopilot-usage', 'aisaautopilot-connections', 'aisaautopilot-logs', 'aisaautopilot-settings', 'aisaautopilot-forms', 'aisaautopilot-history', 'aisaautopilot-chat', 'aisaautopilot-efb', 'aisaautopilot-woocommerce', 'aisaautopilot-widget', 'aisaautopilot-handoffs' ];
+	const hidden = [ 'wsaisa-usage', 'wsaisa-connections', 'wsaisa-logs', 'wsaisa-settings', 'wsaisa-forms', 'wsaisa-history', 'wsaisa-chat', 'wsaisa-efb', 'wsaisa-woocommerce', 'wsaisa-widget', 'wsaisa-handoffs' ];
 	check( hidden.every( ( slug ) => ! slugs.includes( slug ) ), 'no legacy alias is shown in the sidebar' );
 	return items;
 }
@@ -201,7 +201,7 @@ async function checkOverviewTabs( page, viewport ) {
 async function checkKeyboard( page ) {
 	console.log( 'CHECK keyboard on the Overview tab bar' );
 	await page.setViewportSize( { width: 1440, height: 960 } );
-	await open( page, 'page=aisaautopilot-home' );
+	await open( page, 'page=wsaisa-home' );
 	const tabs = page.locator( 'nav.sp-overview-tabs a' );
 	await tabs.nth( 0 ).focus();
 	await page.keyboard.press( 'Tab' );
@@ -216,17 +216,17 @@ async function checkKeyboard( page ) {
 			shadow: cs.boxShadow && cs.boxShadow !== 'none',
 		};
 	} );
-	check( focused.inTabs && slugOf( focused.href ) === 'aisaautopilot-usage', 'Tab moves from the Overview tab to the Usage & Cost tab (got ' + slugOf( focused.href ) + ')' );
+	check( focused.inTabs && slugOf( focused.href ) === 'wsaisa-usage', 'Tab moves from the Overview tab to the Usage & Cost tab (got ' + slugOf( focused.href ) + ')' );
 	check( focused.focusVisible && ( focused.outline || focused.shadow ), 'keyboard focus on a tab is visible (outline or box-shadow)' );
 	await page.screenshot( { path: path.join( screenshotDir, 'overview-tabs-focus-1440.png' ), clip: await tabBarClip( page ) } );
 	await Promise.all( [
-		page.waitForURL( /page=aisaautopilot-usage/, { timeout: 60000, waitUntil: 'domcontentloaded' } ),
+		page.waitForURL( /page=wsaisa-usage/, { timeout: 60000, waitUntil: 'domcontentloaded' } ),
 		page.keyboard.press( 'Enter' ),
 	] );
-	check( slugOf( page.url() ) === 'aisaautopilot-usage', 'Enter on the focused tab opens Usage & Cost' );
+	check( slugOf( page.url() ) === 'wsaisa-usage', 'Enter on the focused tab opens Usage & Cost' );
 	await page.locator( 'nav.sp-overview-tabs' ).waitFor( { state: 'attached', timeout: 15000 } );
 	const activeSlug = slugOf( await page.locator( 'nav.sp-overview-tabs a[aria-current="page"]' ).getAttribute( 'href' ) );
-	check( activeSlug === 'aisaautopilot-usage', 'after Enter the Usage & Cost tab is the current one' );
+	check( activeSlug === 'wsaisa-usage', 'after Enter the Usage & Cost tab is the current one' );
 }
 
 async function tabBarClip( page ) {
@@ -236,27 +236,27 @@ async function tabBarClip( page ) {
 
 async function checkFormStudio( page, viewport, sidebarLabel ) {
 	const tag = 'Form Studio @' + viewport.name;
-	await open( page, 'page=aisaautopilot-form-studio' );
-	check( await page.locator( '#aisaautopilot-compose-screen' ).count() === 1, tag + ' has one compose screen' );
-	check( await page.locator( '#aisaautopilot-review-screen' ).count() === 1, tag + ' has one review screen' );
-	check( await page.locator( '#aisaautopilot-compose-screen' ).isVisible(), tag + ' starts on the compose screen' );
-	check( ! ( await page.locator( '#aisaautopilot-review-screen' ).isVisible() ), tag + ' review screen is not initially visible' );
+	await open( page, 'page=wsaisa-form-studio' );
+	check( await page.locator( '#wsaisa-compose-screen' ).count() === 1, tag + ' has one compose screen' );
+	check( await page.locator( '#wsaisa-review-screen' ).count() === 1, tag + ' has one review screen' );
+	check( await page.locator( '#wsaisa-compose-screen' ).isVisible(), tag + ' starts on the compose screen' );
+	check( ! ( await page.locator( '#wsaisa-review-screen' ).isVisible() ), tag + ' review screen is not initially visible' );
 	const heading = ( await page.locator( '.sp-fc-header h1' ).innerText() ).trim();
 	check( heading === sidebarLabel, tag + ' heading equals its sidebar label ("' + heading + '" / "' + sidebarLabel + '")' );
 	if ( ! expectRtl ) {
 		check( heading === 'Form Studio' && ! /Form Composer/.test( await page.locator( '.sp-app' ).innerText() ), tag + ' is titled "Form Studio" and shows no "Form Composer" label' );
 	}
 	// Legacy deep link: Content Studio's mode=forms still renders the same composer, without a redirect.
-	const legacy = await open( page, 'page=aisaautopilot-form-builder&mode=forms' );
-	check( legacy.status() === 200 && slugOf( page.url() ) === 'aisaautopilot-form-builder' && modeOf( page.url() ) === 'forms', tag + ' legacy form-builder&mode=forms URL still resolves, without a redirect' );
-	check( await page.locator( '#aisaautopilot-compose-screen' ).count() === 1, tag + ' legacy deep link renders the same compose screen' );
+	const legacy = await open( page, 'page=wsaisa-form-builder&mode=forms' );
+	check( legacy.status() === 200 && slugOf( page.url() ) === 'wsaisa-form-builder' && modeOf( page.url() ) === 'forms', tag + ' legacy form-builder&mode=forms URL still resolves, without a redirect' );
+	check( await page.locator( '#wsaisa-compose-screen' ).count() === 1, tag + ' legacy deep link renders the same compose screen' );
 	const legacyHeading = ( await page.locator( '.sp-fc-header h1' ).innerText().catch( () => '' ) ).trim();
 	check( legacyHeading === heading, tag + ' legacy deep link shows the same Form Studio heading' );
 }
 
 ( async () => {
 	if ( ! username || ! password ) {
-		throw new Error( 'AISAAUTOPILOT_BROWSER_USER and AISAAUTOPILOT_BROWSER_PASSWORD are required.' );
+		throw new Error( 'WSAISA_BROWSER_USER and WSAISA_BROWSER_PASSWORD are required.' );
 	}
 	fs.mkdirSync( screenshotDir, { recursive: true } );
 	const consoleErrors = [];
@@ -289,7 +289,7 @@ async function checkFormStudio( page, viewport, sidebarLabel ) {
 			page.waitForURL( ( url ) => ! url.pathname.endsWith( '/wp-login.php' ), { timeout: 60000, waitUntil: 'commit' } ),
 			page.locator( '#wp-submit' ).click( { timeout: 60000 } ),
 		] );
-		const lang = await open( page, 'page=aisaautopilot-home' ).then( () => page.locator( 'html' ).getAttribute( 'lang' ) );
+		const lang = await open( page, 'page=wsaisa-home' ).then( () => page.locator( 'html' ).getAttribute( 'lang' ) );
 		check( expectRtl ? /^fa/.test( lang || '' ) : /^en/.test( lang || '' ), 'admin language is ' + ( expectRtl ? 'fa' : 'en' ) + ' (html[lang]=' + lang + ')' );
 
 		const items = await checkSidebar( page );
@@ -304,7 +304,7 @@ async function checkFormStudio( page, viewport, sidebarLabel ) {
 			}
 			console.log( 'CHECK Overview tabs @' + viewport.name );
 			for ( const tab of OVERVIEW_TABS.slice( 1 ) ) {
-				await pageBasics( page, 'page=' + tab.slug, viewport, 'aisaautopilot-home' );
+				await pageBasics( page, 'page=' + tab.slug, viewport, 'wsaisa-home' );
 				await page.screenshot( { path: path.join( screenshotDir, 'overview-tab-' + tab.slug + '-' + viewport.name + '.png' ), fullPage: '1440' === viewport.name } );
 			}
 			await checkOverviewTabs( page, viewport );

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Security;
+namespace WSAISA\Security;
 
 /**
  * Removes secrets from strings/arrays before they reach logs.

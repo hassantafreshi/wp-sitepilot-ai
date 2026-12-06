@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
 /**
  * Knowledge Base storage layer.
@@ -11,7 +11,7 @@ namespace AISAAutoPilot\Content;
  */
 final class KnowledgeBase {
 
-	public const TABLE_SUFFIX = 'aisaautopilot_kb';
+	public const TABLE_SUFFIX = 'wsaisa_kb';
 
 	private \wpdb $db;
 
@@ -159,7 +159,7 @@ final class KnowledgeBase {
 
 		if ( false !== $result ) {
 			// New/updated content invalidates cached chat answers.
-			\AISAAutoPilot\Content\KbCache::bump_version();
+			\WSAISA\Content\KbCache::bump_version();
 		}
 
 		return false !== $result;
@@ -186,7 +186,7 @@ final class KnowledgeBase {
 		$result = $this->db->delete( $table, array( 'post_id' => $post_id ), array( '%d' ) );
 
 		if ( false !== $result ) {
-			\AISAAutoPilot\Content\KbCache::bump_version();
+			\WSAISA\Content\KbCache::bump_version();
 		}
 
 		return false !== $result;
@@ -311,6 +311,16 @@ final class KnowledgeBase {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
+	/**
+	 * SQL fragment that keeps only entries whose post is still public: published
+	 * and not password-protected. Applied on every read that can reach a visitor,
+	 * so an entry indexed before a password was added never leaks its summary.
+	 * Built only from the trusted $wpdb->posts table name and literals.
+	 */
+	private function public_posts_clause(): string {
+		return "AND post_id IN (SELECT ID FROM {$this->db->posts} WHERE post_status = 'publish' AND post_password = '')";
+	}
+
 	public function search( string $query, int $limit = 5 ): array {
 		$table = $this->table();
 		$like  = '%' . $this->db->esc_like( $query ) . '%';
@@ -322,7 +332,7 @@ final class KnowledgeBase {
 					(CASE WHEN keywords LIKE %s THEN 2 ELSE 0 END) +
 					(CASE WHEN summary LIKE %s THEN 1 ELSE 0 END) AS relevance
 				FROM {$table}
-				WHERE (title LIKE %s OR keywords LIKE %s OR summary LIKE %s) AND status = 'indexed'
+				WHERE (title LIKE %s OR keywords LIKE %s OR summary LIKE %s) AND status = 'indexed' {$this->public_posts_clause()}
 				ORDER BY relevance DESC, updated_at DESC
 				LIMIT %d",
 				$like,
@@ -354,7 +364,7 @@ final class KnowledgeBase {
 		$table   = $this->table();
 		$entries = $this->db->get_results(
 			$this->db->prepare(
-				"SELECT post_id, title, post_type, summary, keywords, category, content_type FROM {$table} WHERE status = 'indexed' ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT post_id, title, post_type, summary, keywords, category, content_type FROM {$table} WHERE status = 'indexed' {$this->public_posts_clause()} ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$max_entries
 			),
 			ARRAY_A
@@ -464,7 +474,7 @@ final class KnowledgeBase {
 		$this->ensure_schema();
 		$table = $this->table();
 
-		$where = "status = 'indexed' AND embedding IS NOT NULL AND embedding <> ''";
+		$where = "status = 'indexed' AND embedding IS NOT NULL AND embedding <> '' " . $this->public_posts_clause();
 		$args  = array();
 		if ( '' !== $model ) {
 			$where .= ' AND embedding_model = %s';
@@ -503,7 +513,7 @@ final class KnowledgeBase {
 		$table   = $this->table();
 		$entries = $this->db->get_results(
 			$this->db->prepare(
-				"SELECT title, post_type, summary, keywords, category FROM {$table} WHERE status = 'indexed' ORDER BY updated_at DESC LIMIT %d",
+				"SELECT title, post_type, summary, keywords, category FROM {$table} WHERE status = 'indexed' {$this->public_posts_clause()} ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$max_entries
 			),
 			ARRAY_A
@@ -537,7 +547,7 @@ final class KnowledgeBase {
 	public function truncate(): void {
 		$table = $this->table();
 		$this->db->query( "TRUNCATE TABLE {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		\AISAAutoPilot\Content\KbCache::bump_version();
+		\WSAISA\Content\KbCache::bump_version();
 	}
 
 	/**

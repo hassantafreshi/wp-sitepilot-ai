@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
 /**
  * Restricted, non-destructive updates for the compact Answer Desk Widget UI.
@@ -14,7 +14,7 @@ final class AdminWidgetSettingsController {
 		if ( ! $request->has_param( 'enabled' ) || ! $request->has_param( 'color' ) ) {
 			return $this->error(
 				'widget_settings_incomplete',
-				__( 'The widget visibility and accent colour are required.', 'ai-site-assistant-autopilot' )
+				__( 'The widget visibility and accent colour are required.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
@@ -22,7 +22,7 @@ final class AdminWidgetSettingsController {
 		if ( ! is_string( $color ) || '' === $color ) {
 			return $this->error(
 				'widget_color_invalid',
-				__( 'Choose a valid hexadecimal accent colour.', 'ai-site-assistant-autopilot' )
+				__( 'Choose a valid hexadecimal accent colour.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 

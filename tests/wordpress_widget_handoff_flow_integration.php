@@ -12,15 +12,15 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Security\RateLimiter;
-use AISAAutoPilot\Support\HandoffInbox;
+use WSAISA\Core\Settings;
+use WSAISA\Security\RateLimiter;
+use WSAISA\Support\HandoffInbox;
 
 $missing       = new stdClass();
-$option_names  = array( Settings::OPTION, Settings::HANDOFF_SECRET_OPTION, 'aisaautopilot_logs' );
+$option_names  = array( Settings::OPTION, Settings::HANDOFF_SECRET_OPTION, 'wsaisa_logs' );
 $snapshots     = array();
 foreach ( $option_names as $option_name ) {
 	$snapshots[ $option_name ] = get_option( $option_name, $missing );
@@ -73,7 +73,7 @@ $fake_http = static function ( $pre, array $args, string $url ) use ( &$http_cal
 			'filename' => null,
 		);
 	}
-	return new WP_Error( 'aisaautopilot_test_blocked', 'Outbound HTTP is blocked in this test.' );
+	return new WP_Error( 'wsaisa_test_blocked', 'Outbound HTTP is blocked in this test.' );
 };
 
 // Every enabled channel with a real configuration, overridable per scenario.
@@ -107,7 +107,7 @@ $send_handoff = static function ( array $body, bool $reset_rate = true ) use ( &
 	}
 	$mails      = array();
 	$http_calls = array();
-	$request    = new WP_REST_Request( 'POST', '/aisaautopilot/v1/widget/handoff' );
+	$request    = new WP_REST_Request( 'POST', '/wsaisa/v1/widget/handoff' );
 	$request->set_header( 'Content-Type', 'application/json' );
 	$request->set_body( wp_json_encode( $body ) );
 	$response = rest_do_request( $request );
@@ -139,7 +139,7 @@ try {
 	$_SERVER['REMOTE_ADDR'] = '192.0.2.44';
 	$identity               = new ReflectionMethod( RateLimiter::class, 'identity_hash' );
 	$identity->setAccessible( true );
-	$rate_key    = 'aisaautopilot_rate_widget_handoff_' . $identity->invoke( null, 'widget_handoff' );
+	$rate_key    = 'wsaisa_rate_widget_handoff_' . $identity->invoke( null, 'widget_handoff' );
 	$rate_before = get_transient( $rate_key );
 
 	add_filter( 'pre_wp_mail', $capture_mail, PHP_INT_MAX, 2 );
@@ -286,7 +286,7 @@ try {
 		&& false !== strpos( $tg_text, 'Website: https://shop.example.com/contact' ),
 		'The email shows the details and replies go to the visitor; Telegram lists the mobile number and website'
 	);
-	$widget_html = ( new \AISAAutoPilot\Frontend\ChatWidget() )->render();
+	$widget_html = ( new \WSAISA\Frontend\ChatWidget() )->render();
 	$check(
 		4 === substr_count( $widget_html, 'data-spw-handoff-field=' )
 		&& 1 === preg_match( '/data-spw-handoff-field="name"[^>]* required aria-required="true"/', $widget_html )
@@ -297,7 +297,7 @@ try {
 	);
 	$configure( array( 'handoff_fields' => $fields_off ) );
 	$check(
-		0 === substr_count( ( new \AISAAutoPilot\Frontend\ChatWidget() )->render(), 'data-spw-handoff-field=' ),
+		0 === substr_count( ( new \WSAISA\Frontend\ChatWidget() )->render(), 'data-spw-handoff-field=' ),
 		'With every detail off the handoff card asks for nothing'
 	);
 
@@ -342,7 +342,7 @@ try {
 	);
 	wp_set_current_user( 1 );
 	ob_start();
-	( new \AISAAutoPilot\Admin\HandoffInboxPage() )->render_inbox();
+	( new \WSAISA\Admin\HandoffInboxPage() )->render_inbox();
 	$inbox_html = (string) ob_get_clean();
 	wp_set_current_user( 0 );
 	$check(

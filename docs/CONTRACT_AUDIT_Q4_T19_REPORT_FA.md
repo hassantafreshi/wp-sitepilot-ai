@@ -20,7 +20,7 @@
 
 ## ۱. inventory قرارداد REST
 
-روش: `t19_rest_inventory.php` وردپرس را bootstrap می‌کند، `rest_get_server()->get_routes( 'aisaautopilot/v1' )` را می‌خواند و برای هر handler این‌ها را ثبت می‌کند: method، `permission_callback` و `callback`. خروجی در `rest-now.json` است. routeهای پایه از `git show 56dd00b:includes/Api/RestRoutes.php` استخراج شدند (`rest-old.tsv`) و مقایسهٔ ردیف‌به‌ردیف در `route-compare.txt` است.
+روش: `t19_rest_inventory.php` وردپرس را bootstrap می‌کند، `rest_get_server()->get_routes( 'wsaisa/v1' )` را می‌خواند و برای هر handler این‌ها را ثبت می‌کند: method، `permission_callback` و `callback`. خروجی در `rest-now.json` است. routeهای پایه از `git show 56dd00b:includes/Api/RestRoutes.php` استخراج شدند (`rest-old.tsv`) و مقایسهٔ ردیف‌به‌ردیف در `route-compare.txt` است.
 
 | سنجه | 56dd00b | اکنون |
 |---|---|---|
@@ -60,8 +60,8 @@
 | `/kb/answers/delete` | POST | `can_manage` |
 | `/widget/admin-settings`، `/handoff/admin-settings`، `/handoff/visitor-fields`، `/voice/admin-settings`، `/woocommerce/admin-settings` | POST | `can_manage` |
 
-- هیچ route عمومی تازه‌ای افزوده نشده است. فضای نام همچنان `aisaautopilot/v1` است.
-- `/woocommerce/admin-settings` عمداً `can_manage` است، نه `can_manage_woocommerce`. دلیلش این است که همین route اتصال Store Copilot را روشن می‌کند، و اگر مجوز روشن بودن همان اتصال را می‌خواست، پس از خاموش شدن دیگر نمی‌شد روشنش کرد.
+- هیچ route عمومی تازه‌ای افزوده نشده است. فضای نام همچنان `wsaisa/v1` است.
+- `/woocommerce/admin-settings` عمداً `can_manage` است، نه `can_manage_woocommerce`. دلیلش این است که همین route اتصال Store Assistant را روشن می‌کند، و اگر مجوز روشن بودن همان اتصال را می‌خواست، پس از خاموش شدن دیگر نمی‌شد روشنش کرد.
 
 ## ۲. قرارداد WooCommerce (draft-only)
 
@@ -77,20 +77,20 @@
 
 | شناسه | وضعیت | شاهد |
 |---|---|---|
-| namespace PHP `AISAAutoPilot\` | بدون تغییر | همهٔ فایل‌های `includes/` |
-| REST namespace | `aisaautopilot/v1` | `RestRoutes.php:12` |
-| Text Domain | `ai-site-assistant-autopilot`، برابر 56dd00b | `frozen.txt` |
+| namespace PHP `WSAISA\` | بدون تغییر | همهٔ فایل‌های `includes/` |
+| REST namespace | `wsaisa/v1` | `RestRoutes.php:12` |
+| Text Domain | `whitestudio-ai-site-assistant`، برابر 56dd00b | `frozen.txt` |
 | `KeyVault::KEY_DERIVATION_SALT` | `'sitepilot-ai\|'`؛ `KeyVault.php` صفر خط diff با 56dd00b | `frozen.txt` |
 | `RebrandMigrator` | صفر خط diff با 56dd00b، پس نام‌های قدیمی دست‌نخورده‌اند | `frozen.txt` |
-| slugهای مدیریتی | هر ۱۵ slug پایه هنوز ثبت‌اند: ۸ تا در منوی D-23 و ۱۱ تا alias پنهان. دو slug تازه هم هست: `aisaautopilot-integrations` و `aisaautopilot-form-studio` | `local_admin_menu_smoke.php` در `test-artifacts/gates/20260918-202017-smoke/menu-smoke.log` (5/0)، و matrix T56 با 652/0 |
-| optionها و جدول‌ها | فقط اضافه شده‌اند: جدول‌های `aisaautopilot_kb` و `aisaautopilot_chats` همان‌اند و `aisaautopilot_handoffs` و `aisaautopilot_widget_chats` تازه‌اند. literalهای `aisaautopilot*` از 58 به 140 رسیده‌اند | `identifiers.txt` |
-| shortcodeها | `[aisaautopilot_form]` (`FormShortcode.php:24`) و `[aisaautopilot_chat]` (`Plugin.php:64`) | کد |
+| slugهای مدیریتی | هر ۱۵ slug پایه هنوز ثبت‌اند: ۸ تا در منوی D-23 و ۱۱ تا alias پنهان. دو slug تازه هم هست: `wsaisa-integrations` و `wsaisa-form-studio` | `local_admin_menu_smoke.php` در `test-artifacts/gates/20260918-202017-smoke/menu-smoke.log` (5/0)، و matrix T56 با 652/0 |
+| optionها و جدول‌ها | فقط اضافه شده‌اند: جدول‌های `wsaisa_kb` و `wsaisa_chats` همان‌اند و `wsaisa_handoffs` و `wsaisa_widget_chats` تازه‌اند. literalهای `wsaisa*` از 58 به 140 رسیده‌اند | `identifiers.txt` |
+| shortcodeها | `[wsaisa_form]` (`FormShortcode.php:24`) و `[wsaisa_chat]` (`Plugin.php:64`) | کد |
 
 چهار literal پایه دیگر در کد نیستند. هیچ‌کدام option ماندگار یا شناسهٔ عمومی به معنای قاعدهٔ انجماد نیست:
 
-- `aisaautopilot_logs_clear` و `aisaautopilot_logs_nonce`: nonce فرم «Clear log» قدیمی در `LogsPage.php`. این فرم با تصمیم مستند A2.10 برداشته شد (یافتهٔ ۲).
-- `aisaautopilot-dashboard`: handle اسکریپت داشبورد قدیمی. `assets/admin/dashboard.js` هنوز در tree هست ولی enqueue نمی‌شود، که در [`STORE_COPILOT_A2_6_EXECUTION_REPORT_FA.md:47`](STORE_COPILOT_A2_6_EXECUTION_REPORT_FA.md) مستند است.
-- `aisaautopilot_last_diagnostics`: option مُهر زمانی تشخیص در `ConnectionsPage` قدیمی، که جایش را `aisaautopilot_health_diagnostics` گرفت (یافتهٔ ۱).
+- `wsaisa_logs_clear` و `wsaisa_logs_nonce`: nonce فرم «Clear log» قدیمی در `LogsPage.php`. این فرم با تصمیم مستند A2.10 برداشته شد (یافتهٔ ۲).
+- `wsaisa-dashboard`: handle اسکریپت داشبورد قدیمی. `assets/admin/dashboard.js` هنوز در tree هست ولی enqueue نمی‌شود، که در [`STORE_COPILOT_A2_6_EXECUTION_REPORT_FA.md:47`](STORE_COPILOT_A2_6_EXECUTION_REPORT_FA.md) مستند است.
+- `wsaisa_last_diagnostics`: option مُهر زمانی تشخیص در `ConnectionsPage` قدیمی، که جایش را `wsaisa_health_diagnostics` گرفت (یافتهٔ ۱).
 
 ## ۴. preserve-list
 
@@ -101,14 +101,14 @@
 | 1 | approval، TTL و action یک‌بارمصرف | `Execution/ActionStore.php` (TTL 900 ثانیه، مصرف هنگام تأیید). همهٔ planها `expires_at` دارند: فرم، EFB، محتوا و محصول | `wordpress_phase1_integration.php` (45/0) و `wordpress_content_studio_contract_integration.php` | حفظ |
 | 2 | KeyVault و وضعیت masked کلید | `Security/KeyVault.php` بدون تغییر. Setup با placeholder «Saved securely» و بدون بازتاب کلید | `wordpress_setup_verification_integration.php`، `wordpress_advanced_settings_integration.php` | حفظ |
 | 3 | voice در فرم، کنسول، EFB و ویجت | هر ۴ route: `forms/voice/transcribe` از `form-builder.js:599`، `chat/voice/transcribe` از `voice.js:103`، `efb/voice/transcribe` از `efb-copilot.js:70`، و `public/voice` از `widget.js:853` | `local_admin_assets_smoke.php` (20/0)، `wordpress_front_chat_widget_render_integration.php` (96/0) و matrix ویجت (425/0) | حفظ. Content Studio › Write میکروفن ندارد، چون §۱۰ میکروفن را برای prompt فرم خواسته بود و آن در Form Studio هست |
-| 4 | Native Forms، shortcode و delivery test | `aisaautopilot-forms` (alias)، Form Studio، `[aisaautopilot_form]` و `POST /forms/delivery/test` | route در `wordpress_phase1_integration.php` (45/0) و `browser_release_check.cjs`؛ ارسال ایمیل فرم در `wordpress_form_delivery_integration.php`؛ صفحه در `wordpress_form_composer_page_integration.php` | حفظ |
-| 5 | کنسول AI Chat و همهٔ routeهای `/chat/*` | `aisaautopilot-chat` (alias زیر Site Knowledge). `/chat/ask`، `create`، `list`، `get`، `delete` و `voice/transcribe` با همان method | `wordpress_chat_console_integration.php` و `route-compare.txt` | حفظ |
+| 4 | Native Forms، shortcode و delivery test | `wsaisa-forms` (alias)، Form Studio، `[wsaisa_form]` و `POST /forms/delivery/test` | route در `wordpress_phase1_integration.php` (45/0) و `browser_release_check.cjs`؛ ارسال ایمیل فرم در `wordpress_form_delivery_integration.php`؛ صفحه در `wordpress_form_composer_page_integration.php` | حفظ |
+| 5 | کنسول AI Chat و همهٔ routeهای `/chat/*` | `wsaisa-chat` (alias زیر Site Knowledge). `/chat/ask`، `create`، `list`، `get`، `delete` و `voice/transcribe` با همان method | `wordpress_chat_console_integration.php` و `route-compare.txt` | حفظ |
 | 6 | handoff با Telegram و Twilio و نگهداری اسرار | Answer Desk › Handoff. `GET /widget/test/telegram` و `/widget/test/twilio` (`can_manage`)، `Settings::HANDOFF_SECRET_KEYS` و `migrate_legacy_handoff_secrets()` که در `Plugin.php:46` صدا زده می‌شود | `wordpress_answer_handoff_settings_integration.php` و `wordpress_widget_handoff_flow_integration.php` | حفظ |
 | 7 | یکی از دو launcher عمومی، نه هر دو | `Settings.php:613`: `answer_desk_enabled()` برابر است با `public_assistant_enabled` و `widget.enabled`. فقط `ChatWidget` رندر می‌شود | `wordpress_answer_desk_lifecycle_integration.php` و گزارش S3.3 | حفظ، با تغییر مستند: renderer قدیمی `WidgetRenderer.php` و `chat-widget.js` hook ندارند ([`FRONT_CHAT_WIDGET_S3_3_EXECUTION_REPORT_FA.md`](FRONT_CHAT_WIDGET_S3_3_EXECUTION_REPORT_FA.md)). هیچ مسیری دو launcher نمی‌سازد |
 | 8 | `kb_auto_index` | `ContentHooks.php:71`، کلید در Integrations و Setup | `wordpress_content_hooks_lifecycle_integration.php` | حفظ |
 | 9 | بودجه و reset مصرف | `POST /usage/budget` و `/usage/reset`، تب Usage & Cost | `wordpress_usage_budget_api_integration.php` و `wordpress_usage_page_integration.php` | حفظ |
 | 10 | خروجی transcript به شکل PDF | `Support/PdfExporter.php`، که `HandoffService.php:26` صدا می‌زند | `wordpress_widget_handoff_flow_integration.php` | حفظ |
-| 11 | قرارداد Woo، draft-only و قفل Phase 2 | بخش ۲ همین گزارش. ردیف‌های Phase 2 در Store Copilot قفل‌اند | `wordpress_store_copilot_page_integration.php` و `wordpress_store_copilot_settings_integration.php` | حفظ |
+| 11 | قرارداد Woo، draft-only و قفل Phase 2 | بخش ۲ همین گزارش. ردیف‌های Phase 2 در Store Assistant قفل‌اند | `wordpress_store_copilot_page_integration.php` و `wordpress_store_copilot_settings_integration.php` | حفظ |
 | 12 | redaction، nonce، capability و rate limit | `Security/Redactor.php` و `Security/RateLimiter.php`. همهٔ ۵۹ handler مدیریتی مجوز `manage_options` دارند | `route-compare.txt` و `rest-now.json`. بازبینی عمیق در T20 | حفظ |
 | 13 | اعلام RTL در ویجت، فرم‌ها و PDF | `ChatWidget` با `dir` ریشه، `PdfExporter.php:21` و `WidgetRenderer.php:65` | matrix ویجت در fa_IR (212/0) | حفظ |
 | 14 | slugها و bookmarkهای قدیمی | هر ۱۵ slug پایه (بخش ۳) | menu smoke 5/0، render smoke 18/0 و matrix T56 | حفظ |
@@ -117,7 +117,7 @@
 
 | ID | یافته | اثر | مقصد |
 |---|---|---|---|
-| Q19-1 | **`uninstall.php` از تغییرات پس از 1.0.4 عقب مانده است.** دو جدول تازه، `aisaautopilot_handoffs` و `aisaautopilot_widget_chats`، هنگام حذف افزونه **drop نمی‌شوند**. این دو جدول متن گفتگوی بازدیدکننده و اطلاعات تماس درخواست انتقال را نگه می‌دارند. این optionها هم پاک نمی‌شوند: `aisaautopilot_health_diagnostics`، `aisaautopilot_handoff_inbox_schema`، `aisaautopilot_widget_chat_schema`، `aisaautopilot_voice_usage_log`، `aisaautopilot_usage_period`، `aisaautopilot_usage_period_contexts`، `aisaautopilot_usage_daily`، `aisaautopilot_usage_historical_totals`، `aisaautopilot_usage_historical_log` و `aisaautopilot_usage_period_archive`. option قدیمی `aisaautopilot_last_diagnostics` نسخهٔ 1.0.4 هم پس از ارتقا یتیم می‌ماند | دادهٔ شخصی بازدیدکننده پس از حذف افزونه در پایگاه داده می‌ماند. این با ادعای readme دربارهٔ پاک‌سازی نمی‌خواند | **T21** (inventory حذف)، و در **T20** به‌عنوان مورد حریم خصوصی |
+| Q19-1 | **`uninstall.php` از تغییرات پس از 1.0.4 عقب مانده است.** دو جدول تازه، `wsaisa_handoffs` و `wsaisa_widget_chats`، هنگام حذف افزونه **drop نمی‌شوند**. این دو جدول متن گفتگوی بازدیدکننده و اطلاعات تماس درخواست انتقال را نگه می‌دارند. این optionها هم پاک نمی‌شوند: `wsaisa_health_diagnostics`، `wsaisa_handoff_inbox_schema`، `wsaisa_widget_chat_schema`، `wsaisa_voice_usage_log`، `wsaisa_usage_period`، `wsaisa_usage_period_contexts`، `wsaisa_usage_daily`، `wsaisa_usage_historical_totals`، `wsaisa_usage_historical_log` و `wsaisa_usage_period_archive`. option قدیمی `wsaisa_last_diagnostics` نسخهٔ 1.0.4 هم پس از ارتقا یتیم می‌ماند | دادهٔ شخصی بازدیدکننده پس از حذف افزونه در پایگاه داده می‌ماند. این با ادعای readme دربارهٔ پاک‌سازی نمی‌خواند | **T21** (inventory حذف)، و در **T20** به‌عنوان مورد حریم خصوصی |
 | Q19-2 | «Clear log» در Activity Log با تصمیم مستند A2.10 برداشته شد ([`ACTIVITY_LOG_A2_10_AUDIT_AND_PLAN_FA.md:44`](ACTIVITY_LOG_A2_10_AUDIT_AND_PLAN_FA.md)). `Logger::clear()` اکنون هیچ فراخوانی ندارد. `Logger` همچنان فقط 200 رکورد آخر را نگه می‌دارد (`Logger.php:15`) | این حذف در plan A2.10 مستند است، پس گیت T19 را نمی‌شکند. ولی `GUIDE_PLAN_FA.md` (F40 و G32) هنوز «پاک‌سازی لاگ» را قابلیت می‌شمارد | راهنمای کاربر (یافتهٔ تازه در `GUIDE_PLAN_FA.md`)، و T21 برای readme |
 | Q19-3 | `assets/admin/dashboard.js` و renderer قدیمی `WidgetRenderer.php`، `assets/frontend/chat-widget.js` و `.css` هیچ hookی ندارند ولی در ZIP می‌روند | کد مرده در بستهٔ انتشار. خطر امنیتی ندارد، چون enqueue نمی‌شوند | **T22** (فهرست فایل‌های ZIP) و **T23** (Plugin Check) |
 
@@ -128,7 +128,7 @@
 | `rest-now.json` | inventory runtime: 66 handler در 65 route |
 | `rest-old.tsv` | ۴۶ route پایه با method و `permission_callback` |
 | `route-compare.txt` | مقایسهٔ ردیف‌به‌ردیف پایه و اکنون |
-| `identifiers.txt` | literalهای `aisaautopilot*` در پایه و اکنون، و ثابت‌های slug، option، جدول و cron |
+| `identifiers.txt` | literalهای `wsaisa*` در پایه و اکنون، و ثابت‌های slug، option، جدول و cron |
 | `woocommerce-connector.diff` | diff کامل connector نسبت به 56dd00b |
 | `frozen.txt` | diff صفر `KeyVault` و `RebrandMigrator`، salt و Text Domain |
 | `t19_rest_inventory.php`، `t19_old_routes.ps1`، `t19_identifiers.ps1` | اسکریپت‌های فقط‌خواندنی، برای تکرار |

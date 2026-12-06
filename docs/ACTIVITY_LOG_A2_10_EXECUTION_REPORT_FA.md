@@ -35,7 +35,7 @@ Approve all/Approve/Undo/Restore و actor واقعی در backend قرارداد
 
 مرورگر واقعی Chrome، viewport دسکتاپ 1440×960 و موبایل 390×844، RTL native فارسی، keyboard→CSV، متن focus، bounds و console/pageerror بررسی شد. تصاویر حالت خالی/پر و انگلیسی/فارسی بازبینی شدند؛ نه صرفاً assertionهای DOM. مسیر تصاویر نسبت به workspace: `test-artifacts/activity-log/{en_US,fa_IR}-{empty,populated}/`.
 
-اتصال نصب محلی دوباره با read-only check تأیید شد: `C:\xampp\htdocs\wp\wp-content\plugins\ai-site-assistant-autopilot` یک Junction مستقیم به source همین پروژه است.
+اتصال نصب محلی دوباره با read-only check تأیید شد: `C:\xampp\htdocs\wp\wp-content\plugins\whitestudio-ai-site-assistant` یک Junction مستقیم به source همین پروژه است.
 
 ## رخداد QA و محدودیت مهم
 

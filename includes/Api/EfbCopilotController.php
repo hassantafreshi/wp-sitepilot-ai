@@ -1,27 +1,26 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Connectors\ConnectorRegistry;
-use AISAAutoPilot\Core\Plugin;
-use AISAAutoPilot\Efb\EfbChatSkill;
-use AISAAutoPilot\Efb\EfbCustomizeSkill;
-use AISAAutoPilot\Efb\EfbFormConverter;
-use AISAAutoPilot\Efb\EfbLicense;
-use AISAAutoPilot\Efb\EfbFormModel;
-use AISAAutoPilot\Efb\EfbFormSkill;
-use AISAAutoPilot\Efb\EfbKnowledge;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Skills\FormPlanValidator;
+use WSAISA\Connectors\ConnectorRegistry;
+use WSAISA\Core\Plugin;
+use WSAISA\Efb\EfbChatSkill;
+use WSAISA\Efb\EfbCustomizeSkill;
+use WSAISA\Efb\EfbFormConverter;
+use WSAISA\Efb\EfbFormModel;
+use WSAISA\Efb\EfbFormSkill;
+use WSAISA\Efb\EfbKnowledge;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Skills\FormPlanValidator;
 use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * REST endpoints for the Easy Form Builder Copilot (floating button on EFB pages).
+ * REST endpoints for the Easy Form Builder Assistant (floating button on EFB pages).
  * plan: prompt -> validated EFB plan + preview. create: approve -> real EFB form.
  */
 final class EfbCopilotController {
@@ -40,14 +39,14 @@ final class EfbCopilotController {
 		$prompt = trim( (string) $request->get_param( 'prompt' ) );
 
 		if ( '' === $prompt ) {
-			return $this->respond( array( 'message' => __( 'Please describe the form you want.', 'ai-site-assistant-autopilot' ) ), false, 400, 'empty_prompt' );
+			return $this->respond( array( 'message' => __( 'Please describe the form you want.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'empty_prompt' );
 		}
 		if ( mb_strlen( $prompt ) > 2000 ) {
-			return $this->respond( array( 'message' => __( 'Your request is too long.', 'ai-site-assistant-autopilot' ) ), false, 400, 'prompt_too_long' );
+			return $this->respond( array( 'message' => __( 'Your request is too long.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'prompt_too_long' );
 		}
 		if ( ! $this->providers->is_configured() ) {
 			return $this->respond(
-				array( 'message' => __( 'Add your AI provider API key in AI Site Assistant AutoPilot → Settings first.', 'ai-site-assistant-autopilot' ) ),
+				array( 'message' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ) ),
 				false,
 				400,
 				'provider_not_configured'
@@ -56,11 +55,11 @@ final class EfbCopilotController {
 
 		$connector = $this->registry()->get( 'easy_form_builder' );
 		if ( null === $connector || ! $connector->is_available() ) {
-			return $this->respond( array( 'message' => __( 'Easy Form Builder is not active.', 'ai-site-assistant-autopilot' ) ), false, 400, 'connector_not_available' );
+			return $this->respond( array( 'message' => __( 'Easy Form Builder is not active.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'connector_not_available' );
 		}
 
 		try {
-			$result = ( new EfbFormSkill( $this->providers->make(), EfbLicense::has_pro_features() ) )->plan( $prompt );
+			$result = ( new EfbFormSkill( $this->providers->make() ) )->plan( $prompt );
 		} catch ( ProviderException $e ) {
 			$this->logger->error( 'efb.plan.provider_error', $e->getMessage(), array( 'code' => $e->error_code() ) );
 
@@ -70,7 +69,7 @@ final class EfbCopilotController {
 		if ( ! $result->ok ) {
 			return $this->respond(
 				array(
-					'message' => __( 'The form plan was not safe or complete.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'The form plan was not safe or complete.', 'whitestudio-ai-site-assistant' ),
 					'errors'  => $result->errors,
 				),
 				false,
@@ -79,22 +78,13 @@ final class EfbCopilotController {
 			);
 		}
 
-		// Build what this licence can actually render, and say plainly what a
-		// Free Plus or Pro licence would have added instead of failing outright.
-		$split = EfbFormModel::split_pro_fields( $result->plan, EfbLicense::has_pro_features() );
-		$plan  = $split['plan'];
-
-		if ( array() === ( $plan['fields'] ?? array() ) ) {
-			return $this->pro_required_response( $this->pro_blocked_from_fields( $split['pro_fields'] ) );
-		}
-
+		$plan      = $result->plan;
 		$action_id = $this->store->create( $plan, 'easy_form_builder' );
 		$this->logger->info(
 			'efb.plan.created',
 			'EFB form plan generated.',
 			array(
-				'title'       => $plan['title'],
-				'pro_omitted' => $split['pro_fields'],
+				'title' => $plan['title'],
 			)
 		);
 
@@ -103,97 +93,36 @@ final class EfbCopilotController {
 			'expires_at' => time() + ActionStore::ttl(),
 			'preview'    => $this->build_preview( $plan, $connector->get_name() ),
 		);
-		$payload = $this->with_pro_upsell( $payload, $split['pro_fields'] );
 
 		return $this->respond( $payload, true );
-	}
-
-	/**
-	 * Attach the "this needed Pro" notice to an otherwise successful response, so
-	 * the admin gets their form AND knows what a licence would add.
-	 *
-	 * @param array<string,mixed>                        $payload
-	 * @param array<int,array{type:string,label:string}> $pro_fields
-	 * @return array<string,mixed>
-	 */
-	private function with_pro_upsell( array $payload, array $pro_fields ): array {
-		if ( array() === $pro_fields ) {
-			return $payload;
-		}
-
-		$names = array();
-		foreach ( $pro_fields as $field ) {
-			$definition = EfbFormModel::field_type( $field['type'] );
-			$names[]    = sprintf( '%s (%s)', $field['label'], (string) ( $definition['label'] ?? $field['type'] ) );
-		}
-
-		$payload['pro_omitted']      = $pro_fields;
-		$payload['upgrade_required'] = true;
-		$payload['upgrade_reason']   = 'pro_field';
-		$payload['upgrade_url']      = EfbLicense::upgrade_url();
-		$payload['errors']           = array(
-			sprintf(
-				/* translators: %s: comma-separated field names. */
-				_n(
-					'I left out %s — that field needs Easy Form Builder Free Plus or Pro. Everything else is ready.',
-					'I left out %s — those fields need Easy Form Builder Free Plus or Pro. Everything else is ready.',
-					count( $names ),
-					'ai-site-assistant-autopilot'
-				),
-				implode( '، ', $names )
-			),
-		);
-
-		return $payload;
-	}
-
-	/**
-	 * @param array<int,array{type:string,label:string}> $pro_fields
-	 * @return array<int,array{kind:string,type:string,label:string}>
-	 */
-	private function pro_blocked_from_fields( array $pro_fields ): array {
-		$blocked = array();
-		foreach ( $pro_fields as $field ) {
-			$blocked[] = array(
-				'kind'  => 'field',
-				'type'  => $field['type'],
-				'label' => $field['label'],
-			);
-		}
-
-		return $blocked;
 	}
 
 	public function create( WP_REST_Request $request ): WP_REST_Response {
 		$action_id = sanitize_text_field( (string) $request->get_param( 'action_id' ) );
 		if ( '' === $action_id ) {
-			return $this->respond( array( 'message' => __( 'Missing action reference.', 'ai-site-assistant-autopilot' ) ), false, 400, 'invalid_payload' );
+			return $this->respond( array( 'message' => __( 'Missing action reference.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'invalid_payload' );
 		}
 
 		$claim = $this->store->claim( $action_id, get_current_user_id(), 'easy_form_builder' );
 		if ( 'missing' === $claim['status'] ) {
-			return $this->respond( array( 'message' => __( 'This proposal has expired. Please generate the form again.', 'ai-site-assistant-autopilot' ) ), false, 422, 'action_expired' );
+			return $this->respond( array( 'message' => __( 'This proposal has expired. Please generate the form again.', 'whitestudio-ai-site-assistant' ) ), false, 422, 'action_expired' );
 		}
 		if ( 'forbidden' === $claim['status'] ) {
-			return $this->respond( array( 'message' => __( 'You are not allowed to approve this action.', 'ai-site-assistant-autopilot' ) ), false, 403, 'permission_denied' );
+			return $this->respond( array( 'message' => __( 'You are not allowed to approve this action.', 'whitestudio-ai-site-assistant' ) ), false, 403, 'permission_denied' );
 		}
 		if ( 'already_claimed' === $claim['status'] ) {
-			return $this->respond( array( 'message' => __( 'This proposal is already being processed or has already been used.', 'ai-site-assistant-autopilot' ) ), false, 422, 'action_already_processed' );
+			return $this->respond( array( 'message' => __( 'This proposal is already being processed or has already been used.', 'whitestudio-ai-site-assistant' ) ), false, 422, 'action_already_processed' );
 		}
 		if ( 'wrong_connector' === $claim['status'] ) {
-			return $this->respond( array( 'message' => __( 'This approval does not belong to Easy Form Builder.', 'ai-site-assistant-autopilot' ) ), false, 422, 'invalid_action' );
+			return $this->respond( array( 'message' => __( 'This approval does not belong to Easy Form Builder.', 'whitestudio-ai-site-assistant' ) ), false, 422, 'invalid_action' );
 		}
 		$record    = (array) ( $claim['record'] ?? array() );
 		$connector = $this->registry()->get( 'easy_form_builder' );
 		if ( null === $connector || ! $connector->is_available() ) {
-			return $this->respond( array( 'message' => __( 'Easy Form Builder is not active.', 'ai-site-assistant-autopilot' ) ), false, 400, 'connector_not_available' );
+			return $this->respond( array( 'message' => __( 'Easy Form Builder is not active.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'connector_not_available' );
 		}
 
-		$plan    = (array) $record['plan'];
-		$blocked = $this->blocked_plan_fields( $plan );
-		if ( array() !== $blocked ) {
-			return $this->pro_required_response( $blocked );
-		}
+		$plan   = (array) $record['plan'];
 		$errors = $connector->validate_action( $plan );
 		if ( array() !== $errors ) {
 			return $this->respond( array( 'message' => implode( ' ', $errors ) ), false, 422, 'invalid_payload' );
@@ -203,7 +132,7 @@ final class EfbCopilotController {
 		if ( ( $result['status'] ?? '' ) !== 'success' ) {
 			$this->logger->error( 'efb.create.failed', (string) ( $result['message'] ?? 'failed' ), array( 'code' => $result['code'] ?? 'execution_failed' ) );
 
-			return $this->respond( array( 'message' => $result['message'] ?? __( 'Creation failed.', 'ai-site-assistant-autopilot' ) ), false, 422, (string) ( $result['code'] ?? 'execution_failed' ) );
+			return $this->respond( array( 'message' => $result['message'] ?? __( 'Creation failed.', 'whitestudio-ai-site-assistant' ) ), false, 422, (string) ( $result['code'] ?? 'execution_failed' ) );
 		}
 
 		$this->logger->info(
@@ -239,7 +168,7 @@ final class EfbCopilotController {
 			return $this->respond(
 				array(
 					'type'  => 'message',
-					'reply' => __( 'Tell me what form you need, ask me to change the open form, or ask how to do something.', 'ai-site-assistant-autopilot' ),
+					'reply' => __( 'Tell me what form you need, ask me to change the open form, or ask how to do something.', 'whitestudio-ai-site-assistant' ),
 				),
 				true
 			);
@@ -248,7 +177,7 @@ final class EfbCopilotController {
 			return $this->respond(
 				array(
 					'type'  => 'message',
-					'reply' => __( 'That message is a bit long — please shorten it.', 'ai-site-assistant-autopilot' ),
+					'reply' => __( 'That message is a bit long — please shorten it.', 'whitestudio-ai-site-assistant' ),
 				),
 				true
 			);
@@ -257,7 +186,7 @@ final class EfbCopilotController {
 			return $this->respond(
 				array(
 					'type'  => 'message',
-					'reply' => __( 'Add your AI provider API key in AI Site Assistant AutoPilot → Settings first.', 'ai-site-assistant-autopilot' ),
+					'reply' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ),
 				),
 				false,
 				400,
@@ -270,7 +199,6 @@ final class EfbCopilotController {
 		$steps    = $this->clean_steps( (array) $request->get_param( 'steps' ) );
 		$history  = $this->clean_history( (array) $request->get_param( 'history' ) );
 		$selected = $this->selected_field( $request->get_param( 'selected_field' ), $fields );
-		$license  = EfbLicense::status();
 		$this->logger->info(
 			'efb.chat.received',
 			'Chat request received.',
@@ -280,14 +208,13 @@ final class EfbCopilotController {
 				'has_form'      => $has_form,
 				'field_count'   => count( $fields ),
 				'step_count'    => count( $steps ),
-				'plan_tier'     => $license['tier'],
 				'history_count' => count( $history ),
 				'selected_id'   => null !== $selected ? $selected['id'] : '',
 			)
 		);
 
 		try {
-			$raw = ( new EfbChatSkill( $this->providers->make() ) )->respond( $message, $history, $has_form, $fields, $steps, $license, $selected );
+			$raw = ( new EfbChatSkill( $this->providers->make() ) )->respond( $message, $history, $has_form, $fields, $steps, $selected );
 		} catch ( ProviderException $e ) {
 			$this->logger->error(
 				'efb.chat.provider_error',
@@ -343,7 +270,7 @@ final class EfbCopilotController {
 				return $this->respond(
 					array(
 						'type'        => 'help',
-						'reply'       => '' !== $reply ? $reply : __( 'Here are topics I can walk you through:', 'ai-site-assistant-autopilot' ),
+						'reply'       => '' !== $reply ? $reply : __( 'Here are topics I can walk you through:', 'whitestudio-ai-site-assistant' ),
 						'suggestions' => $result['suggestions'] ?? array(),
 					),
 					true
@@ -379,52 +306,19 @@ final class EfbCopilotController {
 
 			$notes = $this->customize_notes( $dropped );
 
-			// A Pro-only field is rejected during validation, so it never reaches
-			// the Pro check below. Answer with the real upgrade prompt instead of a
-			// generic failure that reads like the admin phrased it wrong.
-			$pro_blocked = $this->pro_fields_in_dropped( $dropped );
-			if ( array() !== $pro_blocked && array() === $ops ) {
-				$this->logger->info(
-					'efb.chat.pro_blocked',
-					'A Pro-only field was requested.',
-					array(
-						'trace_id' => $trace_id,
-						'blocked'  => $pro_blocked,
-						'license'  => $license,
-					)
-				);
-
-				return $this->pro_required_response( $pro_blocked, $reply );
-			}
-
 			if ( array() === $ops ) {
 				// Never pretend success: explain what was rejected and why.
 				return $this->respond(
 					array(
 						'type'   => 'message',
-						'reply'  => '' !== $reply ? $reply : __( 'I could not turn that into a change. Try e.g. "add a mobile field" or "make Email required".', 'ai-site-assistant-autopilot' ),
+						'reply'  => '' !== $reply ? $reply : __( 'I could not turn that into a change. Try e.g. "add a mobile field" or "make Email required".', 'whitestudio-ai-site-assistant' ),
 						'errors' => $notes,
 					),
 					true
 				);
 			}
 
-			$ops     = $this->bind_new_step_references( $ops );
-			$blocked = $this->blocked_customize_operations( $ops, $steps );
-			if ( array() !== $blocked ) {
-				$this->logger->info(
-					'efb.chat.pro_blocked',
-					'EFB plan blocked a requested operation.',
-					array(
-						'trace_id' => $trace_id,
-						'blocked'  => $blocked,
-						'license'  => $license,
-					)
-				);
-
-				return $this->pro_required_response( $blocked );
-			}
-
+			$ops = $this->bind_new_step_references( $ops );
 			$ops = $this->expand_add_fields( $ops, $fields );
 
 			$this->logger->info(
@@ -439,7 +333,7 @@ final class EfbCopilotController {
 			// A partly-applied batch must say so rather than answering a plain "Done".
 			$payload = array(
 				'type'       => 'ops',
-				'reply'      => '' !== $reply ? $reply : __( 'Done — applying your change.', 'ai-site-assistant-autopilot' ),
+				'reply'      => '' !== $reply ? $reply : __( 'Done — applying your change.', 'whitestudio-ai-site-assistant' ),
 				'operations' => $ops,
 			);
 			if ( array() !== $notes ) {
@@ -456,17 +350,13 @@ final class EfbCopilotController {
 				return $this->respond(
 					array(
 						'type'   => 'message',
-						'reply'  => '' !== $reply ? $reply : __( 'I could not build a safe form from that. Could you add a bit more detail?', 'ai-site-assistant-autopilot' ),
+						'reply'  => '' !== $reply ? $reply : __( 'I could not build a safe form from that. Could you add a bit more detail?', 'whitestudio-ai-site-assistant' ),
 						'errors' => $result->errors,
 					),
 					true
 				);
 			}
-			$split = EfbFormModel::split_pro_fields( $result->plan, EfbLicense::has_pro_features() );
-			$plan  = $split['plan'];
-			if ( array() === ( $plan['fields'] ?? array() ) ) {
-				return $this->pro_required_response( $this->pro_blocked_from_fields( $split['pro_fields'] ) );
-			}
+			$plan      = $result->plan;
 			$connector = $this->registry()->get( 'easy_form_builder' );
 			$name      = ( null !== $connector ) ? $connector->get_name() : 'Easy Form Builder';
 			$action_id = $this->store->create( $plan, 'easy_form_builder' );
@@ -474,27 +364,26 @@ final class EfbCopilotController {
 				'efb.chat.plan',
 				'Form planned via chat.',
 				array(
-					'trace_id'    => $trace_id,
-					'title'       => $plan['title'],
-					'pro_omitted' => $split['pro_fields'],
+					'trace_id' => $trace_id,
+					'title'    => $plan['title'],
 				)
 			);
 
 			$payload = array(
 				'type'      => 'preview',
-				'reply'     => '' !== $reply ? $reply : __( 'Here is the form I designed — review it and approve to create it.', 'ai-site-assistant-autopilot' ),
+				'reply'     => '' !== $reply ? $reply : __( 'Here is the form I designed — review it and approve to create it.', 'whitestudio-ai-site-assistant' ),
 				'action_id' => $action_id,
 				'preview'   => $this->build_preview( $plan, $name ),
 			);
 
-			return $this->respond( $this->with_pro_upsell( $payload, $split['pro_fields'] ), true );
+			return $this->respond( $payload, true );
 		}
 
 		// ask / chat / fallback.
 		return $this->respond(
 			array(
 				'type'  => 'message',
-				'reply' => '' !== $reply ? $reply : __( 'How can I help with your form?', 'ai-site-assistant-autopilot' ),
+				'reply' => '' !== $reply ? $reply : __( 'How can I help with your form?', 'whitestudio-ai-site-assistant' ),
 			),
 			true
 		);
@@ -556,7 +445,7 @@ final class EfbCopilotController {
 		$limits = EfbFormModel::limits();
 
 		return new FormPlanValidator(
-			EfbFormModel::designable_types( EfbLicense::has_pro_features() ),
+			EfbFormModel::designable_types(),
 			EfbFormModel::option_types(),
 			EfbFormModel::forbidden_types(),
 			EfbFormModel::aliases(),
@@ -624,111 +513,6 @@ final class EfbCopilotController {
 	}
 
 	/**
-	 * @param array<int,array<string,mixed>>           $ops
-	 * @param array<int,array{id:string,label:string}> $steps
-	 * @return array<int,array{kind:string,type?:string,label?:string}>
-	 */
-	private function blocked_customize_operations( array $ops, array $steps ): array {
-		$license = EfbLicense::status();
-		if ( ! empty( $license['has_pro_features'] ) ) {
-			return array();
-		}
-
-		$blocked    = array();
-		$step_count = count( $steps );
-		foreach ( $ops as $op ) {
-			if ( 'add_field' === ( $op['op'] ?? '' ) && is_array( $op['field'] ?? null ) ) {
-				$type = (string) ( $op['field']['type'] ?? '' );
-				if ( EfbFormModel::requires_pro_to_create( $type ) ) {
-					$blocked[] = array(
-						'kind'  => 'field',
-						'type'  => $type,
-						'label' => (string) ( $op['field']['label'] ?? $type ),
-					);
-				}
-			}
-			if ( 'add_step' === ( $op['op'] ?? '' ) ) {
-				++$step_count;
-				if ( $step_count > 2 ) {
-					$blocked[] = array(
-						'kind'  => 'step_limit',
-						'label' => (string) ( $op['label'] ?? 'Step' ),
-					);
-				}
-			}
-			// EFB padlocks the whole mobile responsive block on Free, so writing
-			// those keys would move settings the admin can neither see nor undo.
-			if ( 'set_field_property' === ( $op['op'] ?? '' ) && EfbFormModel::requires_pro_property( (string) ( $op['property'] ?? '' ) ) ) {
-				$blocked[] = array(
-					'kind'  => 'setting',
-					'type'  => (string) $op['property'],
-					'label' => (string) ( $op['target'] ?? '' ),
-				);
-			}
-			if ( 'set_form_property' === ( $op['op'] ?? '' ) && EfbFormModel::requires_pro_form_property( (string) ( $op['property'] ?? '' ) ) ) {
-				$blocked[] = array(
-					'kind'  => 'setting',
-					'type'  => (string) $op['property'],
-					'label' => '',
-				);
-			}
-		}
-
-		return $blocked;
-	}
-
-	/**
-	 * @param array<string,mixed> $plan
-	 * @return array<int,array{kind:string,type?:string,label?:string}>
-	 */
-	private function blocked_plan_fields( array $plan ): array {
-		if ( EfbLicense::has_pro_features() ) {
-			return array();
-		}
-
-		$blocked = array();
-		foreach ( (array) ( $plan['fields'] ?? array() ) as $field ) {
-			if ( is_array( $field ) && EfbFormModel::requires_pro_field( (string) ( $field['type'] ?? '' ) ) ) {
-				$blocked[] = array(
-					'kind'  => 'field',
-					'type'  => (string) ( $field['type'] ?? '' ),
-					'label' => (string) ( $field['label'] ?? ( $field['type'] ?? '' ) ),
-				);
-			}
-		}
-
-		return $blocked;
-	}
-
-	/**
-	 * Pro-only field types the validator threw out before the Pro gate could see
-	 * them, shaped like blocked_customize_operations() so the same response works.
-	 *
-	 * @param array<int,array{op:string,reason:string}> $dropped
-	 * @return array<int,array{kind:string,type:string,label:string}>
-	 */
-	private function pro_fields_in_dropped( array $dropped ): array {
-		$blocked = array();
-		foreach ( $dropped as $d ) {
-			$reason = (string) ( $d['reason'] ?? '' );
-			if ( ! str_starts_with( $reason, 'recognized_but_not_creatable:' ) ) {
-				continue;
-			}
-			$type = substr( $reason, strpos( $reason, ':' ) + 1 );
-			if ( '' !== $type && EfbFormModel::requires_pro_field( $type ) ) {
-				$definition = EfbFormModel::field_type( $type );
-				$blocked[]  = array(
-					'kind'  => 'field',
-					'type'  => $type,
-					'label' => (string) ( $definition['label'] ?? $type ),
-				);
-			}
-		}
-
-		return $blocked;
-	}
-
-	/**
 	 * Turn validation rejections into sentences for the admin. Used whether the
 	 * batch was refused outright or only partly applied — either way the reply
 	 * has to account for what did not happen.
@@ -742,20 +526,20 @@ final class EfbCopilotController {
 			$reason = (string) ( $d['reason'] ?? '' );
 			if ( str_starts_with( $reason, 'unsupported_type:' ) || str_starts_with( $reason, 'forbidden_type:' ) ) {
 				/* translators: %s: field type. */
-				$notes[] = sprintf( __( 'Field type "%s" is not supported in Easy Form Builder.', 'ai-site-assistant-autopilot' ), substr( $reason, strpos( $reason, ':' ) + 1 ) );
+				$notes[] = sprintf( __( 'Field type "%s" is not supported in Easy Form Builder.', 'whitestudio-ai-site-assistant' ), substr( $reason, strpos( $reason, ':' ) + 1 ) );
 			} elseif ( str_starts_with( $reason, 'choice_needs_options:' ) ) {
-				$notes[] = __( 'A choice field needs at least one option — tell me the options.', 'ai-site-assistant-autopilot' );
+				$notes[] = __( 'A choice field needs at least one option — tell me the options.', 'whitestudio-ai-site-assistant' );
 			} elseif ( str_starts_with( $reason, 'recognized_but_not_creatable:' ) ) {
 				$type       = substr( $reason, strpos( $reason, ':' ) + 1 );
 				$definition = EfbFormModel::field_type( $type );
 				/* translators: %s: field name. */
-				$notes[] = sprintf( __( 'I can configure a "%s" field but not add one — drag it in from the Easy Form Builder palette, then ask me again.', 'ai-site-assistant-autopilot' ), (string) ( $definition['label'] ?? $type ) );
+				$notes[] = sprintf( __( 'I can configure a "%s" field but not add one — drag it in from the Easy Form Builder palette, then ask me again.', 'whitestudio-ai-site-assistant' ), (string) ( $definition['label'] ?? $type ) );
 			} elseif ( str_starts_with( $reason, 'operation_limit_reached:' ) ) {
 				$parts   = explode( ':', $reason );
 				$skipped = (int) ( $parts[2] ?? 0 );
 				$notes[] = sprintf(
 					/* translators: 1: number of applied operations, 2: number of skipped operations. */
-					__( 'That was too many changes at once: I applied the first %1$d and skipped %2$d. Ask again for the rest.', 'ai-site-assistant-autopilot' ),
+					__( 'That was too many changes at once: I applied the first %1$d and skipped %2$d. Ask again for the rest.', 'whitestudio-ai-site-assistant' ),
 					(int) ( $parts[1] ?? 0 ),
 					$skipped
 				);
@@ -763,36 +547,6 @@ final class EfbCopilotController {
 		}
 
 		return array_values( array_unique( $notes ) );
-	}
-
-	/**
-	 * Uses EFB's own notion of a locked Pro field. The browser turns this into
-	 * the exact EFB `pro_show_efb()` dialog; the URL is the official fallback.
-	 *
-	 * @param array<int,array{kind:string,type?:string,label?:string}> $blocked
-	 */
-	private function pro_required_response( array $blocked, ?string $reply = null ): WP_REST_Response {
-		$is_step_limit = (bool) array_filter( $blocked, static fn ( array $item ): bool => 'step_limit' === ( $item['kind'] ?? '' ) );
-		$is_setting    = ! $is_step_limit && (bool) array_filter( $blocked, static fn ( array $item ): bool => 'setting' === ( $item['kind'] ?? '' ) );
-		if ( $is_step_limit ) {
-			$default = __( 'Easy Form Builder Free supports up to two steps. Upgrade to add more steps.', 'ai-site-assistant-autopilot' );
-		} elseif ( $is_setting ) {
-			$default = __( 'The mobile layout settings are part of the Pro version of Easy Form Builder.', 'ai-site-assistant-autopilot' );
-		} else {
-			$default = __( 'This field is available in the Pro version of Easy Form Builder.', 'ai-site-assistant-autopilot' );
-		}
-
-		return $this->respond(
-			array(
-				'type'             => 'message',
-				'reply'            => null !== $reply && '' !== $reply ? $reply : $default,
-				'upgrade_required' => true,
-				'upgrade_reason'   => $is_step_limit ? 'step_limit' : 'pro_field',
-				'upgrade_url'      => EfbLicense::upgrade_url(),
-				'blocked'          => $blocked,
-			),
-			true
-		);
 	}
 
 	/**
@@ -882,7 +636,7 @@ final class EfbCopilotController {
 	public function help( WP_REST_Request $request ): WP_REST_Response {
 		$question = trim( (string) $request->get_param( 'question' ) );
 		if ( '' === $question ) {
-			return $this->respond( array( 'message' => __( 'Ask a question, e.g. "how do I make a field required?"', 'ai-site-assistant-autopilot' ) ), false, 400, 'empty_question' );
+			return $this->respond( array( 'message' => __( 'Ask a question, e.g. "how do I make a field required?"', 'whitestudio-ai-site-assistant' ) ), false, 400, 'empty_question' );
 		}
 
 		$result = EfbKnowledge::answer( $question );
@@ -890,7 +644,7 @@ final class EfbCopilotController {
 		if ( empty( $result['ok'] ) ) {
 			return $this->respond(
 				array(
-					'message'     => __( 'I could not match that exactly. Try one of these topics:', 'ai-site-assistant-autopilot' ),
+					'message'     => __( 'I could not match that exactly. Try one of these topics:', 'whitestudio-ai-site-assistant' ),
 					'suggestions' => $result['suggestions'] ?? array(),
 				),
 				true,
@@ -915,10 +669,10 @@ final class EfbCopilotController {
 	public function customize( WP_REST_Request $request ): WP_REST_Response {
 		$command = trim( (string) $request->get_param( 'command' ) );
 		if ( '' === $command ) {
-			return $this->respond( array( 'message' => __( 'Type what you want to change.', 'ai-site-assistant-autopilot' ) ), false, 400, 'empty_command' );
+			return $this->respond( array( 'message' => __( 'Type what you want to change.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'empty_command' );
 		}
 		if ( ! $this->providers->is_configured() ) {
-			return $this->respond( array( 'message' => __( 'Add your AI provider API key in AI Site Assistant AutoPilot → Settings first.', 'ai-site-assistant-autopilot' ) ), false, 400, 'provider_not_configured' );
+			return $this->respond( array( 'message' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'provider_not_configured' );
 		}
 
 		$raw_fields = (array) $request->get_param( 'fields' );
@@ -940,14 +694,10 @@ final class EfbCopilotController {
 		}
 
 		if ( array() === $ops ) {
-			return $this->respond( array( 'message' => __( 'I could not turn that into a change. Try being more specific, e.g. "make Email required" or "rename the form to Contact us".', 'ai-site-assistant-autopilot' ) ), true, 200, 'no_ops' );
+			return $this->respond( array( 'message' => __( 'I could not turn that into a change. Try being more specific, e.g. "make Email required" or "rename the form to Contact us".', 'whitestudio-ai-site-assistant' ) ), true, 200, 'no_ops' );
 		}
 
-		$ops     = $this->bind_new_step_references( $ops );
-		$blocked = $this->blocked_customize_operations( $ops, array() );
-		if ( array() !== $blocked ) {
-			return $this->pro_required_response( $blocked );
-		}
+		$ops = $this->bind_new_step_references( $ops );
 
 		$ops = $this->expand_add_fields( $ops, $fields );
 
@@ -957,7 +707,7 @@ final class EfbCopilotController {
 	}
 
 	/**
-	 * Explicit persistence endpoint for integration consumers. The AISAAutoPilot EFB
+	 * Explicit persistence endpoint for integration consumers. The AI Site Assistant EFB
 	 * chat deliberately does not call this after applying an AI proposal: it
 	 * leaves the changed valj_efb state on the canvas for the administrator to
 	 * review and save through EFB's normal Save control.
@@ -967,13 +717,13 @@ final class EfbCopilotController {
 		$structure = $request->get_param( 'structure' );
 
 		if ( $form_id <= 0 || ! is_array( $structure ) || array() === $structure ) {
-			return $this->respond( array( 'message' => __( 'Invalid save request.', 'ai-site-assistant-autopilot' ) ), false, 400, 'invalid_payload' );
+			return $this->respond( array( 'message' => __( 'Invalid save request.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'invalid_payload' );
 		}
 
 		// Reject anything that looks like injected script markup.
 		$flat = wp_json_encode( $structure );
 		if ( is_string( $flat ) && false !== stripos( $flat, '<script' ) ) {
-			return $this->respond( array( 'message' => __( 'Unsafe content rejected.', 'ai-site-assistant-autopilot' ) ), false, 422, 'unsafe_content' );
+			return $this->respond( array( 'message' => __( 'Unsafe content rejected.', 'whitestudio-ai-site-assistant' ) ), false, 422, 'unsafe_content' );
 		}
 
 		global $wpdb;
@@ -994,7 +744,7 @@ final class EfbCopilotController {
 		);
 
 		if ( false === $ok ) {
-			return $this->respond( array( 'message' => __( 'Could not save the form.', 'ai-site-assistant-autopilot' ) ), false, 422, 'execution_failed' );
+			return $this->respond( array( 'message' => __( 'Could not save the form.', 'whitestudio-ai-site-assistant' ) ), false, 422, 'execution_failed' );
 		}
 
 		$this->logger->info( 'efb.save', 'EFB form updated.', array( 'form_id' => $form_id ) );

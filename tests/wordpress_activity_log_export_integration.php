@@ -9,14 +9,14 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\LogExport;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Admin\LogExport;
+use WSAISA\Logging\Logger;
 
 $original_user_id = get_current_user_id();
-$original_logs    = get_option( 'aisaautopilot_logs', null );
+$original_logs    = get_option( 'wsaisa_logs', null );
 $original_request = $_REQUEST;
 $die_handler = static function (): Closure {
 	return static function (): void { throw new RuntimeException( 'Export denied by WordPress' ); };
@@ -32,7 +32,7 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 
 try {
 	wp_set_current_user( 1 );
-	$token = 'AISAAutoPilot activity CSV ' . wp_generate_password( 8, false, false );
+	$token = 'AI Site Assistant activity CSV ' . wp_generate_password( 8, false, false );
 	( new Logger() )->info(
 		'activity.export_fixture',
 		' =1+1 ' . $token . "\r\nsecond line",
@@ -60,7 +60,7 @@ try {
 	$csv_row    = isset( $csv_lines[1] ) ? str_getcsv( $csv_lines[1] ) : array();
 
 	$check(
-		'aisaautopilot_export_logs' === ( $url_query['action'] ?? '' )
+		'wsaisa_export_logs' === ( $url_query['action'] ?? '' )
 		&& '' !== ( $url_query['_wpnonce'] ?? '' ),
 		'Activity Log exposes a dedicated nonce-protected admin export URL'
 	);
@@ -101,9 +101,9 @@ try {
 	remove_filter( 'wp_die_handler', $die_handler );
 	$_REQUEST = $original_request;
 	if ( null === $original_logs ) {
-		delete_option( 'aisaautopilot_logs' );
+		delete_option( 'wsaisa_logs' );
 	} else {
-		update_option( 'aisaautopilot_logs', $original_logs, false );
+		update_option( 'wsaisa_logs', $original_logs, false );
 	}
 	wp_set_current_user( $original_user_id );
 }

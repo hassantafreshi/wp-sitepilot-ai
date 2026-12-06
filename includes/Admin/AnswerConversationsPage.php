@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Chat\VisitorConversationStore;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Chat\VisitorConversationStore;
+use WSAISA\Core\Settings;
 
 /**
  * Read-only administrator view of conversations retained via explicit setting.
@@ -37,7 +37,7 @@ final class AnswerConversationsPage {
 		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$widget = array_merge( Settings::widget_defaults(), (array) Settings::get( 'widget', array() ) );
 		$items  = null === $this->conversation_lister
@@ -49,12 +49,12 @@ final class AnswerConversationsPage {
 		<div class="wrap sp-app" data-sp-answer-desk data-sp-answer-tab="conversations" data-sp-answer-state="<?php echo esc_attr( $state ); ?>"><section class="sp-screen">
 		<?php
 		Ui::page_header(
-			__( 'Answer Desk', 'ai-site-assistant-autopilot' ),
-			__( 'The support chat on your site, and every conversation it handled.', 'ai-site-assistant-autopilot' ),
+			__( 'Answer Desk', 'whitestudio-ai-site-assistant' ),
+			__( 'The support chat on your site, and every conversation it handled.', 'whitestudio-ai-site-assistant' ),
 			array(
 				'chip'    => ConnectionChip::derive(),
 				'action'  => array(
-					'label' => __( 'Widget settings', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Widget settings', 'whitestudio-ai-site-assistant' ),
 					'url'   => AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET ),
 				),
 				'subtabs' => AnswerDeskNavigation::subtabs( AnswerDeskNavigation::TAB_CONVERSATIONS ),
@@ -105,17 +105,17 @@ final class AnswerConversationsPage {
 			? AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET )
 			: admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS );
 		$label          = $integration_on
-			? __( 'Open Widget settings', 'ai-site-assistant-autopilot' )
-			: __( 'Open Integrations', 'ai-site-assistant-autopilot' );
+			? __( 'Open Widget settings', 'whitestudio-ai-site-assistant' )
+			: __( 'Open Integrations', 'whitestudio-ai-site-assistant' );
 		$message        = $integration_on
-			? __( 'The Answer Desk integration is on, but its widget is hidden from visitors.', 'ai-site-assistant-autopilot' )
-			: __( 'Answer Desk is turned off in Integrations, so no visitor conversation can be recorded.', 'ai-site-assistant-autopilot' );
+			? __( 'The Answer Desk integration is on, but its widget is hidden from visitors.', 'whitestudio-ai-site-assistant' )
+			: __( 'Answer Desk is turned off in Integrations, so no visitor conversation can be recorded.', 'whitestudio-ai-site-assistant' );
 		?>
 		<?php Ui::alert( 'warn', 'warning', esc_html( $message ) ); ?>
 		<section class="sp-card sp-answer-empty" aria-labelledby="sp-answer-hidden-title">
-			<span class="sp-answer-empty__icon"><?php echo Ui::icon( 'chat', 22, '#5c5f80', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
-			<h2 class="sp-answer-empty__title" id="sp-answer-hidden-title"><?php esc_html_e( 'No visitor widget is live yet', 'ai-site-assistant-autopilot' ); ?></h2>
-			<p><?php esc_html_e( 'Turn on Answer Desk and its widget before expecting visitor conversations here. Recording remains an explicit privacy choice.', 'ai-site-assistant-autopilot' ); ?></p>
+			<span class="sp-answer-empty__icon"><?php echo wp_kses( Ui::icon( 'chat', 22, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+			<h2 class="sp-answer-empty__title" id="sp-answer-hidden-title"><?php esc_html_e( 'No visitor widget is live yet', 'whitestudio-ai-site-assistant' ); ?></h2>
+			<p><?php esc_html_e( 'Turn on Answer Desk and its widget before expecting visitor conversations here. Recording remains an explicit privacy choice.', 'whitestudio-ai-site-assistant' ); ?></p>
 			<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $label ); ?></a>
 		</section>
 		<?php
@@ -124,12 +124,12 @@ final class AnswerConversationsPage {
 	private function render_logging_off(): void {
 		$widget_url = AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET );
 		?>
-		<?php Ui::alert( 'info', 'shield', esc_html__( 'Conversation recording is off. Enable it only after reviewing your visitor notice and privacy obligations.', 'ai-site-assistant-autopilot' ) ); ?>
+		<?php Ui::alert( 'info', 'shield', esc_html__( 'Conversation recording is off. Enable it only after reviewing your visitor notice and privacy obligations.', 'whitestudio-ai-site-assistant' ) ); ?>
 		<section class="sp-card sp-answer-empty" aria-labelledby="sp-answer-logging-title">
-			<span class="sp-answer-empty__icon"><?php echo Ui::icon( 'shield', 22, '#5c5f80', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
-			<h2 class="sp-answer-empty__title" id="sp-answer-logging-title"><?php esc_html_e( 'Conversation recording is optional', 'ai-site-assistant-autopilot' ); ?></h2>
-			<p><?php esc_html_e( 'The widget can answer visitors without keeping their threads. Turn on recording if you need this private inbox, and make the notice visible to visitors.', 'ai-site-assistant-autopilot' ); ?></p>
-			<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( $widget_url ); ?>"><?php esc_html_e( 'Review recording settings', 'ai-site-assistant-autopilot' ); ?></a>
+			<span class="sp-answer-empty__icon"><?php echo wp_kses( Ui::icon( 'shield', 22, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+			<h2 class="sp-answer-empty__title" id="sp-answer-logging-title"><?php esc_html_e( 'Conversation recording is optional', 'whitestudio-ai-site-assistant' ); ?></h2>
+			<p><?php esc_html_e( 'The widget can answer visitors without keeping their threads. Turn on recording if you need this private inbox, and make the notice visible to visitors.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( $widget_url ); ?>"><?php esc_html_e( 'Review recording settings', 'whitestudio-ai-site-assistant' ); ?></a>
 		</section>
 		<?php
 	}
@@ -137,9 +137,9 @@ final class AnswerConversationsPage {
 	private function render_empty(): void {
 		?>
 		<section class="sp-card sp-answer-empty" aria-labelledby="sp-answer-empty-title">
-			<span class="sp-answer-empty__icon"><?php echo Ui::icon( 'chat', 22, '#5c5f80', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
-			<h2 class="sp-answer-empty__title" id="sp-answer-empty-title"><?php esc_html_e( 'No conversations yet', 'ai-site-assistant-autopilot' ); ?></h2>
-			<p><?php esc_html_e( 'The widget is ready to record conversations. As soon as a visitor asks a question, its private thread and any saved sources appear here.', 'ai-site-assistant-autopilot' ); ?></p>
+			<span class="sp-answer-empty__icon"><?php echo wp_kses( Ui::icon( 'chat', 22, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+			<h2 class="sp-answer-empty__title" id="sp-answer-empty-title"><?php esc_html_e( 'No conversations yet', 'whitestudio-ai-site-assistant' ); ?></h2>
+			<p><?php esc_html_e( 'The widget is ready to record conversations. As soon as a visitor asks a question, its private thread and any saved sources appear here.', 'whitestudio-ai-site-assistant' ); ?></p>
 		</section>
 		<?php
 	}
@@ -151,7 +151,7 @@ final class AnswerConversationsPage {
 	private function render_conversations( array $items, array $widget ): void {
 		$count_label = sprintf(
 			/* translators: %s: number of recorded conversations. */
-			_n( '%s recorded thread', '%s recorded threads', count( $items ), 'ai-site-assistant-autopilot' ),
+			_n( '%s recorded thread', '%s recorded threads', count( $items ), 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( count( $items ) )
 		);
 		?>
@@ -159,8 +159,8 @@ final class AnswerConversationsPage {
 			<section class="sp-card sp-answer-conversation-list" data-sp-answer-conversation-list aria-labelledby="sp-answer-conversations-title">
 				<header class="sp-answer-panel-head">
 					<div>
-						<h2 class="sp-h3 sp-mb0" id="sp-answer-conversations-title"><?php esc_html_e( 'Recorded conversations', 'ai-site-assistant-autopilot' ); ?></h2>
-						<p class="sp-sub sp-mb0"><?php esc_html_e( 'Latest visitor threads kept with their opted-in recording setting.', 'ai-site-assistant-autopilot' ); ?></p>
+						<h2 class="sp-h3 sp-mb0" id="sp-answer-conversations-title"><?php esc_html_e( 'Recorded conversations', 'whitestudio-ai-site-assistant' ); ?></h2>
+						<p class="sp-sub sp-mb0"><?php esc_html_e( 'Latest visitor threads kept with their opted-in recording setting.', 'whitestudio-ai-site-assistant' ); ?></p>
 					</div>
 					<span class="sp-answer-count" dir="ltr"><?php echo esc_html( $count_label ); ?></span>
 				</header>
@@ -184,7 +184,7 @@ final class AnswerConversationsPage {
 		$summary = $this->conversation_summary( $item );
 		$title   = sprintf(
 			/* translators: %d: Conversation ID. */
-			__( 'Conversation #%d', 'ai-site-assistant-autopilot' ),
+			__( 'Conversation #%d', 'whitestudio-ai-site-assistant' ),
 			(int) ( $item['id'] ?? 0 )
 		);
 		$updated = (string) ( $item['updated_at'] ?? '' );
@@ -227,7 +227,7 @@ final class AnswerConversationsPage {
 		}
 
 		if ( '' === $question ) {
-			$question = __( 'No visitor message was retained for this thread.', 'ai-site-assistant-autopilot' );
+			$question = __( 'No visitor message was retained for this thread.', 'whitestudio-ai-site-assistant' );
 		}
 
 		return array(
@@ -259,8 +259,8 @@ final class AnswerConversationsPage {
 		}
 		?>
 		<div class="sp-answer-sources">
-			<?php echo Ui::icon( 'book', 14, 'currentColor', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
-			<span><?php esc_html_e( 'Answered from', 'ai-site-assistant-autopilot' ); ?></span>
+			<?php echo wp_kses( Ui::icon( 'book', 14, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+			<span><?php esc_html_e( 'Answered from', 'whitestudio-ai-site-assistant' ); ?></span>
 			<span class="sp-answer-sources__links">
 			<?php foreach ( $valid as $source ) : ?>
 				<a href="<?php echo esc_url( $source['url'] ); ?>" target="_blank" rel="noopener noreferrer nofollow" data-sp-answer-source><?php echo esc_html( $source['title'] ); ?></a>
@@ -277,7 +277,7 @@ final class AnswerConversationsPage {
 		}
 		?>
 		<details class="sp-answer-transcript">
-			<summary><?php esc_html_e( 'View recorded thread', 'ai-site-assistant-autopilot' ); ?></summary>
+			<summary><?php esc_html_e( 'View recorded thread', 'whitestudio-ai-site-assistant' ); ?></summary>
 			<div class="sp-answer-transcript__items">
 			<?php foreach ( $messages as $message ) : ?>
 				<?php
@@ -288,7 +288,7 @@ final class AnswerConversationsPage {
 				}
 				?>
 				<div class="sp-answer-transcript__turn sp-answer-transcript__turn--<?php echo esc_attr( $role ); ?>">
-					<strong><?php echo esc_html( 'assistant' === $role ? __( 'Assistant', 'ai-site-assistant-autopilot' ) : __( 'Visitor', 'ai-site-assistant-autopilot' ) ); ?></strong>
+					<strong><?php echo esc_html( 'assistant' === $role ? __( 'Assistant', 'whitestudio-ai-site-assistant' ) : __( 'Visitor', 'whitestudio-ai-site-assistant' ) ); ?></strong>
 					<p dir="auto"><?php echo esc_html( $content ); ?></p>
 				</div>
 			<?php endforeach; ?>
@@ -309,13 +309,13 @@ final class AnswerConversationsPage {
 		?>
 		<section class="sp-card sp-answer-preview" data-sp-answer-preview aria-labelledby="sp-answer-preview-title">
 			<div class="sp-answer-side__head">
-				<h2 class="sp-h3 sp-mb0" id="sp-answer-preview-title"><?php esc_html_e( 'How it looks on your site', 'ai-site-assistant-autopilot' ); ?></h2>
-				<a href="<?php echo esc_url( AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET ) ); ?>"><?php esc_html_e( 'Settings', 'ai-site-assistant-autopilot' ); ?></a>
+				<h2 class="sp-h3 sp-mb0" id="sp-answer-preview-title"><?php esc_html_e( 'How it looks on your site', 'whitestudio-ai-site-assistant' ); ?></h2>
+				<a href="<?php echo esc_url( AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET ) ); ?>"><?php esc_html_e( 'Settings', 'whitestudio-ai-site-assistant' ); ?></a>
 			</div>
 			<div class="sp-answer-preview__widget" dir="<?php echo esc_attr( $preview_dir ); ?>" style="--sp-answer-accent:<?php echo esc_attr( $brand ); ?>">
 				<?php /* F15-2 (T17): copy the owner typed may be in another script than the admin; dir="auto" keeps its punctuation in place, as the widget itself does. */ ?>
 				<div class="sp-answer-preview__header">
-					<strong dir="auto"><?php echo esc_html( '' !== $title ? $title : __( 'Answer Desk', 'ai-site-assistant-autopilot' ) ); ?></strong>
+					<strong dir="auto"><?php echo esc_html( '' !== $title ? $title : __( 'Answer Desk', 'whitestudio-ai-site-assistant' ) ); ?></strong>
 					<span dir="auto"><?php echo esc_html( $subtitle ); ?></span>
 				</div>
 				<div class="sp-answer-preview__body">
@@ -324,7 +324,7 @@ final class AnswerConversationsPage {
 						<span class="sp-answer-preview__suggestion" dir="auto"><?php echo esc_html( (string) reset( $suggestions ) ); ?></span>
 					<?php endif; ?>
 				</div>
-				<div class="sp-answer-preview__input"><?php esc_html_e( 'Type your question…', 'ai-site-assistant-autopilot' ); ?></div>
+				<div class="sp-answer-preview__input"><?php esc_html_e( 'Type your question…', 'whitestudio-ai-site-assistant' ); ?></div>
 			</div>
 		</section>
 		<?php
@@ -336,20 +336,20 @@ final class AnswerConversationsPage {
 		$gaps_url      = admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB );
 		?>
 		<section class="sp-card sp-answer-cannot-answer" aria-labelledby="sp-answer-cannot-title">
-			<h2 class="sp-h3" id="sp-answer-cannot-title"><?php esc_html_e( 'When it cannot answer', 'ai-site-assistant-autopilot' ); ?></h2>
+			<h2 class="sp-h3" id="sp-answer-cannot-title"><?php esc_html_e( 'When it cannot answer', 'whitestudio-ai-site-assistant' ); ?></h2>
 			<p>
 			<?php
 			echo esc_html(
 				$handoff_ready
-					? __( 'It does not guess. Unanswered questions become content gaps, and visitors can use a configured human handoff channel.', 'ai-site-assistant-autopilot' )
-					: __( 'It does not guess. Unanswered questions become content gaps; connect a handoff channel if you want visitors to reach a person.', 'ai-site-assistant-autopilot' )
+					? __( 'It does not guess. Unanswered questions become content gaps, and visitors can use a configured human handoff channel.', 'whitestudio-ai-site-assistant' )
+					: __( 'It does not guess. Unanswered questions become content gaps; connect a handoff channel if you want visitors to reach a person.', 'whitestudio-ai-site-assistant' )
 			);
 			?>
 			</p>
 			<div class="sp-answer-cannot-answer__actions">
-				<a href="<?php echo esc_url( $gaps_url ); ?>"><?php esc_html_e( 'View content gaps', 'ai-site-assistant-autopilot' ); ?></a>
+				<a href="<?php echo esc_url( $gaps_url ); ?>"><?php esc_html_e( 'View content gaps', 'whitestudio-ai-site-assistant' ); ?></a>
 				<?php if ( ! $handoff_ready ) : ?>
-					<a href="<?php echo esc_url( $handoff_url ); ?>"><?php esc_html_e( 'Configure handoff', 'ai-site-assistant-autopilot' ); ?></a>
+					<a href="<?php echo esc_url( $handoff_url ); ?>"><?php esc_html_e( 'Configure handoff', 'whitestudio-ai-site-assistant' ); ?></a>
 				<?php endif; ?>
 			</div>
 		</section>

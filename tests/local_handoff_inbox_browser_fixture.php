@@ -15,13 +15,13 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Support\HandoffInbox;
+use WSAISA\Support\HandoffInbox;
 
-const FIXTURE_OPTION = 'aisaautopilot_handoff_inbox_browser_fixture';
-const FIXTURE_MARKER = 'AutoPilot QA · ';
+const FIXTURE_OPTION = 'wsaisa_handoff_inbox_browser_fixture';
+const FIXTURE_MARKER = 'AI Site Assistant QA · ';
 
 $restore = static function (): void {
 	global $wpdb;

@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Content\ContentStudioReadModel;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Content\ContentStudioReadModel;
+use WSAISA\Core\Settings;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * WP-02 / WP-03 / WP-04 — compose, review, result.
@@ -20,7 +20,7 @@ final class CopilotPage {
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$view = ContentStudioNavigation::current_view();
 		if ( ContentStudioNavigation::TAB_WRITE === $view ) {
@@ -50,7 +50,7 @@ final class CopilotPage {
 	 */
 	public function render_forms(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$configured   = ( new ProviderManager() )->is_configured();
@@ -63,72 +63,72 @@ final class CopilotPage {
 		$integrations_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS );
 		$efb_url          = admin_url( 'admin.php?page=' . AdminMenu::SLUG_EFB );
 		$disabled_title   = ! $form_enabled
-			? __( 'Form Studio is turned off', 'ai-site-assistant-autopilot' )
-			: ( $configured ? __( 'Form delivery is not configured', 'ai-site-assistant-autopilot' ) : __( 'AI provider unavailable', 'ai-site-assistant-autopilot' ) );
+			? __( 'Form Studio is turned off', 'whitestudio-ai-site-assistant' )
+			: ( $configured ? __( 'Form delivery is not configured', 'whitestudio-ai-site-assistant' ) : __( 'AI provider unavailable', 'whitestudio-ai-site-assistant' ) );
 		$disabled_note    = ! $form_enabled
-			? __( 'Turn it on in Integrations before building a form plan.', 'ai-site-assistant-autopilot' )
-			: ( $configured ? __( 'Set the notification email before a plan can be built.', 'ai-site-assistant-autopilot' ) : __( 'Connect an AI provider before a preview can be built.', 'ai-site-assistant-autopilot' ) );
+			? __( 'Turn it on in Integrations before building a form plan.', 'whitestudio-ai-site-assistant' )
+			: ( $configured ? __( 'Set the notification email before a plan can be built.', 'whitestudio-ai-site-assistant' ) : __( 'Connect an AI provider before a preview can be built.', 'whitestudio-ai-site-assistant' ) );
 		$disabled_url     = ! $form_enabled ? $integrations_url : $settings_url;
-		$disabled_action  = ! $form_enabled ? __( 'Open Integrations', 'ai-site-assistant-autopilot' ) : __( 'Check connection', 'ai-site-assistant-autopilot' );
+		$disabled_action  = ! $form_enabled ? __( 'Open Integrations', 'whitestudio-ai-site-assistant' ) : __( 'Check connection', 'whitestudio-ai-site-assistant' );
 
 		// A prompt handed over from the Home quick-start box.
 		$seed = isset( $_GET['prompt'] ) ? sanitize_textarea_field( wp_unslash( $_GET['prompt'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only prefill of a textarea.
 
 		$examples = array(
-			__( 'Create a contact form with name, email, phone, and message.', 'ai-site-assistant-autopilot' ),
-			__( 'Build a job application form with full name, email, phone, and a cover letter.', 'ai-site-assistant-autopilot' ),
-			__( 'Make a newsletter signup with first name and email.', 'ai-site-assistant-autopilot' ),
-			__( 'Support request form with name, email, priority (low, medium, high) and details.', 'ai-site-assistant-autopilot' ),
+			__( 'Create a contact form with name, email, phone, and message.', 'whitestudio-ai-site-assistant' ),
+			__( 'Build a job application form with full name, email, phone, and a cover letter.', 'whitestudio-ai-site-assistant' ),
+			__( 'Make a newsletter signup with first name and email.', 'whitestudio-ai-site-assistant' ),
+			__( 'Support request form with name, email, priority (low, medium, high) and details.', 'whitestudio-ai-site-assistant' ),
 		);
 		// Short chip labels (mockup) that still insert the full, reviewable prompt.
 		$example_chips = array(
-			array( __( 'A contact form', 'ai-site-assistant-autopilot' ), __( 'Contact form', 'ai-site-assistant-autopilot' ), $examples[0] ),
-			array( __( 'A newsletter signup', 'ai-site-assistant-autopilot' ), __( 'Newsletter signup', 'ai-site-assistant-autopilot' ), $examples[2] ),
-			array( __( 'A support request', 'ai-site-assistant-autopilot' ), __( 'Support request', 'ai-site-assistant-autopilot' ), $examples[3] ),
+			array( __( 'A contact form', 'whitestudio-ai-site-assistant' ), __( 'Contact form', 'whitestudio-ai-site-assistant' ), $examples[0] ),
+			array( __( 'A newsletter signup', 'whitestudio-ai-site-assistant' ), __( 'Newsletter signup', 'whitestudio-ai-site-assistant' ), $examples[2] ),
+			array( __( 'A support request', 'whitestudio-ai-site-assistant' ), __( 'Support request', 'whitestudio-ai-site-assistant' ), $examples[3] ),
 		);
 
 		Ui::grad_defs();
 		?>
-		<div class="wrap sp-app sp-form-composer" data-aisaautopilot-copilot>
+		<div class="wrap sp-app sp-form-composer" data-wsaisa-copilot>
 			<header class="sp-fc-header">
-				<span class="sp-fc-header__icon" aria-hidden="true"><?php echo Ui::icon( 'form', 18, '#fff', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
+				<span class="sp-fc-header__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'form', 18, '#fff', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 				<div class="sp-fc-header__titles">
-					<h1><?php esc_html_e( 'Form Studio', 'ai-site-assistant-autopilot' ); ?></h1>
-					<p><?php esc_html_e( 'Describe a form, review every field, then create it. Simple fields, emailed to you.', 'ai-site-assistant-autopilot' ); ?></p>
+					<h1><?php esc_html_e( 'Form Studio', 'whitestudio-ai-site-assistant' ); ?></h1>
+					<p><?php esc_html_e( 'Describe a form, review every field, then create it. Simple fields, emailed to you.', 'whitestudio-ai-site-assistant' ); ?></p>
 				</div>
-				<span class="sp-fc-header__badge"><?php esc_html_e( 'Native form · simple fields', 'ai-site-assistant-autopilot' ); ?></span>
-				<button type="button" class="sp-fc-header__new" data-sp-form-new><?php esc_html_e( 'New form', 'ai-site-assistant-autopilot' ); ?></button>
+				<span class="sp-fc-header__badge"><?php esc_html_e( 'Native form · simple fields', 'whitestudio-ai-site-assistant' ); ?></span>
+				<button type="button" class="sp-fc-header__new" data-sp-form-new><?php esc_html_e( 'New form', 'whitestudio-ai-site-assistant' ); ?></button>
 			</header>
 
 			<!-- ── WP-02 compose ─────────────────────────────────── -->
-			<section id="aisaautopilot-compose-screen" class="sp-screen">
+			<section id="wsaisa-compose-screen" class="sp-screen">
 				<div class="sp-fc-layout">
 					<main class="sp-fc-canvas" data-sp-form-canvas aria-labelledby="sp-fc-canvas-title">
 						<div class="sp-fc-canvas__inner">
 							<?php if ( '' !== $recipient ) : ?>
 								<a class="sp-fc-delivery" data-sp-form-delivery href="<?php echo esc_url( $settings_url ); ?>">
-									<span class="sp-fc-delivery__icon" aria-hidden="true"><?php echo Ui::icon( 'mail', 17, '#202a8d', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
-									<span><strong><?php /* translators: %s: configured form notification email. */ printf( esc_html__( 'Submissions email to %s', 'ai-site-assistant-autopilot' ), esc_html( $recipient ) ); ?></strong><small><?php esc_html_e( 'The recipient is set by you and cannot be changed by the AI.', 'ai-site-assistant-autopilot' ); ?></small></span>
-									<b><?php esc_html_e( 'Change', 'ai-site-assistant-autopilot' ); ?></b>
+									<span class="sp-fc-delivery__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'mail', 17, '#202a8d', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+									<span><strong><?php /* translators: %s: configured form notification email. */ printf( esc_html__( 'Submissions email to %s', 'whitestudio-ai-site-assistant' ), esc_html( $recipient ) ); ?></strong><small><?php esc_html_e( 'The recipient is set by you and cannot be changed by the AI.', 'whitestudio-ai-site-assistant' ); ?></small></span>
+									<b><?php esc_html_e( 'Change', 'whitestudio-ai-site-assistant' ); ?></b>
 								</a>
 							<?php endif; ?>
 							<section class="sp-fc-empty" data-sp-form-empty>
-								<span class="sp-fc-empty__icon" aria-hidden="true"><?php echo Ui::icon( 'form', 27, '#202a8d', 1.7 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
-								<h2 id="sp-fc-canvas-title"><?php esc_html_e( 'Describe your form', 'ai-site-assistant-autopilot' ); ?></h2>
-								<p><?php esc_html_e( 'Say what you need in one line. The assistant drafts a plan here; you review every field before anything is created.', 'ai-site-assistant-autopilot' ); ?></p>
-								<div class="sp-fc-empty__examples" id="aisaautopilot-examples">
+								<span class="sp-fc-empty__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'form', 27, '#202a8d', 1.7 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+								<h2 id="sp-fc-canvas-title"><?php esc_html_e( 'Describe your form', 'whitestudio-ai-site-assistant' ); ?></h2>
+								<p><?php esc_html_e( 'Say what you need in one line. The assistant drafts a plan here; you review every field before anything is created.', 'whitestudio-ai-site-assistant' ); ?></p>
+								<div class="sp-fc-empty__examples" id="wsaisa-examples">
 									<?php foreach ( $example_chips as $chip ) : ?>
 										<button type="button" class="sp-chip" data-example="<?php echo esc_attr( $chip[2] ); ?>" title="<?php echo esc_attr( $chip[2] ); ?>"><?php echo esc_html( $chip[0] ); ?></button>
 									<?php endforeach; ?>
 								</div>
 							</section>
 							<div class="sp-fc-advanced">
-								<span class="sp-fc-advanced__icon" aria-hidden="true"><?php echo Ui::icon( 'database', 16, '#5b5e7d', 1.8 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
-								<span><strong><?php esc_html_e( 'Need file uploads, payments, multi-step or logic?', 'ai-site-assistant-autopilot' ); ?></strong><small><?php esc_html_e( 'Those features belong in Easy Form Builder. Native forms stay simple and email-only.', 'ai-site-assistant-autopilot' ); ?></small></span>
+								<span class="sp-fc-advanced__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'database', 16, '#5b5e7d', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+								<span><strong><?php esc_html_e( 'Need file uploads, payments, multi-step or logic?', 'whitestudio-ai-site-assistant' ); ?></strong><small><?php esc_html_e( 'Those features belong in Easy Form Builder. Native forms stay simple and email-only.', 'whitestudio-ai-site-assistant' ); ?></small></span>
 								<?php if ( $efb_ready ) : ?>
-									<a href="<?php echo esc_url( $efb_url ); ?>"><?php esc_html_e( 'Open EFB', 'ai-site-assistant-autopilot' ); ?></a>
+									<a href="<?php echo esc_url( $efb_url ); ?>"><?php esc_html_e( 'Open EFB', 'whitestudio-ai-site-assistant' ); ?></a>
 								<?php else : ?>
-									<span class="sp-fc-advanced__locked"><?php esc_html_e( 'EFB unavailable', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-fc-advanced__locked"><?php esc_html_e( 'EFB unavailable', 'whitestudio-ai-site-assistant' ); ?></span>
 								<?php endif; ?>
 							</div>
 						</div>
@@ -136,11 +136,11 @@ final class CopilotPage {
 
 					<aside class="sp-fc-assistant" data-sp-form-assistant aria-labelledby="sp-fc-assistant-title">
 						<header class="sp-fc-assistant__head">
-							<span aria-hidden="true"><?php echo Ui::icon( 'shield', 19, '#fff', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
-							<span><strong id="sp-fc-assistant-title"><?php esc_html_e( 'Form Assistant', 'ai-site-assistant-autopilot' ); ?></strong><small><?php esc_html_e( 'New native form', 'ai-site-assistant-autopilot' ); ?></small></span>
+							<span aria-hidden="true"><?php echo wp_kses( Ui::icon( 'shield', 19, '#fff', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+							<span><strong id="sp-fc-assistant-title"><?php esc_html_e( 'Form Assistant', 'whitestudio-ai-site-assistant' ); ?></strong><small><?php esc_html_e( 'New native form', 'whitestudio-ai-site-assistant' ); ?></small></span>
 						</header>
 						<div class="sp-fc-assistant__thread">
-							<p><?php esc_html_e( 'Describe the form you need. I will build a reviewable plan and will not create anything until you approve it.', 'ai-site-assistant-autopilot' ); ?></p>
+							<p><?php esc_html_e( 'Describe the form you need. I will build a reviewable plan and will not create anything until you approve it.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<?php if ( $ready ) : ?>
 								<div class="sp-fc-assistant__chips" data-sp-fc-suggestions>
 									<?php foreach ( $example_chips as $chip ) : ?>
@@ -153,21 +153,21 @@ final class CopilotPage {
 						<div class="sp-fc-composer">
 
 							<div class="sp-composer">
-								<label class="sp-sr" for="aisaautopilot-prompt"><?php esc_html_e( 'Describe the form you want to create', 'ai-site-assistant-autopilot' ); ?></label>
-								<textarea id="aisaautopilot-prompt" placeholder="<?php esc_attr_e( 'Describe the form you need — fields, purpose and where it will be used.', 'ai-site-assistant-autopilot' ); ?>" <?php disabled( ! $ready ); ?>><?php echo esc_textarea( $seed ); ?></textarea>
+								<label class="sp-sr" for="wsaisa-prompt"><?php esc_html_e( 'Describe the form you want to create', 'whitestudio-ai-site-assistant' ); ?></label>
+								<textarea id="wsaisa-prompt" placeholder="<?php esc_attr_e( 'Describe the form you need — fields, purpose and where it will be used.', 'whitestudio-ai-site-assistant' ); ?>" <?php disabled( ! $ready ); ?>><?php echo esc_textarea( $seed ); ?></textarea>
 								<div class="sp-composer__bar">
-									<button type="button" id="aisaautopilot-voice-toggle" class="sp-btn--icon" aria-pressed="false" aria-label="<?php esc_attr_e( 'Start voice command', 'ai-site-assistant-autopilot' ); ?>" title="<?php esc_attr_e( 'Start voice command', 'ai-site-assistant-autopilot' ); ?>" <?php disabled( ! $ready ); ?>>
-										<?php echo Ui::icon( 'mic', 16, '#1d2327' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
-										<span class="sp-sr aisaautopilot-voice-button__label"><?php esc_html_e( 'Speak', 'ai-site-assistant-autopilot' ); ?></span>
+									<button type="button" id="wsaisa-voice-toggle" class="sp-btn--icon" aria-pressed="false" aria-label="<?php esc_attr_e( 'Start voice command', 'whitestudio-ai-site-assistant' ); ?>" title="<?php esc_attr_e( 'Start voice command', 'whitestudio-ai-site-assistant' ); ?>" <?php disabled( ! $ready ); ?>>
+										<?php echo wp_kses( Ui::icon( 'mic', 16, '#1d2327' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+										<span class="sp-sr wsaisa-voice-button__label"><?php esc_html_e( 'Speak', 'whitestudio-ai-site-assistant' ); ?></span>
 									</button>
-									<span id="aisaautopilot-status" class="sp-composer__hint" role="status" aria-live="polite"><?php esc_html_e( 'Ctrl + Enter to submit', 'ai-site-assistant-autopilot' ); ?></span>
-					<button type="button" id="aisaautopilot-generate" class="sp-fc-send" <?php disabled( ! $ready ); ?>><?php echo Ui::icon( 'send', 17, '#fff', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?><span class="sp-sr"><?php esc_html_e( 'Generate preview', 'ai-site-assistant-autopilot' ); ?></span></button>
+									<span id="wsaisa-status" class="sp-composer__hint" role="status" aria-live="polite"><?php esc_html_e( 'Ctrl + Enter to submit', 'whitestudio-ai-site-assistant' ); ?></span>
+					<button type="button" id="wsaisa-generate" class="sp-fc-send" <?php disabled( ! $ready ); ?>><?php echo wp_kses( Ui::icon( 'send', 17, '#fff', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span class="sp-sr"><?php esc_html_e( 'Generate preview', 'whitestudio-ai-site-assistant' ); ?></span></button>
 								</div>
 							</div>
 
 		<?php if ( ! $ready ) : ?>
 								<div class="sp-notice sp-notice--err" style="margin-top:11px">
-			<?php echo Ui::icon( 'alert-circle', 16, '#dc2626', 1.8 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+			<?php echo wp_kses( Ui::icon( 'alert-circle', 16, '#dc2626', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 									<div class="sp-notice__body">
 										<div class="sp-notice__title" style="color:#b91c1c">
 			<?php echo esc_html( $disabled_title ); ?>
@@ -181,55 +181,55 @@ final class CopilotPage {
 		<?php endif; ?>
 						</div>
 
-						<div id="aisaautopilot-generation-progress" class="sp-gen" hidden aria-live="polite">
+						<div id="wsaisa-generation-progress" class="sp-gen" hidden aria-live="polite">
 							<div class="sp-gen__head">
 								<span class="sp-spinner sp-spinner--18"></span>
-								<span><?php esc_html_e( 'Building a reviewable plan', 'ai-site-assistant-autopilot' ); ?></span>
+								<span><?php esc_html_e( 'Building a reviewable plan', 'whitestudio-ai-site-assistant' ); ?></span>
 							</div>
 							<div class="sp-stack sp-stack--md">
-								<div class="sp-gen__step" data-gen-step="1"><span class="sp-mark">&bull;</span><span><?php esc_html_e( 'Analysing your request', 'ai-site-assistant-autopilot' ); ?></span></div>
-								<div class="sp-gen__step" data-gen-step="2"><span class="sp-mark">&bull;</span><span><?php esc_html_e( 'Running safety checks', 'ai-site-assistant-autopilot' ); ?></span></div>
-								<div class="sp-gen__step" data-gen-step="3"><span class="sp-mark">&bull;</span><span><?php esc_html_e( 'Building the preview', 'ai-site-assistant-autopilot' ); ?></span></div>
+								<div class="sp-gen__step" data-gen-step="1"><span class="sp-mark">&bull;</span><span><?php esc_html_e( 'Analysing your request', 'whitestudio-ai-site-assistant' ); ?></span></div>
+								<div class="sp-gen__step" data-gen-step="2"><span class="sp-mark">&bull;</span><span><?php esc_html_e( 'Running safety checks', 'whitestudio-ai-site-assistant' ); ?></span></div>
+								<div class="sp-gen__step" data-gen-step="3"><span class="sp-mark">&bull;</span><span><?php esc_html_e( 'Building the preview', 'whitestudio-ai-site-assistant' ); ?></span></div>
 							</div>
-							<p class="sp-help sp-help--12" style="margin-top:14px"><?php esc_html_e( 'You can keep working; we’ll show the plan here when it’s ready.', 'ai-site-assistant-autopilot' ); ?></p>
+							<p class="sp-help sp-help--12" style="margin-top:14px"><?php esc_html_e( 'You can keep working; we’ll show the plan here when it’s ready.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</div>
 
-						<p class="sp-fc-assistant__safety"><?php esc_html_e( 'Drafts a plan you approve. Nothing is created on its own.', 'ai-site-assistant-autopilot' ); ?></p>
+						<p class="sp-fc-assistant__safety"><?php esc_html_e( 'Drafts a plan you approve. Nothing is created on its own.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</div>
 					</aside>
 				</div>
 			</section>
 
 			<!-- ── WP-03 review ──────────────────────────────────── -->
-			<section id="aisaautopilot-review-screen" class="sp-screen" hidden>
-				<div id="aisaautopilot-review-content"></div>
+			<section id="wsaisa-review-screen" class="sp-screen" hidden>
+				<div id="wsaisa-review-content"></div>
 			</section>
 
 			<!-- ── WP-04 result ──────────────────────────────────── -->
-			<section id="aisaautopilot-result-screen" class="sp-screen" hidden>
-				<div id="aisaautopilot-result-content"></div>
+			<section id="wsaisa-result-screen" class="sp-screen" hidden>
+				<div id="wsaisa-result-content"></div>
 			</section>
 
 			<!-- Publish confirmation, only for the higher-risk publish path. -->
 			<div id="sp-confirm" class="sp-modal" hidden>
 				<div class="sp-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="sp-confirm-title">
-					<h2 class="sp-modal__title" id="sp-confirm-title"><?php esc_html_e( 'Publish this form immediately?', 'ai-site-assistant-autopilot' ); ?></h2>
-					<p class="sp-modal__text"><?php esc_html_e( 'The form becomes visible to site visitors as soon as you confirm. You can unpublish it later.', 'ai-site-assistant-autopilot' ); ?></p>
+					<h2 class="sp-modal__title" id="sp-confirm-title"><?php esc_html_e( 'Publish this form immediately?', 'whitestudio-ai-site-assistant' ); ?></h2>
+					<p class="sp-modal__text"><?php esc_html_e( 'The form becomes visible to site visitors as soon as you confirm. You can unpublish it later.', 'whitestudio-ai-site-assistant' ); ?></p>
 					<label class="sp-modal__ack">
 						<input type="checkbox" id="sp-confirm-ack" />
 						<span>
 			<?php
 			printf(
 			/* translators: %s: site host name. */
-				esc_html__( 'I understand this creates a publicly visible form on %s', 'ai-site-assistant-autopilot' ),
+				esc_html__( 'I understand this creates a publicly visible form on %s', 'whitestudio-ai-site-assistant' ),
 				esc_html( (string) wp_parse_url( home_url(), PHP_URL_HOST ) )
 			);
 			?>
 						</span>
 					</label>
 					<div class="sp-modal__foot">
-						<button type="button" class="sp-btn sp-btn--ghost" data-sp-confirm-cancel><?php esc_html_e( 'Cancel', 'ai-site-assistant-autopilot' ); ?></button>
-						<button type="button" class="sp-btn sp-btn--confirm" id="sp-confirm-go" disabled><?php esc_html_e( 'Approve & publish', 'ai-site-assistant-autopilot' ); ?></button>
+						<button type="button" class="sp-btn sp-btn--ghost" data-sp-confirm-cancel><?php esc_html_e( 'Cancel', 'whitestudio-ai-site-assistant' ); ?></button>
+						<button type="button" class="sp-btn sp-btn--confirm" id="sp-confirm-go" disabled><?php esc_html_e( 'Approve & publish', 'whitestudio-ai-site-assistant' ); ?></button>
 					</div>
 				</div>
 			</div>
@@ -259,32 +259,32 @@ final class CopilotPage {
 		$has_drafts       = array() !== $drafts;
 		$brief            = ContentStudioNavigation::write_brief();
 		$source_gap       = ContentStudioNavigation::write_source_gap();
-		$gap              = '' !== $source_gap ? ( new \AISAAutoPilot\Content\KbGaps() )->get( $source_gap ) : null;
+		$gap              = '' !== $source_gap ? ( new \WSAISA\Content\KbGaps() )->get( $source_gap ) : null;
 		$source_gap       = null !== $gap ? $source_gap : '';
 		$integrations_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS );
 		$usage_url        = admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE );
 		$disabled_title   = ! $content_enabled
-			? __( 'Content Studio is turned off', 'ai-site-assistant-autopilot' )
-			: ( $cap_reached ? __( 'AI usage cap reached', 'ai-site-assistant-autopilot' ) : __( 'AI provider unavailable', 'ai-site-assistant-autopilot' ) );
+			? __( 'Content Studio is turned off', 'whitestudio-ai-site-assistant' )
+			: ( $cap_reached ? __( 'AI usage cap reached', 'whitestudio-ai-site-assistant' ) : __( 'AI provider unavailable', 'whitestudio-ai-site-assistant' ) );
 		$disabled_note    = ! $content_enabled
-			? __( 'Turn it on in Integrations before creating a reviewable draft.', 'ai-site-assistant-autopilot' )
-			: ( $cap_reached ? __( 'Increase or reset the usage budget before building a draft.', 'ai-site-assistant-autopilot' ) : __( 'Connect an AI provider before a draft can be built.', 'ai-site-assistant-autopilot' ) );
+			? __( 'Turn it on in Integrations before creating a reviewable draft.', 'whitestudio-ai-site-assistant' )
+			: ( $cap_reached ? __( 'Increase or reset the usage budget before building a draft.', 'whitestudio-ai-site-assistant' ) : __( 'Connect an AI provider before a draft can be built.', 'whitestudio-ai-site-assistant' ) );
 		$disabled_url     = ! $content_enabled ? $integrations_url : ( $cap_reached ? $usage_url : admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP ) );
 		$disabled_action  = ! $content_enabled
-			? __( 'Open Integrations', 'ai-site-assistant-autopilot' )
-			: ( $cap_reached ? __( 'Open Usage', 'ai-site-assistant-autopilot' ) : __( 'Check connection', 'ai-site-assistant-autopilot' ) );
+			? __( 'Open Integrations', 'whitestudio-ai-site-assistant' )
+			: ( $cap_reached ? __( 'Open Usage', 'whitestudio-ai-site-assistant' ) : __( 'Check connection', 'whitestudio-ai-site-assistant' ) );
 		Ui::grad_defs();
 		?>
-		<div class="wrap sp-app sp-app--narrow" data-sp-content-studio data-sp-content-tab="write" data-aisaautopilot-content data-content-has-drafts="<?php echo $has_drafts ? 'true' : 'false'; ?>">
+		<div class="wrap sp-app sp-app--narrow" data-sp-content-studio data-sp-content-tab="write" data-wsaisa-content data-content-has-drafts="<?php echo $has_drafts ? 'true' : 'false'; ?>">
 			<section class="sp-screen">
 		<?php
 		Ui::page_header(
-			__( 'Content Studio', 'ai-site-assistant-autopilot' ),
-			__( 'Drafts written in the voice it learned from your site.', 'ai-site-assistant-autopilot' ),
+			__( 'Content Studio', 'whitestudio-ai-site-assistant' ),
+			__( 'Drafts written in the voice it learned from your site.', 'whitestudio-ai-site-assistant' ),
 			array(
 				'chip'    => ConnectionChip::derive(),
 				'action'  => array(
-					'label' => __( 'New draft', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'New draft', 'whitestudio-ai-site-assistant' ),
 					'url'   => ContentStudioNavigation::url( ContentStudioNavigation::TAB_WRITE ),
 				),
 				'subtabs' => ContentStudioNavigation::subtabs( ContentStudioNavigation::TAB_WRITE ),
@@ -294,37 +294,37 @@ final class CopilotPage {
 		<div class="sp-pagebody sp-content-write">
 				<div class="sp-content-empty" data-content-empty<?php echo $has_drafts ? ' hidden="hidden"' : ''; ?>>
 					<div class="sp-content-empty__icon" aria-hidden="true">
-						<?php echo Ui::icon( 'doc', 21, '#5c5f80', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+						<?php echo wp_kses( Ui::icon( 'doc', 21, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 					</div>
-					<h2 class="sp-content-empty__title"><?php esc_html_e( 'Nothing written yet', 'ai-site-assistant-autopilot' ); ?></h2>
-					<p class="sp-content-empty__copy"><?php esc_html_e( 'Describe what you need in the box below and Content Studio writes a first draft in the voice it learned from your site. Drafts are never published on their own.', 'ai-site-assistant-autopilot' ); ?></p>
+					<h2 class="sp-content-empty__title"><?php esc_html_e( 'Nothing written yet', 'whitestudio-ai-site-assistant' ); ?></h2>
+					<p class="sp-content-empty__copy"><?php esc_html_e( 'Describe what you need in the box below and Content Studio writes a first draft in the voice it learned from your site. Drafts are never published on their own.', 'whitestudio-ai-site-assistant' ); ?></p>
 				</div>
 
 				<div class="sp-card sp-content-compose" data-content-compose data-content-source-gap="<?php echo esc_attr( $source_gap ); ?>">
 					<?php if ( null !== $gap ) : ?>
 						<p class="sp-content-compose__source" data-content-source-note>
-							<?php echo Ui::icon( 'chat', 14, 'currentColor', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+							<?php echo wp_kses( Ui::icon( 'chat', 14, 'currentColor', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							<span>
-								<?php esc_html_e( 'Drafting an answer to:', 'ai-site-assistant-autopilot' ); ?>
+								<?php esc_html_e( 'Drafting an answer to:', 'whitestudio-ai-site-assistant' ); ?>
 								<bdi dir="auto"><?php echo esc_html( $gap['question'] ); ?></bdi>
 							</span>
 						</p>
 					<?php endif; ?>
-					<label class="sp-content-compose__label" for="aisaautopilot-content-prompt"><?php esc_html_e( 'What should it write?', 'ai-site-assistant-autopilot' ); ?></label>
-					<textarea id="aisaautopilot-content-prompt" class="sp-textarea sp-content-compose__prompt" rows="4" maxlength="6000" placeholder="<?php esc_attr_e( 'A post about why multi-step forms convert better, for shop owners, around 900 words…', 'ai-site-assistant-autopilot' ); ?>" <?php disabled( ! $ready ); ?>><?php echo esc_textarea( $brief ); ?></textarea>
+					<label class="sp-content-compose__label" for="wsaisa-content-prompt"><?php esc_html_e( 'What should it write?', 'whitestudio-ai-site-assistant' ); ?></label>
+					<textarea id="wsaisa-content-prompt" class="sp-textarea sp-content-compose__prompt" rows="4" maxlength="6000" placeholder="<?php esc_attr_e( 'A post about why multi-step forms convert better, for shop owners, around 900 words…', 'whitestudio-ai-site-assistant' ); ?>" <?php disabled( ! $ready ); ?>><?php echo esc_textarea( $brief ); ?></textarea>
 					<div class="sp-content-compose__footer">
-						<div class="sp-content-voice" aria-label="<?php esc_attr_e( 'Voice', 'ai-site-assistant-autopilot' ); ?>">
-							<span class="sp-content-voice__label"><?php esc_html_e( 'Voice', 'ai-site-assistant-autopilot' ); ?></span>
-							<span class="sp-content-voice__chip sp-content-voice__chip--active"><?php esc_html_e( 'Learned from your site', 'ai-site-assistant-autopilot' ); ?></span>
-							<span class="sp-content-voice__chip sp-content-voice__chip--locked"><?php esc_html_e( 'Formal', 'ai-site-assistant-autopilot' ); ?></span>
-							<span class="sp-content-voice__chip sp-content-voice__chip--locked"><?php esc_html_e( 'Plain', 'ai-site-assistant-autopilot' ); ?></span>
+						<div class="sp-content-voice" aria-label="<?php esc_attr_e( 'Voice', 'whitestudio-ai-site-assistant' ); ?>">
+							<span class="sp-content-voice__label"><?php esc_html_e( 'Voice', 'whitestudio-ai-site-assistant' ); ?></span>
+							<span class="sp-content-voice__chip sp-content-voice__chip--active"><?php esc_html_e( 'Learned from your site', 'whitestudio-ai-site-assistant' ); ?></span>
+							<span class="sp-content-voice__chip sp-content-voice__chip--locked"><?php esc_html_e( 'Formal', 'whitestudio-ai-site-assistant' ); ?></span>
+							<span class="sp-content-voice__chip sp-content-voice__chip--locked"><?php esc_html_e( 'Plain', 'whitestudio-ai-site-assistant' ); ?></span>
 						</div>
-						<button type="button" class="sp-btn" id="aisaautopilot-content-plan" <?php disabled( ! $ready ); ?>><?php esc_html_e( 'Write a draft', 'ai-site-assistant-autopilot' ); ?></button>
+						<button type="button" class="sp-btn" id="wsaisa-content-plan" <?php disabled( ! $ready ); ?>><?php esc_html_e( 'Write a draft', 'whitestudio-ai-site-assistant' ); ?></button>
 					</div>
-					<span class="sp-help sp-help--12 sp-content-compose__status" id="aisaautopilot-content-status" role="status" aria-live="polite"></span>
+					<span class="sp-help sp-help--12 sp-content-compose__status" id="wsaisa-content-status" role="status" aria-live="polite"></span>
 					<?php if ( ! $ready ) : ?>
 						<div class="sp-notice sp-notice--err sp-content-compose__notice">
-							<?php echo Ui::icon( 'alert-circle', 16, '#dc2626', 1.8 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+							<?php echo wp_kses( Ui::icon( 'alert-circle', 16, '#dc2626', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							<div class="sp-notice__body">
 								<div class="sp-notice__title" style="color:#b91c1c"><?php echo esc_html( $disabled_title ); ?></div>
 								<div class="sp-notice__text"><?php echo esc_html( $disabled_note ); ?></div>
@@ -336,22 +336,22 @@ final class CopilotPage {
 
 				<div class="sp-card sp-content-review" data-content-preview hidden>
 					<div class="sp-card__split">
-						<h2 class="sp-h2 sp-mb0"><?php esc_html_e( 'Review the draft before saving', 'ai-site-assistant-autopilot' ); ?></h2>
-						<?php echo Ui::pill( __( 'Draft only', 'ai-site-assistant-autopilot' ), 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Ui. ?>
+						<h2 class="sp-h2 sp-mb0"><?php esc_html_e( 'Review the draft before saving', 'whitestudio-ai-site-assistant' ); ?></h2>
+						<?php echo wp_kses( Ui::pill( __( 'Draft only', 'whitestudio-ai-site-assistant' ), 'warn' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 					</div>
 					<div class="sp-stack sp-stack--md">
-						<div><span class="sp-label"><?php esc_html_e( 'Title', 'ai-site-assistant-autopilot' ); ?></span><p data-content-title></p></div>
-						<div><span class="sp-label"><?php esc_html_e( 'URL slug', 'ai-site-assistant-autopilot' ); ?></span><p class="sp-mono" data-content-slug></p></div>
-						<div><span class="sp-label"><?php esc_html_e( 'Meta description', 'ai-site-assistant-autopilot' ); ?></span><p data-content-meta></p></div>
-						<div><span class="sp-label"><?php esc_html_e( 'Body', 'ai-site-assistant-autopilot' ); ?></span><div class="sp-content-preview" data-content-body></div></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Title', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-title></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'URL slug', 'whitestudio-ai-site-assistant' ); ?></span><p class="sp-mono" data-content-slug></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Meta description', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-meta></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Body', 'whitestudio-ai-site-assistant' ); ?></span><div class="sp-content-preview" data-content-body></div></div>
 					</div>
-					<div class="sp-btn-group sp-content-review__actions"><button type="button" class="sp-btn" data-content-approve><?php esc_html_e( 'Approve & create draft', 'ai-site-assistant-autopilot' ); ?></button><button type="button" class="sp-btn sp-btn--ghost" data-content-restart><?php esc_html_e( 'Start over', 'ai-site-assistant-autopilot' ); ?></button></div>
+					<div class="sp-btn-group sp-content-review__actions"><button type="button" class="sp-btn" data-content-approve><?php esc_html_e( 'Approve & create draft', 'whitestudio-ai-site-assistant' ); ?></button><button type="button" class="sp-btn sp-btn--ghost" data-content-restart><?php esc_html_e( 'Start over', 'whitestudio-ai-site-assistant' ); ?></button></div>
 				</div>
 
 				<div class="sp-card sp-card--ok sp-content-result" data-content-result hidden></div>
 
-				<section class="sp-content-recent" data-content-recent aria-labelledby="aisaautopilot-content-recent-heading">
-					<h2 class="sp-content-recent__heading" id="aisaautopilot-content-recent-heading"><?php esc_html_e( 'Recent drafts', 'ai-site-assistant-autopilot' ); ?></h2>
+				<section class="sp-content-recent" data-content-recent aria-labelledby="wsaisa-content-recent-heading">
+					<h2 class="sp-content-recent__heading" id="wsaisa-content-recent-heading"><?php esc_html_e( 'Recent drafts', 'whitestudio-ai-site-assistant' ); ?></h2>
 					<div data-content-recent-list>
 					<?php foreach ( $drafts as $draft ) : ?>
 						<div class="sp-content-recent__row" data-content-recent-row>
@@ -373,24 +373,24 @@ final class CopilotPage {
 	private function render_templates(): void {
 		$templates = array(
 			array(
-				'name'  => __( 'Product description', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'Write 60–90 words for {product}. Lead with the material, then the use. No superlatives.', 'ai-site-assistant-autopilot' ),
-				'brief' => __( 'Write 60–90 words for {product}. Lead with the material, then the use. No superlatives.', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Product description', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Write 60–90 words for {product}. Lead with the material, then the use. No superlatives.', 'whitestudio-ai-site-assistant' ),
+				'brief' => __( 'Write 60–90 words for {product}. Lead with the material, then the use. No superlatives.', 'whitestudio-ai-site-assistant' ),
 			),
 			array(
-				'name'  => __( 'Blog post outline', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'Outline a post on {topic} for {audience}. Six headings, one sentence each.', 'ai-site-assistant-autopilot' ),
-				'brief' => __( 'Outline a post on {topic} for {audience}. Six headings, one sentence each.', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Blog post outline', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Outline a post on {topic} for {audience}. Six headings, one sentence each.', 'whitestudio-ai-site-assistant' ),
+				'brief' => __( 'Outline a post on {topic} for {audience}. Six headings, one sentence each.', 'whitestudio-ai-site-assistant' ),
 			),
 			array(
-				'name'  => __( 'Meta description', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'Summarise {page} in under 155 characters. Say what the reader gets.', 'ai-site-assistant-autopilot' ),
-				'brief' => __( 'Summarise {page} in under 155 characters. Say what the reader gets.', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Meta description', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Summarise {page} in under 155 characters. Say what the reader gets.', 'whitestudio-ai-site-assistant' ),
+				'brief' => __( 'Summarise {page} in under 155 characters. Say what the reader gets.', 'whitestudio-ai-site-assistant' ),
 			),
 			array(
-				'name'  => __( 'Support answer', 'ai-site-assistant-autopilot' ),
-				'body'  => __( 'Answer {question} using only {sources}. If the answer is not there, say so.', 'ai-site-assistant-autopilot' ),
-				'brief' => __( 'Answer {question} using only {sources}. If the answer is not there, say so.', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Support answer', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Answer {question} using only {sources}. If the answer is not there, say so.', 'whitestudio-ai-site-assistant' ),
+				'brief' => __( 'Answer {question} using only {sources}. If the answer is not there, say so.', 'whitestudio-ai-site-assistant' ),
 			),
 		);
 		Ui::grad_defs();
@@ -399,12 +399,12 @@ final class CopilotPage {
 			<section class="sp-screen">
 		<?php
 		Ui::page_header(
-			__( 'Content Studio', 'ai-site-assistant-autopilot' ),
-			__( 'Reusable writing starting points.', 'ai-site-assistant-autopilot' ),
+			__( 'Content Studio', 'whitestudio-ai-site-assistant' ),
+			__( 'Reusable writing starting points.', 'whitestudio-ai-site-assistant' ),
 			array(
 				'chip'    => ConnectionChip::derive(),
 				'action'  => array(
-					'label' => __( 'New draft', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'New draft', 'whitestudio-ai-site-assistant' ),
 					'url'   => ContentStudioNavigation::url( ContentStudioNavigation::TAB_WRITE ),
 				),
 				'subtabs' => ContentStudioNavigation::subtabs( ContentStudioNavigation::TAB_TEMPLATES ),
@@ -417,10 +417,10 @@ final class CopilotPage {
 						<article class="sp-card sp-content-template" data-content-template>
 							<div class="sp-content-template__head">
 								<h2 class="sp-content-template__title"><?php echo esc_html( $template['name'] ); ?></h2>
-								<span class="sp-content-template__source"><?php esc_html_e( 'Built-in', 'ai-site-assistant-autopilot' ); ?></span>
+								<span class="sp-content-template__source"><?php esc_html_e( 'Built-in', 'whitestudio-ai-site-assistant' ); ?></span>
 							</div>
 							<div class="sp-content-template__body sp-mono" dir="auto"><?php echo esc_html( $template['body'] ); ?></div>
-							<a class="sp-btn sp-btn--plain sp-content-template__cta" href="<?php echo esc_url( ContentStudioNavigation::write_url( $template['brief'] ) ); ?>"><?php esc_html_e( 'Use template', 'ai-site-assistant-autopilot' ); ?></a>
+							<a class="sp-btn sp-btn--plain sp-content-template__cta" href="<?php echo esc_url( ContentStudioNavigation::write_url( $template['brief'] ) ); ?>"><?php esc_html_e( 'Use template', 'whitestudio-ai-site-assistant' ); ?></a>
 						</article>
 		<?php endforeach; ?>
 				</div>
@@ -437,90 +437,90 @@ final class CopilotPage {
 	 */
 	private static function strings(): array {
 		return array(
-			'formAssistant'   => __( 'Form Assistant', 'ai-site-assistant-autopilot' ),
-			'reviewReady'     => __( 'Your form plan is ready. Review every field and the final status below; nothing is created until you approve.', 'ai-site-assistant-autopilot' ),
+			'formAssistant'   => __( 'Form Assistant', 'whitestudio-ai-site-assistant' ),
+			'reviewReady'     => __( 'Your form plan is ready. Review every field and the final status below; nothing is created until you approve.', 'whitestudio-ai-site-assistant' ),
 			/* translators: %d: number of fields in the proposed form. */
-			'fieldCount'      => __( '%d fields ready to review', 'ai-site-assistant-autopilot' ),
-			'createWithAi'    => __( 'Create with AI', 'ai-site-assistant-autopilot' ),
-			'waiting'         => __( 'Waiting for your approval', 'ai-site-assistant-autopilot' ),
-			'expired'         => __( 'Expired', 'ai-site-assistant-autopilot' ),
+			'fieldCount'      => __( '%d fields ready to review', 'whitestudio-ai-site-assistant' ),
+			'createWithAi'    => __( 'Create with AI', 'whitestudio-ai-site-assistant' ),
+			'waiting'         => __( 'Waiting for your approval', 'whitestudio-ai-site-assistant' ),
+			'expired'         => __( 'Expired', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: human-readable time remaining, e.g. "14 minutes". */
-			'validFor'        => __( 'Valid for %s more', 'ai-site-assistant-autopilot' ),
-			'proposalExpired' => __( 'This proposal has expired', 'ai-site-assistant-autopilot' ),
-			'safeText'        => __( 'Nothing changes on your site until you approve.', 'ai-site-assistant-autopilot' ),
-			'expiredText'     => __( 'This action expired and can no longer be approved. Rebuild the request to continue.', 'ai-site-assistant-autopilot' ),
-			'preview'         => __( 'Preview', 'ai-site-assistant-autopilot' ),
-			'structure'       => __( 'Structure details', 'ai-site-assistant-autopilot' ),
-			'desktop'         => __( 'Desktop', 'ai-site-assistant-autopilot' ),
-			'mobile'          => __( 'Mobile', 'ai-site-assistant-autopilot' ),
-			'required'        => __( 'required', 'ai-site-assistant-autopilot' ),
-			'optional'        => __( 'optional', 'ai-site-assistant-autopilot' ),
-			'notCreated'      => __( 'What will not be created', 'ai-site-assistant-autopilot' ),
-			'notCreatedNote'  => __( 'These were removed from the plan by policy and cannot be approved.', 'ai-site-assistant-autopilot' ),
-			'noPayment'       => __( 'Payment field — not allowed', 'ai-site-assistant-autopilot' ),
-			'noPassword'      => __( 'Password field — not allowed', 'ai-site-assistant-autopilot' ),
-			'noRegistration'  => __( 'User registration — not allowed', 'ai-site-assistant-autopilot' ),
-			'whenApprove'     => __( 'What happens when you approve', 'ai-site-assistant-autopilot' ),
-			'connector'       => __( 'Connector', 'ai-site-assistant-autopilot' ),
-			'destination'     => __( 'Destination', 'ai-site-assistant-autopilot' ),
-			'state'           => __( 'State', 'ai-site-assistant-autopilot' ),
-			'draftNotPublic'  => __( 'Draft — not public', 'ai-site-assistant-autopilot' ),
-			'publishedState'  => __( 'Published immediately', 'ai-site-assistant-autopilot' ),
-			'riskLevel'       => __( 'Risk level', 'ai-site-assistant-autopilot' ),
-			'notifications'   => __( 'Notifications', 'ai-site-assistant-autopilot' ),
-			'approveDraft'    => __( 'Approve & save as draft', 'ai-site-assistant-autopilot' ),
-			'approvePublish'  => __( 'Approve & publish', 'ai-site-assistant-autopilot' ),
-			'cannotApprove'   => __( 'Expired', 'ai-site-assistant-autopilot' ),
-			'backAndEdit'     => __( 'Back and edit', 'ai-site-assistant-autopilot' ),
-			'rejectProposal'  => __( 'Reject this proposal', 'ai-site-assistant-autopilot' ),
-			'approveNote'     => __( 'Single use · creates exactly the reviewed status', 'ai-site-assistant-autopilot' ),
-			'expiredNote'     => __( 'Rebuild the request to continue.', 'ai-site-assistant-autopilot' ),
-			'rejected'        => __( 'Proposal rejected. Nothing was created.', 'ai-site-assistant-autopilot' ),
-			'creating'        => __( 'Creating the form in WordPress', 'ai-site-assistant-autopilot' ),
-			'okTitle'         => __( 'The form was created as a draft.', 'ai-site-assistant-autopilot' ),
-			'okTitlePub'      => __( 'The form was created and published.', 'ai-site-assistant-autopilot' ),
+			'validFor'        => __( 'Valid for %s more', 'whitestudio-ai-site-assistant' ),
+			'proposalExpired' => __( 'This proposal has expired', 'whitestudio-ai-site-assistant' ),
+			'safeText'        => __( 'Nothing changes on your site until you approve.', 'whitestudio-ai-site-assistant' ),
+			'expiredText'     => __( 'This action expired and can no longer be approved. Rebuild the request to continue.', 'whitestudio-ai-site-assistant' ),
+			'preview'         => __( 'Preview', 'whitestudio-ai-site-assistant' ),
+			'structure'       => __( 'Structure details', 'whitestudio-ai-site-assistant' ),
+			'desktop'         => __( 'Desktop', 'whitestudio-ai-site-assistant' ),
+			'mobile'          => __( 'Mobile', 'whitestudio-ai-site-assistant' ),
+			'required'        => __( 'required', 'whitestudio-ai-site-assistant' ),
+			'optional'        => __( 'optional', 'whitestudio-ai-site-assistant' ),
+			'notCreated'      => __( 'What will not be created', 'whitestudio-ai-site-assistant' ),
+			'notCreatedNote'  => __( 'These were removed from the plan by policy and cannot be approved.', 'whitestudio-ai-site-assistant' ),
+			'noPayment'       => __( 'Payment field — not allowed', 'whitestudio-ai-site-assistant' ),
+			'noPassword'      => __( 'Password field — not allowed', 'whitestudio-ai-site-assistant' ),
+			'noRegistration'  => __( 'User registration — not allowed', 'whitestudio-ai-site-assistant' ),
+			'whenApprove'     => __( 'What happens when you approve', 'whitestudio-ai-site-assistant' ),
+			'connector'       => __( 'Connector', 'whitestudio-ai-site-assistant' ),
+			'destination'     => __( 'Destination', 'whitestudio-ai-site-assistant' ),
+			'state'           => __( 'State', 'whitestudio-ai-site-assistant' ),
+			'draftNotPublic'  => __( 'Draft — not public', 'whitestudio-ai-site-assistant' ),
+			'publishedState'  => __( 'Published immediately', 'whitestudio-ai-site-assistant' ),
+			'riskLevel'       => __( 'Risk level', 'whitestudio-ai-site-assistant' ),
+			'notifications'   => __( 'Notifications', 'whitestudio-ai-site-assistant' ),
+			'approveDraft'    => __( 'Approve & save as draft', 'whitestudio-ai-site-assistant' ),
+			'approvePublish'  => __( 'Approve & publish', 'whitestudio-ai-site-assistant' ),
+			'cannotApprove'   => __( 'Expired', 'whitestudio-ai-site-assistant' ),
+			'backAndEdit'     => __( 'Back and edit', 'whitestudio-ai-site-assistant' ),
+			'rejectProposal'  => __( 'Reject this proposal', 'whitestudio-ai-site-assistant' ),
+			'approveNote'     => __( 'Single use · creates exactly the reviewed status', 'whitestudio-ai-site-assistant' ),
+			'expiredNote'     => __( 'Rebuild the request to continue.', 'whitestudio-ai-site-assistant' ),
+			'rejected'        => __( 'Proposal rejected. Nothing was created.', 'whitestudio-ai-site-assistant' ),
+			'creating'        => __( 'Creating the form in WordPress', 'whitestudio-ai-site-assistant' ),
+			'okTitle'         => __( 'The form was created as a draft.', 'whitestudio-ai-site-assistant' ),
+			'okTitlePub'      => __( 'The form was created and published.', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: the title of the form that was created. */
 			/* translators: %s: title of the form that was created. */
-			'okBodyDraft'     => __( '“%s” was saved as a draft. Open and publish it before its shortcode can show the form to visitors.', 'ai-site-assistant-autopilot' ),
+			'okBodyDraft'     => __( '“%s” was saved as a draft. Open and publish it before its shortcode can show the form to visitors.', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: title of the form that was created. */
-			'okBodyPublished' => __( '“%s” was published. Place the shortcode on a page to show it to visitors.', 'ai-site-assistant-autopilot' ),
-			'failTitle'       => __( 'The form was not created', 'ai-site-assistant-autopilot' ),
-			'formCreated'     => __( 'Form created', 'ai-site-assistant-autopilot' ),
-			'creationFailed'  => __( 'Creation failed', 'ai-site-assistant-autopilot' ),
-			'createdInWp'     => __( 'Created in WordPress', 'ai-site-assistant-autopilot' ),
-			'entriesEmailTo'  => __( 'Entries email to', 'ai-site-assistant-autopilot' ),
-			'resultDraft'     => __( 'Done. The form was saved as a draft. Open and publish it before its shortcode can display it to visitors.', 'ai-site-assistant-autopilot' ),
-			'resultPublished' => __( 'Done. The reviewed form was published and its shortcode is ready to place.', 'ai-site-assistant-autopilot' ),
-			'resultFailed'    => __( 'The approved action could not be completed. Nothing new was created.', 'ai-site-assistant-autopilot' ),
-			'shortcode'       => __( 'Shortcode', 'ai-site-assistant-autopilot' ),
-			'copy'            => __( 'Copy', 'ai-site-assistant-autopilot' ),
-			'copied'          => __( 'Copied to clipboard', 'ai-site-assistant-autopilot' ),
-			'openDraft'       => __( 'Open the draft', 'ai-site-assistant-autopilot' ),
-			'openForm'        => __( 'Open the form', 'ai-site-assistant-autopilot' ),
-			'editInEfb'       => __( 'Edit in Easy Form Builder', 'ai-site-assistant-autopilot' ),
-			'tryAgain'        => __( 'Try again', 'ai-site-assistant-autopilot' ),
-			'buildAnother'    => __( 'Build another form', 'ai-site-assistant-autopilot' ),
-			'viewInActivity'  => __( 'View in activity', 'ai-site-assistant-autopilot' ),
-			'low'             => __( 'Low', 'ai-site-assistant-autopilot' ),
-			'medium'          => __( 'Medium', 'ai-site-assistant-autopilot' ),
-			'high'            => __( 'High', 'ai-site-assistant-autopilot' ),
-			'emailToAdmin'    => __( 'Email to site admin', 'ai-site-assistant-autopilot' ),
-			'typeLabel'       => __( 'type', 'ai-site-assistant-autopilot' ),
+			'okBodyPublished' => __( '“%s” was published. Place the shortcode on a page to show it to visitors.', 'whitestudio-ai-site-assistant' ),
+			'failTitle'       => __( 'The form was not created', 'whitestudio-ai-site-assistant' ),
+			'formCreated'     => __( 'Form created', 'whitestudio-ai-site-assistant' ),
+			'creationFailed'  => __( 'Creation failed', 'whitestudio-ai-site-assistant' ),
+			'createdInWp'     => __( 'Created in WordPress', 'whitestudio-ai-site-assistant' ),
+			'entriesEmailTo'  => __( 'Entries email to', 'whitestudio-ai-site-assistant' ),
+			'resultDraft'     => __( 'Done. The form was saved as a draft. Open and publish it before its shortcode can display it to visitors.', 'whitestudio-ai-site-assistant' ),
+			'resultPublished' => __( 'Done. The reviewed form was published and its shortcode is ready to place.', 'whitestudio-ai-site-assistant' ),
+			'resultFailed'    => __( 'The approved action could not be completed. Nothing new was created.', 'whitestudio-ai-site-assistant' ),
+			'shortcode'       => __( 'Shortcode', 'whitestudio-ai-site-assistant' ),
+			'copy'            => __( 'Copy', 'whitestudio-ai-site-assistant' ),
+			'copied'          => __( 'Copied to clipboard', 'whitestudio-ai-site-assistant' ),
+			'openDraft'       => __( 'Open the draft', 'whitestudio-ai-site-assistant' ),
+			'openForm'        => __( 'Open the form', 'whitestudio-ai-site-assistant' ),
+			'editInEfb'       => __( 'Edit in Easy Form Builder', 'whitestudio-ai-site-assistant' ),
+			'tryAgain'        => __( 'Try again', 'whitestudio-ai-site-assistant' ),
+			'buildAnother'    => __( 'Build another form', 'whitestudio-ai-site-assistant' ),
+			'viewInActivity'  => __( 'View in activity', 'whitestudio-ai-site-assistant' ),
+			'low'             => __( 'Low', 'whitestudio-ai-site-assistant' ),
+			'medium'          => __( 'Medium', 'whitestudio-ai-site-assistant' ),
+			'high'            => __( 'High', 'whitestudio-ai-site-assistant' ),
+			'emailToAdmin'    => __( 'Email to site admin', 'whitestudio-ai-site-assistant' ),
+			'typeLabel'       => __( 'type', 'whitestudio-ai-site-assistant' ),
 			/* translators: %d: number of choices in a select or radio field. */
-			'optionsCount'    => __( '%d options', 'ai-site-assistant-autopilot' ),
-			'promptFirst'     => __( 'Type or speak a description of the form first.', 'ai-site-assistant-autopilot' ),
-			'building'        => __( 'Building a reviewable plan…', 'ai-site-assistant-autopilot' ),
-			'networkError'    => __( 'Network error. Please try again.', 'ai-site-assistant-autopilot' ),
-			'genericError'    => __( 'Could not generate a safe form.', 'ai-site-assistant-autopilot' ),
-			'submitHint'      => __( 'Ctrl + Enter to submit', 'ai-site-assistant-autopilot' ),
-			'recording'       => __( 'Recording — the transcript will land in the box, editable.', 'ai-site-assistant-autopilot' ),
-			'stop'            => __( 'Stop', 'ai-site-assistant-autopilot' ),
-			'speak'           => __( 'Speak', 'ai-site-assistant-autopilot' ),
-			'transcribing'    => __( 'Transcribing your voice command…', 'ai-site-assistant-autopilot' ),
-			'voiceAdded'      => __( 'Voice command added. Review the text, then generate the preview.', 'ai-site-assistant-autopilot' ),
-			'voiceFailed'     => __( 'Voice transcription failed. You can type the command instead.', 'ai-site-assistant-autopilot' ),
-			'noMic'           => __( 'This browser does not support voice recording. Please type the command.', 'ai-site-assistant-autopilot' ),
-			'micDenied'       => __( 'Microphone access was not granted. Please type the command.', 'ai-site-assistant-autopilot' ),
+			'optionsCount'    => __( '%d options', 'whitestudio-ai-site-assistant' ),
+			'promptFirst'     => __( 'Type or speak a description of the form first.', 'whitestudio-ai-site-assistant' ),
+			'building'        => __( 'Building a reviewable plan…', 'whitestudio-ai-site-assistant' ),
+			'networkError'    => __( 'Network error. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'genericError'    => __( 'Could not generate a safe form.', 'whitestudio-ai-site-assistant' ),
+			'submitHint'      => __( 'Ctrl + Enter to submit', 'whitestudio-ai-site-assistant' ),
+			'recording'       => __( 'Recording — the transcript will land in the box, editable.', 'whitestudio-ai-site-assistant' ),
+			'stop'            => __( 'Stop', 'whitestudio-ai-site-assistant' ),
+			'speak'           => __( 'Speak', 'whitestudio-ai-site-assistant' ),
+			'transcribing'    => __( 'Transcribing your voice command…', 'whitestudio-ai-site-assistant' ),
+			'voiceAdded'      => __( 'Voice command added. Review the text, then generate the preview.', 'whitestudio-ai-site-assistant' ),
+			'voiceFailed'     => __( 'Voice transcription failed. You can type the command instead.', 'whitestudio-ai-site-assistant' ),
+			'noMic'           => __( 'This browser does not support voice recording. Please type the command.', 'whitestudio-ai-site-assistant' ),
+			'micDenied'       => __( 'Microphone access was not granted. Please type the command.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 }

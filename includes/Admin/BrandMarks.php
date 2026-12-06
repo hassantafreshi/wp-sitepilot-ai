@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
 /**
  * Provider marks for the AI provider picker.
@@ -9,7 +9,7 @@ namespace AISAAutoPilot\Admin;
  * The nine published marks below use path data from Simple Icons
  * (https://simpleicons.org), released under CC0-1.0. The marks themselves remain
  * the trademarks of their respective owners and are shown here only to identify
- * which service an administrator is connecting to — AISAAutoPilot claims no
+ * which service an administrator is connecting to — AI Site Assistant claims no
  * affiliation with, or endorsement by, any of them.
  *
  * Providers with no published mark get a monogram instead of an invented logo:

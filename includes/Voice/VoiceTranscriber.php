@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Voice;
+namespace WSAISA\Voice;
 
 /*
  * Exception messages here are never echoed: they travel back through the REST
@@ -11,10 +11,10 @@ namespace AISAAutoPilot\Voice;
  */
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Usage\VoiceUsageTracker;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Usage\VoiceUsageTracker;
 
 /** Short-lived, OpenAI/Whisper-compatible audio transcription. */
 final class VoiceTranscriber {
@@ -79,22 +79,22 @@ final class VoiceTranscriber {
 	public function transcribe( array $file, int $duration_ms, string $language, string $scope ): array {
 		$error = self::validate_file( $file, $duration_ms );
 		if ( null !== $error ) {
-			throw new ProviderException( $error, __( 'The audio recording is invalid, too large, or too long.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( $error, __( 'The audio recording is invalid, too large, or too long.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$key  = WpConnectors::get_effective_api_key();
 		$base = rtrim( (string) Settings::get( 'base_url', '' ), '/' );
 		if ( '' === $key || '' === $base || ! $this->is_safe_endpoint( $base . '/audio/transcriptions' ) ) {
-			throw new ProviderException( 'provider_not_configured', __( 'Configure an AI provider before using voice input.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'provider_not_configured', __( 'Configure an AI provider before using voice input.', 'whitestudio-ai-site-assistant' ) );
 		}
 
-		$boundary = '----aisaautopilot' . wp_generate_password( 18, false, false );
+		$boundary = '----wsaisa' . wp_generate_password( 18, false, false );
 		// The name and type the provider sees come from the bytes validate_file()
 		// accepted, never from the client's filename or Content-Type.
 		$mime     = (string) self::detect_mime( (string) $file['tmp_name'] );
 		$filename = 'voice.' . substr( $mime, strlen( 'audio/' ) );
 		$contents = file_get_contents( (string) $file['tmp_name'] ); // Temporary PHP upload only; never persisted.
 		if ( false === $contents ) {
-			throw new ProviderException( 'audio_read_failed', __( 'The recording could not be read.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'audio_read_failed', __( 'The recording could not be read.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$model = (string) Settings::get( 'voice_model', 'whisper-1' );
 		// Do not pin Whisper to the site's locale: it must auto-detect a visitor
@@ -115,13 +115,13 @@ final class VoiceTranscriber {
 			)
 		);
 		if ( is_wp_error( $response ) ) {
-			throw new ProviderException( 'stt_unreachable', __( 'Could not reach the speech-to-text provider.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'stt_unreachable', __( 'Could not reach the speech-to-text provider.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 		$text = is_array( $data ) ? trim( (string) ( $data['text'] ?? '' ) ) : '';
 		if ( $code < 200 || $code >= 300 || '' === $text ) {
-			throw new ProviderException( 'stt_failed', __( 'The speech-to-text provider could not transcribe this recording. Check that your provider supports /audio/transcriptions.', 'ai-site-assistant-autopilot' ) );
+			throw new ProviderException( 'stt_failed', __( 'The speech-to-text provider could not transcribe this recording. Check that your provider supports /audio/transcriptions.', 'whitestudio-ai-site-assistant' ) );
 		}
 		( new VoiceUsageTracker() )->record( $duration_ms / 1000, $scope, $model );
 		return array(
@@ -149,6 +149,6 @@ final class VoiceTranscriber {
 			return true;
 		}
 
-		return (bool) apply_filters( 'aisaautopilot_allow_insecure_provider_url', false, $endpoint );
+		return (bool) apply_filters( 'wsaisa_allow_insecure_provider_url', false, $endpoint );
 	}
 }

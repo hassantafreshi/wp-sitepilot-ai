@@ -1,21 +1,21 @@
 <?php
 // WordPress root, overridable so this runs on any machine. Matches the
 // convention used by the scripts in tests/.
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 $_SERVER['HTTP_HOST']='localhost';
 $_SERVER['REQUEST_URI']='/';
 require_once $wp_root . '/wp-load.php';
 wp_set_current_user(1);
 $pass=0;$fail=0;$results=[];
 function t($s,$n,$c,$d=''){global$pass,$fail,$results;if($c){$pass++;}else{$fail++;$results[]=[$s,$n,$d];echo" X $s/$n: $d\n";}}
-echo "=== AI Site Assistant AutoPilot 110-Scenario Test ===\n\n";$start=microtime(true);
+echo "=== WhiteStudio AI Site Assistant 110-Scenario Test ===\n\n";$start=microtime(true);
 
-$kb=new \AISAAutoPilot\Content\KnowledgeBase();$kb->create_table();$kb->truncate();
-$cm=new \AISAAutoPilot\Chat\ConversationManager();$cm->create_table();$cm->truncate();
-$us=new \AISAAutoPilot\Usage\UsageTracker();$us->reset();$us->set_budget(100000);
+$kb=new \WSAISA\Content\KnowledgeBase();$kb->create_table();$kb->truncate();
+$cm=new \WSAISA\Chat\ConversationManager();$cm->create_table();$cm->truncate();
+$us=new \WSAISA\Usage\UsageTracker();$us->reset();$us->set_budget(100000);
 $docs=[['post','Company','AI cloud 50 expert 2000 client 2019'],['post','AI','ML DL NLP Python TensorFlow'],['post','Cloud','AWS Azure GCP Docker Kubernetes'],['post','Security','Penetration SOC2 247'],['post','Pricing','Starter 29 Pro 99 Enterprise custom'],['post','Contact','sales@techcorp.com 800'],['post','GDPR','Right access DPO erasure'],['post','API','REST Bearer token 1000 webhook'],['post','Remote','10AM 3PM VPN Slack Zoom'],['post','Roadmap','Q1 chatbot Q2 dashboard Q3 audit Q4 SSO']];
 foreach($docs as $i=>$d){$kb->upsert(['post_id'=>$i+1,'post_type'=>$d[0],'title'=>$d[1],'summary'=>$d[2],'keywords'=>$d[1],'category'=>'general','content_hash'=>sha1($d[2]),'token_count'=>str_word_count($d[2])]);}
-$ce=new \AISAAutoPilot\Chat\ChatEngine($kb);
+$ce=new \WSAISA\Chat\ChatEngine($kb);
 
 // 1. SETUP (5)
 echo "== SETUP ==\n";

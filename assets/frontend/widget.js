@@ -1,5 +1,5 @@
 /**
- * AI Site Assistant AutoPilot — visitor chat widget.
+ * WhiteStudio AI Site Assistant — visitor chat widget.
  *
  * Follows the Front Chat Widget mockup: a launcher with a one-time nudge, a
  * docked panel whose greeting is the first message, suggested questions as
@@ -11,8 +11,8 @@
 (function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotWidget || {};
-	var apiRoot = cfg.restUrl || '/wp-json/aisaautopilot/v1/';
+	var cfg = window.WSAISAWidget || {};
+	var apiRoot = cfg.restUrl || '/wp-json/wsaisa/v1/';
 	var nonce = cfg.nonce || '';
 	var t = cfg.i18n || {};
 
@@ -858,7 +858,7 @@
 		setVoiceStatus(str('transcribing', 'Transcribing your recording…'));
 		showTyping();
 		var form = new FormData();
-		form.append('audio', blob, 'aisaautopilot-widget-command.webm');
+		form.append('audio', blob, 'wsaisa-widget-command.webm');
 		form.append('duration_ms', String(Math.min(45000, Math.max(0, durationMs || 0))));
 		form.append('language', document.documentElement.lang || '');
 
@@ -1134,7 +1134,7 @@
 		if (autoOpen > 0) window.setTimeout(function () { if (!isOpen) setOpen(true); }, autoOpen * 1000);
 		scheduleNudge(autoOpen);
 
-		if (window.location.hash === '#aisaautopilot-chat') setOpen(true);
+		if (window.location.hash === '#wsaisa-chat') setOpen(true);
 	}
 
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -28,7 +28,7 @@
 | keyboard و focus | از نخستین کنترل صفحه تا ۷۰ توقف Tab: هیچ توقفی روی عنصر نامرئی نیست و هر توقف نشانگر دارد (outline، box-shadow، border، پس‌زمینه یا رنگ نسبت به حالت بی‌focus، پس از پایان transition؛ برای کنترل پنهان مثل radio روی label یا wrapper) | WCAG 2.1.1، 2.4.7 |
 | اندازهٔ هدف | در 390: WCAG 2.2 AA 2.5.8 کامل، یعنی 24×24 یا استثنای فاصله (دایرهٔ 24px دور هدف کوچک با هیچ هدف دیگری تلاقی نکند)؛ پیوند درون جمله معاف | WCAG 2.5.8 |
 | حرکت کمتر | context با `reducedMotion: 'reduce'`: هیچ انیمیشن یا transition بلندتر از 1ms در `.sp-app` | WCAG 2.3.3 |
-| dialogها | Integrations (native `<dialog>`)، confirm مشترک `AISAAutoPilotShell.confirm` (reset مصرف) و کشوی صندوق انتقال: باز شدن با Enter، رفتن focus به درون، بسته شدن با Escape، بازگشت focus به آغازگر؛ confirm ردشده هیچ درخواستی نمی‌فرستد | WCAG 2.1.2، 2.4.3 |
+| dialogها | Integrations (native `<dialog>`)، confirm مشترک `WSAISAShell.confirm` (reset مصرف) و کشوی صندوق انتقال: باز شدن با Enter، رفتن focus به درون، بسته شدن با Escape، بازگشت focus به آغازگر؛ confirm ردشده هیچ درخواستی نمی‌فرستد | WCAG 2.1.2، 2.4.3 |
 | RTL | `direction` محاسبه‌شده (نه صفت `dir`) برابر زبان مدیر | — |
 
 کشوی صندوق انتقال روی سایت محلی خالی است و این check آن را با گفت‌وگوی واقعی نمی‌سنجد؛ همان رفتار با fixture در `tests/handoff_inbox_browser_matrix.cjs` (بخش Handoff inbox در `browser_release_check.cjs`) سنجیده می‌شود. dialogهای دیگر (ویرایشگر سقف مصرف، picker دانش سایت، حذف گفت‌وگوی کنسول) هم در `browser_release_check.cjs` Escape و بازگشت focus دارند.
@@ -39,8 +39,8 @@
 |---|---|---|---|---|
 | A17-1 | **هیچ فیلد متنی مدیریت نشانگر focus نداشت.** `.sp-app input[type="text"].sp-input` با specificity (0,3,1) border و `box-shadow: none` را بر `.sp-app .sp-input:focus` (0,3,0) تحمیل می‌کرد، و `outline: none` همان قاعده outline عمومی `:focus-visible` را هم برمی‌داشت | کاربر keyboard نمی‌دید کدام فیلد focus دارد؛ روی همهٔ صفحه‌ها، از Setup تا سفارشی‌سازی ویجت | قاعدهٔ focus با کلاس تکراری (`.sp-app .sp-input.sp-input:focus`، همچنین select و textarea) | focus audit در هر route |
 | A17-2 | **کنتراست متن کم‌رنگ.** token `--sp-faint` برابر `#9ca3af` (2.54:1) و رنگ‌های سخت‌کد `#9a9dbb`، `#9a9db8`، `#a9abc4` و `#7e81a3` (2.26 تا 3.78:1) در Overview، Advanced settings، Human handoff، سفارشی‌سازی ویجت، Content Studio › Write و Form Studio؛ و `opacity: .55` روی فیلدهای جست‌وجوی معنایی خاموش ولی قابل ویرایش (2.39 تا 2.62:1) | متن کمکی، برچسب قفل، «Drop a PNG»، راهنمای composer و یادداشت ایمنی Form Studio برای کم‌بینا ناخوانا بود | `--sp-faint: #686b8a` (4.95:1، برابر token ویجت در T13)، همهٔ رنگ‌های سخت‌کد به token، و `is-muted` به‌جای opacity پس‌زمینهٔ فیلد را رنگ می‌کند | contrast audit در هر route |
-| A17-3 | **switchهای Store Copilot › Capabilities نام نداشتند** (`role="switch"` بدون label) | صفحه‌خوان فقط «switch، روشن» می‌گفت | `aria-labelledby` به عنوان و `aria-describedby` به یادداشت کنار آن؛ رشتهٔ تازه‌ای لازم نشد | name audit |
-| A17-4 = F15-1 | **عنوان صفحه در RTL از لبهٔ راست جدا بود** روی Store Copilot، Answer Desk، Content Studio، Health و Usage & Cost: `html[dir="rtl"] … .sp-pagebar__titles { text-align: end }`، که در RTL یعنی چپ | عنوان و زیرعنوان وسط‌چپ سربرگ می‌نشستند؛ در Health و Usage به‌خاطر عنوان کوتاه کمتر دیده می‌شد | پنج قاعده حذف شدند؛ `start` پیش‌فرض | titleGap در هر route و هر عرض |
+| A17-3 | **switchهای Store Assistant › Capabilities نام نداشتند** (`role="switch"` بدون label) | صفحه‌خوان فقط «switch، روشن» می‌گفت | `aria-labelledby` به عنوان و `aria-describedby` به یادداشت کنار آن؛ رشتهٔ تازه‌ای لازم نشد | name audit |
+| A17-4 = F15-1 | **عنوان صفحه در RTL از لبهٔ راست جدا بود** روی Store Assistant، Answer Desk، Content Studio، Health و Usage & Cost: `html[dir="rtl"] … .sp-pagebar__titles { text-align: end }`، که در RTL یعنی چپ | عنوان و زیرعنوان وسط‌چپ سربرگ می‌نشستند؛ در Health و Usage به‌خاطر عنوان کوتاه کمتر دیده می‌شد | پنج قاعده حذف شدند؛ `start` پیش‌فرض | titleGap در هر route و هر عرض |
 | A17-5 = F15-3 | **مقدارهای «اتصال» در Advanced settings با ellipsis بریده می‌شدند**؛ در RTL ابتدای مقدار لاتین حذف می‌شد («…ordPress Connectors») و مدل یا endpoint بلند در هر زبانی ناقص بود. همین برای نام رنگ «Messages background» در سفارشی‌سازی ویجت | اطلاعات پنهان، بدون راه خواندن کامل | `overflow-wrap: anywhere` به‌جای `nowrap` + ellipsis | truncation audit |
 | A17-6 = F15-2 | **پیش‌نمایش Answer Desk متن مدیر را با جهت صفحه رندر می‌کرد**: متن انگلیسی ذخیره‌شده در RTL «?» را به ابتدای جمله می‌برد | پیش‌نمایش با ویجت واقعی (که `dir="auto"` دارد) فرق داشت | `dir="auto"` روی عنوان، زیرعنوان، خوش‌آمد و پرسش پیشنهادی؛ تراز از جهت ریشهٔ پیش‌نمایش، مثل ویجت | بازبینی تصویری |
 | A17-7 | **متن پاسخ و پیام کاربر در EFB Copilot `dir` نداشت** (یافتهٔ باز از T04): پاسخ انگلیسی در ویرایشگر فارسی با جهت RTL رندر می‌شد | نشانه‌گذاری و ترتیب کلمات متن لاتین جابه‌جا می‌شد | `dir="auto"` فقط روی گره‌های متن آزاد (`addUser`، `addAi` رشته‌ای، `renderMessage`، `renderPreview`)، نه روی ظرف‌های دکمه و کارت | ۲ سنجه در `efb_copilot_browser_check.cjs` |
@@ -61,7 +61,7 @@
 
 | فایل | تغییر |
 |---|---|
-| `assets/admin/aisaautopilot-ui.css` | A17-1، A17-2، A17-4، A17-5، A17-6 (تراز پیش‌نمایش) |
+| `assets/admin/wsaisa-ui.css` | A17-1، A17-2، A17-4، A17-5، A17-6 (تراز پیش‌نمایش) |
 | `includes/Admin/StoreCopilotPage.php` | A17-3 |
 | `includes/Admin/HomePage.php` | A17-10 |
 | `includes/Admin/AnswerConversationsPage.php` | A17-6 |
@@ -81,7 +81,7 @@
 | ویجت، اجرای ۱ | 6 FAIL در 390: دکمه‌های سربرگ 44×41 و پیوند پانویس 43px (نقص خود اصلاح اول، بالا)، و دکمه‌های کارت 0×0 (نقص check: کارت پیش از سنجش به دید نیامده بود؛ اکنون `scrollIntoView` می‌شود) | `front-chat-widget/20260919-t17/matrix-run1.txt` |
 | ویجت، اجرای ۲ | **437 PASS / 0 FAIL**، `MATRIX RESULT PASS`؛ fixture پس از هر سناریو و در `finally` برداشته شد | `…/matrix-run2.txt`، تصویرها در `test-artifacts/front-chat-widget/t17/<locale>/` |
 | EFB Copilot | **156 PASS / 0 FAIL**؛ در fa_IR پاسخ انگلیسی `computed: ltr` | `efb-copilot/20260919-t17/matrix.txt` |
-| integrationهای مرتبط | ۱۱ suite سبز: widget render 97/0، Store Copilot page 6/0 و settings 7/0، Answer conversations 5/0، Answer widget page 4/0، Advanced settings 11/0، Health 3/0، Usage 3/0، widget customise 12/0، Overview states 4/0، EFB contract 15/0 | `admin-a11y/20260919-t17/related-integrations.txt` |
+| integrationهای مرتبط | ۱۱ suite سبز: widget render 97/0، Store Assistant page 6/0 و settings 7/0، Answer conversations 5/0، Answer widget page 4/0، Advanced settings 11/0، Health 3/0، Usage 3/0، widget customise 12/0، Overview states 4/0، EFB contract 15/0 | `admin-a11y/20260919-t17/related-integrations.txt` |
 | smoke | **8/8**: php-lint 234/234، node-check 45/45، PHPCS 134/134 با 0/0، PHPStan 0، PHPUnit 155 / 544، menu 5/0، assets 20/0، render 18/0 | `test-artifacts/gates/20260919-031013-smoke` |
 | پاک‌سازی | preflight پس از browser و در پایان: `settings_stored=False`، WARNINGS 0، BLOCKERS 0 | `admin-a11y/20260919-t17/preflight-final.txt` |
 

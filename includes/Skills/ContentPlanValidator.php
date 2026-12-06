@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Skills;
+namespace WSAISA\Skills;
 
 /** Validates untrusted model output before a WordPress draft can be proposed. */
 final class ContentPlanValidator {

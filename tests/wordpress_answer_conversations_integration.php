@@ -9,12 +9,12 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AnswerConversationsPage;
-use AISAAutoPilot\Chat\VisitorConversationStore;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Admin\AnswerConversationsPage;
+use WSAISA\Chat\VisitorConversationStore;
+use WSAISA\Core\Settings;
 
 wp_set_current_user( 1 );
 
@@ -76,7 +76,7 @@ try {
 		array(
 			'post_type'    => 'post',
 			'post_status'  => 'publish',
-			'post_title'   => 'AISAAutoPilot Answer Desk source fixture',
+			'post_title'   => 'AI Site Assistant Answer Desk source fixture',
 			'post_content' => 'Temporary source for the Answer Desk Conversations integration check.',
 		),
 		true
@@ -85,7 +85,7 @@ try {
 		$source_post_id = 0;
 	}
 
-	$source_title = 'AISAAutoPilot Answer Desk source fixture';
+	$source_title = 'AI Site Assistant Answer Desk source fixture';
 	$source_url   = $source_post_id > 0 ? (string) get_permalink( $source_post_id ) : '';
 	$question     = 'What are the Answer Desk fixture support hours?';
 	$answer       = 'The Answer Desk fixture is answered from its retained source.';
@@ -134,7 +134,7 @@ try {
 		false === stripos( $ready_markup, '94% answered without you' )
 		&& false === stripos( $ready_markup, 'Visitor ·' )
 		&& false === stripos( $ready_markup, 'Needs a person' )
-		&& false === stripos( $ready_markup, 'AutoPilot is writing a reply' ),
+		&& false === stripos( $ready_markup, 'AI Site Assistant is writing a reply' ),
 		'Conversations does not invent confidence, geography, or live-status data'
 	);
 } finally {

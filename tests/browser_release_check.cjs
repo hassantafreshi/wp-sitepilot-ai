@@ -8,55 +8,55 @@ const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 
 function loadPlaywright() {
-	if ( process.env.AISAAUTOPILOT_PLAYWRIGHT_CORE ) {
-		return require( process.env.AISAAUTOPILOT_PLAYWRIGHT_CORE );
+	if ( process.env.WSAISA_PLAYWRIGHT_CORE ) {
+		return require( process.env.WSAISA_PLAYWRIGHT_CORE );
 	}
 	try {
 		return require( 'playwright-core' );
 	} catch ( error ) {
-		throw new Error( 'Playwright Core is required. Install it locally with `npm.cmd install --no-save --package-lock=false playwright-core`, or set AISAAUTOPILOT_PLAYWRIGHT_CORE.' );
+		throw new Error( 'Playwright Core is required. Install it locally with `npm.cmd install --no-save --package-lock=false playwright-core`, or set WSAISA_PLAYWRIGHT_CORE.' );
 	}
 }
 
 const { chromium } = loadPlaywright();
 
-const baseUrl = ( process.env.AISAAUTOPILOT_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' );
-const username = process.env.AISAAUTOPILOT_BROWSER_USER || '';
-const password = process.env.AISAAUTOPILOT_BROWSER_PASSWORD || '';
-const screenshotDir = process.env.AISAAUTOPILOT_SCREENSHOT_DIR || process.env.TEMP;
-const chromePath = process.env.AISAAUTOPILOT_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const baseUrl = ( process.env.WSAISA_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' );
+const username = process.env.WSAISA_BROWSER_USER || '';
+const password = process.env.WSAISA_BROWSER_PASSWORD || '';
+const screenshotDir = process.env.WSAISA_SCREENSHOT_DIR || process.env.TEMP;
+const chromePath = process.env.WSAISA_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const failures = [];
 const allCheckedPages = [
-	'aisaautopilot-setup', 'aisaautopilot-home', 'aisaautopilot-form-builder',
-	'aisaautopilot-forms', 'aisaautopilot-efb', 'aisaautopilot-chat',
-	'aisaautopilot-kb', 'aisaautopilot-usage', 'aisaautopilot-widget',
-	'aisaautopilot-conversations', 'aisaautopilot-handoffs',
-	'aisaautopilot-wc-dashboard', 'aisaautopilot-woocommerce',
-	'aisaautopilot-connections', 'aisaautopilot-settings', 'aisaautopilot-logs',
-	'aisaautopilot-integrations', 'aisaautopilot-history',
+	'wsaisa-setup', 'wsaisa-home', 'wsaisa-form-builder',
+	'wsaisa-forms', 'wsaisa-efb', 'wsaisa-chat',
+	'wsaisa-kb', 'wsaisa-usage', 'wsaisa-widget',
+	'wsaisa-conversations', 'wsaisa-handoffs',
+	'wsaisa-wc-dashboard', 'wsaisa-woocommerce',
+	'wsaisa-connections', 'wsaisa-settings', 'wsaisa-logs',
+	'wsaisa-integrations', 'wsaisa-history',
 	// D-23 / T54: Form Studio became its own top-level page with a new slug.
-	'aisaautopilot-form-studio',
+	'wsaisa-form-studio',
 ];
-const requestedSlugs = ( process.env.AISAAUTOPILOT_BROWSER_SLUGS || '' ).split( ',' ).map( ( slug ) => slug.trim() ).filter( Boolean );
+const requestedSlugs = ( process.env.WSAISA_BROWSER_SLUGS || '' ).split( ',' ).map( ( slug ) => slug.trim() ).filter( Boolean );
 // Lets a wrapper run the default route list minus a slug it covers in a
 // separate invocation with its own fixture (T15: Activity Log).
-const excludedSlugs = ( process.env.AISAAUTOPILOT_BROWSER_EXCLUDE_SLUGS || '' ).split( ',' ).map( ( slug ) => slug.trim() ).filter( Boolean );
+const excludedSlugs = ( process.env.WSAISA_BROWSER_EXCLUDE_SLUGS || '' ).split( ',' ).map( ( slug ) => slug.trim() ).filter( Boolean );
 const checkedPages = ( requestedSlugs.length ? requestedSlugs : allCheckedPages ).filter( ( slug ) => !excludedSlugs.includes( slug ) );
-const runSpecialistChecks = process.env.AISAAUTOPILOT_BROWSER_SKIP_SPECIALIST !== '1';
-const skipScreenshots = process.env.AISAAUTOPILOT_BROWSER_SKIP_SCREENSHOTS === '1';
-const quickKbChecks = process.env.AISAAUTOPILOT_BROWSER_QUICK_KB === '1';
-const answerDeskChecks = ( process.env.AISAAUTOPILOT_BROWSER_ANSWER_DESK || 'all' ).split( ',' ).map( ( value ) => value.trim() ).filter( Boolean );
-const expectNativeRtl = process.env.AISAAUTOPILOT_BROWSER_EXPECT_RTL === '1';
-const contentHistoryFixtureTitle = process.env.AISAAUTOPILOT_BROWSER_CONTENT_HISTORY_TITLE || '';
-const contentHistoryFixtureUnmarkedTitle = process.env.AISAAUTOPILOT_BROWSER_CONTENT_HISTORY_UNMARKED_TITLE || '';
-const usageFixtureEnabled = process.env.AISAAUTOPILOT_BROWSER_USAGE_FIXTURE === '1';
-const activityLogFixtureDraft = process.env.AISAAUTOPILOT_BROWSER_ACTIVITY_LOG_DRAFT || '';
-const activityLogFixtureError = process.env.AISAAUTOPILOT_BROWSER_ACTIVITY_LOG_ERROR || '';
-const activityLogExpectEmpty = process.env.AISAAUTOPILOT_BROWSER_ACTIVITY_LOG_EMPTY === '1';
-const handoffInboxFixtureIds = process.env.AISAAUTOPILOT_BROWSER_HANDOFF_INBOX_IDS || '';
-const kbAnswersFixture = process.env.AISAAUTOPILOT_BROWSER_KB_ANSWERS_FIXTURE || '';
-const widgetCustomiseFixture = process.env.AISAAUTOPILOT_BROWSER_WIDGET_CUSTOMISE_FIXTURE === '1';
-const advancedSettingsFixture = process.env.AISAAUTOPILOT_BROWSER_ADVANCED_SETTINGS_FIXTURE === '1';
+const runSpecialistChecks = process.env.WSAISA_BROWSER_SKIP_SPECIALIST !== '1';
+const skipScreenshots = process.env.WSAISA_BROWSER_SKIP_SCREENSHOTS === '1';
+const quickKbChecks = process.env.WSAISA_BROWSER_QUICK_KB === '1';
+const answerDeskChecks = ( process.env.WSAISA_BROWSER_ANSWER_DESK || 'all' ).split( ',' ).map( ( value ) => value.trim() ).filter( Boolean );
+const expectNativeRtl = process.env.WSAISA_BROWSER_EXPECT_RTL === '1';
+const contentHistoryFixtureTitle = process.env.WSAISA_BROWSER_CONTENT_HISTORY_TITLE || '';
+const contentHistoryFixtureUnmarkedTitle = process.env.WSAISA_BROWSER_CONTENT_HISTORY_UNMARKED_TITLE || '';
+const usageFixtureEnabled = process.env.WSAISA_BROWSER_USAGE_FIXTURE === '1';
+const activityLogFixtureDraft = process.env.WSAISA_BROWSER_ACTIVITY_LOG_DRAFT || '';
+const activityLogFixtureError = process.env.WSAISA_BROWSER_ACTIVITY_LOG_ERROR || '';
+const activityLogExpectEmpty = process.env.WSAISA_BROWSER_ACTIVITY_LOG_EMPTY === '1';
+const handoffInboxFixtureIds = process.env.WSAISA_BROWSER_HANDOFF_INBOX_IDS || '';
+const kbAnswersFixture = process.env.WSAISA_BROWSER_KB_ANSWERS_FIXTURE || '';
+const widgetCustomiseFixture = process.env.WSAISA_BROWSER_WIDGET_CUSTOMISE_FIXTURE === '1';
+const advancedSettingsFixture = process.env.WSAISA_BROWSER_ADVANCED_SETTINGS_FIXTURE === '1';
 
 function check( condition, message ) {
 	if ( condition ) {
@@ -96,12 +96,12 @@ async function pageHealthy( page, slug ) {
 	const hasCritical = await page.locator( 'body' ).innerText().then( ( text ) => text.includes( 'There has been a critical error' ) );
 	check( !hasCritical, slug + ' has no WordPress fatal-error screen' );
 	const hasShell = await page.locator( '.sp-app' ).count() >= 1;
-	check( hasShell, slug + ' renders the shared AutoPilot UI shell' );
+	check( hasShell, slug + ' renders the shared AI Site Assistant UI shell' );
 	if ( !hasShell ) {
 		const bodyText = await page.locator( 'body' ).innerText();
 		console.log( 'SHELL_MISSING ' + slug + ' title=' + await page.title() + ' body=' + bodyText.replace( /[\r\n]+/g, ' ' ).slice( 0, 500 ) );
 	}
-	if ( process.env.AISAAUTOPILOT_BROWSER_CAPTURE === '1' ) {
+	if ( process.env.WSAISA_BROWSER_CAPTURE === '1' ) {
 		await page.screenshot( { path: path.join( screenshotDir, 'admin-' + slug + '-desktop.png' ), fullPage: true } );
 		// Route smoke (T15) also keeps a 390px frame of every route for review.
 		// Overflow is printed as a diagnostic for the responsive pass (T17); the
@@ -122,7 +122,7 @@ async function pageHealthy( page, slug ) {
 
 async function overviewHealthy( page ) {
 	console.log( 'CHECK Overview desktop, RTL and mobile layout' );
-	const overviewUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-home';
+	const overviewUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-home';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( overviewUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await page.locator( '[data-sp-overview]' ).waitFor( { state: 'attached', timeout: 10000 } );
@@ -130,7 +130,7 @@ async function overviewHealthy( page ) {
 	check( await page.locator( '[data-sp-overview-running]' ).count() === 6, 'Overview renders all six running-now integrations' );
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !desktopOverflow, 'Overview has no desktop horizontal overflow' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-home-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-home-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
@@ -138,7 +138,7 @@ async function overviewHealthy( page ) {
 	const rtlDirection = await page.locator( '[data-sp-overview]' ).evaluate( ( element ) => getComputedStyle( element ).direction );
 	const rtlOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( rtlDirection === 'rtl' && !rtlOverflow, 'Overview has no horizontal overflow when rendered RTL' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-home-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-home-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
 			html.setAttribute( 'dir', dir );
@@ -152,12 +152,12 @@ async function overviewHealthy( page ) {
 	await page.locator( '[data-sp-overview]' ).waitFor( { state: 'attached', timeout: 10000 } );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Overview has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-home-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-home-mobile.png' ), fullPage: true } );
 }
 
 async function setupHealthy( page ) {
 	console.log( 'CHECK Setup wizard functionality, RTL and mobile layout' );
-	const setupUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-setup';
+	const setupUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-setup';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( setupUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await page.locator( '[data-sp-setup-wizard]' ).waitFor( { state: 'attached', timeout: 10000 } );
@@ -172,7 +172,7 @@ async function setupHealthy( page ) {
 	check( await page.locator( '[data-sp-provider-empty]' ).isVisible(), 'Setup provider search shows its no-results state' );
 	await providerSearch.fill( '' );
 	await page.locator( '[data-sp-provider-filter="all"]' ).click();
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-setup-services-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-setup-services-desktop.png' ), fullPage: true } );
 
 	await page.locator( '[data-sp-provider-card][data-provider="custom"]' ).click();
 	await page.locator( '[data-sp-setup-next]' ).click();
@@ -183,7 +183,7 @@ async function setupHealthy( page ) {
 	check( !( await page.locator( '[data-sp-setup-save]' ).isVisible() ), 'Setup never exposes Save before a successful connection test' );
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !desktopOverflow, 'Setup has no desktop horizontal overflow' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-setup-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-setup-desktop.png' ), fullPage: true } );
 
 	// A success path needs a real provider credential, which release QA must not
 	// invent. Expose only the already-rendered Step 4 panel to inspect its visual
@@ -201,7 +201,7 @@ async function setupHealthy( page ) {
 	} );
 	const integrationOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !integrationOverflow, 'Setup integrations panel has no desktop horizontal overflow' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-setup-integrations-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-setup-integrations-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
@@ -209,7 +209,7 @@ async function setupHealthy( page ) {
 	const rtlDirection = await page.locator( '[data-sp-setup-wizard]' ).evaluate( ( element ) => getComputedStyle( element ).direction );
 	const rtlOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( rtlDirection === 'rtl' && !rtlOverflow, 'Setup has no horizontal overflow when rendered RTL' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-setup-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-setup-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
 			html.setAttribute( 'dir', dir );
@@ -223,12 +223,12 @@ async function setupHealthy( page ) {
 	await page.locator( '[data-sp-setup-wizard]' ).waitFor( { state: 'attached', timeout: 10000 } );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Setup has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-setup-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-setup-mobile.png' ), fullPage: true } );
 	await page.locator( '[data-sp-setup-next]' ).click();
 	await page.locator( '[data-sp-provider-filter="all"]' ).click();
 	const servicesMobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !servicesMobileOverflow, 'Setup service picker has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-setup-services-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-setup-services-mobile.png' ), fullPage: true } );
 	await page.evaluate( () => {
 		document.querySelectorAll( '[data-sp-setup-step]' ).forEach( ( panel ) => { panel.hidden = panel.getAttribute( 'data-sp-setup-step' ) !== '4'; } );
 		const next = document.querySelector( '[data-sp-setup-next]' );
@@ -238,12 +238,12 @@ async function setupHealthy( page ) {
 	} );
 	const integrationsMobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !integrationsMobileOverflow, 'Setup integrations panel has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-setup-integrations-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-setup-integrations-mobile.png' ), fullPage: true } );
 }
 
 async function integrationsHealthy( page ) {
 	console.log( 'CHECK Integrations functionality, RTL and mobile layout' );
-	const integrationsUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-integrations';
+	const integrationsUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-integrations';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( integrationsUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await page.locator( '[data-sp-integrations]' ).waitFor( { state: 'attached', timeout: 10000 } );
@@ -257,14 +257,14 @@ async function integrationsHealthy( page ) {
 	check( await page.locator( '[data-sp-integration-status="always-on"]' ).count() === 1, 'Site Knowledge declares its always-on core state' );
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !desktopOverflow, 'Integrations has no desktop horizontal overflow' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-integrations-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-integrations-desktop.png' ), fullPage: true } );
 
 	const siteKnowledgeTrigger = page.locator( '[data-sp-integration-open="site-knowledge"]' );
 	await siteKnowledgeTrigger.click();
 	const siteKnowledgeDialog = page.locator( '[data-sp-integration-dialog="site-knowledge"]' );
 	await siteKnowledgeDialog.waitFor( { state: 'visible', timeout: 10000 } );
 	check( await siteKnowledgeDialog.evaluate( ( dialog ) => dialog.open ), 'Site Knowledge Configure dialog opens from its card CTA' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-integrations-dialog-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-integrations-dialog-desktop.png' ), fullPage: true } );
 	await page.keyboard.press( 'Escape' );
 	await page.waitForFunction(
 		() => {
@@ -285,7 +285,7 @@ async function integrationsHealthy( page ) {
 	const rtlDirection = await page.locator( '[data-sp-integrations]' ).evaluate( ( element ) => getComputedStyle( element ).direction );
 	const rtlOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( rtlDirection === 'rtl' && !rtlOverflow, 'Integrations has no horizontal overflow when rendered RTL' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-integrations-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-integrations-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
 			html.setAttribute( 'dir', dir );
@@ -300,12 +300,12 @@ async function integrationsHealthy( page ) {
 	check( await page.locator( '[data-sp-integration-card]' ).count() === 6, 'Integrations keeps all six cards at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Integrations has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-integrations-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-integrations-mobile.png' ), fullPage: true } );
 }
 
 async function knowledgeHealthy( page ) {
 	console.log( 'CHECK Site Knowledge functionality, RTL and mobile layout' );
-	const knowledgeUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-kb';
+	const knowledgeUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-kb';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( knowledgeUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await page.locator( '[data-sp-kb]' ).waitFor( { state: 'attached', timeout: 10000 } );
@@ -328,7 +328,7 @@ async function knowledgeHealthy( page ) {
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !desktopOverflow, 'Site Knowledge has no desktop horizontal overflow' );
 	if ( !skipScreenshots ) {
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-kb-desktop.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-kb-desktop.png' ), fullPage: true } );
 	}
 
 	const enabledPicker = page.locator( '[data-sp-kb-open-picker]:not([disabled])' ).first();
@@ -379,7 +379,7 @@ async function knowledgeHealthy( page ) {
 	// The refusal is answered with HTTP 200 and ok:false so the check exercises the UI path without an HTTP failure.
 	let refuseList = true;
 	const kbListRoute = ( route ) => route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( refuseList ? { ok: false, message: 'Refused' } : { ok: true, items: [], page: 1, pages: 1, total: 0 } ) } );
-	await page.route( '**/aisaautopilot/v1/kb/list**', kbListRoute );
+	await page.route( '**/wsaisa/v1/kb/list**', kbListRoute );
 	try {
 		await page.goto( knowledgeUrl + '&tab=entries', { waitUntil: 'domcontentloaded', timeout: 20000 } );
 		const listError = page.locator( '[data-sp-kb-list-error]' );
@@ -395,10 +395,10 @@ async function knowledgeHealthy( page ) {
 		await page.waitForFunction( () => ! document.querySelector( '[data-sp-kb-list-error]' ) && ! document.querySelector( '[data-sp-kb-list-loading]' ) );
 		check( 0 === await page.locator( '[data-sp-kb-list-error]' ).count(), 'Try again reloads the list and clears the error' );
 	} finally {
-		await page.unroute( '**/aisaautopilot/v1/kb/list**', kbListRoute );
+		await page.unroute( '**/wsaisa/v1/kb/list**', kbListRoute );
 	}
 	if ( !skipScreenshots ) {
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-kb-sources-desktop.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-kb-sources-desktop.png' ), fullPage: true } );
 	}
 
 	await page.goto( knowledgeUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
@@ -409,7 +409,7 @@ async function knowledgeHealthy( page ) {
 	const rtlOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( rtlDirection === 'rtl' && !rtlOverflow, 'Site Knowledge has no horizontal overflow when rendered RTL' );
 	if ( !skipScreenshots ) {
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-kb-rtl.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-kb-rtl.png' ), fullPage: true } );
 	}
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
@@ -426,13 +426,13 @@ async function knowledgeHealthy( page ) {
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Site Knowledge has no horizontal overflow at 390px width' );
 	if ( !skipScreenshots ) {
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-kb-mobile.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-kb-mobile.png' ), fullPage: true } );
 	}
 }
 
 async function knowledgeResumeQuickHealthy( page ) {
 	console.log( 'CHECK Site Knowledge cap-resume quick contract, native RTL and mobile layout' );
-	const knowledgeUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-kb';
+	const knowledgeUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-kb';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	const root = page.locator( '[data-sp-kb]' );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
@@ -485,7 +485,7 @@ async function knowledgeResumeQuickHealthy( page ) {
 
 async function answerConversationsHealthy( page ) {
 	console.log( 'CHECK Answer Desk Conversations desktop, RTL and mobile layout' );
-	const answerUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-conversations';
+	const answerUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-conversations';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( answerUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	const root = page.locator( '[data-sp-answer-desk][data-sp-answer-tab="conversations"]' );
@@ -501,17 +501,17 @@ async function answerConversationsHealthy( page ) {
 	check( validState, 'Answer Desk Conversations exposes one truthful runtime state' );
 	const hasList = await page.locator( '[data-sp-answer-conversation-list]' ).count() === 1;
 	check( state === 'ready' ? hasList : !hasList, 'Answer Desk shows a conversation list only when recorded data exists' );
-	check( await page.locator( '.sp-pagebar__action[href*="aisaautopilot-conversations"][href*="tab=widget"]' ).count() === 1, 'Answer Desk header keeps its canonical Widget destination' );
+	check( await page.locator( '.sp-pagebar__action[href*="wsaisa-conversations"][href*="tab=widget"]' ).count() === 1, 'Answer Desk header keeps its canonical Widget destination' );
 	const fabricatedText = await root.innerText();
 	check(
 		!fabricatedText.includes( '94% answered without you' )
-		&& !fabricatedText.includes( 'AutoPilot is writing a reply' )
+		&& !fabricatedText.includes( 'AI Site Assistant is writing a reply' )
 		&& !fabricatedText.includes( 'Needs a person' ),
 		'Answer Desk Conversations does not imitate unsupported confidence or live states'
 	);
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !desktopOverflow, 'Answer Desk Conversations has no desktop horizontal overflow' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-conversations-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-conversations-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
@@ -519,7 +519,7 @@ async function answerConversationsHealthy( page ) {
 	const rtlDirection = await root.evaluate( ( element ) => getComputedStyle( element ).direction );
 	const rtlOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( rtlDirection === 'rtl' && !rtlOverflow, 'Answer Desk Conversations has no horizontal overflow when rendered RTL' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-conversations-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-conversations-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
 			html.setAttribute( 'dir', dir );
@@ -534,12 +534,12 @@ async function answerConversationsHealthy( page ) {
 	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Answer Desk keeps all four tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Answer Desk Conversations has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-conversations-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-conversations-mobile.png' ), fullPage: true } );
 }
 
 async function answerWidgetHealthy( page ) {
 	console.log( 'CHECK Answer Desk Widget desktop, persistence, RTL and mobile layout' );
-	const widgetUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-conversations&tab=widget';
+	const widgetUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-conversations&tab=widget';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( widgetUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	const root = page.locator( '[data-sp-answer-desk][data-sp-answer-tab="widget"]' );
@@ -598,7 +598,7 @@ async function answerWidgetHealthy( page ) {
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
 	check( desktopBounds.start >= 0 && desktopBounds.end <= desktopBounds.viewport, 'Answer Desk Widget grid is fully visible on desktop' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
@@ -618,7 +618,7 @@ async function answerWidgetHealthy( page ) {
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
 	check( rtlTitleBounds.start >= 0 && rtlTitleBounds.end <= rtlTitleBounds.viewport, 'Answer Desk Widget header title remains fully visible when rendered RTL' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
 			html.setAttribute( 'dir', dir );
@@ -633,12 +633,12 @@ async function answerWidgetHealthy( page ) {
 	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Answer Desk Widget keeps all four tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Answer Desk Widget has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-mobile.png' ), fullPage: true } );
 }
 
 async function answerHandoffHealthy( page ) {
 	console.log( 'CHECK Answer Desk Human handoff desktop, persistence, RTL and mobile layout' );
-	const handoffUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-conversations&tab=handoff';
+	const handoffUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-conversations&tab=handoff';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( handoffUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	const root = page.locator( '[data-sp-answer-desk][data-sp-answer-tab="handoff"]' );
@@ -679,7 +679,7 @@ async function answerHandoffHealthy( page ) {
 	check(
 		1 === await inboxStrip.count()
 		&& [ 'waiting', 'quiet', 'unavailable' ].includes( await inboxStrip.getAttribute( 'data-sp-handoff-inbox-strip' ) )
-		&& ( await inboxStrip.locator( 'a[data-sp-handoff-inbox-link]' ).getAttribute( 'href' ) || '' ).includes( 'page=aisaautopilot-handoffs' ),
+		&& ( await inboxStrip.locator( 'a[data-sp-handoff-inbox-link]' ).getAttribute( 'href' ) || '' ).includes( 'page=wsaisa-handoffs' ),
 		'Human handoff shows the inbox strip with its real state and a link to the inbox'
 	);
 	await email.locator( '[data-sp-handoff-edit]' ).click();
@@ -762,7 +762,7 @@ async function answerHandoffHealthy( page ) {
 		'Save details sends all four choices through the nonce-protected route and confirms the save'
 	);
 	if ( ! skipScreenshots ) {
-		await details.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-details.png' ) } );
+		await details.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-details.png' ) } );
 	}
 	await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
@@ -774,7 +774,7 @@ async function answerHandoffHealthy( page ) {
 	// The visitor's card on the public site, with delivery mocked: nothing reaches a real channel.
 	const visitor = await page.context().newPage();
 	const handoffBodies = [];
-	await visitor.route( ( url ) => url.href.includes( 'aisaautopilot/v1/widget/handoff' ), async ( route ) => {
+	await visitor.route( ( url ) => url.href.includes( 'wsaisa/v1/widget/handoff' ), async ( route ) => {
 		handoffBodies.push( JSON.parse( route.request().postData() || '{}' ) );
 		await route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, code: 'sent', message: 'Your request has been sent to the support team.', reference: 4242 } ) } );
 	} );
@@ -828,7 +828,7 @@ async function answerHandoffHealthy( page ) {
 		} );
 		check( cardLayout.inside && ! cardLayout.overflow, 'The visitor handoff card with details fits a 390px screen without horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await card.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-visitor-card-mobile.png' ) } );
+			await card.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-visitor-card-mobile.png' ) } );
 		}
 	} finally {
 		await visitor.close();
@@ -844,7 +844,7 @@ async function answerHandoffHealthy( page ) {
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
 	check( desktopBounds.start >= 0 && desktopBounds.end <= desktopBounds.viewport, 'Answer Desk Human handoff remains fully visible on desktop' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
@@ -857,7 +857,7 @@ async function answerHandoffHealthy( page ) {
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
 	check( rtlBounds.start >= 0 && rtlBounds.end <= rtlBounds.viewport, 'Answer Desk Human handoff remains fully visible when rendered RTL' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
 			html.setAttribute( 'dir', dir );
@@ -872,12 +872,12 @@ async function answerHandoffHealthy( page ) {
 	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Answer Desk Human handoff keeps all four tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Answer Desk Human handoff has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-mobile.png' ), fullPage: true } );
 }
 
 async function answerVoiceHealthy( page ) {
 	console.log( 'CHECK Answer Desk Real-time voice desktop, persistence, RTL and mobile layout' );
-	const voiceUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-conversations&tab=voice';
+	const voiceUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-conversations&tab=voice';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( voiceUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	const root = page.locator( '[data-sp-answer-desk][data-sp-answer-tab="voice"]' );
@@ -957,7 +957,7 @@ async function answerVoiceHealthy( page ) {
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
 	check( desktopBounds.start >= 0 && desktopBounds.end <= desktopBounds.viewport, 'Answer Desk Real-time voice remains fully visible on desktop' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-voice-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-voice-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
@@ -970,7 +970,7 @@ async function answerVoiceHealthy( page ) {
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
 	check( rtlBounds.start >= 0 && rtlBounds.end <= rtlBounds.viewport, 'Answer Desk Real-time voice remains fully visible when rendered RTL' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-voice-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-voice-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
 			html.setAttribute( 'dir', dir );
@@ -985,12 +985,12 @@ async function answerVoiceHealthy( page ) {
 	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Answer Desk Real-time voice keeps all four tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Answer Desk Real-time voice has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-voice-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-voice-mobile.png' ), fullPage: true } );
 }
 
 async function storeCopilotHealthy( page ) {
-	console.log( 'CHECK Store Copilot desktop, persistence, RTL and mobile layout' );
-	const storeUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-wc-dashboard';
+	console.log( 'CHECK Store Assistant desktop, persistence, RTL and mobile layout' );
+	const storeUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-wc-dashboard';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( storeUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	let root = page.locator( '[data-sp-store-copilot][data-sp-store-tab="newproduct"]' );
@@ -998,20 +998,20 @@ async function storeCopilotHealthy( page ) {
 	if ( expectNativeRtl ) {
 		check(
 			await page.locator( 'html' ).getAttribute( 'dir' ) === 'rtl',
-			'Store Copilot runs inside a genuinely RTL WordPress admin shell'
+			'Store Assistant runs inside a genuinely RTL WordPress admin shell'
 		);
 	}
 	const tabIds = await page.locator( '[data-sp-subtab]' ).evaluateAll( ( tabs ) => tabs.map( ( tab ) => tab.getAttribute( 'data-sp-subtab' ) ) );
 	check(
 		JSON.stringify( tabIds ) === JSON.stringify( [ 'newproduct', 'capabilities', 'products', 'orders' ] ),
-		'Store Copilot renders exactly the four canonical mockup tabs in order'
+		'Store Assistant renders exactly the four canonical mockup tabs in order'
 	);
 	check(
 		await page.locator( '[data-sp-store-new-product]' ).count() === 1
 		&& await page.locator( '[data-sp-store-example]' ).count() === 3
 		&& await page.locator( '[data-sp-store-proposal]' ).count() === 1
 		&& await page.locator( '#sp-woo-ttl' ).count() === 1,
-		'Store Copilot New product renders proposal-before-draft controls and examples'
+		'Store Assistant New product renders proposal-before-draft controls and examples'
 	);
 	const planButton = page.locator( '#sp-woo-plan' );
 	const proposalState = await Promise.all( [
@@ -1023,11 +1023,11 @@ async function storeCopilotHealthy( page ) {
 	const proposalReady = proposalState.every( ( state ) => state === '1' );
 	check(
 		proposalReady ? await planButton.isEnabled() : await planButton.isDisabled(),
-		'Store Copilot New product exposes a truthful proposal-ready or blocked state without calling a provider'
+		'Store Assistant New product exposes a truthful proposal-ready or blocked state without calling a provider'
 	);
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
-	check( !desktopOverflow, 'Store Copilot has no desktop horizontal overflow' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-store-new-product-desktop.png' ), fullPage: true } );
+	check( !desktopOverflow, 'Store Assistant has no desktop horizontal overflow' );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-store-new-product-desktop.png' ), fullPage: true } );
 
 	const capabilitiesUrl = storeUrl + '&tab=capabilities';
 	await page.goto( capabilitiesUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
@@ -1037,27 +1037,27 @@ async function storeCopilotHealthy( page ) {
 		await page.locator( '[data-sp-store-capability-state]' ).count() === 9
 		&& await page.locator( '[data-sp-store-status-row]' ).count() === 6
 		&& await page.locator( '[data-sp-store-setting]' ).count() === 2,
-		'Store Copilot What it can do keeps the compact capability, status, and two-live-setting panels'
+		'Store Assistant What it can do keeps the compact capability, status, and two-live-setting panels'
 	);
 	const connector = page.locator( '[data-sp-store-setting="enabled"]' );
-	check( await connector.getAttribute( 'aria-checked' ) === 'true', 'Store Copilot browser fixture starts with the connector enabled' );
+	check( await connector.getAttribute( 'aria-checked' ) === 'true', 'Store Assistant browser fixture starts with the connector enabled' );
 	const pauseSave = page.waitForResponse( ( response ) => response.url().includes( '/woocommerce/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
 	await connector.click();
 	await pauseSave;
 	await page.waitForFunction( () => document.querySelector( '[data-sp-store-setting="enabled"]' ).getAttribute( 'aria-checked' ) === 'false' );
-	check( await root.getAttribute( 'data-sp-store-enabled' ) === '0', 'Store Copilot connector can be paused through its protected settings route' );
+	check( await root.getAttribute( 'data-sp-store-enabled' ) === '0', 'Store Assistant connector can be paused through its protected settings route' );
 	const resumeSave = page.waitForResponse( ( response ) => response.url().includes( '/woocommerce/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
 	await connector.click();
 	await resumeSave;
 	await page.waitForFunction( () => document.querySelector( '[data-sp-store-setting="enabled"]' ).getAttribute( 'aria-checked' ) === 'true' );
-	check( await root.getAttribute( 'data-sp-store-enabled' ) === '1', 'Store Copilot connector can be restored without a form reset' );
+	check( await root.getAttribute( 'data-sp-store-enabled' ) === '1', 'Store Assistant connector can be restored without a form reset' );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
 	await page.waitForTimeout( 120 );
 	const rtlDirection = await root.evaluate( ( element ) => getComputedStyle( element ).direction );
 	const rtlOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
-	check( rtlDirection === 'rtl' && !rtlOverflow, 'Store Copilot capabilities has no horizontal overflow when rendered RTL' );
+	check( rtlDirection === 'rtl' && !rtlOverflow, 'Store Assistant capabilities has no horizontal overflow when rendered RTL' );
 	const rtlHeaderBounds = await page.locator( '.sp-pagebar__title, .sp-pagebar__sub' ).evaluateAll( ( elements ) => elements.map( ( element ) => {
 		const range = document.createRange();
 		range.selectNodeContents( element );
@@ -1066,7 +1066,7 @@ async function storeCopilotHealthy( page ) {
 	} ) );
 	check(
 		rtlHeaderBounds.every( ( bounds ) => bounds.start >= 0 && bounds.end <= bounds.viewport ),
-		'Store Copilot title and description remain fully visible when rendered RTL'
+		'Store Assistant title and description remain fully visible when rendered RTL'
 	);
 	const rtlGridBounds = await page.locator( '.sp-store-grid' ).evaluate( ( element ) => {
 		const rect = element.getBoundingClientRect();
@@ -1074,9 +1074,9 @@ async function storeCopilotHealthy( page ) {
 	} );
 	check(
 		rtlGridBounds.start >= 0 && rtlGridBounds.end <= rtlGridBounds.viewport,
-		'Store Copilot capability panels remain fully visible when rendered RTL'
+		'Store Assistant capability panels remain fully visible when rendered RTL'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-store-capabilities-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-store-capabilities-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) { html.setAttribute( 'dir', dir ); } else { html.removeAttribute( 'dir' ); }
 	}, originalDir );
@@ -1088,10 +1088,10 @@ async function storeCopilotHealthy( page ) {
 	check(
 		await page.locator( '[data-sp-store-products]' ).count() === 1
 		&& await page.locator( '#sp-stat-revenue, #sp-sales-chart, #sp-top-products' ).count() === 0,
-		'Store Copilot Products is read-only and no legacy analytics dashboard controls remain'
+		'Store Assistant Products is read-only and no legacy analytics dashboard controls remain'
 	);
 	if ( await root.getAttribute( 'data-sp-store-active' ) === '1' ) {
-		check( await page.locator( '[data-sp-store-product-generated="1"]' ).count() >= 1, 'Store Copilot Products marks the owned AI-created browser fixture draft' );
+		check( await page.locator( '[data-sp-store-product-generated="1"]' ).count() >= 1, 'Store Assistant Products marks the owned AI-created browser fixture draft' );
 	}
 
 	const ordersUrl = storeUrl + '&tab=orders';
@@ -1101,22 +1101,22 @@ async function storeCopilotHealthy( page ) {
 	check(
 		await page.locator( '[data-sp-store-order-permission]' ).count() === 4
 		&& await page.locator( '#sp-low-stock, #sp-recent-orders' ).count() === 0,
-		'Store Copilot Orders documents the actual read-only contract and no legacy order dashboard controls remain'
+		'Store Assistant Orders documents the actual read-only contract and no legacy order dashboard controls remain'
 	);
 
 	await page.setViewportSize( { width: 390, height: 844 } );
 	await page.goto( capabilitiesUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	root = page.locator( '[data-sp-store-copilot][data-sp-store-tab="capabilities"]' );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
-	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Store Copilot keeps all four tabs at 390px width' );
+	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Store Assistant keeps all four tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
-	check( !mobileOverflow, 'Store Copilot has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-store-capabilities-mobile.png' ), fullPage: true } );
+	check( !mobileOverflow, 'Store Assistant has no horizontal overflow at 390px width' );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-store-capabilities-mobile.png' ), fullPage: true } );
 }
 
 async function contentStudioNavigationHealthy( page ) {
 	console.log( 'CHECK Content Studio navigation, RTL and mobile shell' );
-	const studioUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-form-builder';
+	const studioUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-form-builder';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( studioUrl + '&tab=write', { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	let root = page.locator( '[data-sp-content-studio][data-sp-content-tab="write"]' );
@@ -1135,9 +1135,9 @@ async function contentStudioNavigationHealthy( page ) {
 	check( await page.locator( '[data-sp-subtab="write"][aria-current="page"]' ).count() === 1, 'Content Studio opens on canonical Write' );
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !desktopOverflow, 'Content Studio has no desktop horizontal overflow' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-content-studio-write-desktop.png' ), fullPage: true } );
-	const prompt = root.locator( '#aisaautopilot-content-prompt' );
-	const planButton = root.locator( '#aisaautopilot-content-plan' );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-content-studio-write-desktop.png' ), fullPage: true } );
+	const prompt = root.locator( '#wsaisa-content-prompt' );
+	const planButton = root.locator( '#wsaisa-content-plan' );
 	const preview = root.locator( '[data-content-preview]' );
 	const result = root.locator( '[data-content-result]' );
 	const recentRows = root.locator( '[data-content-recent-row]' );
@@ -1165,7 +1165,7 @@ async function contentStudioNavigationHealthy( page ) {
 		'Content Studio starts with no generated preview and retains explicit draft approval'
 	);
 
-	const routePattern = '**/wp-json/aisaautopilot/v1/content/**';
+	const routePattern = '**/wp-json/wsaisa/v1/content/**';
 	const workflowBrief = 'Browser QA content workflow';
 	const capBrief = 'Browser QA usage cap';
 	let planRequests = 0;
@@ -1248,15 +1248,15 @@ async function contentStudioNavigationHealthy( page ) {
 	await page.goto( studioUrl + '&tab=write', { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	root = page.locator( '[data-sp-content-studio][data-sp-content-tab="write"]' );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
-	const capPrompt = root.locator( '#aisaautopilot-content-prompt' );
-	const capPlanButton = root.locator( '#aisaautopilot-content-plan' );
+	const capPrompt = root.locator( '#wsaisa-content-prompt' );
+	const capPlanButton = root.locator( '#wsaisa-content-plan' );
 	await capPrompt.evaluate( ( element ) => { element.disabled = false; } );
 	await capPlanButton.evaluate( ( element ) => { element.disabled = false; } );
 	await capPrompt.fill( capBrief );
 	await capPlanButton.click();
 	await page.waitForFunction( () => {
-		const input = document.querySelector( '#aisaautopilot-content-prompt' );
-		const button = document.querySelector( '#aisaautopilot-content-plan' );
+		const input = document.querySelector( '#wsaisa-content-prompt' );
+		const button = document.querySelector( '#wsaisa-content-plan' );
 		return !!input && !!button && input.disabled && button.disabled;
 	}, undefined, { timeout: 10000 } );
 	check(
@@ -1284,7 +1284,7 @@ async function contentStudioNavigationHealthy( page ) {
 		&& !templatesOverflow,
 		'Content Studio Templates matches the four-card mockup and stays within the desktop viewport'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-content-studio-templates-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-content-studio-templates-desktop.png' ), fullPage: true } );
 	let templateRestRequests = 0;
 	await page.route( routePattern, async ( route ) => {
 		templateRestRequests++;
@@ -1294,7 +1294,7 @@ async function contentStudioNavigationHealthy( page ) {
 	await page.keyboard.press( 'Enter' );
 	root = page.locator( '[data-sp-content-studio][data-sp-content-tab="write"]' );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
-	const templatePrefill = await root.locator( '#aisaautopilot-content-prompt' ).inputValue();
+	const templatePrefill = await root.locator( '#wsaisa-content-prompt' ).inputValue();
 	const templatePreviewHidden = await root.locator( '[data-content-preview]' ).isHidden();
 	// The Persian brief keeps the `{product}` placeholder untranslated.
 	const templateBridgeSafe = ( persianAdmin
@@ -1367,7 +1367,7 @@ async function contentStudioNavigationHealthy( page ) {
 			'Content Studio History exports only its owned CSV rows by keyboard without REST activity'
 		);
 	}
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-content-studio-history-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-content-studio-history-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
 	await page.locator( 'html' ).evaluate( ( html ) => html.setAttribute( 'dir', 'rtl' ) );
@@ -1382,7 +1382,7 @@ async function contentStudioNavigationHealthy( page ) {
 		rtlDirection === 'rtl' && !rtlOverflow && rtlBounds.start >= 0 && rtlBounds.end <= rtlBounds.viewport,
 		'Content Studio shell remains fully visible when rendered RTL'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-content-studio-history-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-content-studio-history-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) { html.setAttribute( 'dir', dir ); } else { html.removeAttribute( 'dir' ); }
 	}, originalDir );
@@ -1393,7 +1393,7 @@ async function contentStudioNavigationHealthy( page ) {
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	const templatesMobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( await root.locator( '[data-content-template]' ).count() === 4 && !templatesMobileOverflow, 'Content Studio Templates keeps four cards without overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-content-studio-templates-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-content-studio-templates-mobile.png' ), fullPage: true } );
 
 	await page.goto( studioUrl + '&tab=history', { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	root = page.locator( '[data-sp-content-studio][data-sp-content-tab="history"]' );
@@ -1405,7 +1405,7 @@ async function contentStudioNavigationHealthy( page ) {
 		&& !historyMobileOverflow,
 		'Content Studio History keeps its rows within the 390px viewport'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-content-studio-history-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-content-studio-history-mobile.png' ), fullPage: true } );
 
 	await page.goto( studioUrl + '&tab=write', { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	root = page.locator( '[data-sp-content-studio][data-sp-content-tab="write"]' );
@@ -1413,13 +1413,13 @@ async function contentStudioNavigationHealthy( page ) {
 	check( await page.locator( '[data-sp-subtab]' ).count() === 3, 'Content Studio keeps all three tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Content Studio has no horizontal overflow at 390px width' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-content-studio-write-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-content-studio-write-mobile.png' ), fullPage: true } );
 }
 
 async function formComposerHealthy( page ) {
 	console.log( 'CHECK Form Studio mockup shell, approval flow, RTL and mobile layout' );
-	const formUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-form-builder&mode=forms';
-	const routePattern = '**/wp-json/aisaautopilot/v1/forms/**';
+	const formUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-form-builder&mode=forms';
+	const routePattern = '**/wp-json/wsaisa/v1/forms/**';
 	let planRequests = 0;
 	let executeRequests = 0;
 	let plannedStatus = 'draft';
@@ -1442,7 +1442,7 @@ async function formComposerHealthy( page ) {
 						{ label: 'Message', type: 'textarea', required: false, options: [] },
 					],
 					submit_button: 'Send', confirmation_message: 'Thanks.', risk_level: 'low', notes: '',
-					connector: 'AISAAutoPilot Built-in Forms', notification_email: 'a***@example.test',
+					connector: 'AI Site Assistant Built-in Forms', notification_email: 'a***@example.test',
 					field_count: 3, default_status: plannedStatus,
 				},
 			} ) } );
@@ -1452,7 +1452,7 @@ async function formComposerHealthy( page ) {
 			executeRequests++;
 			await route.fulfill( { contentType: 'application/json', body: JSON.stringify( {
 				ok: true,
-				result: { connector: 'AISAAutoPilot Built-in Forms', form_id: 999998, edit_url: baseUrl + '/wp-admin/post.php?post=999998&action=edit', shortcode: '[aisaautopilot_form id="999998"]', is_draft: plannedStatus !== 'publish' },
+				result: { connector: 'AI Site Assistant Built-in Forms', form_id: 999998, edit_url: baseUrl + '/wp-admin/post.php?post=999998&action=edit', shortcode: '[wsaisa_form id="999998"]', is_draft: plannedStatus !== 'publish' },
 			} ) } );
 			return;
 		}
@@ -1462,12 +1462,12 @@ async function formComposerHealthy( page ) {
 	try {
 		await page.setViewportSize( { width: 1440, height: 960 } );
 		await page.goto( formUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
-		const root = page.locator( '[data-aisaautopilot-copilot]' );
+		const root = page.locator( '[data-wsaisa-copilot]' );
 		await root.waitFor( { state: 'attached', timeout: 10000 } );
 		const canvas = root.locator( '[data-sp-form-canvas]' );
 		const assistant = root.locator( '[data-sp-form-assistant]' );
-		const prompt = root.locator( '#aisaautopilot-prompt' );
-		const examples = root.locator( '#aisaautopilot-examples [data-example]' );
+		const prompt = root.locator( '#wsaisa-prompt' );
+		const examples = root.locator( '#wsaisa-examples [data-example]' );
 		const rects = await Promise.all( [ canvas.boundingBox(), assistant.boundingBox() ] );
 		const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 		const nativeRtl = await page.locator( 'html' ).getAttribute( 'dir' ) === 'rtl';
@@ -1481,7 +1481,7 @@ async function formComposerHealthy( page ) {
 			&& !desktopOverflow,
 			'Form Studio renders the one-header canvas/assistant mockup structure without desktop overflow'
 		);
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-composer-empty-desktop.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-empty-desktop.png' ), fullPage: true } );
 
 		await examples.first().click();
 		check( ( await prompt.inputValue() ).length > 10 && planRequests === 0, 'Example chip only creates an editable prefill and makes no provider request' );
@@ -1489,7 +1489,7 @@ async function formComposerHealthy( page ) {
 		check( await prompt.inputValue() === '' && await prompt.evaluate( ( node ) => document.activeElement === node ), 'New form clears the draft and returns keyboard focus to the composer' );
 		await prompt.fill( 'Build a contact form for browser QA.' );
 		await prompt.press( 'Control+Enter' );
-		const review = root.locator( '#aisaautopilot-review-screen' );
+		const review = root.locator( '#wsaisa-review-screen' );
 		await review.waitFor( { state: 'visible', timeout: 10000 } );
 		const reviewCanvas = review.locator( '[data-sp-form-review-canvas]' );
 		const reviewAssistant = review.locator( '[data-sp-form-review-assistant]' );
@@ -1498,22 +1498,22 @@ async function formComposerHealthy( page ) {
 		check(
 			planRequests === 1 && executeRequests === 0
 			&& await review.locator( '.sp-preview__field' ).count() === 3
-			&& await review.locator( '#aisaautopilot-approve' ).count() === 1
+			&& await review.locator( '#wsaisa-approve' ).count() === 1
 			&& !!reviewRects[0] && !!reviewRects[1]
 			&& ( nativeRtl ? reviewRects[1].x < reviewRects[0].x : reviewRects[1].x > reviewRects[0].x )
 			&& !reviewText.includes( '1,200' ),
 			'Form Studio shows the validated field preview in the mockup canvas/assistant shell before execution'
 		);
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-composer-review-desktop.png' ), fullPage: true } );
-		await review.locator( '#aisaautopilot-approve' ).click();
-		const result = root.locator( '#aisaautopilot-result-screen' );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-review-desktop.png' ), fullPage: true } );
+		await review.locator( '#wsaisa-approve' ).click();
+		const result = root.locator( '#wsaisa-result-screen' );
 		await result.waitFor( { state: 'visible', timeout: 10000 } );
 		const resultCanvas = result.locator( '[data-sp-form-result-canvas]' );
 		const resultAssistant = result.locator( '[data-sp-form-result-assistant]' );
 		const resultRects = await Promise.all( [ resultCanvas.boundingBox(), resultAssistant.boundingBox() ] );
 		check(
 			executeRequests === 1
-			&& await result.locator( 'input[value="[aisaautopilot_form id=\\"999998\\"]"]' ).count() === 1
+			&& await result.locator( 'input[value="[wsaisa_form id=\\"999998\\"]"]' ).count() === 1
 			&& await result.locator( 'a[href*="post=999998"]' ).count() === 1
 			&& await result.locator( '[data-sp-form-build-another]' ).count() === 1
 			&& !!resultRects[0] && !!resultRects[1]
@@ -1522,14 +1522,14 @@ async function formComposerHealthy( page ) {
 			'Explicit approval produces the real result controls in the mockup canvas/assistant shell'
 		);
 		await page.waitForTimeout( 350 );
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-composer-result-desktop.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-result-desktop.png' ), fullPage: true } );
 		await result.locator( '[data-sp-form-build-another]' ).click();
-		check( await root.locator( '#aisaautopilot-compose-screen' ).isVisible(), 'Build another returns to the single compose surface' );
+		check( await root.locator( '#wsaisa-compose-screen' ).isVisible(), 'Build another returns to the single compose surface' );
 
 		await prompt.fill( 'Build and publish a contact form for browser QA.' );
 		await prompt.press( 'Control+Enter' );
 		await review.waitFor( { state: 'visible', timeout: 10000 } );
-		await review.locator( '#aisaautopilot-approve' ).click();
+		await review.locator( '#wsaisa-approve' ).click();
 		const confirm = root.locator( '#sp-confirm' );
 		const confirmGo = confirm.locator( '#sp-confirm-go' );
 		await confirm.waitFor( { state: 'visible', timeout: 10000 } );
@@ -1549,7 +1549,7 @@ async function formComposerHealthy( page ) {
 
 		if ( expectNativeRtl ) {
 			check( nativeRtl, 'Form Studio runs inside a genuinely RTL WordPress admin shell' );
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-composer-rtl.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-rtl.png' ), fullPage: true } );
 		}
 		await page.setViewportSize( { width: 390, height: 844 } );
 		await page.goto( formUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
@@ -1561,7 +1561,7 @@ async function formComposerHealthy( page ) {
 			&& !mobileOverflow,
 			'Form Studio keeps canvas and assistant inside the 390px viewport'
 		);
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-composer-mobile.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-mobile.png' ), fullPage: true } );
 
 		await prompt.fill( 'Build a contact form for mobile browser QA.' );
 		await prompt.press( 'Control+Enter' );
@@ -1574,8 +1574,8 @@ async function formComposerHealthy( page ) {
 			&& !mobileReviewOverflow,
 			'Form Studio stacks the review canvas before its assistant without 390px overflow'
 		);
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-composer-review-mobile.png' ), fullPage: true } );
-		await review.locator( '#aisaautopilot-approve' ).click();
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-review-mobile.png' ), fullPage: true } );
+		await review.locator( '#wsaisa-approve' ).click();
 		await result.waitFor( { state: 'visible', timeout: 10000 } );
 		const mobileResultRects = await Promise.all( [ resultCanvas.boundingBox(), resultAssistant.boundingBox() ] );
 		const mobileResultOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
@@ -1586,7 +1586,7 @@ async function formComposerHealthy( page ) {
 			'Form Studio stacks the approved result before its assistant without 390px overflow'
 		);
 		await page.waitForTimeout( 350 );
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-composer-result-mobile.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-result-mobile.png' ), fullPage: true } );
 	} finally {
 		await page.unroute( routePattern );
 	}
@@ -1594,7 +1594,7 @@ async function formComposerHealthy( page ) {
 
 async function usageHealthy( page ) {
 	console.log( 'CHECK Usage desktop, cap control, RTL and mobile layout' );
-	const usageUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-usage';
+	const usageUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-usage';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( usageUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	const root = page.locator( '[data-sp-usage]' );
@@ -1622,7 +1622,7 @@ async function usageHealthy( page ) {
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
 	check( !desktopOverflow && desktopBounds.start >= 0 && desktopBounds.end <= desktopBounds.viewport, 'Usage two-card grid fits the desktop viewport' );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-usage-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-usage-desktop.png' ), fullPage: true } );
 
 	const capTrigger = page.locator( '#sp-usage-cap-open' );
 	const capEditor = page.locator( '[data-sp-usage-cap-editor]' );
@@ -1737,7 +1737,7 @@ async function usageHealthy( page ) {
 			? 'Usage stays inside its native RTL WordPress content rectangle without clipping'
 			: 'Usage stays inside the WordPress content rectangle when rendered synthetic RTL'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-usage-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-usage-rtl.png' ), fullPage: true } );
 	if ( !expectNativeRtl ) {
 		await page.locator( 'html' ).evaluate( ( html, dir ) => {
 			if ( dir ) {
@@ -1758,10 +1758,10 @@ async function usageHealthy( page ) {
 		&& !mobileOverflow,
 		'Usage keeps both cards and all seven bars without overflow at 390px width'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-usage-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-usage-mobile.png' ), fullPage: true } );
 
 	if ( !usageFixtureEnabled ) {
-		console.log( 'SKIP Usage cap persistence/reset by AISAAUTOPILOT_BROWSER_USAGE_FIXTURE' );
+		console.log( 'SKIP Usage cap persistence/reset by WSAISA_BROWSER_USAGE_FIXTURE' );
 		return;
 	}
 
@@ -1800,14 +1800,14 @@ async function usageHealthy( page ) {
 
 async function activityLogHealthy( page ) {
 	console.log( 'CHECK Activity Log timeline, export, RTL and mobile layout' );
-	const activityUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-logs';
+	const activityUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-logs';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	let activityApiRequests = 0;
 	const activityRoute = async ( route ) => {
 		activityApiRequests++;
 		await route.abort();
 	};
-	await page.route( '**/aisaautopilot/v1/activity**', activityRoute );
+	await page.route( '**/wsaisa/v1/activity**', activityRoute );
 	try {
 		await page.goto( activityUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 		const root = page.locator( '[data-sp-logs]' );
@@ -1838,7 +1838,7 @@ async function activityLogHealthy( page ) {
 					&& ( persianAdmin ? persianScript.test( emptyTitle ) : emptyTitle === 'No changes yet' )
 				: await root.locator( '[data-sp-activity-group]' ).count() >= 1 && await rows.count() >= 1 )
 			&& rowContract
-			&& ( persianAdmin ? persianScript.test( subText ) : subText === 'Recorded AutoPilot activity, with a real draft link when one is available.' )
+			&& ( persianAdmin ? persianScript.test( subText ) : subText === 'Recorded AI Site Assistant activity, with a real draft link when one is available.' )
 			&& legacyCopy.every( ( legacy ) => !text.includes( legacy ) )
 			&& !desktopOverflow,
 			'Activity Log renders the mockup card/timeline without legacy filters, clear control or desktop overflow'
@@ -1885,13 +1885,13 @@ async function activityLogHealthy( page ) {
 		const exportHref = exportLinkCount ? await exportLink.getAttribute( 'href' ) : '';
 		check(
 			exportLinkCount === 1
-			&& !!exportHref && exportHref.includes( 'admin-post.php?action=aisaautopilot_export_logs' )
+			&& !!exportHref && exportHref.includes( 'admin-post.php?action=wsaisa_export_logs' )
 			&& csv.startsWith( 'time,level,event,trace_id,action_id,connector_id,message' )
 			&& ( activityLogExpectEmpty ? csv.trim().split( /\r?\n/ ).length === 1 : !activityLogFixtureDraft || csv.includes( activityLogFixtureDraft ) ),
 			'Activity Log exports its safe CSV schema by keyboard without a REST activity request'
 		);
 		check( await exportLink.evaluate( ( link ) => getComputedStyle( link ).color === 'rgb(255, 255, 255)' ), 'Focused Export CSV keeps readable white text' );
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-logs-desktop.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-logs-desktop.png' ), fullPage: true } );
 
 		let originalDir = null;
 		if ( expectNativeRtl ) {
@@ -1919,7 +1919,7 @@ async function activityLogHealthy( page ) {
 				? 'Activity Log stays inside the native RTL WordPress content rectangle without clipping'
 				: 'Activity Log stays inside the WordPress content rectangle when rendered synthetic RTL'
 		);
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-logs-rtl.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-logs-rtl.png' ), fullPage: true } );
 		if ( !expectNativeRtl ) {
 			await page.locator( 'html' ).evaluate( ( html, dir ) => {
 				if ( dir ) { html.setAttribute( 'dir', dir ); } else { html.removeAttribute( 'dir' ); }
@@ -1935,15 +1935,15 @@ async function activityLogHealthy( page ) {
 			&& !mobileOverflow,
 			'Activity Log keeps its timeline rows inside the 390px viewport without overflow'
 		);
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-logs-mobile.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-logs-mobile.png' ), fullPage: true } );
 	} finally {
-		await page.unroute( '**/aisaautopilot/v1/activity**', activityRoute );
+		await page.unroute( '**/wsaisa/v1/activity**', activityRoute );
 	}
 }
 
 async function healthHealthy( page ) {
 	console.log( 'CHECK Health interaction, RTL and mobile layout' );
-	const healthUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-connections';
+	const healthUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-connections';
 	const fixtureChecks = [
 		{ id: 'provider', state: 'Good', detail: '<strong>Saved provider fixture</strong>', tone: 'ok' },
 		{ id: 'api_key', state: 'Good', detail: 'Accepted by the fixture.', tone: 'ok' },
@@ -2013,7 +2013,7 @@ async function healthHealthy( page ) {
 			&& sequenceActive,
 			'Health locks its action and exposes the queued/checking mockup sequence while the protected request is pending'
 		);
-		await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-health-checking-desktop.png' ), fullPage: true } );
+		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-health-checking-desktop.png' ), fullPage: true } );
 	} finally {
 		releaseResponse();
 		if ( routeStarted ) {
@@ -2043,7 +2043,7 @@ async function healthHealthy( page ) {
 	// release screenshots always show the site's truthful, non-fixture report.
 	await page.goto( healthUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-health-desktop.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-health-desktop.png' ), fullPage: true } );
 
 	let originalDir = null;
 	if ( expectNativeRtl ) {
@@ -2073,7 +2073,7 @@ async function healthHealthy( page ) {
 			? 'Health stays inside the native RTL WordPress content rectangle without clipping'
 			: 'Health stays inside the WordPress content rectangle when rendered synthetic RTL'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-health-rtl.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-health-rtl.png' ), fullPage: true } );
 	if ( !expectNativeRtl ) {
 		await page.locator( 'html' ).evaluate( ( html, dir ) => {
 			if ( dir ) {
@@ -2093,13 +2093,13 @@ async function healthHealthy( page ) {
 		&& !mobileOverflow,
 		'Health keeps all eight rows within the 390px viewport without overflow'
 	);
-	await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-health-mobile.png' ), fullPage: true } );
+	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-health-mobile.png' ), fullPage: true } );
 }
 
 async function chatConsoleHealthy( page ) {
 	console.log( 'CHECK Ask your knowledge base console: list, prefill, answers, voice review, delete dialog, RTL and 390px' );
-	const chatUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-chat';
-	const chatRoutePattern = '**/aisaautopilot/v1/chat/**';
+	const chatUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-chat';
+	const chatRoutePattern = '**/wsaisa/v1/chat/**';
 	const mysqlUtc = ( date ) => date.toISOString().slice( 0, 19 ).replace( 'T', ' ' );
 	const now = new Date();
 	const yesterday = new Date( now.getTime() - 86400000 );
@@ -2123,7 +2123,7 @@ async function chatConsoleHealthy( page ) {
 	const chatRoute = async ( route ) => {
 		const request = route.request();
 		const url = new URL( request.url() );
-		const endpoint = url.pathname.replace( /^.*\/aisaautopilot\/v1\//, '' );
+		const endpoint = url.pathname.replace( /^.*\/wsaisa\/v1\//, '' );
 		const body = 'POST' === request.method() && 'chat/voice/transcribe' !== endpoint ? ( request.postDataJSON() || {} ) : null;
 		calls.push( { method: request.method(), endpoint, body, nonce: !! request.headers()[ 'x-wp-nonce' ] } );
 		const reply = ( status, payload ) => route.fulfill( { status, contentType: 'application/json', body: JSON.stringify( payload ) } );
@@ -2163,8 +2163,8 @@ async function chatConsoleHealthy( page ) {
 	const countCalls = ( endpoint ) => calls.filter( ( call ) => call.endpoint === endpoint ).length;
 	const pluginRequests = [];
 	const collectPluginRequest = ( request ) => {
-		if ( request.url().includes( '/aisaautopilot/v1/' ) ) {
-			pluginRequests.push( request.url().replace( /^.*\/aisaautopilot\/v1\//, '' ).split( '?' )[ 0 ] );
+		if ( request.url().includes( '/wsaisa/v1/' ) ) {
+			pluginRequests.push( request.url().replace( /^.*\/wsaisa\/v1\//, '' ).split( '?' )[ 0 ] );
 		}
 	};
 
@@ -2264,7 +2264,7 @@ async function chatConsoleHealthy( page ) {
 			);
 			const gapHref = ( await gap.locator( 'a' ).getAttribute( 'href' ) ) || '';
 			check(
-				gapHref.includes( 'page=aisaautopilot-kb' ) && gapHref.endsWith( '#sp-kb-gaps' ) && 1 === await gap.locator( '.sp-msg__gap-note' ).count(),
+				gapHref.includes( 'page=wsaisa-kb' ) && gapHref.endsWith( '#sp-kb-gaps' ) && 1 === await gap.locator( '.sp-msg__gap-note' ).count(),
 				'An unanswered question is marked, links to the content gaps and notes the visitor handoff'
 			);
 			await page.waitForFunction( () => 3 === document.querySelectorAll( '#sp-chat-list .sp-chat__thread' ).length );
@@ -2285,7 +2285,7 @@ async function chatConsoleHealthy( page ) {
 			const capCard = page.locator( '#sp-chat-messages .sp-msg--error' ).last();
 			check(
 				1 === await capCard.locator( '.sp-msg__error-title' ).count()
-				&& ( await capCard.locator( 'a.sp-msg__action' ).getAttribute( 'href' ) || '' ).includes( 'page=aisaautopilot-usage' )
+				&& ( await capCard.locator( 'a.sp-msg__action' ).getAttribute( 'href' ) || '' ).includes( 'page=wsaisa-usage' )
 				&& 0 === await capCard.locator( '[data-sp-chat-retry]' ).count(),
 				'A cap refusal names the problem and links to Usage & Cost instead of offering a retry'
 			);
@@ -2302,7 +2302,7 @@ async function chatConsoleHealthy( page ) {
 			check(
 				'Is the shop open on Sunday?' === await input.inputValue()
 				&& 1 === await engineCard.locator( '.sp-msg__error-title' ).count()
-				&& ( await engineCard.locator( 'a.sp-msg__action--ghost' ).getAttribute( 'href' ) || '' ).includes( 'page=aisaautopilot-connections' )
+				&& ( await engineCard.locator( 'a.sp-msg__action--ghost' ).getAttribute( 'href' ) || '' ).includes( 'page=wsaisa-connections' )
 				&& asksBeforeEngineError + 1 === countCalls( 'chat/ask' ),
 				'A provider failure shows the error card with Ask again and Open Health, and gives the question back'
 			);
@@ -2389,7 +2389,7 @@ async function chatConsoleHealthy( page ) {
 
 		check( ! await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 ), 'Ask console has no desktop horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-chat-desktop.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-chat-desktop.png' ), fullPage: true } );
 		}
 
 		let originalDir = null;
@@ -2424,7 +2424,7 @@ async function chatConsoleHealthy( page ) {
 			'Ask console mirrors in RTL: list on the right, send icon flipped, no overflow'
 		);
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-chat-rtl.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-chat-rtl.png' ), fullPage: true } );
 		}
 		if ( ! expectNativeRtl ) {
 			await page.locator( 'html' ).evaluate( ( html, dir ) => {
@@ -2454,7 +2454,7 @@ async function chatConsoleHealthy( page ) {
 		} );
 		check( ! mobile.overflow && mobile.inside && mobile.stacked && mobile.fieldInside, 'Ask console stacks the list above the conversation at 390px without horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-chat-mobile.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-chat-mobile.png' ), fullPage: true } );
 		}
 	} finally {
 		page.off( 'request', collectPluginRequest );
@@ -2466,11 +2466,11 @@ async function chatConsoleHealthy( page ) {
 async function handoffInboxHealthy( page ) {
 	console.log( 'CHECK Handoff inbox: filters, thread drawer, stored status change, RTL and 390px' );
 	const ids = JSON.parse( handoffInboxFixtureIds );
-	const inboxUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-handoffs';
+	const inboxUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-handoffs';
 	const pluginRequests = [];
 	const collectPluginRequest = ( request ) => {
-		if ( request.url().includes( '/aisaautopilot/v1/' ) ) {
-			pluginRequests.push( request.method() + ' ' + request.url().replace( /^.*\/aisaautopilot\/v1\//, '' ) );
+		if ( request.url().includes( '/wsaisa/v1/' ) ) {
+			pluginRequests.push( request.method() + ' ' + request.url().replace( /^.*\/wsaisa\/v1\//, '' ) );
 		}
 	};
 	await page.setViewportSize( { width: 1440, height: 960 } );
@@ -2612,7 +2612,7 @@ async function handoffInboxHealthy( page ) {
 		} );
 		check( toastClear, 'The confirmation toast does not cover the Move back to inbox button in the drawer' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-inbox-archived-drawer.png' ) } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-inbox-archived-drawer.png' ) } );
 		}
 		archiveResponse = page.waitForResponse( ( response ) => response.url().includes( '/handoffs/' + ids.resolved + '/archive' ) && 'POST' === response.request().method() );
 		await archiveButton.click();
@@ -2656,7 +2656,7 @@ async function handoffInboxHealthy( page ) {
 		}
 		check( ! await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 ), 'Handoff inbox has no desktop horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-inbox-desktop.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-inbox-desktop.png' ), fullPage: true } );
 		}
 
 		let originalDir = null;
@@ -2694,7 +2694,7 @@ async function handoffInboxHealthy( page ) {
 			console.log( 'HANDOFF_INBOX_RTL_STATE ' + JSON.stringify( rtlState ) );
 		}
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-inbox-rtl.png' ) } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-inbox-rtl.png' ) } );
 		}
 		await page.keyboard.press( 'Escape' );
 		await dialog.waitFor( { state: 'hidden', timeout: 5000 } );
@@ -2732,7 +2732,7 @@ async function handoffInboxHealthy( page ) {
 			console.log( 'HANDOFF_INBOX_MOBILE_STATE ' + JSON.stringify( { mobile, panel: mobilePanel } ) );
 		}
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-handoff-inbox-mobile.png' ) } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-handoff-inbox-mobile.png' ) } );
 		}
 		await page.keyboard.press( 'Escape' );
 	} finally {
@@ -2744,11 +2744,11 @@ async function handoffInboxHealthy( page ) {
 async function kbAnswersHealthy( page ) {
 	console.log( 'CHECK Site Knowledge unanswered questions: reasons, window, Answer it, saved answers, Write it, RTL and 390px' );
 	const ids = JSON.parse( kbAnswersFixture );
-	const kbUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-kb';
+	const kbUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-kb';
 	const writes = [];
 	const collect = ( request ) => {
-		if ( request.url().includes( '/aisaautopilot/v1/' ) && 'GET' !== request.method() ) {
-			writes.push( request.method() + ' ' + request.url().replace( /^.*\/aisaautopilot\/v1\//, '' ) );
+		if ( request.url().includes( '/wsaisa/v1/' ) && 'GET' !== request.method() ) {
+			writes.push( request.method() + ' ' + request.url().replace( /^.*\/wsaisa\/v1\//, '' ) );
 		}
 	};
 	const persianAdmin = () => page.locator( 'html' ).getAttribute( 'lang' ).then( ( lang ) => /^fa/i.test( lang || '' ) );
@@ -2782,7 +2782,7 @@ async function kbAnswersHealthy( page ) {
 		);
 		check( 0 === writes.length, 'Opening Site Knowledge changes nothing: no plugin write request is sent' );
 		if ( ! skipScreenshots ) {
-			await page.locator( '[data-sp-kb-gaps]' ).screenshot( { path: path.join( screenshotDir, 'aisaautopilot-kb-gaps.png' ) } );
+			await page.locator( '[data-sp-kb-gaps]' ).screenshot( { path: path.join( screenshotDir, 'wsaisa-kb-gaps.png' ) } );
 		}
 
 		// Last 7 days leaves out the question last asked ten days ago.
@@ -2858,7 +2858,7 @@ async function kbAnswersHealthy( page ) {
 		await add.click();
 		const newForm = page.locator( '[data-sp-kb-answer-new] [data-sp-kb-answer-form]' );
 		await newForm.waitFor( { state: 'visible', timeout: 5000 } );
-		await newForm.locator( '[data-sp-kb-answer-question]' ).fill( 'AutoPilot QA · Do you have a showroom?' );
+		await newForm.locator( '[data-sp-kb-answer-question]' ).fill( 'AI Site Assistant QA · Do you have a showroom?' );
 		await newForm.locator( '[data-sp-kb-answer-text]' ).fill( 'No, we sell online only.' );
 		const addResponse = page.waitForResponse( ( response ) => response.url().includes( '/kb/answers' ) && 'POST' === response.request().method() );
 		await newForm.locator( '[data-sp-kb-answer-save]' ).click();
@@ -2876,7 +2876,7 @@ async function kbAnswersHealthy( page ) {
 		await answerRowFor( addedId ).waitFor( { state: 'detached', timeout: 10000 } );
 		check( deleted.ok() && 2 === await page.locator( '[data-sp-kb-answers-list] [data-sp-kb-answer]' ).count(), 'Deleting asks first and removes the saved answer' );
 		if ( ! skipScreenshots ) {
-			await page.locator( '[data-sp-kb-answers]' ).screenshot( { path: path.join( screenshotDir, 'aisaautopilot-kb-saved-answers.png' ) } );
+			await page.locator( '[data-sp-kb-answers]' ).screenshot( { path: path.join( screenshotDir, 'wsaisa-kb-saved-answers.png' ) } );
 		}
 
 		if ( fa ) {
@@ -2902,7 +2902,7 @@ async function kbAnswersHealthy( page ) {
 		await note.waitFor( { state: 'visible', timeout: 10000 } );
 		check(
 			( await note.innerText() ).includes( 'old catalogue' )
-			&& ( await page.locator( '#aisaautopilot-content-prompt' ).inputValue() ).includes( 'old catalogue' )
+			&& ( await page.locator( '#wsaisa-content-prompt' ).inputValue() ).includes( 'old catalogue' )
 			&& ids.old === await page.locator( '[data-content-compose]' ).getAttribute( 'data-content-source-gap' )
 			&& planRequests === writes.filter( ( entry ) => entry.includes( 'content/plan' ) ).length,
 			'Write it opens Content Studio with the question in the brief, says which question it answers and generates nothing'
@@ -2920,7 +2920,7 @@ async function kbAnswersHealthy( page ) {
 		} ) );
 		check( ! mobile.overflow && mobile.rowInside, 'Unanswered questions and saved answers fit a 390px screen without horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.locator( '[data-sp-kb-gaps]' ).screenshot( { path: path.join( screenshotDir, 'aisaautopilot-kb-gaps-mobile.png' ) } );
+			await page.locator( '[data-sp-kb-gaps]' ).screenshot( { path: path.join( screenshotDir, 'wsaisa-kb-gaps-mobile.png' ) } );
 		}
 	} finally {
 		page.off( 'request', collect );
@@ -2930,11 +2930,11 @@ async function kbAnswersHealthy( page ) {
 
 async function widgetCustomiseHealthy( page ) {
 	console.log( 'CHECK Widget customisation: live preview, colours, privacy, save bar, discard, RTL and 390px' );
-	const widgetUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-widget';
+	const widgetUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-widget';
 	const pluginRequests = [];
 	const collectPluginRequest = ( request ) => {
-		if ( request.url().includes( '/aisaautopilot/v1/' ) ) {
-			pluginRequests.push( request.url().replace( /^.*\/aisaautopilot\/v1\//, '' ) );
+		if ( request.url().includes( '/wsaisa/v1/' ) ) {
+			pluginRequests.push( request.url().replace( /^.*\/wsaisa\/v1\//, '' ) );
 		}
 	};
 	// Native dialogs would hold navigation; record them (a leave-page prompt here is a defect) and let the page go.
@@ -3086,7 +3086,7 @@ async function widgetCustomiseHealthy( page ) {
 
 		check( ! await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 ), 'Widget customisation has no desktop horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-customise-desktop.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-customise-desktop.png' ), fullPage: true } );
 		}
 
 		let originalDir = null;
@@ -3124,7 +3124,7 @@ async function widgetCustomiseHealthy( page ) {
 			console.log( 'WIDGET_CUSTOMISE_RTL_STATE ' + JSON.stringify( rtlState ) );
 		}
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-customise-rtl.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-customise-rtl.png' ), fullPage: true } );
 		}
 		if ( ! expectNativeRtl ) {
 			await page.locator( 'html' ).evaluate( ( html, dir ) => {
@@ -3157,7 +3157,7 @@ async function widgetCustomiseHealthy( page ) {
 			console.log( 'WIDGET_CUSTOMISE_MOBILE_STATE ' + JSON.stringify( mobile ) );
 		}
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-customise-mobile.png' ) } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-customise-mobile.png' ) } );
 		}
 		// Leave the page clean so the next navigation is not held by the unsaved-changes prompt.
 		await form.locator( '[data-sp-discard]' ).click();
@@ -3176,17 +3176,17 @@ async function widgetCustomiseHealthy( page ) {
 
 async function widgetVisibilityHealthy( page ) {
 	console.log( 'CHECK Pages where the chat appears (F-11): rules, title search, keyboard, save, Widget tab summary, visitor page, RTL and 390px' );
-	const widgetUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-widget';
-	const tabUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-conversations&tab=widget';
+	const widgetUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-widget';
+	const tabUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-conversations&tab=widget';
 	// Title of the page created by tests/local_widget_customise_browser_fixture.php.
-	const qaTitle = 'Visibility QA checkout aisaautopilot-visibility-qa';
+	const qaTitle = 'Visibility QA checkout wsaisa-visibility-qa';
 	const pluginRequests = [];
 	const searchRequests = [];
 	const navigations = [];
 	const collect = ( request ) => {
 		const url = request.url();
-		if ( url.includes( '/aisaautopilot/v1/' ) ) {
-			pluginRequests.push( url.replace( /^.*\/aisaautopilot\/v1\//, '' ) );
+		if ( url.includes( '/wsaisa/v1/' ) ) {
+			pluginRequests.push( url.replace( /^.*\/wsaisa\/v1\//, '' ) );
 		}
 		if ( /wp\/v2\/search/.test( decodeURIComponent( url ) ) ) {
 			searchRequests.push( url );
@@ -3299,7 +3299,7 @@ async function widgetVisibilityHealthy( page ) {
 		);
 		check( ! await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 ), 'The card adds no desktop horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await card.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-visibility-desktop.png' ) } );
+			await card.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-visibility-desktop.png' ) } );
 		}
 
 		if ( expectNativeRtl ) {
@@ -3324,7 +3324,7 @@ async function widgetVisibilityHealthy( page ) {
 			'The Widget tab summarises the saved rules and links straight to the card'
 		);
 		if ( ! skipScreenshots ) {
-			await row.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-visibility-tab-row.png' ) } );
+			await row.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-visibility-tab-row.png' ) } );
 		}
 
 		// The visitor side: the chosen page has no widget, the home page still has it. Public pages of the
@@ -3356,7 +3356,7 @@ async function widgetVisibilityHealthy( page ) {
 			console.log( 'WIDGET_VISIBILITY_MOBILE_STATE ' + JSON.stringify( narrow ) );
 		}
 		if ( ! skipScreenshots ) {
-			await card.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-widget-visibility-mobile.png' ) } );
+			await card.screenshot( { path: path.join( screenshotDir, 'wsaisa-widget-visibility-mobile.png' ) } );
 		}
 		check( 0 === pluginRequests.length, 'The card sent no request to a plugin route' );
 		check( searchRequests.length >= 2 && 0 === dialogs.filter( ( type ) => 'beforeunload' === type ).length, 'Searches ran and no leave-page prompt held navigation' );
@@ -3370,12 +3370,12 @@ async function widgetVisibilityHealthy( page ) {
 
 async function advancedSettingsHealthy( page ) {
 	console.log( 'CHECK Advanced settings: read-only connection, switches, delivery test, save bar, discard, RTL and 390px' );
-	const advancedUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-settings';
-	const deliveryPattern = '**/aisaautopilot/v1/forms/delivery/test**';
+	const advancedUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-settings';
+	const deliveryPattern = '**/wsaisa/v1/forms/delivery/test**';
 	const pluginRequests = [];
 	const collectPluginRequest = ( request ) => {
-		if ( request.url().includes( '/aisaautopilot/v1/' ) ) {
-			pluginRequests.push( request.url().replace( /^.*\/aisaautopilot\/v1\//, '' ) );
+		if ( request.url().includes( '/wsaisa/v1/' ) ) {
+			pluginRequests.push( request.url().replace( /^.*\/wsaisa\/v1\//, '' ) );
 		}
 	};
 	// Native dialogs would hold navigation; record them (a leave-page prompt here is a defect) and let the page go.
@@ -3416,7 +3416,7 @@ async function advancedSettingsHealthy( page ) {
 			5 === await page.locator( '.sp-adv__nav a[href^="#sp-adv-"]' ).count()
 			&& 0 === await form.locator( '[name="provider"], [name="api_key"], [name="base_url"], [name="model"], [name="key_management"], [name="temperature"]' ).count()
 			&& 0 === await page.locator( '#sp-adv-connection input, #sp-adv-connection select' ).count()
-			&& 1 === await page.locator( '#sp-adv-connection a[href*="page=aisaautopilot-setup"]' ).count(),
+			&& 1 === await page.locator( '#sp-adv-connection a[href*="page=wsaisa-setup"]' ).count(),
 			'Advanced settings show the AI service read-only with a way back to Setup and never offer its key or model'
 		);
 
@@ -3477,7 +3477,7 @@ async function advancedSettingsHealthy( page ) {
 
 		check( ! await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 ), 'Advanced settings have no desktop horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-advanced-settings-desktop.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-advanced-settings-desktop.png' ), fullPage: true } );
 		}
 
 		let originalDir = null;
@@ -3509,7 +3509,7 @@ async function advancedSettingsHealthy( page ) {
 			console.log( 'ADVANCED_SETTINGS_RTL_STATE ' + JSON.stringify( rtlState ) );
 		}
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-advanced-settings-rtl.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-advanced-settings-rtl.png' ), fullPage: true } );
 		}
 		if ( ! expectNativeRtl ) {
 			await page.locator( 'html' ).evaluate( ( html, dir ) => {
@@ -3540,7 +3540,7 @@ async function advancedSettingsHealthy( page ) {
 			console.log( 'ADVANCED_SETTINGS_MOBILE_STATE ' + JSON.stringify( mobile ) );
 		}
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-advanced-settings-mobile.png' ) } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-advanced-settings-mobile.png' ) } );
 		}
 		// Leave the page clean so the next navigation is not held by the unsaved-changes prompt.
 		await discardAndReload();
@@ -3554,12 +3554,12 @@ async function advancedSettingsHealthy( page ) {
 }
 
 async function efbDetailsHealthy( page ) {
-	console.log( 'CHECK Easy Form Builder copilot details: connection state, allowed and refused lists, links, RTL and 390px' );
-	const efbUrl = baseUrl + '/wp-admin/admin.php?page=aisaautopilot-efb';
+	console.log( 'CHECK Easy Form Builder assistant details: connection state, allowed and refused lists, links, RTL and 390px' );
+	const efbUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-efb';
 	const pluginRequests = [];
 	const collectPluginRequest = ( request ) => {
-		if ( request.url().includes( '/aisaautopilot/v1/' ) ) {
-			pluginRequests.push( request.url().replace( /^.*\/aisaautopilot\/v1\//, '' ) );
+		if ( request.url().includes( '/wsaisa/v1/' ) ) {
+			pluginRequests.push( request.url().replace( /^.*\/wsaisa\/v1\//, '' ) );
 		}
 	};
 	await page.setViewportSize( { width: 1440, height: 960 } );
@@ -3572,11 +3572,11 @@ async function efbDetailsHealthy( page ) {
 		check( [ 'available', 'unavailable' ].includes( state ) && 1 === await page.locator( '[data-sp-efb-status]' ).count(), 'The details page states the Easy Form Builder connection' );
 		check(
 			await page.locator( '[data-sp-efb-op]' ).count() >= 9 && await page.locator( '[data-sp-efb-blocked]' ).count() >= 1,
-			'The details page lists what the copilot may change and what it never touches'
+			'The details page lists what the assistant may change and what it never touches'
 		);
 		check( 0 === pluginRequests.length, 'The details page is read-only and sends no REST request' );
 		check(
-			( ( await page.locator( '[data-sp-efb-last] a' ).getAttribute( 'href' ) ) || '' ).includes( 'page=aisaautopilot-logs' ),
+			( ( await page.locator( '[data-sp-efb-last] a' ).getAttribute( 'href' ) ) || '' ).includes( 'page=wsaisa-logs' ),
 			'The last-change card links to the activity log'
 		);
 		const statusHref = ( await page.locator( '[data-sp-efb-status] a' ).getAttribute( 'href' ) ) || '';
@@ -3587,7 +3587,7 @@ async function efbDetailsHealthy( page ) {
 
 		check( ! await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 ), 'The details page has no desktop horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-efb-details-desktop.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-efb-details-desktop.png' ), fullPage: true } );
 		}
 
 		let originalDir = null;
@@ -3615,7 +3615,7 @@ async function efbDetailsHealthy( page ) {
 			console.log( 'EFB_DETAILS_RTL_STATE ' + JSON.stringify( rtlState ) );
 		}
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-efb-details-rtl.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-efb-details-rtl.png' ), fullPage: true } );
 		}
 		if ( ! expectNativeRtl ) {
 			await page.locator( 'html' ).evaluate( ( html, dir ) => {
@@ -3640,7 +3640,7 @@ async function efbDetailsHealthy( page ) {
 		} );
 		check( ! mobile.overflow && mobile.stacked, 'At 390px the side cards stack below the list without horizontal overflow' );
 		if ( ! skipScreenshots ) {
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-efb-details-mobile.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-efb-details-mobile.png' ), fullPage: true } );
 		}
 	} finally {
 		page.off( 'request', collectPluginRequest );
@@ -3650,7 +3650,7 @@ async function efbDetailsHealthy( page ) {
 
 ( async () => {
 	if ( !username || !password ) {
-		throw new Error( 'AISAAUTOPILOT_BROWSER_USER and AISAAUTOPILOT_BROWSER_PASSWORD are required.' );
+		throw new Error( 'WSAISA_BROWSER_USER and WSAISA_BROWSER_PASSWORD are required.' );
 	}
 	fs.mkdirSync( screenshotDir, { recursive: true } );
 	console.log( 'START browser QA for ' + checkedPages.length + ' admin route(s)' );
@@ -3663,11 +3663,11 @@ async function efbDetailsHealthy( page ) {
 		} );
 		const context = await browser.newContext( { viewport: { width: 1440, height: 960 }, permissions: [ 'microphone' ] } );
 		const page = await context.newPage();
-		const aisaautopilotConsoleErrors = [];
-		const aisaautopilotPageErrors = [];
+		const wsaisaConsoleErrors = [];
+		const wsaisaPageErrors = [];
 		page.on( 'console', ( msg ) => {
-			if ( msg.type() === 'error' && msg.location().url.includes( '/ai-site-assistant-autopilot' ) ) {
-				aisaautopilotConsoleErrors.push( msg.text() );
+			if ( msg.type() === 'error' && msg.location().url.includes( '/whitestudio-ai-site-assistant' ) ) {
+				wsaisaConsoleErrors.push( msg.text() );
 			}
 		} );
 		// Diagnostic only: several surface checks answer on purpose with 4xx
@@ -3680,7 +3680,7 @@ async function efbDetailsHealthy( page ) {
 			}
 		} );
 		page.on( 'pageerror', ( error ) => {
-			 aisaautopilotPageErrors.push( {
+			 wsaisaPageErrors.push( {
 				message: error.message,
 				stack: error.stack || '',
 				url: page.url(),
@@ -3711,41 +3711,41 @@ async function efbDetailsHealthy( page ) {
 		for ( const slug of checkedPages ) {
 			await pageHealthy( page, slug );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-home' ) ) {
+		if ( checkedPages.includes( 'wsaisa-home' ) ) {
 			await overviewHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-usage' ) ) {
+		if ( checkedPages.includes( 'wsaisa-usage' ) ) {
 			await usageHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-logs' ) ) {
+		if ( checkedPages.includes( 'wsaisa-logs' ) ) {
 			await activityLogHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-connections' ) ) {
+		if ( checkedPages.includes( 'wsaisa-connections' ) ) {
 			await healthHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-chat' ) ) {
+		if ( checkedPages.includes( 'wsaisa-chat' ) ) {
 			await chatConsoleHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-handoffs' ) && handoffInboxFixtureIds ) {
+		if ( checkedPages.includes( 'wsaisa-handoffs' ) && handoffInboxFixtureIds ) {
 			await handoffInboxHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-widget' ) && widgetCustomiseFixture ) {
+		if ( checkedPages.includes( 'wsaisa-widget' ) && widgetCustomiseFixture ) {
 			await widgetCustomiseHealthy( page );
 			await widgetVisibilityHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-settings' ) && advancedSettingsFixture ) {
+		if ( checkedPages.includes( 'wsaisa-settings' ) && advancedSettingsFixture ) {
 			await advancedSettingsHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-efb' ) ) {
+		if ( checkedPages.includes( 'wsaisa-efb' ) ) {
 			await efbDetailsHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-setup' ) ) {
+		if ( checkedPages.includes( 'wsaisa-setup' ) ) {
 			await setupHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-integrations' ) ) {
+		if ( checkedPages.includes( 'wsaisa-integrations' ) ) {
 			await integrationsHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-kb' ) ) {
+		if ( checkedPages.includes( 'wsaisa-kb' ) ) {
 			if ( kbAnswersFixture ) {
 				await kbAnswersHealthy( page );
 			} else if ( quickKbChecks ) {
@@ -3754,16 +3754,16 @@ async function efbDetailsHealthy( page ) {
 				await knowledgeHealthy( page );
 			}
 		}
-		if ( checkedPages.includes( 'aisaautopilot-wc-dashboard' ) ) {
+		if ( checkedPages.includes( 'wsaisa-wc-dashboard' ) ) {
 			await storeCopilotHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-form-builder' ) ) {
-			if ( process.env.AISAAUTOPILOT_BROWSER_FORM_COMPOSER_ONLY !== '1' ) {
+		if ( checkedPages.includes( 'wsaisa-form-builder' ) ) {
+			if ( process.env.WSAISA_BROWSER_FORM_COMPOSER_ONLY !== '1' ) {
 				await contentStudioNavigationHealthy( page );
 			}
 			await formComposerHealthy( page );
 		}
-		if ( checkedPages.includes( 'aisaautopilot-conversations' ) ) {
+		if ( checkedPages.includes( 'wsaisa-conversations' ) ) {
 			if ( answerDeskChecks.includes( 'all' ) || answerDeskChecks.includes( 'conversations' ) ) {
 				await answerConversationsHealthy( page );
 			}
@@ -3781,21 +3781,21 @@ async function efbDetailsHealthy( page ) {
 		if ( runSpecialistChecks ) {
 			console.log( 'CHECK specialist surfaces' );
 			await page.setViewportSize( { width: 1440, height: 960 } );
-			await page.goto( baseUrl + '/wp-admin/admin.php?page=aisaautopilot-form-builder&mode=forms', { waitUntil: 'domcontentloaded', timeout: 20000 } );
-			await page.locator( '#aisaautopilot-compose-screen' ).waitFor( { state: 'attached', timeout: 10000 } );
-			check( await page.locator( '#aisaautopilot-compose-screen' ).count() === 1, 'form builder has one compose screen' );
-			check( await page.locator( '#aisaautopilot-review-screen' ).count() === 1, 'form builder has one review screen' );
-			check( await page.locator( '#aisaautopilot-result-screen' ).count() === 1, 'form builder has one result screen' );
-			check( await page.locator( '#aisaautopilot-compose-screen' ).isVisible(), 'form builder starts on the compose screen only' );
-			check( !( await page.locator( '#aisaautopilot-review-screen' ).isVisible() ), 'form builder review is not duplicated or initially visible' );
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-builder-desktop.png' ), fullPage: true } );
+			await page.goto( baseUrl + '/wp-admin/admin.php?page=wsaisa-form-builder&mode=forms', { waitUntil: 'domcontentloaded', timeout: 20000 } );
+			await page.locator( '#wsaisa-compose-screen' ).waitFor( { state: 'attached', timeout: 10000 } );
+			check( await page.locator( '#wsaisa-compose-screen' ).count() === 1, 'form builder has one compose screen' );
+			check( await page.locator( '#wsaisa-review-screen' ).count() === 1, 'form builder has one review screen' );
+			check( await page.locator( '#wsaisa-result-screen' ).count() === 1, 'form builder has one result screen' );
+			check( await page.locator( '#wsaisa-compose-screen' ).isVisible(), 'form builder starts on the compose screen only' );
+			check( !( await page.locator( '#wsaisa-review-screen' ).isVisible() ), 'form builder review is not duplicated or initially visible' );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-builder-desktop.png' ), fullPage: true } );
 
 			await page.setViewportSize( { width: 390, height: 844 } );
-			await page.goto( baseUrl + '/wp-admin/admin.php?page=aisaautopilot-form-builder&mode=forms', { waitUntil: 'domcontentloaded', timeout: 20000 } );
-			await page.locator( '#aisaautopilot-compose-screen' ).waitFor( { state: 'attached', timeout: 10000 } );
+			await page.goto( baseUrl + '/wp-admin/admin.php?page=wsaisa-form-builder&mode=forms', { waitUntil: 'domcontentloaded', timeout: 20000 } );
+			await page.locator( '#wsaisa-compose-screen' ).waitFor( { state: 'attached', timeout: 10000 } );
 			const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 			check( !mobileOverflow, 'form builder has no horizontal overflow at 390px width' );
-			await page.screenshot( { path: path.join( screenshotDir, 'aisaautopilot-form-builder-mobile.png' ), fullPage: true } );
+			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-builder-mobile.png' ), fullPage: true } );
 
 			const publicPage = await context.newPage();
 			await publicPage.goto( baseUrl + '/', { waitUntil: 'domcontentloaded', timeout: 20000 } );
@@ -3804,7 +3804,7 @@ async function efbDetailsHealthy( page ) {
 			check( await publicPage.evaluate( () => 'speechSynthesis' in window ), 'browser exposes text-to-speech capability for widget responses' );
 			let voiceRequest = false;
 			publicPage.on( 'request', ( request ) => {
-				if ( request.url().includes( '/aisaautopilot/v1/public/voice' ) && request.method() === 'POST' ) { voiceRequest = true; }
+				if ( request.url().includes( '/wsaisa/v1/public/voice' ) && request.method() === 'POST' ) { voiceRequest = true; }
 			} );
 			await publicPage.locator( '#spw-toggle' ).click();
 			await publicPage.locator( '#spw-mic' ).click();
@@ -3815,13 +3815,13 @@ async function efbDetailsHealthy( page ) {
 			const publicOverflow = await publicPage.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 			check( !publicOverflow, 'public widget has no desktop horizontal overflow' );
 		} else {
-			console.log( 'SKIP specialist surfaces by AISAAUTOPILOT_BROWSER_SKIP_SPECIALIST' );
+			console.log( 'SKIP specialist surfaces by WSAISA_BROWSER_SKIP_SPECIALIST' );
 		}
 
-		check( aisaautopilotConsoleErrors.length === 0, 'AISAAutoPilot pages produce no AISAAutoPilot JavaScript console errors' );
-		check( aisaautopilotPageErrors.length === 0, 'AISAAutoPilot admin pages produce no uncaught page errors' );
-		if ( aisaautopilotPageErrors.length ) {
-			console.log( 'PAGE_ERRORS ' + aisaautopilotPageErrors.map( ( item ) => ( item.url + ' :: ' + item.message + ' :: ' + item.stack ).replace( /[\r\n]+/g, ' ' ) ).join( ' | ' ) );
+		check( wsaisaConsoleErrors.length === 0, 'AI Site Assistant pages produce no AI Site Assistant JavaScript console errors' );
+		check( wsaisaPageErrors.length === 0, 'AI Site Assistant admin pages produce no uncaught page errors' );
+		if ( wsaisaPageErrors.length ) {
+			console.log( 'PAGE_ERRORS ' + wsaisaPageErrors.map( ( item ) => ( item.url + ' :: ' + item.message + ' :: ' + item.stack ).replace( /[\r\n]+/g, ' ' ) ).join( ' | ' ) );
 		}
 		console.log( 'FAILED_RESPONSES ' + failedResponses.length + ( failedResponses.length ? ' :: ' + failedResponses.join( ' | ' ) : '' ) );
 		console.log( 'COMPLETE browser assertions (' + failures.length + ' failures)' );

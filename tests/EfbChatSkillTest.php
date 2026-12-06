@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
-use AISAAutoPilot\Efb\EfbChatSkill;
-use AISAAutoPilot\Providers\ProviderInterface;
+use WSAISA\Efb\EfbChatSkill;
+use WSAISA\Providers\ProviderInterface;
 use PHPUnit\Framework\TestCase;
 
 final class EfbChatSkillTest extends TestCase {
@@ -14,7 +14,7 @@ final class EfbChatSkillTest extends TestCase {
 		$skill    = new EfbChatSkill( $provider );
 		$field    = array( 'id' => 'email', 'label' => 'Work email', 'type' => 'email' );
 
-		$skill->respond( 'Make this required', array(), true, array( $field ), array(), array( 'tier' => 'free' ), $field );
+		$skill->respond( 'Make this required', array(), true, array( $field ), array(), $field );
 
 		$this->assertStringContainsString( 'SELECTED_FIELD: id="email" label="Work email" type=email', $provider->user_prompt );
 		$this->assertStringContainsString( 'CURRENT_FIELDS:', $provider->user_prompt );
@@ -25,7 +25,7 @@ final class EfbChatSkillTest extends TestCase {
 		$skill    = new EfbChatSkill( $provider );
 		$field    = array( 'id' => 'email', 'label' => 'Email', 'type' => 'email' );
 
-		$skill->respond( 'Build a form', array(), false, array(), array(), array(), $field );
+		$skill->respond( 'Build a form', array(), false, array(), array(), $field );
 
 		$this->assertStringNotContainsString( 'SELECTED_FIELD:', $provider->user_prompt );
 	}

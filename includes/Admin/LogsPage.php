@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Activity\ActivityTimeline;
+use WSAISA\Activity\ActivityTimeline;
 
 /**
  * Canonical mockup-shaped Activity Log.
@@ -22,7 +22,7 @@ final class LogsPage {
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$groups = ( new ActivityTimeline() )->groups( 100 );
@@ -35,12 +35,12 @@ final class LogsPage {
 			<section class="sp-screen">
 				<?php
 				Ui::page_header(
-					__( 'Activity Log', 'ai-site-assistant-autopilot' ),
-					__( 'Recorded AutoPilot activity, with a real draft link when one is available.', 'ai-site-assistant-autopilot' ),
+					__( 'Activity Log', 'whitestudio-ai-site-assistant' ),
+					__( 'Recorded AI Site Assistant activity, with a real draft link when one is available.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'   => ConnectionChip::derive(),
 						'action' => array(
-							'label' => __( 'Export CSV', 'ai-site-assistant-autopilot' ),
+							'label' => __( 'Export CSV', 'whitestudio-ai-site-assistant' ),
 							'url'   => LogExport::url(),
 						),
 					)
@@ -50,9 +50,9 @@ final class LogsPage {
 				<div class="sp-pagebody">
 					<?php if ( array() === $groups ) : ?>
 						<section class="sp-activity-empty" data-sp-activity-empty aria-labelledby="sp-activity-empty-title">
-							<span class="sp-activity-empty__icon" aria-hidden="true"><?php echo Ui::icon( 'clock', 21, '#5c5f80', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
-							<h2 class="sp-activity-empty__title" id="sp-activity-empty-title"><?php esc_html_e( 'No changes yet', 'ai-site-assistant-autopilot' ); ?></h2>
-							<p class="sp-activity-empty__copy"><?php esc_html_e( 'No activity is currently stored. New AutoPilot events will appear here.', 'ai-site-assistant-autopilot' ); ?></p>
+							<span class="sp-activity-empty__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'clock', 21, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+							<h2 class="sp-activity-empty__title" id="sp-activity-empty-title"><?php esc_html_e( 'No changes yet', 'whitestudio-ai-site-assistant' ); ?></h2>
+							<p class="sp-activity-empty__copy"><?php esc_html_e( 'No activity is currently stored. New AI Site Assistant events will appear here.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</section>
 					<?php else : ?>
 						<div class="sp-activity-timeline" data-sp-activity-timeline>
@@ -66,7 +66,7 @@ final class LogsPage {
 										echo esc_html(
 											sprintf(
 												/* translators: %s: number of older days in the activity log. */
-												_n( 'Show earlier activity (%s more day)', 'Show earlier activity (%s more days)', count( $older ), 'ai-site-assistant-autopilot' ),
+												_n( 'Show earlier activity (%s more day)', 'Show earlier activity (%s more days)', count( $older ), 'whitestudio-ai-site-assistant' ),
 												number_format_i18n( count( $older ) )
 											)
 										);
@@ -115,7 +115,7 @@ final class LogsPage {
 							echo esc_html(
 								sprintf(
 									/* translators: %s: number of hidden events for this day. */
-									_n( 'Show %s more event', 'Show %s more events', count( $folded ), 'ai-site-assistant-autopilot' ),
+									_n( 'Show %s more event', 'Show %s more events', count( $folded ), 'whitestudio-ai-site-assistant' ),
 									number_format_i18n( count( $folded ) )
 								)
 							);

@@ -6,14 +6,14 @@
 
 | ترتیب | برچسب | slug | کلاس | اسکریپت | tabها یا حالت‌ها | آزمون‌های اصلی |
 |---|---|---|---|---|---|---|
-| 1 | Overview | `aisaautopilot-home` | `HomePage` | — | چهار تب داخلی (زیر را ببینید)؛ حالت روز اول، کارهای منتظر، آمار هفته | `wordpress_overview_metrics_integration`، `wordpress_overview_states_integration`، `overviewHealthy` |
-| 2 | Setup & Connection | `aisaautopilot-setup` | `SettingsPage::render_wizard()` | `setup-wizard.js` | ویزارد چهار مرحله‌ای: provider، کلید و آزمون، مدل، یکپارچه‌سازی‌ها | `wordpress_setup_verification_integration`، `setupHealthy` |
-| 3 | Integrations | `aisaautopilot-integrations` | `IntegrationsPage` | `integrations.js` | چهار گروه و شش کارت قابلیت با dialog پیکربندی | `wordpress_integrations_hub_integration`، `integrationsHealthy` |
-| 4 | Site Knowledge | `aisaautopilot-kb` | `KnowledgeBasePage` | `knowledge-base.js` | Overview، Collections، Queue، Sources؛ tabهای پنهان `ask` و `entries` | `wordpress_knowledge_hub_integration`، `knowledgeHealthy` |
-| 5 | Answer Desk | `aisaautopilot-conversations` | `AnswerConversationsPage` و برای tabها `AnswerDeskWidgetPage`، `AnswerDeskHandoffPage`، `AnswerDeskVoicePage` | `answer-widget.js`، `answer-handoff.js`، `answer-voice.js` | Conversations، Widget، Human handoff، Real-time voice | `wordpress_answer_*_integration`، `answer*Healthy` |
-| 6 | Store Copilot | `aisaautopilot-wc-dashboard` | `StoreCopilotPage` | `woocommerce.js` | حالت واقعی بدون WooCommerce، محصولات فقط‌خواندنی، قابلیت‌ها | `wordpress_store_copilot_*_integration`، `storeCopilotHealthy` |
-| 7 | Content Studio | `aisaautopilot-form-builder` | `CopilotPage` | `content-studio.js`؛ در History هیچ | Write، Templates، History؛ لینک قدیمی `mode=forms` هنوز کار می‌کند اما دیگر مقصد تازه‌ای برایش ساخته نمی‌شود (زیر: Form Studio) | `wordpress_content_studio_*_integration`، `contentStudioNavigationHealthy` |
-| 8 | **Form Studio** (تا ۲۰۲۶-۰۹-۱۷: «Form Composer»، deep link زیر Content Studio) | `aisaautopilot-form-studio` | `CopilotPage::render_forms()` | `content-studio.js` | compose/review/result برای فرم‌های AI-محور | `wordpress_content_studio_navigation_integration`، `wordpress_form_composer_page_integration` |
+| 1 | Overview | `wsaisa-home` | `HomePage` | — | چهار تب داخلی (زیر را ببینید)؛ حالت روز اول، کارهای منتظر، آمار هفته | `wordpress_overview_metrics_integration`، `wordpress_overview_states_integration`، `overviewHealthy` |
+| 2 | Setup & Connection | `wsaisa-setup` | `SettingsPage::render_wizard()` | `setup-wizard.js` | ویزارد چهار مرحله‌ای: provider، کلید و آزمون، مدل، یکپارچه‌سازی‌ها | `wordpress_setup_verification_integration`، `setupHealthy` |
+| 3 | Integrations | `wsaisa-integrations` | `IntegrationsPage` | `integrations.js` | چهار گروه و شش کارت قابلیت با dialog پیکربندی | `wordpress_integrations_hub_integration`، `integrationsHealthy` |
+| 4 | Site Knowledge | `wsaisa-kb` | `KnowledgeBasePage` | `knowledge-base.js` | Overview، Collections، Queue، Sources؛ tabهای پنهان `ask` و `entries` | `wordpress_knowledge_hub_integration`، `knowledgeHealthy` |
+| 5 | Answer Desk | `wsaisa-conversations` | `AnswerConversationsPage` و برای tabها `AnswerDeskWidgetPage`، `AnswerDeskHandoffPage`، `AnswerDeskVoicePage` | `answer-widget.js`، `answer-handoff.js`، `answer-voice.js` | Conversations، Widget، Human handoff، Real-time voice | `wordpress_answer_*_integration`، `answer*Healthy` |
+| 6 | Store Assistant | `wsaisa-wc-dashboard` | `StoreCopilotPage` | `woocommerce.js` | حالت واقعی بدون WooCommerce، محصولات فقط‌خواندنی، قابلیت‌ها | `wordpress_store_copilot_*_integration`، `storeCopilotHealthy` |
+| 7 | Content Studio | `wsaisa-form-builder` | `CopilotPage` | `content-studio.js`؛ در History هیچ | Write، Templates، History؛ لینک قدیمی `mode=forms` هنوز کار می‌کند اما دیگر مقصد تازه‌ای برایش ساخته نمی‌شود (زیر: Form Studio) | `wordpress_content_studio_*_integration`، `contentStudioNavigationHealthy` |
+| 8 | **Form Studio** (تا ۲۰۲۶-۰۹-۱۷: «Form Composer»، deep link زیر Content Studio) | `wsaisa-form-studio` | `CopilotPage::render_forms()` | `content-studio.js` | compose/review/result برای فرم‌های AI-محور | `wordpress_content_studio_navigation_integration`، `wordpress_form_composer_page_integration` |
 
 برچسب فارسی Form Studio «استودیوی فرم» است (هم‌خانواده با «استودیوی محتوا»؛ ترجمه در T56 افزوده شد، چون تغییر نام T54 شش رشتهٔ نمایشی را در `fa_IR` انگلیسی گذاشته بود). کل IA (منو، هر ۸ صفحه، چهار تب Overview و لینک عمیق قدیمی) با `tests/admin_ia_browser_matrix.cjs` در مرورگر سنجیده می‌شود.
 
@@ -25,10 +25,10 @@ Usage & Cost، Health و Activity Log تا ۲۰۲۶-۰۹-۱۷ سه آیتم مس
 
 | تب | slug | کلاس | اسکریپت | آزمون‌های اصلی |
 |---|---|---|---|---|
-| Overview | `aisaautopilot-home` | `HomePage` | — | (جدول بالا) |
-| Usage & Cost | `aisaautopilot-usage` | `UsagePage` | `usage.js` | `wordpress_usage_page_integration`، `wordpress_usage_*_integration`، `usageHealthy` |
-| Health | `aisaautopilot-connections` | `ConnectionsPage` | `connections.js` | `wordpress_health_*_integration`، `healthHealthy` |
-| Activity Log | `aisaautopilot-logs` | `LogsPage` | — | `wordpress_activity_log_*_integration`، `activity_log_browser_matrix` |
+| Overview | `wsaisa-home` | `HomePage` | — | (جدول بالا) |
+| Usage & Cost | `wsaisa-usage` | `UsagePage` | `usage.js` | `wordpress_usage_page_integration`، `wordpress_usage_*_integration`، `usageHealthy` |
+| Health | `wsaisa-connections` | `ConnectionsPage` | `connections.js` | `wordpress_health_*_integration`، `healthHealthy` |
+| Activity Log | `wsaisa-logs` | `LogsPage` | — | `wordpress_activity_log_*_integration`، `activity_log_browser_matrix` |
 
 ## یازده alias پنهان
 
@@ -36,17 +36,17 @@ Usage & Cost، Health و Activity Log تا ۲۰۲۶-۰۹-۱۷ سه آیتم مس
 
 | slug | کلاس | مالک در منو | اسکریپت | کاربرد | آزمون |
 |---|---|---|---|---|---|
-| `aisaautopilot-settings` | `SettingsPage::render_advanced()` | Setup & Connection | `settings.js` | تنظیمات پیشرفته: جست‌وجوی معنایی، صدا، فرم‌ها و تحویل، دستیار عمومی. اتصال فقط‌خواندنی است. | `wordpress_advanced_settings_integration`، `advanced_settings_browser_matrix` |
-| `aisaautopilot-forms` | `NativeFormsPage` | Content Studio | `native-forms.js` | فهرست فرم‌های بومی، shortcode با دکمهٔ کپی، آزمون تحویل ایمیل. دکمهٔ «Create a form» به Form Studio می‌رود | `wordpress_phase1_integration` |
-| `aisaautopilot-history` | `HistoryPage` | Content Studio | — | تاریخچهٔ پیش‌نویس‌های ساخته‌شده و خروجی CSV | `wordpress_content_studio_history_*_integration` |
-| `aisaautopilot-chat` | `ChatPage` | Site Knowledge | `chat.js`، `voice.js` | کنسول «Ask your knowledge base» برای آزمودن پاسخ‌ها | `wordpress_chat_console_integration`، `chat_console_browser_matrix` |
-| `aisaautopilot-efb` | `EasyFormBuilderPage` | Integrations | — | جزئیات Copilot فرم‌ساز EFB: عملیات مجاز، حوزه‌های ممنوع، آخرین تغییر | `wordpress_efb_details_integration`، `efb_details_browser_matrix` |
-| `aisaautopilot-woocommerce` | `WooCommerceSettings` | Store Copilot | `woocommerce.js` | همان قرارداد قابلیت‌های Store Copilot | `wordpress_phase1_integration` |
-| `aisaautopilot-widget` | `ChatWidgetSettings` | Answer Desk | `widget-settings.js`، `handoff-inbox.js` | سفارشی‌سازی ویجت و ثبت گفت‌وگو و حریم خصوصی | `wordpress_widget_customise_integration`، `widget_customise_browser_matrix` |
-| `aisaautopilot-handoffs` | `HandoffInboxPage` | Answer Desk | `handoff-inbox.js` | صندوق درخواست‌های انتقال به انسان | `wordpress_handoff_inbox_integration`، `handoff_inbox_browser_matrix` |
-| `aisaautopilot-usage` | `UsagePage` | Overview (تب) | `usage.js` | همان محتوای جدول تب‌های Overview بالا | همان‌جا |
-| `aisaautopilot-connections` | `ConnectionsPage` | Overview (تب) | `connections.js` | همان محتوای جدول تب‌های Overview بالا | همان‌جا |
-| `aisaautopilot-logs` | `LogsPage` | Overview (تب) | — | همان محتوای جدول تب‌های Overview بالا | همان‌جا |
+| `wsaisa-settings` | `SettingsPage::render_advanced()` | Setup & Connection | `settings.js` | تنظیمات پیشرفته: جست‌وجوی معنایی، صدا، فرم‌ها و تحویل، دستیار عمومی. اتصال فقط‌خواندنی است. | `wordpress_advanced_settings_integration`، `advanced_settings_browser_matrix` |
+| `wsaisa-forms` | `NativeFormsPage` | Content Studio | `native-forms.js` | فهرست فرم‌های بومی، shortcode با دکمهٔ کپی، آزمون تحویل ایمیل. دکمهٔ «Create a form» به Form Studio می‌رود | `wordpress_phase1_integration` |
+| `wsaisa-history` | `HistoryPage` | Content Studio | — | تاریخچهٔ پیش‌نویس‌های ساخته‌شده و خروجی CSV | `wordpress_content_studio_history_*_integration` |
+| `wsaisa-chat` | `ChatPage` | Site Knowledge | `chat.js`، `voice.js` | کنسول «Ask your knowledge base» برای آزمودن پاسخ‌ها | `wordpress_chat_console_integration`، `chat_console_browser_matrix` |
+| `wsaisa-efb` | `EasyFormBuilderPage` | Integrations | — | جزئیات Copilot فرم‌ساز EFB: عملیات مجاز، حوزه‌های ممنوع، آخرین تغییر | `wordpress_efb_details_integration`، `efb_details_browser_matrix` |
+| `wsaisa-woocommerce` | `WooCommerceSettings` | Store Assistant | `woocommerce.js` | همان قرارداد قابلیت‌های Store Assistant | `wordpress_phase1_integration` |
+| `wsaisa-widget` | `ChatWidgetSettings` | Answer Desk | `widget-settings.js`، `handoff-inbox.js` | سفارشی‌سازی ویجت و ثبت گفت‌وگو و حریم خصوصی | `wordpress_widget_customise_integration`، `widget_customise_browser_matrix` |
+| `wsaisa-handoffs` | `HandoffInboxPage` | Answer Desk | `handoff-inbox.js` | صندوق درخواست‌های انتقال به انسان | `wordpress_handoff_inbox_integration`، `handoff_inbox_browser_matrix` |
+| `wsaisa-usage` | `UsagePage` | Overview (تب) | `usage.js` | همان محتوای جدول تب‌های Overview بالا | همان‌جا |
+| `wsaisa-connections` | `ConnectionsPage` | Overview (تب) | `connections.js` | همان محتوای جدول تب‌های Overview بالا | همان‌جا |
+| `wsaisa-logs` | `LogsPage` | Overview (تب) | — | همان محتوای جدول تب‌های Overview بالا | همان‌جا |
 
 ## قرارداد سطح‌های بازطراحی‌شده در بستهٔ «سطح‌های بیرون از موکاپ»
 

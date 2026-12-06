@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Connectors;
-use AISAAutoPilot\Core\Settings;
+namespace WSAISA\Connectors;
+use WSAISA\Core\Settings;
 /**
  * WooCommerce Connector — detects WooCommerce, checks capabilities,
  * and provides the foundation for WooCommerce AI operations.
@@ -36,7 +36,7 @@ final class WooCommerceConnector {
 		return current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' );
 	}
 
-	/** Whether AISAAutoPilot's deliberately small Phase 1 Woo workflow is enabled. */
+	/** Whether AI Site Assistant's deliberately small Phase 1 Woo workflow is enabled. */
 	public static function is_ai_enabled(): bool {
 
 		$settings = self::get_settings();
@@ -44,7 +44,7 @@ final class WooCommerceConnector {
 	}
 
 	/**
-	 * Read the non-secret Store Copilot settings with Phase 1 invariants.
+	 * Read the non-secret Store Assistant settings with Phase 1 invariants.
 	 *
 	 * `auto_draft` and `enable_edit` are deliberately fixed: a proposal can only
 	 * create one simple product draft, and it can never edit an existing product.
@@ -138,7 +138,7 @@ final class WooCommerceConnector {
 	}
 
 	/**
-	 * Read a compact, non-mutating product list for the Store Copilot mockup.
+	 * Read a compact, non-mutating product list for the Store Assistant mockup.
 	 * The rows intentionally have no edit action: Phase 1 can inspect products
 	 * but cannot mutate an existing one.
 	 *
@@ -170,12 +170,12 @@ final class WooCommerceConnector {
 			}
 
 			$status_object = get_post_status_object( (string) $post->post_status );
-			$generated     = '1' === (string) get_post_meta( (int) $post->ID, '_aisaautopilot_generated', true );
+			$generated     = '1' === (string) get_post_meta( (int) $post->ID, '_wsaisa_generated', true );
 			$rows[]        = array(
 				'id'        => (int) $post->ID,
 				'name'      => (string) $post->post_title,
-				'category'  => $categories ? implode( ', ', $categories ) : __( 'Uncategorized', 'ai-site-assistant-autopilot' ),
-				'origin'    => $generated ? __( 'Created by AutoPilot', 'ai-site-assistant-autopilot' ) : __( 'Existing product', 'ai-site-assistant-autopilot' ),
+				'category'  => $categories ? implode( ', ', $categories ) : __( 'Uncategorized', 'whitestudio-ai-site-assistant' ),
+				'origin'    => $generated ? __( 'Created by AI Site Assistant', 'whitestudio-ai-site-assistant' ) : __( 'Existing product', 'whitestudio-ai-site-assistant' ),
 				'status'    => $status_object ? (string) $status_object->label : ucfirst( (string) $post->post_status ),
 				'generated' => $generated,
 			);

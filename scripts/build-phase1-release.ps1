@@ -15,9 +15,9 @@ if ([string]::IsNullOrWhiteSpace($SourceDirectory)) { $SourceDirectory = $plugin
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $pluginRoot 'dist' }
 
 $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
-$manifest = Join-Path $source 'ai-site-assistant-autopilot.php'
+$manifest = Join-Path $source 'whitestudio-ai-site-assistant.php'
 if (-not (Test-Path -LiteralPath $manifest)) {
-	throw "AISAAutoPilot plugin manifest was not found: $manifest"
+	throw "AI Site Assistant plugin manifest was not found: $manifest"
 }
 
 $header = Get-Content -LiteralPath $manifest -Raw
@@ -27,8 +27,8 @@ if ($header -notmatch '(?m)^ \* Version: ([0-9.]+)$') {
 $version = $Matches[1]
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
-$poFile = Join-Path $source 'languages\ai-site-assistant-autopilot-fa_IR.po'
-$moFile = Join-Path $source 'languages\ai-site-assistant-autopilot-fa_IR.mo'
+$poFile = Join-Path $source 'languages\whitestudio-ai-site-assistant-fa_IR.po'
+$moFile = Join-Path $source 'languages\whitestudio-ai-site-assistant-fa_IR.mo'
 $msgfmtCandidates = @()
 if ($env:ProgramFiles) {
 	$msgfmtCandidates += Join-Path $env:ProgramFiles 'Git\usr\bin\msgfmt.exe'
@@ -42,7 +42,7 @@ $msgfmt = $msgfmtCandidates | Where-Object { Test-Path -LiteralPath $_ } | Selec
 # throwaway file here instead of overwriting languages\*.mo: compiling with
 # msgfmt produced a different, hash-tabled MO and silently changed the worktree.
 if ( (Test-Path -LiteralPath $poFile) -and $msgfmt ) {
-	$moCheck = Join-Path ([System.IO.Path]::GetTempPath()) ('aisaautopilot-mo-check-' + [System.Guid]::NewGuid().ToString('N') + '.mo')
+	$moCheck = Join-Path ([System.IO.Path]::GetTempPath()) ('wsaisa-mo-check-' + [System.Guid]::NewGuid().ToString('N') + '.mo')
 	try {
 		& $msgfmt --check --output-file $moCheck $poFile
 		if ($LASTEXITCODE -ne 0) {
@@ -61,8 +61,8 @@ if ( (Test-Path -LiteralPath $poFile) -and $msgfmt ) {
 }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$stage = Join-Path ([System.IO.Path]::GetTempPath()) "ai-site-assistant-autopilot-build-$stamp"
-$packageRoot = Join-Path $stage 'ai-site-assistant-autopilot'
+$stage = Join-Path ([System.IO.Path]::GetTempPath()) "whitestudio-ai-site-assistant-build-$stamp"
+$packageRoot = Join-Path $stage 'whitestudio-ai-site-assistant'
 New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
 
 # 'test-artifacts' holds QA screenshots and gate logs written next to the source
@@ -80,7 +80,7 @@ if ($LASTEXITCODE -gt 7) {
 	throw "robocopy failed with exit code $LASTEXITCODE."
 }
 
-$zip = Join-Path $OutputDirectory "ai-site-assistant-autopilot-$version.zip"
+$zip = Join-Path $OutputDirectory "whitestudio-ai-site-assistant-$version.zip"
 # The ZIP spec requires '/' as the path separator. Both Compress-Archive and
 # ZipFile::CreateFromDirectory on Windows PowerShell 5.1 write '\' instead;
 # Windows unzip tools tolerate it, but on WordPress.org (Linux) each entry then
@@ -110,7 +110,7 @@ $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
 try {
 	$rawEntries = @($archive.Entries.FullName)
 	$entries = @($rawEntries | ForEach-Object { $_ -replace '\\', '/' })
-	foreach ($required in @('ai-site-assistant-autopilot/ai-site-assistant-autopilot.php', 'ai-site-assistant-autopilot/readme.txt', 'ai-site-assistant-autopilot/includes/Core/Plugin.php')) {
+	foreach ($required in @('whitestudio-ai-site-assistant/whitestudio-ai-site-assistant.php', 'whitestudio-ai-site-assistant/readme.txt', 'whitestudio-ai-site-assistant/includes/Core/Plugin.php')) {
 		if ($entries -notcontains $required) {
 			throw "Release archive is missing required file: $required"
 		}
@@ -124,7 +124,7 @@ try {
 	# The exclusion lists above are deny-lists, so a stray file dropped in the
 	# plugin root would ship silently. WordPress.org rejects unexpected developer
 	# scripts, so the root is an allow-list instead.
-	$allowedRoot = @('ai-site-assistant-autopilot.php', 'uninstall.php', 'readme.txt')
+	$allowedRoot = @('whitestudio-ai-site-assistant.php', 'uninstall.php', 'readme.txt')
 	$unexpected = $entries | Where-Object {
 		$parts = $_.Split('/')
 		($parts.Count -eq 2) -and ($allowedRoot -notcontains $parts[1])

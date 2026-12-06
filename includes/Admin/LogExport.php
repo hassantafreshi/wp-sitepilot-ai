@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Activity\ActivityFeed;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Activity\ActivityFeed;
+use WSAISA\Logging\Logger;
 
 /**
  * Capability- and nonce-checked CSV export for the Activity Log (mockup D-12).
@@ -16,7 +16,7 @@ use AISAAutoPilot\Logging\Logger;
  */
 final class LogExport {
 
-	private const ACTION  = 'aisaautopilot_export_logs';
+	private const ACTION  = 'wsaisa_export_logs';
 	private const COLUMNS = array( 'time', 'level', 'event', 'trace_id', 'action_id', 'connector_id', 'message' );
 
 	public function register(): void {
@@ -74,18 +74,18 @@ final class LogExport {
 
 	public function handle_export(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to export the activity log.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to export the activity log.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		check_admin_referer( self::ACTION );
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename=aisaautopilot-activity-' . gmdate( 'Ymd-His' ) . '.csv' );
+		header( 'Content-Disposition: attachment; filename=wsaisa-activity-' . gmdate( 'Ymd-His' ) . '.csv' );
 
 		$stream = fopen( 'php://output', 'w' );
 		if ( false === $stream ) {
-			wp_die( esc_html__( 'Could not open the export stream.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'Could not open the export stream.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$this->write_csv( $stream );

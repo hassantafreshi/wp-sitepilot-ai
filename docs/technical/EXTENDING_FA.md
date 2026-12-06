@@ -4,17 +4,17 @@
 
 | filter | ورودی | کاربرد |
 |---|---|---|
-| `aisaautopilot_provider_presets` | آرایهٔ presetها | افزودن یا تغییر provider در فهرست Setup. هر preset باید `label`، `group`، `api` (`openai` یا `anthropic`)، `baseUrl`، `model`، `models`، `embeddings` و `note` داشته باشد. |
-| `aisaautopilot_allow_insecure_provider_url` | `bool $allow`، `string $endpoint` | اجازهٔ HTTP ساده برای provider یا تبدیل گفتار در شبکهٔ خصوصی مورد اعتماد. پیش‌فرض false است. |
-| `aisaautopilot_efb_available` | `bool` | بازنویسی نتیجهٔ تشخیص EFB، مثلاً در آزمون |
-| `aisaautopilot_efb_create_form` | پارامترهای ساخت فرم EFB | مداخله در ساخت فرم EFB |
+| `wsaisa_provider_presets` | آرایهٔ presetها | افزودن یا تغییر provider در فهرست Setup. هر preset باید `label`، `group`، `api` (`openai` یا `anthropic`)، `baseUrl`، `model`، `models`، `embeddings` و `note` داشته باشد. |
+| `wsaisa_allow_insecure_provider_url` | `bool $allow`، `string $endpoint` | اجازهٔ HTTP ساده برای provider یا تبدیل گفتار در شبکهٔ خصوصی مورد اعتماد. پیش‌فرض false است. |
+| `wsaisa_efb_available` | `bool` | بازنویسی نتیجهٔ تشخیص EFB، مثلاً در آزمون |
+| `wsaisa_efb_create_form` | پارامترهای ساخت فرم EFB | مداخله در ساخت فرم EFB |
 
 ## shortcodeها
 
 | shortcode | کاربرد |
 |---|---|
-| `[aisaautopilot_chat]` | قرار دادن ویجت Answer Desk در محتوا، با همان دروازه‌های نمایش |
-| `[aisaautopilot_form id="123"]` | نمایش فرم بومی تأییدشده. پاسخ‌ها فقط ایمیل می‌شوند. |
+| `[wsaisa_chat]` | قرار دادن ویجت Answer Desk در محتوا، با همان دروازه‌های نمایش |
+| `[wsaisa_form id="123"]` | نمایش فرم بومی تأییدشده. پاسخ‌ها فقط ایمیل می‌شوند. |
 
 ## افزودن connector فرم
 
@@ -33,7 +33,7 @@
 1. **جایگاه:** menu تازه نسازید. صفحه را به‌صورت alias در `AdminMenu::register()` و `ALIAS_OWNERS` یا به‌صورت tab در ناوبری موجود اضافه کنید.
 2. **ساختار صفحه:**
    - با `Ui::page_header()` شروع کنید؛
-   - از tokenهای `aisaautopilot-ui.css` و propertyهای منطقی استفاده کنید؛
+   - از tokenهای `wsaisa-ui.css` و propertyهای منطقی استفاده کنید؛
    - هر رشته را با text domain قابل ترجمه کنید؛
    - متن JS را با `Ui::json_script()` بدهید؛
    - اسکریپت را در `SCREEN_SCRIPTS` و انتظار آن را در `tests/local_admin_assets_smoke.php` ثبت کنید.

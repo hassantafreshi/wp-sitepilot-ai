@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Support;
+namespace WSAISA\Support;
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Core\Settings;
+use WSAISA\Logging\Logger;
 
 class HandoffService {
 	private PdfExporter $pdf;

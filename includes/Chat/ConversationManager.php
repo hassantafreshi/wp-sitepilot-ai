@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Chat;
+namespace WSAISA\Chat;
 
 /**
- * Manages chat conversations in a custom DB table (wp_aisaautopilot_chats).
+ * Manages chat conversations in a custom DB table (wp_wsaisa_chats).
  *
  * Each conversation has:
  * - id, title, messages (JSON), created_at, updated_at, user_id
@@ -15,7 +15,7 @@ final class ConversationManager {
 
 	private \wpdb $db;
 
-	public const TABLE = 'aisaautopilot_chats';
+	public const TABLE = 'wsaisa_chats';
 
 	public function __construct( ?\wpdb $db = null ) {
 		$this->db = $db ?? $GLOBALS['wpdb'];
@@ -67,7 +67,7 @@ final class ConversationManager {
 			$this->table(),
 			array(
 				'user_id'       => get_current_user_id(),
-				'title'         => $title ?: __( 'New conversation', 'ai-site-assistant-autopilot' ),
+				'title'         => $title ?: __( 'New conversation', 'whitestudio-ai-site-assistant' ),
 				'messages'      => '[]',
 				'message_count' => 0,
 				'created_at'    => $now,
@@ -106,7 +106,7 @@ final class ConversationManager {
 		// Auto-generate title from first user message.
 		$title = $row['title'];
 		// A conversation created under a translated locale stores the translated placeholder.
-		if ( 'user' === $message['role'] && in_array( (string) $title, array( '', 'New conversation', __( 'New conversation', 'ai-site-assistant-autopilot' ) ), true ) ) {
+		if ( 'user' === $message['role'] && in_array( (string) $title, array( '', 'New conversation', __( 'New conversation', 'whitestudio-ai-site-assistant' ) ), true ) ) {
 			$title = mb_substr( wp_strip_all_tags( $message['content'] ), 0, 60 );
 		}
 

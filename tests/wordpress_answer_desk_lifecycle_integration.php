@@ -9,15 +9,15 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\ChatWidgetController;
-use AISAAutoPilot\Api\PublicChatController;
-use AISAAutoPilot\Core\Plugin;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Frontend\ChatWidget;
-use AISAAutoPilot\Frontend\WidgetRenderer;
+use WSAISA\Api\ChatWidgetController;
+use WSAISA\Api\PublicChatController;
+use WSAISA\Core\Plugin;
+use WSAISA\Core\Settings;
+use WSAISA\Frontend\ChatWidget;
+use WSAISA\Frontend\WidgetRenderer;
 
 wp_set_current_user( 1 );
 
@@ -164,14 +164,14 @@ try {
 		&& true === ( $active_settings['handoff_enabled'] ?? false )
 		&& 1 === substr_count( $active_markup, 'id="spw-toggle"' )
 		&& false !== strpos( $active_markup, 'class="spw-handoff"' )
-		&& false === strpos( $active_markup, 'aisaautopilot-public-chat' )
+		&& false === strpos( $active_markup, 'wsaisa-public-chat' )
 		&& 400 === $active_response->get_status()
 		&& 'empty' === ( $active_response->get_data()['code'] ?? '' ),
 		'When both gates and one channel are configured, one full Answer Desk widget is live with logging and handoff contracts'
 	);
 
 	Plugin::instance()->enqueue_widget_assets();
-	$localized_widget_data = (string) wp_scripts()->get_data( 'aisaautopilot-widget', 'data' );
+	$localized_widget_data = (string) wp_scripts()->get_data( 'wsaisa-widget', 'data' );
 	$check(
 		false !== strpos( $localized_widget_data, 'Lifecycle greeting' )
 		&& false !== strpos( $localized_widget_data, 'Lifecycle voice' )

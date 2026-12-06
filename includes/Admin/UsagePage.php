@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * Usage dashboard - token consumption and a monthly token cap.
@@ -13,11 +13,11 @@ use AISAAutoPilot\Usage\UsageTracker;
  */
 final class UsagePage {
 
-	public const SLUG = 'aisaautopilot-usage';
+	public const SLUG = 'wsaisa-usage';
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$report     = ( new UsageTracker() )->get_report();
@@ -39,12 +39,12 @@ final class UsagePage {
 			<section class="sp-screen">
 				<?php
 				Ui::page_header(
-					__( 'Usage & Cost', 'ai-site-assistant-autopilot' ),
-					__( 'Token usage, and where it went.', 'ai-site-assistant-autopilot' ),
+					__( 'Usage & Cost', 'whitestudio-ai-site-assistant' ),
+					__( 'Token usage, and where it went.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'   => ConnectionChip::derive(),
 						'action' => array(
-							'label' => __( 'Set a token cap', 'ai-site-assistant-autopilot' ),
+							'label' => __( 'Set a token cap', 'whitestudio-ai-site-assistant' ),
 							'type'  => 'button',
 							'id'    => 'sp-usage-cap-open',
 						),
@@ -57,11 +57,11 @@ final class UsagePage {
 						<section class="sp-card sp-card--solid sp-usage__card" data-sp-usage-card="cap" aria-labelledby="sp-usage-cap-title">
 							<div class="sp-usage__summary">
 								<div>
-									<h2 class="sp-usage__total" id="sp-usage-cap-title" data-sp-usage-total><bdi><?php echo esc_html( $this->token_label( $used ) . ' ' . __( 'used', 'ai-site-assistant-autopilot' ) ); ?></bdi></h2>
+									<h2 class="sp-usage__total" id="sp-usage-cap-title" data-sp-usage-total><bdi><?php echo esc_html( $this->token_label( $used ) . ' ' . __( 'used', 'whitestudio-ai-site-assistant' ) ); ?></bdi></h2>
 									<p class="sp-usage__cap-note" data-sp-usage-cap-note><bdi><?php echo esc_html( $this->cap_note( $budget, $state ) ); ?></bdi></p>
 								</div>
 								<button type="button" class="sp-btn sp-btn--plain sp-usage__change" id="sp-usage-cap-change" data-sp-usage-cap-open>
-									<?php esc_html_e( 'Change cap', 'ai-site-assistant-autopilot' ); ?>
+									<?php esc_html_e( 'Change cap', 'whitestudio-ai-site-assistant' ); ?>
 								</button>
 							</div>
 
@@ -74,8 +74,8 @@ final class UsagePage {
 									<?php
 									echo esc_html(
 										'exhausted' === $state
-											? __( 'Requests covered by this token cap are paused until the next monthly period.', 'ai-site-assistant-autopilot' )
-											: __( 'You are close to this month\'s token cap.', 'ai-site-assistant-autopilot' )
+											? __( 'Requests covered by this token cap are paused until the next monthly period.', 'whitestudio-ai-site-assistant' )
+											: __( 'You are close to this month\'s token cap.', 'whitestudio-ai-site-assistant' )
 									);
 									?>
 								</p>
@@ -83,21 +83,21 @@ final class UsagePage {
 
 							<div class="sp-usage__editor" id="sp-usage-cap-editor" data-sp-usage-cap-editor hidden>
 								<label class="sp-field" for="sp-monthly-budget">
-									<span class="sp-usage__editor-label"><?php esc_html_e( 'Monthly token cap', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-usage__editor-label"><?php esc_html_e( 'Monthly token cap', 'whitestudio-ai-site-assistant' ); ?></span>
 									<input type="number" id="sp-monthly-budget" class="sp-input sp-mono" min="0" max="<?php echo esc_attr( (string) UsageTracker::MAX_BUDGET ); ?>" step="1000" inputmode="numeric" value="<?php echo esc_attr( (string) $budget ); ?>" aria-describedby="sp-usage-cap-help" />
 								</label>
-								<p class="sp-usage__editor-help" id="sp-usage-cap-help"><?php esc_html_e( 'Set 0 for unlimited token usage. At the cap, only requests covered by this token cap pause; nothing is deleted.', 'ai-site-assistant-autopilot' ); ?></p>
+								<p class="sp-usage__editor-help" id="sp-usage-cap-help"><?php esc_html_e( 'Set 0 for unlimited token usage. At the cap, only requests covered by this token cap pause; nothing is deleted.', 'whitestudio-ai-site-assistant' ); ?></p>
 								<div class="sp-usage__editor-actions">
-									<button type="button" id="sp-save-budget" class="sp-btn sp-btn--r8" data-sp-usage-cap-save><?php esc_html_e( 'Save cap', 'ai-site-assistant-autopilot' ); ?></button>
-									<button type="button" id="sp-usage-cap-cancel" class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-usage-cap-cancel><?php esc_html_e( 'Cancel', 'ai-site-assistant-autopilot' ); ?></button>
+									<button type="button" id="sp-save-budget" class="sp-btn sp-btn--r8" data-sp-usage-cap-save><?php esc_html_e( 'Save cap', 'whitestudio-ai-site-assistant' ); ?></button>
+									<button type="button" id="sp-usage-cap-cancel" class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-usage-cap-cancel><?php esc_html_e( 'Cancel', 'whitestudio-ai-site-assistant' ); ?></button>
 								</div>
 								<span id="sp-budget-status" class="sp-status-text" data-sp-usage-status role="status" aria-live="polite"></span>
 							</div>
 
 							<div class="sp-usage__chart-section">
-								<h3 class="sp-usage__eyebrow"><?php esc_html_e( 'Last 7 days', 'ai-site-assistant-autopilot' ); ?></h3>
+								<h3 class="sp-usage__eyebrow"><?php esc_html_e( 'Last 7 days', 'whitestudio-ai-site-assistant' ); ?></h3>
 								<?php if ( $max_day <= 0 ) : ?>
-									<p class="sp-usage__chart-empty" data-sp-usage-chart-empty><?php esc_html_e( 'No tokens were recorded in the last 7 days.', 'ai-site-assistant-autopilot' ); ?></p>
+									<p class="sp-usage__chart-empty" data-sp-usage-chart-empty><?php esc_html_e( 'No tokens were recorded in the last 7 days.', 'whitestudio-ai-site-assistant' ); ?></p>
 								<?php endif; ?>
 								<div class="sp-usage__chart<?php echo $max_day <= 0 ? ' is-empty' : ''; ?>" data-sp-usage-chart>
 									<?php foreach ( $days as $day ) : ?>
@@ -112,16 +112,16 @@ final class UsagePage {
 						</section>
 
 						<section class="sp-card sp-card--solid sp-usage__card" data-sp-usage-card="where-it-went" aria-labelledby="sp-usage-operations-title">
-							<h2 class="sp-usage__operations-title" id="sp-usage-operations-title"><?php esc_html_e( 'Where it went', 'ai-site-assistant-autopilot' ); ?></h2>
+							<h2 class="sp-usage__operations-title" id="sp-usage-operations-title"><?php esc_html_e( 'Where it went', 'whitestudio-ai-site-assistant' ); ?></h2>
 							<?php if ( 0 === $used ) : ?>
-								<p class="sp-usage__empty" data-sp-usage-empty><?php esc_html_e( 'No token usage has been recorded in this month.', 'ai-site-assistant-autopilot' ); ?></p>
+								<p class="sp-usage__empty" data-sp-usage-empty><?php esc_html_e( 'No token usage has been recorded in this month.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<?php endif; ?>
 							<div class="sp-usage__operations" data-sp-usage-breakdown>
 								<?php foreach ( $operations as $operation ) : ?>
 									<div class="sp-usage__operation" data-sp-usage-operation data-sp-usage-operation-id="<?php echo esc_attr( $operation['key'] ); ?>">
 										<div class="sp-usage__operation-head">
 											<span class="sp-usage__operation-label"><?php echo esc_html( $operation['label'] ); ?></span>
-											<span class="sp-usage__operation-amount"><?php echo esc_html( $operation['tokens'] > 0 ? $this->token_label( $operation['tokens'] ) : __( 'Not used yet', 'ai-site-assistant-autopilot' ) ); ?></span>
+											<span class="sp-usage__operation-amount"><?php echo esc_html( $operation['tokens'] > 0 ? $this->token_label( $operation['tokens'] ) : __( 'Not used yet', 'whitestudio-ai-site-assistant' ) ); ?></span>
 										</div>
 										<div class="sp-usage__operation-meter" aria-label="<?php echo esc_attr( $this->operation_label( $operation ) ); ?>">
 											<span class="sp-usage__operation-fill" style="--sp-usage-operation-width:<?php echo esc_attr( (string) $operation['percent'] ); ?>%"></span>
@@ -129,17 +129,17 @@ final class UsagePage {
 									</div>
 								<?php endforeach; ?>
 							</div>
-							<p class="sp-usage__foot" data-sp-usage-foot><?php esc_html_e( 'Token totals are recorded locally on this site. Provider prices and billing are not available here.', 'ai-site-assistant-autopilot' ); ?></p>
+							<p class="sp-usage__foot" data-sp-usage-foot><?php esc_html_e( 'Token totals are recorded locally on this site. Provider prices and billing are not available here.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</section>
 					</div>
 
 					<section class="sp-usage__danger" data-sp-usage-danger aria-labelledby="sp-usage-reset-title">
 						<div class="sp-usage__danger-body">
-							<h2 class="sp-usage__danger-title" id="sp-usage-reset-title"><?php esc_html_e( 'Reset this month\'s counter', 'ai-site-assistant-autopilot' ); ?></h2>
-							<p class="sp-usage__danger-text"><?php esc_html_e( 'Sets the tokens recorded this month back to zero, which lifts a reached cap straight away. Your cap stays the same and earlier months are kept.', 'ai-site-assistant-autopilot' ); ?></p>
+							<h2 class="sp-usage__danger-title" id="sp-usage-reset-title"><?php esc_html_e( 'Reset this month\'s counter', 'whitestudio-ai-site-assistant' ); ?></h2>
+							<p class="sp-usage__danger-text"><?php esc_html_e( 'Sets the tokens recorded this month back to zero, which lifts a reached cap straight away. Your cap stays the same and earlier months are kept.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<span id="sp-usage-reset-status" class="sp-status-text" role="status" aria-live="polite"></span>
 						</div>
-						<button type="button" id="sp-reset-usage" class="sp-btn sp-usage__danger-btn" data-sp-usage-reset><?php esc_html_e( 'Reset counter', 'ai-site-assistant-autopilot' ); ?></button>
+						<button type="button" id="sp-reset-usage" class="sp-btn sp-usage__danger-btn" data-sp-usage-reset><?php esc_html_e( 'Reset counter', 'whitestudio-ai-site-assistant' ); ?></button>
 					</section>
 				</div>
 			</section>
@@ -149,17 +149,17 @@ final class UsagePage {
 		Ui::json_script(
 			'sp-usage-i18n',
 			array(
-				'saving'        => __( 'Saving...', 'ai-site-assistant-autopilot' ),
-				'saved'         => __( 'Token cap saved.', 'ai-site-assistant-autopilot' ),
-				'failed'        => __( 'Could not save the token cap.', 'ai-site-assistant-autopilot' ),
-				'invalidBudget' => __( 'Enter a whole number of zero or more tokens.', 'ai-site-assistant-autopilot' ),
-				'confirmWipe'   => __( 'Reset only this month\'s token usage? This cannot be undone.', 'ai-site-assistant-autopilot' ),
-				'resetTitle'    => __( 'Reset this month\'s usage?', 'ai-site-assistant-autopilot' ),
-				'resetBody'     => __( 'This month\'s recorded tokens go back to zero, which lifts a reached cap straight away. Your cap stays the same and earlier months are kept. This cannot be undone.', 'ai-site-assistant-autopilot' ),
-				'resetCta'      => __( 'Reset to zero', 'ai-site-assistant-autopilot' ),
-				'resetFailed'   => __( 'Could not reset this month\'s usage.', 'ai-site-assistant-autopilot' ),
-				'resetting'     => __( 'Resetting...', 'ai-site-assistant-autopilot' ),
-				'resetDone'     => __( 'This month\'s usage was reset.', 'ai-site-assistant-autopilot' ),
+				'saving'        => __( 'Saving...', 'whitestudio-ai-site-assistant' ),
+				'saved'         => __( 'Token cap saved.', 'whitestudio-ai-site-assistant' ),
+				'failed'        => __( 'Could not save the token cap.', 'whitestudio-ai-site-assistant' ),
+				'invalidBudget' => __( 'Enter a whole number of zero or more tokens.', 'whitestudio-ai-site-assistant' ),
+				'confirmWipe'   => __( 'Reset only this month\'s token usage? This cannot be undone.', 'whitestudio-ai-site-assistant' ),
+				'resetTitle'    => __( 'Reset this month\'s usage?', 'whitestudio-ai-site-assistant' ),
+				'resetBody'     => __( 'This month\'s recorded tokens go back to zero, which lifts a reached cap straight away. Your cap stays the same and earlier months are kept. This cannot be undone.', 'whitestudio-ai-site-assistant' ),
+				'resetCta'      => __( 'Reset to zero', 'whitestudio-ai-site-assistant' ),
+				'resetFailed'   => __( 'Could not reset this month\'s usage.', 'whitestudio-ai-site-assistant' ),
+				'resetting'     => __( 'Resetting...', 'whitestudio-ai-site-assistant' ),
+				'resetDone'     => __( 'This month\'s usage was reset.', 'whitestudio-ai-site-assistant' ),
 			)
 		);
 	}
@@ -180,30 +180,30 @@ final class UsagePage {
 
 	private function cap_note( int $budget, string $state ): string {
 		if ( $budget <= 0 ) {
-			return __( 'No token cap is set.', 'ai-site-assistant-autopilot' );
+			return __( 'No token cap is set.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'exhausted' === $state ) {
-			return __( 'This month\'s token cap has been reached.', 'ai-site-assistant-autopilot' );
+			return __( 'This month\'s token cap has been reached.', 'whitestudio-ai-site-assistant' );
 		}
 
 		return sprintf(
 			/* translators: %s: monthly token cap. */
-			__( 'of your %s-token cap this month', 'ai-site-assistant-autopilot' ),
+			__( 'of your %s-token cap this month', 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $budget )
 		);
 	}
 
 	private function meter_label( int $budget, float $percent, string $state ): string {
 		if ( $budget <= 0 ) {
-			return __( 'No token cap is set.', 'ai-site-assistant-autopilot' );
+			return __( 'No token cap is set.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'exhausted' === $state ) {
-			return __( 'Monthly token cap reached.', 'ai-site-assistant-autopilot' );
+			return __( 'Monthly token cap reached.', 'whitestudio-ai-site-assistant' );
 		}
 
 		return sprintf(
 			/* translators: %s: percentage of the monthly token cap used. */
-			__( '%s%% of the monthly token cap used.', 'ai-site-assistant-autopilot' ),
+			__( '%s%% of the monthly token cap used.', 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $percent, 1 )
 		);
 	}
@@ -240,9 +240,9 @@ final class UsagePage {
 	 */
 	private function operation_rows( array $contexts, int $used ): array {
 		$labels = array(
-			'text_generation'   => __( 'Text generation', 'ai-site-assistant-autopilot' ),
-			'structured_output' => __( 'Structured output', 'ai-site-assistant-autopilot' ),
-			'embedding'         => __( 'Embeddings', 'ai-site-assistant-autopilot' ),
+			'text_generation'   => __( 'Text generation', 'whitestudio-ai-site-assistant' ),
+			'structured_output' => __( 'Structured output', 'whitestudio-ai-site-assistant' ),
+			'embedding'         => __( 'Embeddings', 'whitestudio-ai-site-assistant' ),
 		);
 		$rows   = array();
 		foreach ( $labels as $key => $label ) {
@@ -255,7 +255,7 @@ final class UsagePage {
 		}
 		$other = array(
 			'key'      => 'other',
-			'label'    => __( 'Other or unclassified records', 'ai-site-assistant-autopilot' ),
+			'label'    => __( 'Other or unclassified records', 'whitestudio-ai-site-assistant' ),
 			'tokens'   => 0,
 			'requests' => 0,
 		);
@@ -302,7 +302,7 @@ final class UsagePage {
 	private function day_label( array $day ): string {
 		return sprintf(
 			/* translators: 1: day label, 2: tokens, 3: requests. */
-			__( '%1$s: %2$s in %3$s requests.', 'ai-site-assistant-autopilot' ),
+			__( '%1$s: %2$s in %3$s requests.', 'whitestudio-ai-site-assistant' ),
 			$day['label'],
 			$this->token_label( $day['tokens'] ),
 			number_format_i18n( $day['requests'] )
@@ -315,7 +315,7 @@ final class UsagePage {
 	private function operation_label( array $operation ): string {
 		return sprintf(
 			/* translators: 1: operation name, 2: tokens, 3: requests. */
-			__( '%1$s: %2$s in %3$s requests.', 'ai-site-assistant-autopilot' ),
+			__( '%1$s: %2$s in %3$s requests.', 'whitestudio-ai-site-assistant' ),
 			$operation['label'],
 			$this->token_label( $operation['tokens'] ),
 			number_format_i18n( $operation['requests'] )
@@ -325,7 +325,7 @@ final class UsagePage {
 	private function token_label( int $tokens ): string {
 		return sprintf(
 			/* translators: %s: token count. */
-			_n( '%s token', '%s tokens', $tokens, 'ai-site-assistant-autopilot' ),
+			_n( '%s token', '%s tokens', $tokens, 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $tokens )
 		);
 	}

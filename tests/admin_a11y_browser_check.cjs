@@ -17,47 +17,47 @@
 
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
-const { chromium } = require( process.env.AISAAUTOPILOT_PLAYWRIGHT_CORE || 'playwright-core' );
+const { chromium } = require( process.env.WSAISA_PLAYWRIGHT_CORE || 'playwright-core' );
 
-const baseUrl = ( process.env.AISAAUTOPILOT_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' );
-const username = process.env.AISAAUTOPILOT_BROWSER_USER || '';
-const password = process.env.AISAAUTOPILOT_BROWSER_PASSWORD || '';
-const chromePath = process.env.AISAAUTOPILOT_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const expectRtl = process.env.AISAAUTOPILOT_BROWSER_EXPECT_RTL === '1';
-const screenshotDir = process.env.AISAAUTOPILOT_SCREENSHOT_DIR || path.join( process.env.TEMP || '.', 'aisa-admin-a11y' );
-const onlyRoutes = ( process.env.AISAAUTOPILOT_A11Y_ROUTES || '' ).split( ',' ).map( ( s ) => s.trim() ).filter( Boolean );
+const baseUrl = ( process.env.WSAISA_BASE_URL || 'http://127.0.0.1/wp' ).replace( /\/$/, '' );
+const username = process.env.WSAISA_BROWSER_USER || '';
+const password = process.env.WSAISA_BROWSER_PASSWORD || '';
+const chromePath = process.env.WSAISA_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const expectRtl = process.env.WSAISA_BROWSER_EXPECT_RTL === '1';
+const screenshotDir = process.env.WSAISA_SCREENSHOT_DIR || path.join( process.env.TEMP || '.', 'aisa-admin-a11y' );
+const onlyRoutes = ( process.env.WSAISA_A11Y_ROUTES || '' ).split( ',' ).map( ( s ) => s.trim() ).filter( Boolean );
 const failures = [];
 
 // Every admin surface: the 18 render-smoke routes plus the KB console, advanced widget
 // customisation, the EFB Copilot page and Form Studio.
 const ROUTES = [
-	[ 'home', 'page=aisaautopilot-home' ],
-	[ 'usage', 'page=aisaautopilot-usage' ],
-	[ 'health', 'page=aisaautopilot-connections' ],
-	[ 'activity', 'page=aisaautopilot-logs' ],
-	[ 'setup', 'page=aisaautopilot-setup' ],
-	[ 'setup-advanced', 'page=aisaautopilot-settings' ],
-	[ 'integrations', 'page=aisaautopilot-integrations' ],
-	[ 'kb', 'page=aisaautopilot-kb' ],
-	[ 'kb-queue', 'page=aisaautopilot-kb&tab=queue' ],
-	[ 'kb-console', 'page=aisaautopilot-chat' ],
-	[ 'answer-conversations', 'page=aisaautopilot-conversations' ],
-	[ 'answer-widget', 'page=aisaautopilot-conversations&tab=widget' ],
-	[ 'answer-handoff', 'page=aisaautopilot-conversations&tab=handoff' ],
-	[ 'answer-voice', 'page=aisaautopilot-conversations&tab=voice' ],
-	[ 'widget-customise', 'page=aisaautopilot-widget' ],
-	[ 'handoff-inbox', 'page=aisaautopilot-handoffs' ],
-	[ 'store-new', 'page=aisaautopilot-wc-dashboard&tab=newproduct' ],
-	[ 'store-capabilities', 'page=aisaautopilot-wc-dashboard&tab=capabilities' ],
-	[ 'store-products', 'page=aisaautopilot-wc-dashboard&tab=products' ],
-	[ 'store-orders', 'page=aisaautopilot-wc-dashboard&tab=orders' ],
+	[ 'home', 'page=wsaisa-home' ],
+	[ 'usage', 'page=wsaisa-usage' ],
+	[ 'health', 'page=wsaisa-connections' ],
+	[ 'activity', 'page=wsaisa-logs' ],
+	[ 'setup', 'page=wsaisa-setup' ],
+	[ 'setup-advanced', 'page=wsaisa-settings' ],
+	[ 'integrations', 'page=wsaisa-integrations' ],
+	[ 'kb', 'page=wsaisa-kb' ],
+	[ 'kb-queue', 'page=wsaisa-kb&tab=queue' ],
+	[ 'kb-console', 'page=wsaisa-chat' ],
+	[ 'answer-conversations', 'page=wsaisa-conversations' ],
+	[ 'answer-widget', 'page=wsaisa-conversations&tab=widget' ],
+	[ 'answer-handoff', 'page=wsaisa-conversations&tab=handoff' ],
+	[ 'answer-voice', 'page=wsaisa-conversations&tab=voice' ],
+	[ 'widget-customise', 'page=wsaisa-widget' ],
+	[ 'handoff-inbox', 'page=wsaisa-handoffs' ],
+	[ 'store-new', 'page=wsaisa-wc-dashboard&tab=newproduct' ],
+	[ 'store-capabilities', 'page=wsaisa-wc-dashboard&tab=capabilities' ],
+	[ 'store-products', 'page=wsaisa-wc-dashboard&tab=products' ],
+	[ 'store-orders', 'page=wsaisa-wc-dashboard&tab=orders' ],
 	// Legacy alias where T15 saw F15-1 (title not on the right edge in fa_IR).
-	[ 'store-legacy-settings', 'page=aisaautopilot-woocommerce' ],
-	[ 'studio-write', 'page=aisaautopilot-form-builder&mode=content' ],
-	[ 'studio-templates', 'page=aisaautopilot-form-builder&mode=templates' ],
-	[ 'studio-history', 'page=aisaautopilot-history' ],
-	[ 'form-studio', 'page=aisaautopilot-form-studio' ],
-	[ 'efb-copilot', 'page=aisaautopilot-efb' ],
+	[ 'store-legacy-settings', 'page=wsaisa-woocommerce' ],
+	[ 'studio-write', 'page=wsaisa-form-builder&mode=content' ],
+	[ 'studio-templates', 'page=wsaisa-form-builder&mode=templates' ],
+	[ 'studio-history', 'page=wsaisa-history' ],
+	[ 'form-studio', 'page=wsaisa-form-studio' ],
+	[ 'efb-copilot', 'page=wsaisa-efb' ],
 ].filter( ( [ name ] ) => ! onlyRoutes.length || onlyRoutes.includes( name ) );
 
 const VIEWPORTS = [
@@ -502,7 +502,7 @@ async function dialogChecks( page, apiRequests ) {
 	console.log( 'CHECK dialogs: Escape and focus return' );
 	await page.setViewportSize( { width: 1440, height: 960 } );
 
-	await open( page, 'page=aisaautopilot-integrations' );
+	await open( page, 'page=wsaisa-integrations' );
 	const opener = page.locator( '[data-sp-integration-open]' ).first();
 	if ( await opener.count() ) {
 		const id = await opener.getAttribute( 'data-sp-integration-open' );
@@ -520,7 +520,7 @@ async function dialogChecks( page, apiRequests ) {
 		check( false, 'Integrations: a configure button exists to open a dialog' );
 	}
 
-	await open( page, 'page=aisaautopilot-usage' );
+	await open( page, 'page=wsaisa-usage' );
 	const reset = page.locator( '#sp-reset-usage' );
 	if ( await reset.count() && await reset.isVisible() ) {
 		const before = apiRequests.length;
@@ -539,7 +539,7 @@ async function dialogChecks( page, apiRequests ) {
 		console.log( 'INFO Usage reset button not shown on this site; confirm dialog measured on no page' );
 	}
 
-	await open( page, 'page=aisaautopilot-handoffs' );
+	await open( page, 'page=wsaisa-handoffs' );
 	const row = page.locator( '[data-sp-hoi-open], .sp-hoi-row button, .sp-hoi-row a' ).first();
 	if ( await row.count() ) {
 		await row.focus();
@@ -561,7 +561,7 @@ async function dialogChecks( page, apiRequests ) {
 
 ( async () => {
 	if ( ! username || ! password ) {
-		throw new Error( 'AISAAUTOPILOT_BROWSER_USER and AISAAUTOPILOT_BROWSER_PASSWORD are required.' );
+		throw new Error( 'WSAISA_BROWSER_USER and WSAISA_BROWSER_PASSWORD are required.' );
 	}
 	fs.mkdirSync( screenshotDir, { recursive: true } );
 	const consoleErrors = [];
@@ -580,7 +580,7 @@ async function dialogChecks( page, apiRequests ) {
 		} );
 		page.on( 'pageerror', ( error ) => pageErrors.push( error.message + ' @ ' + page.url() ) );
 		page.on( 'request', ( request ) => {
-			if ( request.url().includes( '/wp-json/aisaautopilot/v1/' ) ) {
+			if ( request.url().includes( '/wp-json/wsaisa/v1/' ) ) {
 				apiRequests.push( request.method() + ' ' + request.url() );
 			}
 		} );
@@ -599,7 +599,7 @@ async function dialogChecks( page, apiRequests ) {
 			page.waitForURL( ( url ) => ! url.pathname.endsWith( '/wp-login.php' ), { timeout: 60000, waitUntil: 'commit' } ),
 			page.locator( '#wp-submit' ).click( { timeout: 60000 } ),
 		] );
-		await open( page, 'page=aisaautopilot-home' );
+		await open( page, 'page=wsaisa-home' );
 		const lang = await page.locator( 'html' ).getAttribute( 'lang' );
 		check( expectRtl ? /^fa/.test( lang || '' ) : /^en/.test( lang || '' ), 'admin language is ' + ( expectRtl ? 'fa' : 'en' ) + ' (html[lang]=' + lang + ')' );
 

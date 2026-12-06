@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Support;
+namespace WSAISA\Support;
 
 /**
  * Read-modify-write of one array option under a named database lock.
@@ -57,7 +57,7 @@ final class OptionLock {
 		if ( ! $wpdb instanceof \wpdb ) {
 			return null;
 		}
-		$name     = 'aisaautopilot_opt_' . md5( ( defined( 'DB_NAME' ) ? (string) DB_NAME : '' ) . '|' . $wpdb->options . '|' . $option );
+		$name     = 'wsaisa_opt_' . md5( ( defined( 'DB_NAME' ) ? (string) DB_NAME : '' ) . '|' . $wpdb->options . '|' . $option );
 		$suppress = $wpdb->suppress_errors( true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- advisory lock, nothing to cache.
 		$acquired = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, self::WAIT ) );

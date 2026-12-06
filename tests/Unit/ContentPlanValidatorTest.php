@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests\Unit;
+namespace WSAISA\Tests\Unit;
 
-use AISAAutoPilot\Skills\ContentPlanValidator;
+use WSAISA\Skills\ContentPlanValidator;
 use PHPUnit\Framework\TestCase;
 
 final class ContentPlanValidatorTest extends TestCase {

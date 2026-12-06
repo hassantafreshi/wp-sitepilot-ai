@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Frontend;
-use AISAAutoPilot\Core\Settings;
+namespace WSAISA\Frontend;
+use WSAISA\Core\Settings;
 
 final class ChatWidget {
 
@@ -39,7 +39,7 @@ final class ChatWidget {
 		$title        = $copy['title'];
 		$greet        = $copy['greeting'];
 		$subtitle     = $copy['subtitle'];
-		$handoff_text = (string) ( $w['handoff_text'] ?? __( 'Talk to a human', 'ai-site-assistant-autopilot' ) );
+		$handoff_text = (string) ( $w['handoff_text'] ?? __( 'Talk to a human', 'whitestudio-ai-site-assistant' ) );
 		$handoff_hook = (string) ( $w['handoff_hook'] ?? '' );
 		$voice        = ! empty( $w['voice_enabled'] );
 		$handoff      = Settings::answer_desk_handoff_available();
@@ -49,7 +49,7 @@ final class ChatWidget {
 		$suggestions  = $this->suggestions( $w );
 		$auto_open    = max( 0, (int) ( $w['auto_open'] ?? 0 ) );
 		if ( '' === trim( $handoff_text ) ) {
-			$handoff_text = __( 'Talk to a human', 'ai-site-assistant-autopilot' );
+			$handoff_text = __( 'Talk to a human', 'whitestudio-ai-site-assistant' );
 		}
 
 		$style = $this->style_vars( $colors, $w, $theme );
@@ -73,18 +73,18 @@ final class ChatWidget {
 
 			<div class="spw-nudge" id="spw-nudge" hidden>
 				<button type="button" class="spw-nudge__body" id="spw-nudge-open">
-					<span class="spw-nudge__title"><?php esc_html_e( 'Need a hand?', 'ai-site-assistant-autopilot' ); ?></span>
+					<span class="spw-nudge__title"><?php esc_html_e( 'Need a hand?', 'whitestudio-ai-site-assistant' ); ?></span>
 					<?php /* dir="auto": copy the site owner typed can be in a different script from the page. */ ?>
 					<span class="spw-nudge__text" dir="auto"><?php echo esc_html( $greet ); ?></span>
 				</button>
-				<button type="button" class="spw-nudge__close" id="spw-nudge-close" aria-label="<?php esc_attr_e( 'Dismiss', 'ai-site-assistant-autopilot' ); ?>">
-					<?php echo self::ICON_CLOSE; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?>
+				<button type="button" class="spw-nudge__close" id="spw-nudge-close" aria-label="<?php esc_attr_e( 'Dismiss', 'whitestudio-ai-site-assistant' ); ?>">
+					<?php echo wp_kses( self::ICON_CLOSE, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 				</button>
 			</div>
 
-			<button type="button" id="spw-toggle" class="spw-toggle" aria-label="<?php esc_attr_e( 'Open chat', 'ai-site-assistant-autopilot' ); ?>">
+			<button type="button" id="spw-toggle" class="spw-toggle" aria-label="<?php esc_attr_e( 'Open chat', 'whitestudio-ai-site-assistant' ); ?>">
 				<span class="spw-toggle__ring" aria-hidden="true"></span>
-				<span class="spw-toggle__ico"><?php echo $this->icon_or( $icons, 'float', self::ICON_CHAT ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in icon_or(). ?></span>
+				<span class="spw-toggle__ico"><?php echo wp_kses( $this->icon_or( $icons, 'float', self::ICON_CHAT ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			</button>
 
 			<div class="spw-scrim" id="spw-scrim" hidden></div>
@@ -96,7 +96,7 @@ final class ChatWidget {
 					<div class="spw-header">
 						<?php /* No "online" dot: nothing measures whether the assistant can answer right now. */ ?>
 						<span class="spw-avatar">
-							<span class="spw-avatar__icon"><?php echo $this->icon_or( $icons, 'avatar', self::ICON_SHIELD ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in icon_or(). ?></span>
+							<span class="spw-avatar__icon"><?php echo wp_kses( $this->icon_or( $icons, 'avatar', self::ICON_SHIELD ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 						</span>
 						<div class="spw-header__meta">
 							<div class="spw-header__title" id="spw-title" dir="auto"><?php echo esc_html( $title ); ?></div>
@@ -104,35 +104,35 @@ final class ChatWidget {
 						</div>
 						<?php if ( $voice ) : ?>
 							<button type="button" id="spw-voice" class="spw-hbtn spw-hbtn--voice"
-								aria-label="<?php esc_attr_e( 'Voice input', 'ai-site-assistant-autopilot' ); ?>"
-								title="<?php esc_attr_e( 'Voice input', 'ai-site-assistant-autopilot' ); ?>">
+								aria-label="<?php esc_attr_e( 'Voice input', 'whitestudio-ai-site-assistant' ); ?>"
+								title="<?php esc_attr_e( 'Voice input', 'whitestudio-ai-site-assistant' ); ?>">
 								<?php /* While recording, both mic buttons show a stop square: pressing again stops. */ ?>
-								<span class="spw-mic__ico"><?php echo self::ICON_MIC; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?></span>
-								<span class="spw-mic__stop"><?php echo self::ICON_STOP; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?></span>
-								<span class="spw-hbtn__label"><?php esc_html_e( 'Voice', 'ai-site-assistant-autopilot' ); ?></span>
+								<span class="spw-mic__ico"><?php echo wp_kses( self::ICON_MIC, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+								<span class="spw-mic__stop"><?php echo wp_kses( self::ICON_STOP, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+								<span class="spw-hbtn__label"><?php esc_html_e( 'Voice', 'whitestudio-ai-site-assistant' ); ?></span>
 							</button>
 						<?php endif; ?>
 						<button type="button" id="spw-expand" class="spw-hbtn spw-hbtn--expand"
-							aria-label="<?php esc_attr_e( 'Full screen', 'ai-site-assistant-autopilot' ); ?>"
-							title="<?php esc_attr_e( 'Full screen', 'ai-site-assistant-autopilot' ); ?>">
-							<span class="spw-hbtn__on"><?php echo self::ICON_EXPAND; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?></span>
-							<span class="spw-hbtn__off"><?php echo self::ICON_SHRINK; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?></span>
+							aria-label="<?php esc_attr_e( 'Full screen', 'whitestudio-ai-site-assistant' ); ?>"
+							title="<?php esc_attr_e( 'Full screen', 'whitestudio-ai-site-assistant' ); ?>">
+							<span class="spw-hbtn__on"><?php echo wp_kses( self::ICON_EXPAND, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+							<span class="spw-hbtn__off"><?php echo wp_kses( self::ICON_SHRINK, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 						</button>
-						<button type="button" id="spw-close" class="spw-hbtn spw-hbtn--close" aria-label="<?php esc_attr_e( 'Minimise chat', 'ai-site-assistant-autopilot' ); ?>" title="<?php esc_attr_e( 'Minimise chat', 'ai-site-assistant-autopilot' ); ?>">
-							<?php echo self::ICON_MINUS; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?>
+						<button type="button" id="spw-close" class="spw-hbtn spw-hbtn--close" aria-label="<?php esc_attr_e( 'Minimise chat', 'whitestudio-ai-site-assistant' ); ?>" title="<?php esc_attr_e( 'Minimise chat', 'whitestudio-ai-site-assistant' ); ?>">
+							<?php echo wp_kses( self::ICON_MINUS, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						</button>
 					</div>
 
 					<div class="spw-body">
 						<?php /* aria-atomic=false so assistive tech announces only new turns, not the whole log. */ ?>
 						<div id="spw-msgs" class="spw-messages" role="log" aria-live="polite" aria-atomic="false"
-							aria-label="<?php esc_attr_e( 'Conversation', 'ai-site-assistant-autopilot' ); ?>">
-							<div class="spw-day" aria-hidden="true"><?php esc_html_e( 'Today', 'ai-site-assistant-autopilot' ); ?></div>
+							aria-label="<?php esc_attr_e( 'Conversation', 'whitestudio-ai-site-assistant' ); ?>">
+							<div class="spw-day" aria-hidden="true"><?php esc_html_e( 'Today', 'whitestudio-ai-site-assistant' ); ?></div>
 							<div id="spw-welcome" class="spw-row spw-row--ai">
 								<div class="spw-row__stack"><div class="spw-msg spw-msg--ai spw-msg--greeting" dir="auto"><?php echo esc_html( $greet ); ?></div></div>
 							</div>
 							<?php if ( array() !== $suggestions ) : ?>
-								<div class="spw-chips" id="spw-chips" role="group" aria-label="<?php esc_attr_e( 'Suggested questions', 'ai-site-assistant-autopilot' ); ?>">
+								<div class="spw-chips" id="spw-chips" role="group" aria-label="<?php esc_attr_e( 'Suggested questions', 'whitestudio-ai-site-assistant' ); ?>">
 									<?php foreach ( $suggestions as $suggestion ) : ?>
 										<button type="button" class="spw-chip" dir="auto" data-spw-ask="<?php echo esc_attr( $suggestion ); ?>"><?php echo esc_html( $suggestion ); ?></button>
 									<?php endforeach; ?>
@@ -141,8 +141,8 @@ final class ChatWidget {
 						</div>
 
 						<button type="button" id="spw-jump" class="spw-jump" hidden
-							aria-label="<?php esc_attr_e( 'Scroll to latest message', 'ai-site-assistant-autopilot' ); ?>">
-							<?php echo self::ICON_DOWN; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?>
+							aria-label="<?php esc_attr_e( 'Scroll to latest message', 'whitestudio-ai-site-assistant' ); ?>">
+							<?php echo wp_kses( self::ICON_DOWN, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						</button>
 					</div>
 
@@ -153,21 +153,21 @@ final class ChatWidget {
 								<span class="spw-rec" id="spw-rec" aria-hidden="true" hidden><span class="spw-rec__dot"></span><span class="spw-rec__time" id="spw-rec-time" dir="ltr">0:00</span></span>
 							<?php endif; ?>
 							<textarea class="spw-input" id="spw-input" rows="1"
-								placeholder="<?php esc_attr_e( 'Write a message…', 'ai-site-assistant-autopilot' ); ?>"
-								aria-label="<?php esc_attr_e( 'Type your message', 'ai-site-assistant-autopilot' ); ?>"></textarea>
+								placeholder="<?php esc_attr_e( 'Write a message…', 'whitestudio-ai-site-assistant' ); ?>"
+								aria-label="<?php esc_attr_e( 'Type your message', 'whitestudio-ai-site-assistant' ); ?>"></textarea>
 							<?php if ( $voice ) : ?>
-								<button type="button" id="spw-mic" class="spw-mic" aria-pressed="false" aria-label="<?php esc_attr_e( 'Voice input', 'ai-site-assistant-autopilot' ); ?>" title="<?php esc_attr_e( 'Voice input', 'ai-site-assistant-autopilot' ); ?>">
-									<span class="spw-mic__ico"><?php echo $this->icon_or( $icons, 'voice', self::ICON_MIC ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in icon_or(). ?></span>
-									<span class="spw-mic__stop"><?php echo self::ICON_STOP; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?></span>
+								<button type="button" id="spw-mic" class="spw-mic" aria-pressed="false" aria-label="<?php esc_attr_e( 'Voice input', 'whitestudio-ai-site-assistant' ); ?>" title="<?php esc_attr_e( 'Voice input', 'whitestudio-ai-site-assistant' ); ?>">
+									<span class="spw-mic__ico"><?php echo wp_kses( $this->icon_or( $icons, 'voice', self::ICON_MIC ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+									<span class="spw-mic__stop"><?php echo wp_kses( self::ICON_STOP, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 								</button>
 							<?php endif; ?>
-							<button type="button" id="spw-send" class="spw-send" aria-label="<?php esc_attr_e( 'Send', 'ai-site-assistant-autopilot' ); ?>" title="<?php esc_attr_e( 'Send', 'ai-site-assistant-autopilot' ); ?>">
-								<span class="spw-send__ico"><?php echo self::ICON_SEND; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?></span>
-								<span class="spw-send__stop"><?php echo self::ICON_STOP; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static trusted SVG. ?></span>
+							<button type="button" id="spw-send" class="spw-send" aria-label="<?php esc_attr_e( 'Send', 'whitestudio-ai-site-assistant' ); ?>" title="<?php esc_attr_e( 'Send', 'whitestudio-ai-site-assistant' ); ?>">
+								<span class="spw-send__ico"><?php echo wp_kses( self::ICON_SEND, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+								<span class="spw-send__stop"><?php echo wp_kses( self::ICON_STOP, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 							</button>
 						</div>
 						<p class="spw-footnote">
-							<span><?php esc_html_e( 'Answers come from this site and can be wrong.', 'ai-site-assistant-autopilot' ); ?></span>
+							<span><?php esc_html_e( 'Answers come from this site and can be wrong.', 'whitestudio-ai-site-assistant' ); ?></span>
 							<?php if ( $handoff ) : ?>
 								<button type="button" class="spw-link" data-spw-handoff><?php echo esc_html( $handoff_text ); ?></button>
 							<?php endif; ?>
@@ -191,9 +191,9 @@ final class ChatWidget {
 				</div>
 
 				<?php if ( array() !== $suggestions || $handoff ) : ?>
-					<aside class="spw-side" aria-label="<?php esc_attr_e( 'Popular questions', 'ai-site-assistant-autopilot' ); ?>">
+					<aside class="spw-side" aria-label="<?php esc_attr_e( 'Popular questions', 'whitestudio-ai-site-assistant' ); ?>">
 						<?php if ( array() !== $suggestions ) : ?>
-							<div class="spw-side__label"><?php esc_html_e( 'Popular questions', 'ai-site-assistant-autopilot' ); ?></div>
+							<div class="spw-side__label"><?php esc_html_e( 'Popular questions', 'whitestudio-ai-site-assistant' ); ?></div>
 							<div class="spw-side__list">
 								<?php foreach ( $suggestions as $suggestion ) : ?>
 									<button type="button" class="spw-side__q" dir="auto" data-spw-ask="<?php echo esc_attr( $suggestion ); ?>"><?php echo esc_html( $suggestion ); ?></button>
@@ -202,8 +202,8 @@ final class ChatWidget {
 						<?php endif; ?>
 						<?php if ( $handoff ) : ?>
 							<div class="spw-side__human">
-								<div class="spw-side__human-title"><?php esc_html_e( 'Can’t find it?', 'ai-site-assistant-autopilot' ); ?></div>
-								<p><?php esc_html_e( 'A person from our team can take over at any time.', 'ai-site-assistant-autopilot' ); ?></p>
+								<div class="spw-side__human-title"><?php esc_html_e( 'Can’t find it?', 'whitestudio-ai-site-assistant' ); ?></div>
+								<p><?php esc_html_e( 'A person from our team can take over at any time.', 'whitestudio-ai-site-assistant' ); ?></p>
 								<button type="button" class="spw-side__btn" data-spw-handoff><?php echo esc_html( $handoff_text ); ?></button>
 							</div>
 						<?php endif; ?>
@@ -213,16 +213,16 @@ final class ChatWidget {
 
 			<?php if ( $handoff ) : ?>
 				<template id="spw-handoff-template">
-					<div class="spw-handoff" role="group" aria-label="<?php esc_attr_e( 'Talk to our team', 'ai-site-assistant-autopilot' ); ?>">
+					<div class="spw-handoff" role="group" aria-label="<?php esc_attr_e( 'Talk to our team', 'whitestudio-ai-site-assistant' ); ?>">
 						<div class="spw-handoff__title">
-							<?php echo $this->icon_or( $icons, 'handoff', self::ICON_PERSON ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in icon_or(). ?>
-							<span><?php esc_html_e( 'I’ll bring in a person', 'ai-site-assistant-autopilot' ); ?></span>
+							<?php echo wp_kses( $this->icon_or( $icons, 'handoff', self::ICON_PERSON ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+							<span><?php esc_html_e( 'I’ll bring in a person', 'whitestudio-ai-site-assistant' ); ?></span>
 						</div>
 						<p class="spw-handoff__text">
 							<?php
 							$default_hook = array() !== $handoff_asks
-								? __( 'That one is better answered by our team. Leave your details, then send them this conversation.', 'ai-site-assistant-autopilot' )
-								: __( 'That one is better answered by our team. Add your email or phone in a message first, then send them this conversation.', 'ai-site-assistant-autopilot' );
+								? __( 'That one is better answered by our team. Leave your details, then send them this conversation.', 'whitestudio-ai-site-assistant' )
+								: __( 'That one is better answered by our team. Add your email or phone in a message first, then send them this conversation.', 'whitestudio-ai-site-assistant' );
 							echo esc_html( '' !== $handoff_hook ? $handoff_hook : $default_hook );
 							?>
 						</p>
@@ -233,7 +233,7 @@ final class ChatWidget {
 										<span class="spw-handoff__label">
 											<?php echo esc_html( $ask['label'] ); ?>
 											<?php if ( 'optional' === $ask['mode'] ) : ?>
-												<em><?php esc_html_e( '(optional)', 'ai-site-assistant-autopilot' ); ?></em>
+												<em><?php esc_html_e( '(optional)', 'whitestudio-ai-site-assistant' ); ?></em>
 											<?php endif; ?>
 										</span>
 										<input class="spw-handoff__input" data-spw-handoff-field="<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" type="<?php echo esc_attr( $ask['type'] ); ?>" autocomplete="<?php echo esc_attr( $ask['autocomplete'] ); ?>" inputmode="<?php echo esc_attr( $ask['inputmode'] ); ?>" maxlength="<?php echo esc_attr( (string) $ask['max'] ); ?>" dir="<?php echo 'name' === $key ? 'auto' : 'ltr'; ?>"<?php echo 'required' === $ask['mode'] ? ' required aria-required="true"' : ''; ?><?php echo '' !== $ask['placeholder'] ? ' placeholder="' . esc_attr( $ask['placeholder'] ) . '"' : ''; ?> />
@@ -243,8 +243,8 @@ final class ChatWidget {
 							</div>
 						<?php endif; ?>
 						<div class="spw-handoff__actions">
-							<button type="button" class="spw-handoff__send" data-spw-handoff-send><?php esc_html_e( 'Send this chat to our team', 'ai-site-assistant-autopilot' ); ?></button>
-							<button type="button" class="spw-handoff__later" data-spw-handoff-dismiss><?php esc_html_e( 'Not now', 'ai-site-assistant-autopilot' ); ?></button>
+							<button type="button" class="spw-handoff__send" data-spw-handoff-send><?php esc_html_e( 'Send this chat to our team', 'whitestudio-ai-site-assistant' ); ?></button>
+							<button type="button" class="spw-handoff__later" data-spw-handoff-dismiss><?php esc_html_e( 'Not now', 'whitestudio-ai-site-assistant' ); ?></button>
 						</div>
 						<p class="spw-handoff__status" role="status" aria-live="polite"></p>
 					</div>
@@ -262,10 +262,10 @@ final class ChatWidget {
 	 */
 	private function handoff_asks(): array {
 		$inputs = array(
-			'name'    => array( __( 'Your name', 'ai-site-assistant-autopilot' ), 'text', 'name', 'text', 120, '' ),
-			'email'   => array( __( 'Email address', 'ai-site-assistant-autopilot' ), 'email', 'email', 'email', 190, '' ),
-			'phone'   => array( __( 'Mobile number', 'ai-site-assistant-autopilot' ), 'tel', 'tel', 'tel', 40, '' ),
-			'website' => array( __( 'Website address', 'ai-site-assistant-autopilot' ), 'text', 'url', 'url', 255, 'example.com' ),
+			'name'    => array( __( 'Your name', 'whitestudio-ai-site-assistant' ), 'text', 'name', 'text', 120, '' ),
+			'email'   => array( __( 'Email address', 'whitestudio-ai-site-assistant' ), 'email', 'email', 'email', 190, '' ),
+			'phone'   => array( __( 'Mobile number', 'whitestudio-ai-site-assistant' ), 'tel', 'tel', 'tel', 40, '' ),
+			'website' => array( __( 'Website address', 'whitestudio-ai-site-assistant' ), 'text', 'url', 'url', 255, 'example.com' ),
 		);
 		$asks   = array();
 		foreach ( Settings::handoff_fields() as $key => $mode ) {

@@ -1,19 +1,19 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Connectors\ConnectorRegistry;
-use AISAAutoPilot\Core\Plugin;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
-use AISAAutoPilot\Execution\ActionExecutor;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ModelCatalogInterface;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Skills\CreateFormSkill;
+use WSAISA\Connectors\ConnectorRegistry;
+use WSAISA\Core\Plugin;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
+use WSAISA\Execution\ActionExecutor;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ModelCatalogInterface;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Skills\CreateFormSkill;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -37,20 +37,20 @@ final class CopilotController {
 	 */
 	public function plan( WP_REST_Request $request ): WP_REST_Response {
 		if ( ! Settings::get( 'form_composer_enabled', true ) ) {
-			return $this->respond( array( 'message' => __( 'Form Studio is turned off in Integrations.', 'ai-site-assistant-autopilot' ) ), false, 403, 'integration_disabled' );
+			return $this->respond( array( 'message' => __( 'Form Studio is turned off in Integrations.', 'whitestudio-ai-site-assistant' ) ), false, 403, 'integration_disabled' );
 		}
 		$prompt = trim( (string) $request->get_param( 'prompt' ) );
 
 		if ( '' === $prompt ) {
-			return $this->respond( array( 'message' => __( 'Please describe the form you want.', 'ai-site-assistant-autopilot' ) ), false, 400, 'empty_prompt' );
+			return $this->respond( array( 'message' => __( 'Please describe the form you want.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'empty_prompt' );
 		}
 		if ( mb_strlen( $prompt ) > 2000 ) {
-			return $this->respond( array( 'message' => __( 'Your request is too long.', 'ai-site-assistant-autopilot' ) ), false, 400, 'prompt_too_long' );
+			return $this->respond( array( 'message' => __( 'Your request is too long.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'prompt_too_long' );
 		}
 
 		if ( ! $this->providers->is_configured() ) {
 			return $this->respond(
-				array( 'message' => __( 'Add your AI provider API key in AI Site Assistant AutoPilot → Settings first.', 'ai-site-assistant-autopilot' ) ),
+				array( 'message' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ) ),
 				false,
 				400,
 				'provider_not_configured'
@@ -70,7 +70,7 @@ final class CopilotController {
 		if ( ! $result->ok ) {
 			return $this->respond(
 				array(
-					'message' => __( 'The form plan was not safe or complete.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'The form plan was not safe or complete.', 'whitestudio-ai-site-assistant' ),
 					'errors'  => $result->errors,
 				),
 				false,
@@ -80,19 +80,19 @@ final class CopilotController {
 		}
 
 		/*
-		* This endpoint is the independent AISAAutoPilot Forms product. It never
+		* This endpoint is the independent AI Site Assistant Forms product. It never
 		* auto-switches to Easy Form Builder: EFB has its own advanced route and
 		* editor so the field/data contract remains predictable here.
 		*/
 		$connector = $this->registry()->get( 'native_form' );
 		if ( null === $connector || ! $connector->is_available() ) {
-			return $this->respond( array( 'message' => __( 'AISAAutoPilot Forms is not available on this site.', 'ai-site-assistant-autopilot' ) ), false, 400, 'connector_not_available' );
+			return $this->respond( array( 'message' => __( 'AI Site Assistant Forms is not available on this site.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'connector_not_available' );
 		}
 
 		$notification_email = Settings::form_notification_email();
 		if ( '' === $notification_email ) {
 			return $this->respond(
-				array( 'message' => __( 'Set a valid AISAAutoPilot Forms notification email in Settings before creating a form.', 'ai-site-assistant-autopilot' ) ),
+				array( 'message' => __( 'Set a valid AI Site Assistant Forms notification email in Settings before creating a form.', 'whitestudio-ai-site-assistant' ) ),
 				false,
 				400,
 				'notification_email_not_configured'
@@ -131,11 +131,11 @@ final class CopilotController {
 	 */
 	public function execute( WP_REST_Request $request ): WP_REST_Response {
 		if ( ! Settings::get( 'form_composer_enabled', true ) ) {
-			return $this->respond( array( 'message' => __( 'Form Studio is turned off in Integrations.', 'ai-site-assistant-autopilot' ) ), false, 403, 'integration_disabled' );
+			return $this->respond( array( 'message' => __( 'Form Studio is turned off in Integrations.', 'whitestudio-ai-site-assistant' ) ), false, 403, 'integration_disabled' );
 		}
 		$action_id = sanitize_text_field( (string) $request->get_param( 'action_id' ) );
 		if ( '' === $action_id ) {
-			return $this->respond( array( 'message' => __( 'Missing action reference.', 'ai-site-assistant-autopilot' ) ), false, 400, 'invalid_payload' );
+			return $this->respond( array( 'message' => __( 'Missing action reference.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'invalid_payload' );
 		}
 
 		$executor = new ActionExecutor( $this->registry() );
@@ -143,7 +143,7 @@ final class CopilotController {
 
 		if ( ( $result['status'] ?? '' ) !== 'success' ) {
 			return $this->respond(
-				array( 'message' => $result['message'] ?? __( 'Execution failed.', 'ai-site-assistant-autopilot' ) ),
+				array( 'message' => $result['message'] ?? __( 'Execution failed.', 'whitestudio-ai-site-assistant' ) ),
 				false,
 				422,
 				(string) ( $result['code'] ?? 'execution_failed' )
@@ -176,7 +176,7 @@ final class CopilotController {
 		// A test may use a key that has not been saved yet. Bind a successful test
 		// to this administrator and promote it only when the same configuration is
 		// saved; an unsuccessful draft test must not unset a working live provider.
-		\AISAAutoPilot\Admin\SettingsPage::record_provider_test( $config, (bool) $health['ok'] );
+		\WSAISA\Admin\SettingsPage::record_provider_test( $config, (bool) $health['ok'] );
 
 		$diagnostic = sanitize_key( (string) ( $health['code'] ?? ( $health['ok'] ? 'connected' : 'health_failed' ) ) );
 		return $this->respond(
@@ -199,7 +199,7 @@ final class CopilotController {
 		$provider = ProviderManager::build( $this->requested_config( $request ) );
 
 		if ( ! $provider instanceof ModelCatalogInterface ) {
-			return $this->respond( array( 'message' => __( 'This provider does not publish a model list.', 'ai-site-assistant-autopilot' ) ), false, 400, 'models_unsupported' );
+			return $this->respond( array( 'message' => __( 'This provider does not publish a model list.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'models_unsupported' );
 		}
 
 		try {
@@ -213,7 +213,7 @@ final class CopilotController {
 				'models'  => $models,
 				'message' => sprintf(
 					/* translators: %s: number of models returned by the provider. */
-					__( '%s models loaded from the provider.', 'ai-site-assistant-autopilot' ),
+					__( '%s models loaded from the provider.', 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( count( $models ) )
 				),
 			),

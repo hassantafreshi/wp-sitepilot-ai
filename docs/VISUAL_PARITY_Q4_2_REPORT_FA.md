@@ -22,7 +22,7 @@
 - **عکس‌های تمیز افزونه:** `capture_admin.cjs` از 23 route در `en_US` و `fa_IR`، در 1440×960 و تمام‌صفحه، بدون هیچ تعامل (`plugin/admin/<locale>/`).
 - **حالت‌هایی که با بارگذاری صفحه دیده نمی‌شوند:** `capture_states.cjs` 29 حالت را می‌گیرد (`plugin/states/en_US/`):
   - مرحلهٔ ۳ Setup با هر پاسخ `provider/test` و `provider/models`؛
-  - پیشنهاد و نتیجه‌های Store Copilot؛
+  - پیشنهاد و نتیجه‌های Store Assistant؛
   - بازبینی و حالت مشغول Content Studio؛
   - Health پس از اجرای ناموفق و در حین اجرا؛
   - fixtureهای Usage، Site Knowledge، Content Studio History و Activity Log.
@@ -49,14 +49,14 @@
 
 | # | نقص | رفع | شاهد |
 |---|---|---|---|
-| V16-1 | عرض سربرگ در شش صفحه (Answer Desk، Content Studio، Store Copilot، Logs، Health، Usage) با `inline-size: calc(100% - 40px)` و `max-inline-size` خودش محاسبه می‌شد. در نتیجه لبهٔ سربرگ با بقیهٔ صفحه‌ها یکی نبود. | همهٔ override‌های عرض، از جمله شش override گوشی، حذف شد و مدل مشترک `.sp-pagebody` حاکم شد: `aisaautopilot-ui.css` (یادداشت T16). | a11y matrix اجرای `run5-t16`: پراکندگی لبهٔ سربرگ 0px |
+| V16-1 | عرض سربرگ در شش صفحه (Answer Desk، Content Studio، Store Assistant، Logs، Health، Usage) با `inline-size: calc(100% - 40px)` و `max-inline-size` خودش محاسبه می‌شد. در نتیجه لبهٔ سربرگ با بقیهٔ صفحه‌ها یکی نبود. | همهٔ override‌های عرض، از جمله شش override گوشی، حذف شد و مدل مشترک `.sp-pagebody` حاکم شد: `wsaisa-ui.css` (یادداشت T16). | a11y matrix اجرای `run5-t16`: پراکندگی لبهٔ سربرگ 0px |
 | V16-2 | گریدهای Widget، Human handoff و Real-time voice در Answer Desk با `margin-inline: auto` وسط‌چین بودند. در موکاپ از لبهٔ آغاز شروع می‌شوند. | `margin-inline: 0` | ت۱ `answers-*` |
-| V16-3 | رویدادهای `efb.*` در خط زمانی فعالیت برچسب محصول نداشتند. | نگاشت به «Easy Form Builder Copilot»: `includes/Activity/ActivityTimeline.php`. در آزمون integration پنج سنجه افزوده شد (30/0). | `tests/wordpress_activity_timeline_integration.php` |
-| V16-4 | «Expires in»، «Review product draft» و دو برچسب قفل Phase 1 در Store Copilot رشتهٔ انگلیسی ثابت در JS بودند و در `fa_IR` انگلیسی می‌ماندند. | به `sp-store-i18n` منتقل شد و ترجمهٔ فارسی گرفت: `StoreCopilotPage.php`، `woocommerce.js`. | ت۲ `store-proposal` |
+| V16-3 | رویدادهای `efb.*` در خط زمانی فعالیت برچسب محصول نداشتند. | نگاشت به «Easy Form Builder Assistant»: `includes/Activity/ActivityTimeline.php`. در آزمون integration پنج سنجه افزوده شد (30/0). | `tests/wordpress_activity_timeline_integration.php` |
+| V16-4 | «Expires in»، «Review product draft» و دو برچسب قفل Phase 1 در Store Assistant رشتهٔ انگلیسی ثابت در JS بودند و در `fa_IR` انگلیسی می‌ماندند. | به `sp-store-i18n` منتقل شد و ترجمهٔ فارسی گرفت: `StoreCopilotPage.php`، `woocommerce.js`. | ت۲ `store-proposal` |
 | V16-5 | «On»، «Paused»، دو یادداشت پخش خودکار و جملهٔ آزمون صدا در Real-time voice رشتهٔ انگلیسی ثابت در JS بودند. | به `script_strings` منتقل شد و ترجمهٔ فارسی گرفت: `AdminMenu.php`، `answer-voice.js`. | ت۱ `answers-realtimevoice` |
-| V16-6 | در پیشنهاد Store Copilot مقدارهای key/value در یک ستون نبودند. مقدار ردیف‌های قفل‌دار وسط ردیف می‌افتاد و بقیه به انتها می‌چسبیدند. آیکون قفل هم نبود. | ستون کلید ثابت 144px (در گوشی 112px)، مقدار از آغاز، یادداشت قفل در انتها با آیکون قفل: `.sp-store-proposal__fields` در `aisaautopilot-ui.css`. | ت۲ `store-proposal` پیش و پس از رفع |
+| V16-6 | در پیشنهاد Store Assistant مقدارهای key/value در یک ستون نبودند. مقدار ردیف‌های قفل‌دار وسط ردیف می‌افتاد و بقیه به انتها می‌چسبیدند. آیکون قفل هم نبود. | ستون کلید ثابت 144px (در گوشی 112px)، مقدار از آغاز، یادداشت قفل در انتها با آیکون قفل: `.sp-store-proposal__fields` در `wsaisa-ui.css`. | ت۲ `store-proposal` پیش و پس از رفع |
 | V16-7 | پس از تأیید یا خطا، همان پیام هم در خط وضعیت کنار دکمه و هم در جعبهٔ نتیجه تکرار می‌شد. | جعبهٔ نتیجه تنها live region است و خط وضعیت خالی می‌ماند: `woocommerce.js` (موفقیت، خطای plan، خطای execute و انقضا). | ت۲ `store-created` |
-| V16-8 | در نمودار «Last 7 days» صفحهٔ Usage، ستون با ارتفاع 100% برچسب روز را پایین‌تر می‌راند و می‌برید. | برچسب `flex: none` و ستون قابل جمع‌شدن شد (به‌جز ستون صفر): `aisaautopilot-ui.css`. | ت۲ `usage-near` پیش و پس از رفع |
+| V16-8 | در نمودار «Last 7 days» صفحهٔ Usage، ستون با ارتفاع 100% برچسب روز را پایین‌تر می‌راند و می‌برید. | برچسب `flex: none` و ستون قابل جمع‌شدن شد (به‌جز ستون صفر): `wsaisa-ui.css`. | ت۲ `usage-near` پیش و پس از رفع |
 
 نقص‌های تصویری دیگر در همین بازه در T17 رفع و در `ACCESSIBILITY_Q4_3_REPORT_FA.md` ثبت شدند (A17-1 تا A17-10)، از جمله کنتراست `--sp-faint`، focus فیلدها، و متن بریده در Advanced و Setup.
 
@@ -72,7 +72,7 @@
 | X-07 | در شکست، checklist دقیقاً مرحله‌ای را که شکست خورده «failed» نشان می‌دهد. در فریم «Key rejected (401)» موکاپ هر چهار مرحله تیک خورده‌اند. | `setup-wizard.js` (`FAILED_STAGE`) | تیک خوردن همهٔ مراحل در کنار «کلید رد شد» ادعای نادرست است. |
 | X-08 | «No models returned» با لحن موفق («Connected») و دکمهٔ Next فعال نمایش داده می‌شود. موکاپ هشدار می‌دهد و Next را می‌بندد. | `setup-wizard.js` (`refreshModels`) | درخواست آزمون با مدل انتخاب‌شده موفق بوده، پس بستن مسیر مانعی بی‌دلیل است. راهنمای «How to fix it» همچنان نشان داده می‌شود. |
 | X-09 | Health پس از اجرا بنر خلاصه‌ای که علت ریشه را حدس بزند (مثلاً «کلید سالم است؛ مشکل فایروال است») ندارد. هر ردیف وضعیت و جزئیات خودش را از گزارش واقعی دارد. | `connections.js`، `HealthDiagnostics` | گزارش diagnostics علت ریشه برنمی‌گرداند. بنری که آن را حدس بزند متن ساختگی است. |
-| X-10 | نتیجهٔ ساخت پیش‌نویس در Store Copilot یک ردیف است: پیام سرور و «Review product draft». دکمهٔ «Propose another» جداگانه ندارد. | `woocommerce.js` (`showResult`) | composer همان بالا با «Write proposal» آماده است. پیوند مستقیم به ویرایشگر همان پیش‌نویس از «Open it in Products» دقیق‌تر است. |
+| X-10 | نتیجهٔ ساخت پیش‌نویس در Store Assistant یک ردیف است: پیام سرور و «Review product draft». دکمهٔ «Propose another» جداگانه ندارد. | `woocommerce.js` (`showResult`) | composer همان بالا با «Write proposal» آماده است. پیوند مستقیم به ویرایشگر همان پیش‌نویس از «Open it in Products» دقیق‌تر است. |
 | X-11 | Usage & Cost، Health و Activity Log زیر نوار tab «Overview» هستند و منوی وردپرس «Overview» را برجسته می‌کند. موکاپ برای هر کدام آیتم منوی جدا دارد. | S6 (بازآرایی IA)، `AdminMenu.php` | تصمیم بستهٔ S6 برای کوتاه کردن منو. |
 | X-12 | دکمهٔ «Widget settings» در سربرگ Answer Desk به tab Widget می‌رود. موکاپ یک modal چهار-کلیدی باز می‌کند. | `AnswerDeskWidgetPage.php`، B-06 | tab Widget سفارشی‌ساز کامل با پیش‌نمایش است. یک modal ناقص کنار آن دو منبع حقیقت می‌ساخت. |
 | X-13 | در Real-time voice، کلید «Speak replies aloud» و یادداشتش پیش از روشن شدن «transcribe + speak» غیرفعال می‌ماند. | `answer-voice.js` | پخش پاسخ بدون ورودی صوتی روشن معنایی ندارد. پیام دلیل را می‌گوید. |
@@ -186,7 +186,7 @@
 | answers-realtimevoice-noknowledge | م | — | کد |
 | answers-realtimevoice-offline | م | — | کد |
 
-### Store Copilot (24)
+### Store Assistant (24)
 
 | حالت | حکم | ارجاع | شاهد و یادداشت |
 |---|---|---|---|

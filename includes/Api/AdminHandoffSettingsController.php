@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
 /**
  * Restricted, channel-scoped updates for the Answer Desk Human handoff tab.
@@ -26,14 +26,14 @@ final class AdminHandoffSettingsController {
 		if ( ! array_key_exists( $channel, self::ENABLE_KEYS ) ) {
 			return $this->error(
 				'handoff_channel_invalid',
-				__( 'Choose a supported handoff channel.', 'ai-site-assistant-autopilot' )
+				__( 'Choose a supported handoff channel.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
 		if ( ! $request->has_param( 'enabled' ) ) {
 			return $this->error(
 				'handoff_channel_incomplete',
-				__( 'The channel status is required.', 'ai-site-assistant-autopilot' )
+				__( 'The channel status is required.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
@@ -80,7 +80,7 @@ final class AdminHandoffSettingsController {
 	 */
 	public function update_fields( \WP_REST_Request $request ): \WP_REST_Response {
 		$raw     = $request->get_param( 'fields' );
-		$message = __( 'Choose Off, Optional or Required for each detail.', 'ai-site-assistant-autopilot' );
+		$message = __( 'Choose Off, Optional or Required for each detail.', 'whitestudio-ai-site-assistant' );
 		if ( ! is_array( $raw ) || array() !== array_diff( array_keys( $raw ), Settings::HANDOFF_FIELD_KEYS ) ) {
 			return $this->error( 'handoff_fields_invalid', $message );
 		}
@@ -111,7 +111,7 @@ final class AdminHandoffSettingsController {
 		if ( ! $request->has_param( 'email_to' ) ) {
 			return $this->error(
 				'handoff_email_recipient_missing',
-				__( 'The email recipient is required.', 'ai-site-assistant-autopilot' )
+				__( 'The email recipient is required.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
@@ -120,7 +120,7 @@ final class AdminHandoffSettingsController {
 		if ( '' !== $raw && ( '' === $recipient || ! is_email( $recipient ) ) ) {
 			return $this->error(
 				'handoff_email_recipient_invalid',
-				__( 'Enter a valid email recipient or leave it empty to use the WordPress administration email.', 'ai-site-assistant-autopilot' )
+				__( 'Enter a valid email recipient or leave it empty to use the WordPress administration email.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
@@ -135,7 +135,7 @@ final class AdminHandoffSettingsController {
 		if ( ! $request->has_param( 'telegram_chat' ) ) {
 			return $this->error(
 				'handoff_telegram_chat_missing',
-				__( 'The Telegram chat ID is required.', 'ai-site-assistant-autopilot' )
+				__( 'The Telegram chat ID is required.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
@@ -151,7 +151,7 @@ final class AdminHandoffSettingsController {
 			if ( ! $request->has_param( $field ) ) {
 				return $this->error(
 					'handoff_twilio_number_missing',
-					__( 'Both Twilio phone numbers are required.', 'ai-site-assistant-autopilot' )
+					__( 'Both Twilio phone numbers are required.', 'whitestudio-ai-site-assistant' )
 				);
 			}
 		}
@@ -170,7 +170,7 @@ final class AdminHandoffSettingsController {
 		$clear = rest_sanitize_boolean( $request->get_param( 'clear_' . $field ) );
 		if ( $clear ) {
 			if ( ! Settings::set_handoff_secret( $key, '' ) ) {
-				return $this->error( 'handoff_secret_clear_failed', __( 'Could not remove the saved credential.', 'ai-site-assistant-autopilot' ) );
+				return $this->error( 'handoff_secret_clear_failed', __( 'Could not remove the saved credential.', 'whitestudio-ai-site-assistant' ) );
 			}
 			return null;
 		}
@@ -183,7 +183,7 @@ final class AdminHandoffSettingsController {
 		if ( '' !== $value && ! Settings::set_handoff_secret( $key, $value ) ) {
 			return $this->error(
 				'handoff_secret_save_failed',
-				__( 'Could not store the credential securely. Please try again.', 'ai-site-assistant-autopilot' )
+				__( 'Could not store the credential securely. Please try again.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 

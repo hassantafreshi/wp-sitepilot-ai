@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Providers;
+namespace WSAISA\Providers;
 
 /**
  * The outbound HTTP rules every provider shares.
@@ -19,7 +19,7 @@ trait SafeHttp {
 	 */
 	protected function remote_json( string $method, string $endpoint, array $headers, ?array $body, int $timeout ) {
 		if ( ! $this->is_safe_endpoint( $endpoint ) ) {
-			return new \WP_Error( 'aisaautopilot_unsafe_endpoint', __( 'The provider URL is not allowed.', 'ai-site-assistant-autopilot' ) );
+			return new \WP_Error( 'wsaisa_unsafe_endpoint', __( 'The provider URL is not allowed.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$args = array(
@@ -61,7 +61,7 @@ trait SafeHttp {
 		 * @param bool   $allow    Whether to permit the request.
 		 * @param string $endpoint The full endpoint URL.
 		 */
-		return (bool) apply_filters( 'aisaautopilot_allow_insecure_provider_url', false, $endpoint );
+		return (bool) apply_filters( 'wsaisa_allow_insecure_provider_url', false, $endpoint );
 	}
 
 	/**

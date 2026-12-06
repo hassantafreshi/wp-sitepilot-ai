@@ -1,41 +1,41 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Api\RestRoutes;
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Frontend\ChatWidgetSettings;
-use AISAAutoPilot\Support\HandoffInbox;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Api\RestRoutes;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Frontend\ChatWidgetSettings;
+use WSAISA\Support\HandoffInbox;
+use WSAISA\Usage\UsageTracker;
 
 final class AdminMenu {
 
 
-	public const SLUG_SETUP         = 'aisaautopilot-setup';
-	public const SLUG_HOME          = 'aisaautopilot-home';
-	public const SLUG_FORM_BUILDER  = 'aisaautopilot-form-builder';
-	public const SLUG_FORMS         = 'aisaautopilot-forms';
-	public const SLUG_HISTORY       = 'aisaautopilot-history';
-	public const SLUG_EFB           = 'aisaautopilot-efb';
-	public const SLUG_CONNECTIONS   = 'aisaautopilot-connections';
-	public const SLUG_CHAT          = 'aisaautopilot-chat';
-	public const SLUG_KB            = 'aisaautopilot-kb';
-	public const SLUG_USAGE         = 'aisaautopilot-usage';
-	public const SLUG_SETTINGS      = 'aisaautopilot-settings';
-	public const SLUG_LOGS          = 'aisaautopilot-logs';
-	public const SLUG_WIDGET        = 'aisaautopilot-widget';
-	public const SLUG_WC            = 'aisaautopilot-woocommerce';
-	public const SLUG_WC_DASHBOARD  = 'aisaautopilot-wc-dashboard';
-	public const SLUG_INTEGRATIONS  = 'aisaautopilot-integrations';
-	public const SLUG_HANDOFFS      = 'aisaautopilot-handoffs';
-	public const SLUG_CONVERSATIONS = 'aisaautopilot-conversations';
+	public const SLUG_SETUP         = 'wsaisa-setup';
+	public const SLUG_HOME          = 'wsaisa-home';
+	public const SLUG_FORM_BUILDER  = 'wsaisa-form-builder';
+	public const SLUG_FORMS         = 'wsaisa-forms';
+	public const SLUG_HISTORY       = 'wsaisa-history';
+	public const SLUG_EFB           = 'wsaisa-efb';
+	public const SLUG_CONNECTIONS   = 'wsaisa-connections';
+	public const SLUG_CHAT          = 'wsaisa-chat';
+	public const SLUG_KB            = 'wsaisa-kb';
+	public const SLUG_USAGE         = 'wsaisa-usage';
+	public const SLUG_SETTINGS      = 'wsaisa-settings';
+	public const SLUG_LOGS          = 'wsaisa-logs';
+	public const SLUG_WIDGET        = 'wsaisa-widget';
+	public const SLUG_WC            = 'wsaisa-woocommerce';
+	public const SLUG_WC_DASHBOARD  = 'wsaisa-wc-dashboard';
+	public const SLUG_INTEGRATIONS  = 'wsaisa-integrations';
+	public const SLUG_HANDOFFS      = 'wsaisa-handoffs';
+	public const SLUG_CONVERSATIONS = 'wsaisa-conversations';
 	/**
 	 * "Form Studio" (D-23, 2026-09-17; formerly the "Form Composer" deep link
 	 * under Content Studio). The slug is new; the page callback is the same
 	 * `CopilotPage::render_forms()` body Content Studio's `mode=forms` used.
 	 */
-	public const SLUG_FORM_STUDIO = 'aisaautopilot-form-studio';
+	public const SLUG_FORM_STUDIO = 'wsaisa-form-studio';
 
 	/**
 	 * The menu order mirrors the redesign sidebar. Old routes are registered as
@@ -51,29 +51,29 @@ final class AdminMenu {
 		$home         = new HomePage();
 		$integrations = new IntegrationsPage();
 		$parent       = self::SLUG_HOME;
-		add_menu_page( __( 'AutoPilot AI', 'ai-site-assistant-autopilot' ), __( 'AutoPilot AI', 'ai-site-assistant-autopilot' ), $cap, $parent, array( $home, 'render' ), 'dashicons-superhero', 58 );
+		add_menu_page( __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), $cap, $parent, array( $home, 'render' ), 'dashicons-superhero', 58 );
 
 		$pages = array(
-			array( __( 'Overview', 'ai-site-assistant-autopilot' ), self::SLUG_HOME, $home ),
-			array( __( 'Setup & Connection', 'ai-site-assistant-autopilot' ), self::SLUG_SETUP, $settings ),
-			array( __( 'Integrations', 'ai-site-assistant-autopilot' ), self::SLUG_INTEGRATIONS, $integrations ),
-			array( __( 'Site Knowledge', 'ai-site-assistant-autopilot' ), self::SLUG_KB, new KnowledgeBasePage() ),
-			array( __( 'Answer Desk', 'ai-site-assistant-autopilot' ), self::SLUG_CONVERSATIONS, new AnswerConversationsPage(), self::answer_desk_menu_label() ),
+			array( __( 'Overview', 'whitestudio-ai-site-assistant' ), self::SLUG_HOME, $home ),
+			array( __( 'Setup & Connection', 'whitestudio-ai-site-assistant' ), self::SLUG_SETUP, $settings ),
+			array( __( 'Integrations', 'whitestudio-ai-site-assistant' ), self::SLUG_INTEGRATIONS, $integrations ),
+			array( __( 'Site Knowledge', 'whitestudio-ai-site-assistant' ), self::SLUG_KB, new KnowledgeBasePage() ),
+			array( __( 'Answer Desk', 'whitestudio-ai-site-assistant' ), self::SLUG_CONVERSATIONS, new AnswerConversationsPage(), self::answer_desk_menu_label() ),
 		);
 
-		// Store Copilot remains visible when WooCommerce is unavailable so the
+		// Store Assistant remains visible when WooCommerce is unavailable so the
 		// sidebar always mirrors the D-23 information architecture. Its page
 		// renders an honest unavailable state and never exposes a store-write
 		// control until Woo is active; administrators may still save the two
 		// non-destructive preferences.
-		$pages[]        = array( __( 'Store Copilot', 'ai-site-assistant-autopilot' ), self::SLUG_WC_DASHBOARD, new StoreCopilotPage() );
+		$pages[]        = array( __( 'Store Assistant', 'whitestudio-ai-site-assistant' ), self::SLUG_WC_DASHBOARD, new StoreCopilotPage() );
 		$content_studio = new CopilotPage();
-		$pages[]        = array( __( 'Content Studio', 'ai-site-assistant-autopilot' ), self::SLUG_FORM_BUILDER, $content_studio );
+		$pages[]        = array( __( 'Content Studio', 'whitestudio-ai-site-assistant' ), self::SLUG_FORM_BUILDER, $content_studio );
 		// Form Studio (D-23): the AI form composer, promoted from a Content
 		// Studio deep link to its own top-level page. Same renderer, same
 		// object, a different entry method — `mode=forms` under Content Studio
 		// keeps working unchanged for old bookmarks and generated links.
-		$pages[] = array( __( 'Form Studio', 'ai-site-assistant-autopilot' ), self::SLUG_FORM_STUDIO, $content_studio, null, 'render_forms' );
+		$pages[] = array( __( 'Form Studio', 'whitestudio-ai-site-assistant' ), self::SLUG_FORM_STUDIO, $content_studio, null, 'render_forms' );
 
 		foreach ( $pages as $page ) {
 			// The page title stays plain; an optional 4th entry is the sidebar label (e.g. with a count bubble).
@@ -104,7 +104,7 @@ final class AdminMenu {
 			array( self::SLUG_LOGS, new LogsPage() ),
 		);
 		foreach ( $aliases as $alias ) {
-			add_submenu_page( '', __( 'AutoPilot AI', 'ai-site-assistant-autopilot' ), __( 'AutoPilot AI', 'ai-site-assistant-autopilot' ), $cap, $alias[0], array( $alias[1], 'render' ) );
+			add_submenu_page( '', __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), $cap, $alias[0], array( $alias[1], 'render' ) );
 		}
 
 		add_filter( 'parent_file', array( $this, 'parent_file' ) );
@@ -117,14 +117,14 @@ final class AdminMenu {
 	 * handoffs still wait for a person (inbox status "new"). No bubble at zero.
 	 */
 	private static function answer_desk_menu_label(): string {
-		$label   = __( 'Answer Desk', 'ai-site-assistant-autopilot' );
+		$label   = __( 'Answer Desk', 'whitestudio-ai-site-assistant' );
 		$waiting = ( new HandoffInbox() )->count_new();
 		if ( $waiting < 1 ) {
 			return $label;
 		}
 		$spoken = sprintf(
 			/* translators: %s: number of visitors whose handoff has not been picked up yet. */
-			_n( '%s visitor waiting for a person', '%s visitors waiting for a person', $waiting, 'ai-site-assistant-autopilot' ),
+			_n( '%s visitor waiting for a person', '%s visitors waiting for a person', $waiting, 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $waiting )
 		);
 
@@ -134,7 +134,7 @@ final class AdminMenu {
 
 	/**
 	 * Visible menu item that owns each hidden alias, so the sidebar stays open
-	 * on the right section instead of collapsing the whole AutoPilot menu.
+	 * on the right section instead of collapsing the whole AI Site Assistant menu.
 	 */
 	private const ALIAS_OWNERS = array(
 		self::SLUG_SETTINGS    => self::SLUG_SETUP,
@@ -152,7 +152,7 @@ final class AdminMenu {
 		self::SLUG_LOGS        => self::SLUG_HOME,
 	);
 
-	/** Keep the AutoPilot top-level menu expanded on every plugin screen. */
+	/** Keep the AI Site Assistant top-level menu expanded on every plugin screen. */
 	public function parent_file( $parent_file ) {
 		$slug = $this->current_screen_slug();
 		if ( null === $slug ) {
@@ -162,7 +162,7 @@ final class AdminMenu {
 			// Core re-resolves the parent right after this filter (get_admin_page_parent()
 			// in menu-header.php) and finds hidden aliases under the empty parent, which
 			// collapses the menu. On our own alias screens only, map that empty parent
-			// to the AutoPilot menu for this request.
+			// to the AI Site Assistant menu for this request.
 			global $_wp_real_parent_file;
 			$_wp_real_parent_file[''] = self::SLUG_HOME; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- request-scoped menu parent for a hidden alias of this plugin.
 		}
@@ -182,34 +182,34 @@ final class AdminMenu {
 	/** Lets the stylesheet paint the mockup canvas colour behind plugin screens. */
 	public function body_class( $classes ): string {
 		$classes = (string) $classes;
-		return null === $this->current_screen_slug() ? $classes : trim( $classes . ' aisaautopilot-admin' );
+		return null === $this->current_screen_slug() ? $classes : trim( $classes . ' wsaisa-admin' );
 	}
 
 	/**
 	 * Per-screen scripts. key = page slug, value = list of [filename, localized-object-name].
 	 */
 	private const SCREEN_SCRIPTS = array(
-		self::SLUG_SETUP         => array( array( 'setup-wizard.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_INTEGRATIONS  => array( array( 'integrations.js', 'AISAAutoPilotAI' ) ),
+		self::SLUG_SETUP         => array( array( 'setup-wizard.js', 'WSAISAAI' ) ),
+		self::SLUG_INTEGRATIONS  => array( array( 'integrations.js', 'WSAISAAI' ) ),
 		self::SLUG_FORM_BUILDER  => array(),
 		self::SLUG_HISTORY       => array(),
-		self::SLUG_FORMS         => array( array( 'native-forms.js', 'AISAAutoPilotAI' ) ),
+		self::SLUG_FORMS         => array( array( 'native-forms.js', 'WSAISAAI' ) ),
 		self::SLUG_LOGS          => array(),
-		self::SLUG_CHAT          => array( array( 'chat.js', 'AISAAutoPilotChat' ), array( 'voice.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_KB            => array( array( 'knowledge-base.js', 'AISAAutoPilotKB' ) ),
-		self::SLUG_USAGE         => array( array( 'usage.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_SETTINGS      => array( array( 'settings.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_CONNECTIONS   => array( array( 'connections.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_WC            => array( array( 'woocommerce.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_WC_DASHBOARD  => array( array( 'woocommerce.js', 'AISAAutoPilotAI' ) ),
+		self::SLUG_CHAT          => array( array( 'chat.js', 'WSAISAChat' ), array( 'voice.js', 'WSAISAAI' ) ),
+		self::SLUG_KB            => array( array( 'knowledge-base.js', 'WSAISAKB' ) ),
+		self::SLUG_USAGE         => array( array( 'usage.js', 'WSAISAAI' ) ),
+		self::SLUG_SETTINGS      => array( array( 'settings.js', 'WSAISAAI' ) ),
+		self::SLUG_CONNECTIONS   => array( array( 'connections.js', 'WSAISAAI' ) ),
+		self::SLUG_WC            => array( array( 'woocommerce.js', 'WSAISAAI' ) ),
+		self::SLUG_WC_DASHBOARD  => array( array( 'woocommerce.js', 'WSAISAAI' ) ),
 		self::SLUG_CONVERSATIONS => array(
-			array( 'answer-widget.js', 'AISAAutoPilotAI' ),
-			array( 'answer-handoff.js', 'AISAAutoPilotAI' ),
-			array( 'answer-voice.js', 'AISAAutoPilotAI' ),
+			array( 'answer-widget.js', 'WSAISAAI' ),
+			array( 'answer-handoff.js', 'WSAISAAI' ),
+			array( 'answer-voice.js', 'WSAISAAI' ),
 		),
-		self::SLUG_WIDGET        => array( array( 'widget-settings.js', 'AISAAutoPilotAI' ), array( 'handoff-inbox.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_HANDOFFS      => array( array( 'handoff-inbox.js', 'AISAAutoPilotAI' ) ),
-		self::SLUG_FORM_STUDIO   => array( array( 'content-studio.js', 'AISAAutoPilotAI' ) ),
+		self::SLUG_WIDGET        => array( array( 'widget-settings.js', 'WSAISAAI' ), array( 'handoff-inbox.js', 'WSAISAAI' ) ),
+		self::SLUG_HANDOFFS      => array( array( 'handoff-inbox.js', 'WSAISAAI' ) ),
+		self::SLUG_FORM_STUDIO   => array( array( 'content-studio.js', 'WSAISAAI' ) ),
 	);
 
 	public function enqueue_assets( string $hook ): void {
@@ -220,23 +220,23 @@ final class AdminMenu {
 		}
 
 		// One stylesheet for every screen: the wireframe's design system.
-		// phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- null is deliberate: this is a third-party CDN URL that already carries its own cache key, and appending ?ver= would only bust Google's cache. WordPress core enqueues remote webfonts the same way.
-		wp_enqueue_style( 'aisaautopilot-plus-jakarta-sans', 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap', array(), null );
-		wp_enqueue_style( 'aisaautopilot-ui', AISAAUTOPILOT_URL . 'assets/admin/aisaautopilot-ui.css', array(), AISAAUTOPILOT_VERSION );
+		// The webfonts ship inside the plugin, so no request leaves the site.
+		wp_enqueue_style( 'wsaisa-fonts', WSAISA_URL . 'assets/fonts/fonts.css', array(), WSAISA_VERSION );
+		wp_enqueue_style( 'wsaisa-ui', WSAISA_URL . 'assets/admin/wsaisa-ui.css', array( 'wsaisa-fonts' ), WSAISA_VERSION );
 
 		// Shared shell helpers (toast, banner dismissal, job bar) on every screen.
-		wp_enqueue_script( 'aisaautopilot-shell', AISAAUTOPILOT_URL . 'assets/admin/shell.js', array(), AISAAUTOPILOT_VERSION, true );
+		wp_enqueue_script( 'wsaisa-shell', WSAISA_URL . 'assets/admin/shell.js', array(), WSAISA_VERSION, true );
 		wp_localize_script(
-			'aisaautopilot-shell',
-			'AISAAutoPilotShellConfig',
+			'wsaisa-shell',
+			'WSAISAShellConfig',
 			array(
-				'dismiss'  => __( 'Dismiss', 'ai-site-assistant-autopilot' ),
-				'pause'    => __( 'Pause', 'ai-site-assistant-autopilot' ),
-				'resume'   => __( 'Resume', 'ai-site-assistant-autopilot' ),
-				'cancel'   => __( 'Cancel', 'ai-site-assistant-autopilot' ),
-				'paused'   => __( 'Paused — nothing is running', 'ai-site-assistant-autopilot' ),
-				'progress' => __( '{label} — {done} of {total} {unit}', 'ai-site-assistant-autopilot' ),
-				'eta'      => __( 'About {seconds} seconds left · you can leave this page, it keeps running', 'ai-site-assistant-autopilot' ),
+				'dismiss'  => __( 'Dismiss', 'whitestudio-ai-site-assistant' ),
+				'pause'    => __( 'Pause', 'whitestudio-ai-site-assistant' ),
+				'resume'   => __( 'Resume', 'whitestudio-ai-site-assistant' ),
+				'cancel'   => __( 'Cancel', 'whitestudio-ai-site-assistant' ),
+				'paused'   => __( 'Paused — nothing is running', 'whitestudio-ai-site-assistant' ),
+				'progress' => __( '{label} — {done} of {total} {unit}', 'whitestudio-ai-site-assistant' ),
+				'eta'      => __( 'About {seconds} seconds left · you can leave this page, it keeps running', 'whitestudio-ai-site-assistant' ),
 			)
 		);
 
@@ -251,18 +251,18 @@ final class AdminMenu {
 		if ( self::SLUG_FORM_BUILDER === $slug ) {
 			$view = ContentStudioNavigation::current_view();
 			if ( ContentStudioNavigation::VIEW_FORMS === $view ) {
-				$scripts = array( array( 'form-builder.js', 'AISAAutoPilotAI' ) );
+				$scripts = array( array( 'form-builder.js', 'WSAISAAI' ) );
 			} elseif ( ContentStudioNavigation::TAB_HISTORY === $view ) {
 				$scripts = array();
 			} else {
-				$scripts = array( array( 'content-studio.js', 'AISAAutoPilotAI' ) );
+				$scripts = array( array( 'content-studio.js', 'WSAISAAI' ) );
 			}
 		}
 
 		foreach ( $scripts as $script ) {
 			list($file, $object) = $script;
-			$handle              = 'aisaautopilot-' . pathinfo( $file, PATHINFO_FILENAME );
-			wp_enqueue_script( $handle, AISAAUTOPILOT_URL . 'assets/admin/' . $file, array(), AISAAUTOPILOT_VERSION, true );
+			$handle              = 'wsaisa-' . pathinfo( $file, PATHINFO_FILENAME );
+			wp_enqueue_script( $handle, WSAISA_URL . 'assets/admin/' . $file, array(), WSAISA_VERSION, true );
 			wp_localize_script( $handle, $object, $conf );
 		}
 	}
@@ -275,102 +275,102 @@ final class AdminMenu {
 	 */
 	private function script_strings(): array {
 		return array(
-			'dismiss'                    => __( 'Dismiss', 'ai-site-assistant-autopilot' ),
-			'testing'                    => __( 'Testing…', 'ai-site-assistant-autopilot' ),
-			'testingBody'                => __( 'A short request was sent to the provider.', 'ai-site-assistant-autopilot' ),
-			'testOk'                     => __( 'Connection works', 'ai-site-assistant-autopilot' ),
-			'testOkBody'                 => __( 'Valid response received. You can continue.', 'ai-site-assistant-autopilot' ),
-			'testFail'                   => __( 'Key or endpoint was rejected', 'ai-site-assistant-autopilot' ),
-			'testFailBody'               => __( 'Replace the key or check the custom endpoint.', 'ai-site-assistant-autopilot' ),
-			'networkError'               => __( 'Network error. Please try again.', 'ai-site-assistant-autopilot' ),
-			'sending'                    => __( 'Sending test…', 'ai-site-assistant-autopilot' ),
-			'deliveryOk'                 => __( 'Test accepted.', 'ai-site-assistant-autopilot' ),
-			'deliveryFail'               => __( 'Test failed.', 'ai-site-assistant-autopilot' ),
-			'copy'                       => __( 'Copy', 'ai-site-assistant-autopilot' ),
-			'copied'                     => __( 'Copied', 'ai-site-assistant-autopilot' ),
-			'shortcodeCopied'            => __( 'Shortcode copied. Paste it into any page or post.', 'ai-site-assistant-autopilot' ),
-			'copyFailed'                 => __( 'Could not copy. Select the shortcode and copy it yourself.', 'ai-site-assistant-autopilot' ),
-			'noChannels'                 => __( 'No channel is enabled, so the handoff button stays hidden from visitors.', 'ai-site-assistant-autopilot' ),
-			'iconTooLarge'               => __( 'That image is too large. Please use a PNG under 200 KB.', 'ai-site-assistant-autopilot' ),
-			'widgetSaving'               => __( 'Saving...', 'ai-site-assistant-autopilot' ),
-			'widgetSaved'                => __( 'Saved.', 'ai-site-assistant-autopilot' ),
-			'widgetSaveFailed'           => __( 'Could not save the Widget setting. Please try again.', 'ai-site-assistant-autopilot' ),
-			'handoffSaving'              => __( 'Saving...', 'ai-site-assistant-autopilot' ),
-			'handoffSaved'               => __( 'Saved.', 'ai-site-assistant-autopilot' ),
-			'handoffSaveFailed'          => __( 'Could not save the handoff channel. Please try again.', 'ai-site-assistant-autopilot' ),
-			'handoffConnectionPrompt'    => __( 'This contacts the provider to validate the saved credential. Continue?', 'ai-site-assistant-autopilot' ),
-			'handoffConnectionFailed'    => __( 'Could not check the connection. Please try again.', 'ai-site-assistant-autopilot' ),
-			'handoffReady'               => __( 'Ready', 'ai-site-assistant-autopilot' ),
-			'handoffNeedsSetup'          => __( 'Needs setup', 'ai-site-assistant-autopilot' ),
-			'handoffPaused'              => __( 'Paused', 'ai-site-assistant-autopilot' ),
-			'handoffNotConfigured'       => __( 'Not configured', 'ai-site-assistant-autopilot' ),
-			'handoffEdit'                => __( 'Edit', 'ai-site-assistant-autopilot' ),
-			'handoffConnect'             => __( 'Connect', 'ai-site-assistant-autopilot' ),
-			'handoffClose'               => __( 'Close', 'ai-site-assistant-autopilot' ),
-			'handoffNotSetUp'            => __( 'Not set up yet', 'ai-site-assistant-autopilot' ),
+			'dismiss'                    => __( 'Dismiss', 'whitestudio-ai-site-assistant' ),
+			'testing'                    => __( 'Testing…', 'whitestudio-ai-site-assistant' ),
+			'testingBody'                => __( 'A short request was sent to the provider.', 'whitestudio-ai-site-assistant' ),
+			'testOk'                     => __( 'Connection works', 'whitestudio-ai-site-assistant' ),
+			'testOkBody'                 => __( 'Valid response received. You can continue.', 'whitestudio-ai-site-assistant' ),
+			'testFail'                   => __( 'Key or endpoint was rejected', 'whitestudio-ai-site-assistant' ),
+			'testFailBody'               => __( 'Replace the key or check the custom endpoint.', 'whitestudio-ai-site-assistant' ),
+			'networkError'               => __( 'Network error. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'sending'                    => __( 'Sending test…', 'whitestudio-ai-site-assistant' ),
+			'deliveryOk'                 => __( 'Test accepted.', 'whitestudio-ai-site-assistant' ),
+			'deliveryFail'               => __( 'Test failed.', 'whitestudio-ai-site-assistant' ),
+			'copy'                       => __( 'Copy', 'whitestudio-ai-site-assistant' ),
+			'copied'                     => __( 'Copied', 'whitestudio-ai-site-assistant' ),
+			'shortcodeCopied'            => __( 'Shortcode copied. Paste it into any page or post.', 'whitestudio-ai-site-assistant' ),
+			'copyFailed'                 => __( 'Could not copy. Select the shortcode and copy it yourself.', 'whitestudio-ai-site-assistant' ),
+			'noChannels'                 => __( 'No channel is enabled, so the handoff button stays hidden from visitors.', 'whitestudio-ai-site-assistant' ),
+			'iconTooLarge'               => __( 'That image is too large. Please use a PNG under 200 KB.', 'whitestudio-ai-site-assistant' ),
+			'widgetSaving'               => __( 'Saving...', 'whitestudio-ai-site-assistant' ),
+			'widgetSaved'                => __( 'Saved.', 'whitestudio-ai-site-assistant' ),
+			'widgetSaveFailed'           => __( 'Could not save the Widget setting. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'handoffSaving'              => __( 'Saving...', 'whitestudio-ai-site-assistant' ),
+			'handoffSaved'               => __( 'Saved.', 'whitestudio-ai-site-assistant' ),
+			'handoffSaveFailed'          => __( 'Could not save the handoff channel. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'handoffConnectionPrompt'    => __( 'This contacts the provider to validate the saved credential. Continue?', 'whitestudio-ai-site-assistant' ),
+			'handoffConnectionFailed'    => __( 'Could not check the connection. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'handoffReady'               => __( 'Ready', 'whitestudio-ai-site-assistant' ),
+			'handoffNeedsSetup'          => __( 'Needs setup', 'whitestudio-ai-site-assistant' ),
+			'handoffPaused'              => __( 'Paused', 'whitestudio-ai-site-assistant' ),
+			'handoffNotConfigured'       => __( 'Not configured', 'whitestudio-ai-site-assistant' ),
+			'handoffEdit'                => __( 'Edit', 'whitestudio-ai-site-assistant' ),
+			'handoffConnect'             => __( 'Connect', 'whitestudio-ai-site-assistant' ),
+			'handoffClose'               => __( 'Close', 'whitestudio-ai-site-assistant' ),
+			'handoffNotSetUp'            => __( 'Not set up yet', 'whitestudio-ai-site-assistant' ),
 			'handoffEmailAdmin'          => sprintf(
 				/* translators: %s: WordPress administration email address. */
-				__( 'Uses the WordPress administration email: %s', 'ai-site-assistant-autopilot' ),
+				__( 'Uses the WordPress administration email: %s', 'whitestudio-ai-site-assistant' ),
 				sanitize_email( (string) get_option( 'admin_email', '' ) )
 			),
 			/* translators: %s: configured Telegram chat identifier. */
-			'handoffTelegramSummary'     => __( 'Credential stored securely; chat %s', 'ai-site-assistant-autopilot' ),
+			'handoffTelegramSummary'     => __( 'Credential stored securely; chat %s', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: configured recipient phone number. */
-			'handoffTwilioSummary'       => __( 'Credentials stored securely; sends to %s', 'ai-site-assistant-autopilot' ),
-			'handoffChecking'            => __( 'Checking connection...', 'ai-site-assistant-autopilot' ),
-			'handoffVerified'            => __( 'Connection verified.', 'ai-site-assistant-autopilot' ),
-			'handoffDetailsSaved'        => __( 'Saved. The handoff card asks for these details from now on.', 'ai-site-assistant-autopilot' ),
-			'handoffDetailsFailed'       => __( 'Could not save the details. Please try again.', 'ai-site-assistant-autopilot' ),
-			'voiceSaving'                => __( 'Saving...', 'ai-site-assistant-autopilot' ),
-			'voiceSaved'                 => __( 'Saved.', 'ai-site-assistant-autopilot' ),
-			'voiceSaveFailed'            => __( 'Could not save the voice settings. Please try again.', 'ai-site-assistant-autopilot' ),
-			'voiceEnableFirst'           => __( 'Turn on transcribe + speak before playing a test phrase.', 'ai-site-assistant-autopilot' ),
-			'voiceTestPlaying'           => __( 'Playing a test phrase locally...', 'ai-site-assistant-autopilot' ),
-			'voiceTestDone'              => __( 'Test phrase finished in this browser.', 'ai-site-assistant-autopilot' ),
-			'voiceTestUnavailable'       => __( 'Speech output is not available in this browser.', 'ai-site-assistant-autopilot' ),
-			'voiceTestFailed'            => __( 'This browser could not play the test phrase.', 'ai-site-assistant-autopilot' ),
+			'handoffTwilioSummary'       => __( 'Credentials stored securely; sends to %s', 'whitestudio-ai-site-assistant' ),
+			'handoffChecking'            => __( 'Checking connection...', 'whitestudio-ai-site-assistant' ),
+			'handoffVerified'            => __( 'Connection verified.', 'whitestudio-ai-site-assistant' ),
+			'handoffDetailsSaved'        => __( 'Saved. The handoff card asks for these details from now on.', 'whitestudio-ai-site-assistant' ),
+			'handoffDetailsFailed'       => __( 'Could not save the details. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'voiceSaving'                => __( 'Saving...', 'whitestudio-ai-site-assistant' ),
+			'voiceSaved'                 => __( 'Saved.', 'whitestudio-ai-site-assistant' ),
+			'voiceSaveFailed'            => __( 'Could not save the voice settings. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'voiceEnableFirst'           => __( 'Turn on transcribe + speak before playing a test phrase.', 'whitestudio-ai-site-assistant' ),
+			'voiceTestPlaying'           => __( 'Playing a test phrase locally...', 'whitestudio-ai-site-assistant' ),
+			'voiceTestDone'              => __( 'Test phrase finished in this browser.', 'whitestudio-ai-site-assistant' ),
+			'voiceTestUnavailable'       => __( 'Speech output is not available in this browser.', 'whitestudio-ai-site-assistant' ),
+			'voiceTestFailed'            => __( 'This browser could not play the test phrase.', 'whitestudio-ai-site-assistant' ),
 			// T16: the voice tab rewrites these after a save, so they must arrive translated too.
-			'voiceOn'                    => __( 'On', 'ai-site-assistant-autopilot' ),
-			'voicePaused'                => __( 'Paused', 'ai-site-assistant-autopilot' ),
-			'voiceAutoNoteOn'            => __( 'Uses the visitor’s browser speech engine. Off keeps voice input but shows the answer as text only.', 'ai-site-assistant-autopilot' ),
-			'voiceAutoNoteOff'           => __( 'Turn on transcribe + speak first; reply playback is unavailable while voice input is paused.', 'ai-site-assistant-autopilot' ),
-			'voiceTestPhrase'            => __( 'This is a local AutoPilot voice test.', 'ai-site-assistant-autopilot' ),
-			'contentBriefRequired'       => __( 'Describe the draft first.', 'ai-site-assistant-autopilot' ),
-			'contentPlanning'            => __( 'Building a reviewable draft…', 'ai-site-assistant-autopilot' ),
-			'contentWriteDraft'          => __( 'Write a draft', 'ai-site-assistant-autopilot' ),
-			'contentWriting'             => __( 'Writing…', 'ai-site-assistant-autopilot' ),
-			'contentCreating'            => __( 'Creating your WordPress draft…', 'ai-site-assistant-autopilot' ),
-			'contentCreated'             => __( 'Draft created. Review and publish it from WordPress when you are ready.', 'ai-site-assistant-autopilot' ),
-			'contentOpenDraft'           => __( 'Open draft in WordPress', 'ai-site-assistant-autopilot' ),
-			'contentDraftSaved'          => __( 'Draft saved', 'ai-site-assistant-autopilot' ),
-			'contentJustNow'             => __( 'Just now', 'ai-site-assistant-autopilot' ),
-			'contentPost'                => __( 'Post', 'ai-site-assistant-autopilot' ),
-			'contentPage'                => __( 'Page', 'ai-site-assistant-autopilot' ),
-			'contentUntitledDraft'       => __( 'Untitled draft', 'ai-site-assistant-autopilot' ),
-			'setupSelectStorage'         => __( 'Choose a key-storage option to continue.', 'ai-site-assistant-autopilot' ),
-			'setupSelectProvider'        => __( 'Choose an AI service to continue.', 'ai-site-assistant-autopilot' ),
-			'setupTestRequired'          => __( 'Test a working provider key and model before continuing.', 'ai-site-assistant-autopilot' ),
-			'setupModelRequired'         => __( 'Enter or choose a model before continuing.', 'ai-site-assistant-autopilot' ),
-			'setupUntested'              => __( 'Not tested yet', 'ai-site-assistant-autopilot' ),
-			'setupUntestedBody'          => __( 'Run a short connection test before continuing.', 'ai-site-assistant-autopilot' ),
-			'setupNoKey'                 => __( 'Add an API key', 'ai-site-assistant-autopilot' ),
-			'setupUnauthorized'          => __( 'That key was rejected', 'ai-site-assistant-autopilot' ),
-			'setupPayment'               => __( 'Billing action required', 'ai-site-assistant-autopilot' ),
-			'setupRateLimit'             => __( 'Provider is rate limiting', 'ai-site-assistant-autopilot' ),
-			'setupUnreachable'           => __( 'Your server could not reach the provider', 'ai-site-assistant-autopilot' ),
-			'setupNotFound'              => __( 'Wrong endpoint or model', 'ai-site-assistant-autopilot' ),
-			'setupIncomplete'            => __( 'Connection details are incomplete', 'ai-site-assistant-autopilot' ),
-			'setupModelsEmpty'           => __( 'The key works, but no models came back. Type a model name or enable model access with the provider.', 'ai-site-assistant-autopilot' ),
-			'setupModelsUnsupported'     => __( 'This provider does not publish a model list. Type its model name above.', 'ai-site-assistant-autopilot' ),
-			'setupConnectorKey'          => __( 'This choice uses the key saved in WordPress Connectors.', 'ai-site-assistant-autopilot' ),
-			'setupGetKeyFrom'            => __( 'Get a key from {provider}.', 'ai-site-assistant-autopilot' ),
-			'setupEmbeddingsSupported'   => __( 'This provider supports embeddings. ', 'ai-site-assistant-autopilot' ),
-			'setupEmbeddingsUnsupported' => __( 'This provider does not publish an embeddings endpoint. ', 'ai-site-assistant-autopilot' ),
+			'voiceOn'                    => __( 'On', 'whitestudio-ai-site-assistant' ),
+			'voicePaused'                => __( 'Paused', 'whitestudio-ai-site-assistant' ),
+			'voiceAutoNoteOn'            => __( 'Uses the visitor’s browser speech engine. Off keeps voice input but shows the answer as text only.', 'whitestudio-ai-site-assistant' ),
+			'voiceAutoNoteOff'           => __( 'Turn on transcribe + speak first; reply playback is unavailable while voice input is paused.', 'whitestudio-ai-site-assistant' ),
+			'voiceTestPhrase'            => __( 'This is a local AI Site Assistant voice test.', 'whitestudio-ai-site-assistant' ),
+			'contentBriefRequired'       => __( 'Describe the draft first.', 'whitestudio-ai-site-assistant' ),
+			'contentPlanning'            => __( 'Building a reviewable draft…', 'whitestudio-ai-site-assistant' ),
+			'contentWriteDraft'          => __( 'Write a draft', 'whitestudio-ai-site-assistant' ),
+			'contentWriting'             => __( 'Writing…', 'whitestudio-ai-site-assistant' ),
+			'contentCreating'            => __( 'Creating your WordPress draft…', 'whitestudio-ai-site-assistant' ),
+			'contentCreated'             => __( 'Draft created. Review and publish it from WordPress when you are ready.', 'whitestudio-ai-site-assistant' ),
+			'contentOpenDraft'           => __( 'Open draft in WordPress', 'whitestudio-ai-site-assistant' ),
+			'contentDraftSaved'          => __( 'Draft saved', 'whitestudio-ai-site-assistant' ),
+			'contentJustNow'             => __( 'Just now', 'whitestudio-ai-site-assistant' ),
+			'contentPost'                => __( 'Post', 'whitestudio-ai-site-assistant' ),
+			'contentPage'                => __( 'Page', 'whitestudio-ai-site-assistant' ),
+			'contentUntitledDraft'       => __( 'Untitled draft', 'whitestudio-ai-site-assistant' ),
+			'setupSelectStorage'         => __( 'Choose a key-storage option to continue.', 'whitestudio-ai-site-assistant' ),
+			'setupSelectProvider'        => __( 'Choose an AI service to continue.', 'whitestudio-ai-site-assistant' ),
+			'setupTestRequired'          => __( 'Test a working provider key and model before continuing.', 'whitestudio-ai-site-assistant' ),
+			'setupModelRequired'         => __( 'Enter or choose a model before continuing.', 'whitestudio-ai-site-assistant' ),
+			'setupUntested'              => __( 'Not tested yet', 'whitestudio-ai-site-assistant' ),
+			'setupUntestedBody'          => __( 'Run a short connection test before continuing.', 'whitestudio-ai-site-assistant' ),
+			'setupNoKey'                 => __( 'Add an API key', 'whitestudio-ai-site-assistant' ),
+			'setupUnauthorized'          => __( 'That key was rejected', 'whitestudio-ai-site-assistant' ),
+			'setupPayment'               => __( 'Billing action required', 'whitestudio-ai-site-assistant' ),
+			'setupRateLimit'             => __( 'Provider is rate limiting', 'whitestudio-ai-site-assistant' ),
+			'setupUnreachable'           => __( 'Your server could not reach the provider', 'whitestudio-ai-site-assistant' ),
+			'setupNotFound'              => __( 'Wrong endpoint or model', 'whitestudio-ai-site-assistant' ),
+			'setupIncomplete'            => __( 'Connection details are incomplete', 'whitestudio-ai-site-assistant' ),
+			'setupModelsEmpty'           => __( 'The key works, but no models came back. Type a model name or enable model access with the provider.', 'whitestudio-ai-site-assistant' ),
+			'setupModelsUnsupported'     => __( 'This provider does not publish a model list. Type its model name above.', 'whitestudio-ai-site-assistant' ),
+			'setupConnectorKey'          => __( 'This choice uses the key saved in WordPress Connectors.', 'whitestudio-ai-site-assistant' ),
+			'setupGetKeyFrom'            => __( 'Get a key from {provider}.', 'whitestudio-ai-site-assistant' ),
+			'setupEmbeddingsSupported'   => __( 'This provider supports embeddings. ', 'whitestudio-ai-site-assistant' ),
+			'setupEmbeddingsUnsupported' => __( 'This provider does not publish an embeddings endpoint. ', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
 	/**
-	 * Resolve the exact AISAAutoPilot admin page slug from the request, or null if not one of ours.
+	 * Resolve the exact AI Site Assistant admin page slug from the request, or null if not one of ours.
 	 */
 	private function current_screen_slug(): ?string {
 		$page  = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only asset routing, no state change.

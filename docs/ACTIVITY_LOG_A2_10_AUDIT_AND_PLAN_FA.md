@@ -1,7 +1,7 @@
 # ممیزی و برنامهٔ اجرای A2.10 — Activity Log
 
 تاریخ: 2026-09-05
-مرجع بصری: `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html`، بخش Activity Log در خطوط 1347 تا 1375 و دادهٔ نمونه در 1593 تا 1601.
+مرجع بصری: `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html`، بخش Activity Log در خطوط 1347 تا 1375 و دادهٔ نمونه در 1593 تا 1601.
 
 ## حکم طراحی
 

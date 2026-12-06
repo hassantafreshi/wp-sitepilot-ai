@@ -1,12 +1,12 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 /**
  * WP-02 / WP-03 / WP-04 — compose, review, result.
- * Markup mirrors "UI wireframe/AI Site Assistant AutoPilot.dc.html" one-for-one.
+ * Markup mirrors "UI wireframe/WhiteStudio AI Site Assistant.dc.html" one-for-one.
  */
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAAI || {};
 	var boot = readBoot();
 	var T = boot.i18n || {};
 
@@ -80,7 +80,7 @@
 
 	function showStage( name ) {
 		[ 'compose', 'review', 'result' ].forEach( function ( stage ) {
-			var screen = byId( 'aisaautopilot-' + stage + '-screen' );
+			var screen = byId( 'wsaisa-' + stage + '-screen' );
 			if ( ! screen ) { return; }
 			screen.hidden = stage !== name;
 		} );
@@ -104,7 +104,7 @@
 	}
 
 	function setStatus( message ) {
-		var node = byId( 'aisaautopilot-status' );
+		var node = byId( 'wsaisa-status' );
 		if ( node ) { node.textContent = message; }
 	}
 
@@ -177,7 +177,7 @@
 	// ── WP-03 review ────────────────────────────────────────────
 
 	function renderReview( plan ) {
-		var root = byId( 'aisaautopilot-review-content' );
+		var root = byId( 'wsaisa-review-content' );
 		if ( ! root || ! plan ) { return; }
 		var expired = isExpired();
 		var draft = plan.default_status !== 'publish';
@@ -356,7 +356,7 @@
 		side.appendChild( card( 'sp-card--tight', [
 			h( 'div', { class: 'sp-h3', style: 'margin-bottom:13px', text: t( 'whenApprove' ) } ),
 			h( 'div', { class: 'sp-kv' }, [
-				kvRow( t( 'connector' ), plan.connector || 'AISAAutoPilot Forms' ),
+				kvRow( t( 'connector' ), plan.connector || 'AI Site Assistant Forms' ),
 				kvRow( t( 'destination' ), plan.title || '' ),
 				kvRow( t( 'state' ), null, h( 'span', { class: draft ? 'sp-pill sp-pill--off' : 'sp-pill sp-pill--warn' }, [ draft ? t( 'draftNotPublic' ) : t( 'publishedState' ) ] ) ),
 				kvRow( t( 'riskLevel' ), null, pill( riskLabel, riskTone ) ),
@@ -379,7 +379,7 @@
 		var approve = h( 'button', {
 			type: 'button',
 			class: 'sp-btn sp-btn--lg sp-btn--block',
-			id: 'aisaautopilot-approve',
+			id: 'wsaisa-approve',
 			text: expired ? t( 'cannotApprove' ) : ( draft ? t( 'approveDraft' ) : t( 'approvePublish' ) ),
 			disabled: expired || null,
 			onClick: function () { draft ? approvePlan() : openConfirm(); }
@@ -403,7 +403,7 @@
 	// ── WP-04 result ────────────────────────────────────────────
 
 	function renderResult( result ) {
-		var root = byId( 'aisaautopilot-result-content' );
+		var root = byId( 'wsaisa-result-content' );
 		if ( ! root ) { return; }
 		root.textContent = '';
 
@@ -488,11 +488,11 @@
 		preview = null;
 		expiresAt = null;
 		window.clearInterval( expiryTimer );
-		byId( 'aisaautopilot-review-content' ).textContent = '';
-		byId( 'aisaautopilot-result-content' ).textContent = '';
+		byId( 'wsaisa-review-content' ).textContent = '';
+		byId( 'wsaisa-result-content' ).textContent = '';
 		setStatus( t( 'submitHint' ) );
 		showStage( 'compose' );
-		var prompt = byId( 'aisaautopilot-prompt' );
+		var prompt = byId( 'wsaisa-prompt' );
 		if ( prompt ) { prompt.focus(); }
 	}
 
@@ -512,12 +512,12 @@
 	}
 
 	function generatePlan() {
-		var promptNode = byId( 'aisaautopilot-prompt' );
+		var promptNode = byId( 'wsaisa-prompt' );
 		var prompt = promptNode ? ( promptNode.value || '' ).trim() : '';
 		if ( ! prompt ) { setStatus( t( 'promptFirst' ) ); return; }
 
-		var generate = byId( 'aisaautopilot-generate' );
-		var progress = byId( 'aisaautopilot-generation-progress' );
+		var generate = byId( 'wsaisa-generate' );
+		var progress = byId( 'wsaisa-generation-progress' );
 		generate.disabled = true;
 		if ( progress ) { progress.hidden = false; }
 		setGenStep( 1 );
@@ -580,11 +580,11 @@
 	// ── voice ───────────────────────────────────────────────────
 
 	function voiceButton( active ) {
-		var voice = byId( 'aisaautopilot-voice-toggle' );
+		var voice = byId( 'wsaisa-voice-toggle' );
 		if ( ! voice ) { return; }
 		voice.setAttribute( 'aria-pressed', active ? 'true' : 'false' );
 		voice.classList.toggle( 'is-recording', active );
-		var label = voice.querySelector( '.aisaautopilot-voice-button__label' );
+		var label = voice.querySelector( '.wsaisa-voice-button__label' );
 		if ( label ) { label.textContent = active ? t( 'stop' ) : t( 'speak' ); }
 	}
 
@@ -592,7 +592,7 @@
 
 	function transcribeRecording( blob, duration ) {
 		var form = new FormData();
-		form.append( 'audio', blob, 'aisaautopilot-form-command.webm' );
+		form.append( 'audio', blob, 'wsaisa-form-command.webm' );
 		form.append( 'duration_ms', String( duration ) );
 		form.append( 'language', document.documentElement.lang || '' );
 		setStatus( t( 'transcribing' ) );
@@ -603,7 +603,7 @@
 				setStatus( response.data.message || t( 'voiceFailed' ) );
 				return;
 			}
-			var prompt = byId( 'aisaautopilot-prompt' );
+			var prompt = byId( 'wsaisa-prompt' );
 			prompt.value = ( prompt.value ? prompt.value.trim() + ' ' : '' ) + response.data.transcript;
 			prompt.focus();
 			setStatus( t( 'voiceAdded' ) );
@@ -640,17 +640,17 @@
 		if ( newForm ) {
 			newForm.addEventListener( 'click', function () {
 				returnToCompose();
-				var input = byId( 'aisaautopilot-prompt' );
+				var input = byId( 'wsaisa-prompt' );
 				if ( input ) { input.value = ''; input.focus(); }
 			} );
 		}
-		var generate = byId( 'aisaautopilot-generate' );
+		var generate = byId( 'wsaisa-generate' );
 		if ( generate ) { generate.addEventListener( 'click', generatePlan ); }
 
-		var voice = byId( 'aisaautopilot-voice-toggle' );
+		var voice = byId( 'wsaisa-voice-toggle' );
 		if ( voice ) { voice.addEventListener( 'click', toggleVoice ); }
 
-		var prompt = byId( 'aisaautopilot-prompt' );
+		var prompt = byId( 'wsaisa-prompt' );
 		if ( prompt ) {
 			prompt.addEventListener( 'keydown', function ( event ) {
 				if ( ( event.ctrlKey || event.metaKey ) && event.key === 'Enter' ) { generatePlan(); }
@@ -658,9 +658,9 @@
 		}
 
 		// Canvas and assistant chips only prefill the composer; nothing is sent until the admin submits.
-		Array.prototype.forEach.call( document.querySelectorAll( '#aisaautopilot-examples .sp-chip, [data-sp-fc-suggestions] .sp-chip' ), function ( chip ) {
+		Array.prototype.forEach.call( document.querySelectorAll( '#wsaisa-examples .sp-chip, [data-sp-fc-suggestions] .sp-chip' ), function ( chip ) {
 			chip.addEventListener( 'click', function () {
-				var node = byId( 'aisaautopilot-prompt' );
+				var node = byId( 'wsaisa-prompt' );
 				node.value = chip.getAttribute( 'data-example' ) || '';
 				node.focus();
 			} );

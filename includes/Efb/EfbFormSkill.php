@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Efb;
+namespace WSAISA\Efb;
 
-use AISAAutoPilot\Providers\ProviderInterface;
-use AISAAutoPilot\Skills\FormPlanValidator;
-use AISAAutoPilot\Skills\ValidationResult;
+use WSAISA\Providers\ProviderInterface;
+use WSAISA\Skills\FormPlanValidator;
+use WSAISA\Skills\ValidationResult;
 
 /**
  * Turns a plain-language request into a validated form plan for Easy Form Builder.
@@ -17,21 +17,11 @@ final class EfbFormSkill {
 
 	private ProviderInterface $provider;
 	private FormPlanValidator $validator;
-	/** Assume Pro until told otherwise: the caller knows the licence, this class does not. */
-	private bool $has_pro_features = true;
-
-	/**
-	 * @param bool $has_pro_features Whether the install can render EFB's Pro
-	 *                               fields. Without it they are left out of both
-	 *                               the prompt and the accepted type list, so a
-	 *                               designed form is never an upgrade wall.
-	 */
-	public function __construct( ProviderInterface $provider, bool $has_pro_features = true ) {
-		$this->provider         = $provider;
-		$this->has_pro_features = $has_pro_features;
-		$limits                 = EfbFormModel::limits();
-		$this->validator        = new FormPlanValidator(
-			EfbFormModel::designable_types( $has_pro_features ),
+	public function __construct( ProviderInterface $provider ) {
+		$this->provider  = $provider;
+		$limits          = EfbFormModel::limits();
+		$this->validator = new FormPlanValidator(
+			EfbFormModel::designable_types(),
 			EfbFormModel::option_types(),
 			EfbFormModel::forbidden_types(),
 			EfbFormModel::aliases(),
@@ -40,7 +30,7 @@ final class EfbFormSkill {
 	}
 
 	/**
-	 * @throws \AISAAutoPilot\Providers\ProviderException
+	 * @throws \WSAISA\Providers\ProviderException
 	 */
 	public function plan( string $user_request ): ValidationResult {
 		$raw = $this->provider->generate_structured_output(
@@ -52,12 +42,12 @@ final class EfbFormSkill {
 	}
 
 	private function system_prompt(): string {
-		$caps = EfbFormModel::capabilities_for_prompt( $this->has_pro_features );
+		$caps = EfbFormModel::capabilities_for_prompt();
 
 		return implode(
 			"\n",
 			array(
-				'You are AISAAutoPilot, an expert form designer for the WordPress plugin "Easy Form Builder".',
+				'You are AI Site Assistant, an expert form designer for the WordPress plugin "Easy Form Builder".',
 				'Design ONE complete, user-friendly form as a single JSON object.',
 				'',
 				'STRICT RULES:',

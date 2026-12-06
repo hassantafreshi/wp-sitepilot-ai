@@ -1,8 +1,8 @@
-# گزارش تطبیق واقعی موکاپ و افزونه — AutoPilot AI
+# گزارش تطبیق واقعی موکاپ و افزونه — AI Site Assistant
 
 وضعیت: بازبینی مرحله‌ای در حال اجرا  
 تاریخ: 2026-08-30  
-مبنای قضاوت: `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html` و پیاده‌سازی runtime افزونه؛ نه صرفاً وجود فایل یا test واحد.
+مبنای قضاوت: `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html` و پیاده‌سازی runtime افزونه؛ نه صرفاً وجود فایل یا test واحد.
 
 ## حکم فعلی
 
@@ -15,7 +15,7 @@
 | Overview / Setup / Integrations / Usage / Health / Activity | صفحه و نام‌گذاری جدید وجود دارد؛ Activity از read model واحد استفاده می‌کند. | نیازمند بازبینی بصری live | screenshot و smoke روی WordPress فعال |
 | Site Knowledge: Overview / Collections / Indexing Queue / Sync Sources | چهار sub-tab موکاپ، Overview data-driven، sourceهای واقعی و routeهای deep alias پیاده شده‌اند؛ queue پایدار هنوز وجود ندارد. | تکمیل UI Phase 1 | backend BE-05 برای recovery و sourceهای گسترده‌تر |
 | Answer Desk: Conversations / Widget / Human handoff / Real-time voice | runtime renderer واحدِ configurable و gateهای Integration/Widget/Handoff هم‌معنا دارد؛ هر چهار tab روی entry canonical با data/persistence واقعی و QA صفحه‌ای هستند. | تکمیل صفحه‌ای | streaming realtime و barge-in تا ساخت transport Phase 2، قفل و گزارش‌شده می‌مانند |
-| Store Copilot: New product / Capabilities / Products / Orders | چهار tab canonical، draft-only proposal، read-only product list و قرارداد واقعی Orders پیاده‌سازی شده‌اند. | تکمیل (A2.6) | PHPCS/PHPStan/WordPress/browser QA پاس؛ گزارش اختلاف و شواهد: `STORE_COPILOT_A2_6_EXECUTION_REPORT_FA.md` |
+| Store Assistant: New product / Capabilities / Products / Orders | چهار tab canonical، draft-only proposal، read-only product list و قرارداد واقعی Orders پیاده‌سازی شده‌اند. | تکمیل (A2.6) | PHPCS/PHPStan/WordPress/browser QA پاس؛ گزارش اختلاف و شواهد: `STORE_COPILOT_A2_6_EXECUTION_REPORT_FA.md` |
 | Content Studio: Write / Templates / History | قرارداد proposal/cap امن، shell سه‌تب canonical، Write داده‌محور، Templates با hand-off امن و History marker-only با CSV مستقل پیاده شده‌اند. History فقط خروجی durable post/page را نشان می‌دهد و template/usage ثبت‌نشده را صریح می‌گوید؛ log عمومی با آن مخلوط نمی‌شود. | تکمیل (A2.7) | اختلاف‌های عمدی: approval-first/draft-only، بدون editor/usage template جعلی، و بدون cost per-draft؛ شواهد در `CONTENT_STUDIO_A2_7_AUDIT_AND_PLAN_FA.md` |
 | EFB copilot و front widget | اجزای عملی موجودند؛ تطبیق visual/live و selected-field contract کامل تأیید نشده است. | نیازمند تکمیل | BE-09 و browser smoke |
 
@@ -29,8 +29,8 @@
 
 | قابلیت حفظ‌شده | محل دسترسی | دلیل پنهان‌بودن از چهار tab |
 |---|---|---|
-| Ask your KB / Admin Chat | \`?page=aisaautopilot-kb&tab=ask\` و Chat alias | موکاپ tab پنجم ندارد |
-| جدول entry، search/filter/delete | \`?page=aisaautopilot-kb&tab=entries\` | موکاپ مدیریت سطح entry رسم نکرده است |
+| Ask your KB / Admin Chat | \`?page=wsaisa-kb&tab=ask\` و Chat alias | موکاپ tab پنجم ندارد |
+| جدول entry، search/filter/delete | \`?page=wsaisa-kb&tab=entries\` | موکاپ مدیریت سطح entry رسم نکرده است |
 | type/category picker برای index | modal واقعیِ CTAهای Index | برای انتخاب scope عملیاتی لازم است، اما صفحهٔ مستقل موکاپ نیست |
 
 موارد زیر **عمداً شبیه‌سازی نشده‌اند** و تا backend واقعی به گزارش gap باقی می‌مانند:
@@ -72,7 +72,7 @@
 
 ## Answer Desk — نتیجهٔ A2.5.3: Widget با ذخیرهٔ جزئیِ واقعی
 
-تب Widget اکنون روی URL canonical `admin.php?page=aisaautopilot-conversations&tab=widget` render می‌شود و همان header/چهار tab Answer Desk را دارد. بدنهٔ دوکارت موکاپ شامل Appearance & behaviour و Live preview است. visibility و accent colour تنها کنترل‌هایی هستند که در این UI کوتاه هم قرارداد persistence دقیق دارند: `POST /aisaautopilot/v1/widget/admin-settings` با REST nonce و `manage_options` فقط `widget.enabled` و `widget.color` را به `Settings::update()` می‌سپارد. بنابراین POST ناقص، checkboxها، logging، متن‌ها، voice، handoff، channelها یا credentialهای قدیمی را reset نمی‌کند.
+تب Widget اکنون روی URL canonical `admin.php?page=wsaisa-conversations&tab=widget` render می‌شود و همان header/چهار tab Answer Desk را دارد. بدنهٔ دوکارت موکاپ شامل Appearance & behaviour و Live preview است. visibility و accent colour تنها کنترل‌هایی هستند که در این UI کوتاه هم قرارداد persistence دقیق دارند: `POST /wsaisa/v1/widget/admin-settings` با REST nonce و `manage_options` فقط `widget.enabled` و `widget.color` را به `Settings::update()` می‌سپارد. بنابراین POST ناقص، checkboxها، logging، متن‌ها، voice، handoff، channelها یا credentialهای قدیمی را reset نمی‌کند.
 
 swatchهای `#202a8d`، `#ff455f`، `#198754` و `#14152b` واقعی‌اند؛ coral پس از autosave و reload به preview بازمی‌گردد. visibility نیز بدون full-form submit خاموش و دوباره روشن می‌شود. source page settingِ جداگانه ندارد: فقط هنگام citation واقعاً ذخیره‌شده خودکار نمایش داده می‌شود. automatic theme detection وجود ندارد و صادقانه locked است. اگر custom palette قدیمی فعال باشد، swatchها disabled می‌شوند تا preview یا widget دربارهٔ رنگ واقعی دروغ نگوید.
 
@@ -80,7 +80,7 @@ swatchهای `#202a8d`، `#ff455f`، `#198754` و `#14152b` واقعی‌اند�
 
 | قابلیت موجود | تصمیم UI/UX در این مرحله | علت |
 |---|---|---|
-| چهار position (bottom/top × left/right) | در `aisaautopilot-widget` compatibility/Advanced نگه داشته شد؛ tab کوتاه فقط position فعلی را truthful نشان می‌دهد | موکاپ فقط ادعای bottom-right دارد و toggle دوحالته برای چهار مقدار گمراه‌کننده است |
+| چهار position (bottom/top × left/right) | در `wsaisa-widget` compatibility/Advanced نگه داشته شد؛ tab کوتاه فقط position فعلی را truthful نشان می‌دهد | موکاپ فقط ادعای bottom-right دارد و toggle دوحالته برای چهار مقدار گمراه‌کننده است |
 | light/dark، custom per-part palette، radius، icon و floating button | Advanced compatibility surface | موکاپ فقط swatch accent دارد؛ نمایش half-config یا reset در UI کوتاه خطرناک است |
 | title/subtitle/greeting/suggestions، auto-open و exclusion rules | Advanced compatibility surface | موکاپ برایشان UI ندارد؛ حفظ داده بدون ساخت control جعلی ضروری است |
 | opt-in conversation logging و notice | Conversations/Advanced | setting حریم خصوصی است، نه یک toggle ظاهریِ موکاپ |
@@ -92,9 +92,9 @@ swatchهای `#202a8d`، `#ff455f`، `#198754` و `#14152b` واقعی‌اند�
 
 ## Answer Desk — نتیجهٔ A2.5.4: Human handoff با کانال‌های واقعی
 
-تب Human handoff اکنون روی URL canonical `admin.php?page=aisaautopilot-conversations&tab=handoff` است و همان header/چهار tab Answer Desk را دارد. بدنهٔ ۷۶۰px موکاپ شامل کارت‌های عمودی Email، Telegram و WhatsAppِ قفل‌شده است؛ پنل dashed `Add another channel` فقط transport واقعی SMS/Twilio را باز می‌کند و Slack، Discord و Custom webhook را به‌صراحت unavailable نگه می‌دارد.
+تب Human handoff اکنون روی URL canonical `admin.php?page=wsaisa-conversations&tab=handoff` است و همان header/چهار tab Answer Desk را دارد. بدنهٔ ۷۶۰px موکاپ شامل کارت‌های عمودی Email، Telegram و WhatsAppِ قفل‌شده است؛ پنل dashed `Add another channel` فقط transport واقعی SMS/Twilio را باز می‌کند و Slack، Discord و Custom webhook را به‌صراحت unavailable نگه می‌دارد.
 
-`POST /aisaautopilot/v1/handoff/admin-settings` با REST nonce و capability `manage_options` یک channel را به‌صورت scoped ذخیره می‌کند. Email recipient، Telegram chat و شماره‌های Twilio در همان settingهای واقعی ذخیره می‌شوند؛ Telegram token و Twilio SID/token فقط در secret store رمزنگاری‌شده باقی می‌مانند و response یا DOM هرگز مقدارشان را بازنمی‌گرداند. empty Email به‌طور صادقانه از WordPress administration email استفاده می‌کند. Badgeها نیز `Ready`، `Needs setup`، `Paused` و `Not configured` هستند، نه ادعای غیرقابل‌آزمون `Connected`.
+`POST /wsaisa/v1/handoff/admin-settings` با REST nonce و capability `manage_options` یک channel را به‌صورت scoped ذخیره می‌کند. Email recipient، Telegram chat و شماره‌های Twilio در همان settingهای واقعی ذخیره می‌شوند؛ Telegram token و Twilio SID/token فقط در secret store رمزنگاری‌شده باقی می‌مانند و response یا DOM هرگز مقدارشان را بازنمی‌گرداند. empty Email به‌طور صادقانه از WordPress administration email استفاده می‌کند. Badgeها نیز `Ready`، `Needs setup`، `Paused` و `Not configured` هستند، نه ادعای غیرقابل‌آزمون `Connected`.
 
 کنترل `Check connection` فقط بعد از click و confirm صریح مدیر قابل‌اجراست، با provider تماس می‌گیرد و handoff بازدیدکننده ارسال نمی‌کند؛ QA آن را کلیک نکرد. visitor handoff تنها هنگامی offer می‌شود که Integration، Widget و دست‌کم یک channel آماده هم‌زمان برقرار باشند.
 
@@ -102,7 +102,7 @@ swatchهای `#202a8d`، `#ff455f`، `#198754` و `#14152b` واقعی‌اند�
 
 | قابلیت/اختلاف | تصمیم UI/UX و دلیل |
 |---|---|
-| inbox و statusهای `new`/`in_progress`/`resolved`/`failed` | موکاپ UI برای inbox ندارد؛ در alias محافظت‌شدهٔ `aisaautopilot-handoffs` حفظ شد و وارد tab کانال‌ها نشد |
+| inbox و statusهای `new`/`in_progress`/`resolved`/`failed` | موکاپ UI برای inbox ندارد؛ در alias محافظت‌شدهٔ `wsaisa-handoffs` حفظ شد و وارد tab کانال‌ها نشد |
 | متن button handoff، hook و global flag legacy | در Advanced compatibility باقی مانده‌اند؛ UI موکاپ برایشان کنترل ندارد. در tab کوتاه، global gate از آماده‌بودن واقعی channelها مشتق می‌شود تا دکمهٔ کاذب ساخته نشود |
 | مدل delivery | هستهٔ فعلی هر channel آماده را مستقل fan-out می‌کند؛ ترتیب fallback موکاپ یا badge «Email fallback» جعل نشده است |
 | WhatsApp، Slack، Discord و Custom webhook | transport backend ندارند؛ lock/Planned هستند و هیچ credential یا Connect جعلی نمی‌گیرند |
@@ -113,9 +113,9 @@ swatchهای `#202a8d`، `#ff455f`، `#198754` و `#14152b` واقعی‌اند�
 
 ## Answer Desk — نتیجهٔ A2.5.5: Real-time voice با قابلیت‌های واقعی
 
-تب Voice اکنون روی URL canonical `admin.php?page=aisaautopilot-conversations&tab=voice` و زیر همان header/چهار tab Answer Desk است. ساختار سه‌کارت موکاپ حفظ شده است: کارت mode، انتخاب Engine و تنظیمات Reply voice/Language/toggleها. اما تنها مسیر واقعی این نسخه `Transcribe + speak` است: widget یک clip کوتاه را یک‌بار برای STT می‌فرستد، آن را نگه‌داری نمی‌کند، transcript را در message field می‌گذارد و در صورت فعال‌بودن `voice_auto` پاسخ تکمیل‌شده را با SpeechSynthesis مرورگر بازدیدکننده می‌خواند.
+تب Voice اکنون روی URL canonical `admin.php?page=wsaisa-conversations&tab=voice` و زیر همان header/چهار tab Answer Desk است. ساختار سه‌کارت موکاپ حفظ شده است: کارت mode، انتخاب Engine و تنظیمات Reply voice/Language/toggleها. اما تنها مسیر واقعی این نسخه `Transcribe + speak` است: widget یک clip کوتاه را یک‌بار برای STT می‌فرستد، آن را نگه‌داری نمی‌کند، transcript را در message field می‌گذارد و در صورت فعال‌بودن `voice_auto` پاسخ تکمیل‌شده را با SpeechSynthesis مرورگر بازدیدکننده می‌خواند.
 
-`POST /aisaautopilot/v1/voice/admin-settings` با REST nonce و capability `manage_options` فقط `widget.voice_enabled` و `widget.voice_auto` را تغییر می‌دهد. بنابراین رنگ، visibility، privacy/logging، handoff و credentialها در autosave صوتی reset نمی‌شوند. `Play a test phrase` نیز فقط از API گفتاری همان browser مدیر استفاده می‌کند و نه ضبط می‌کند و نه به provider درخواست می‌فرستد.
+`POST /wsaisa/v1/voice/admin-settings` با REST nonce و capability `manage_options` فقط `widget.voice_enabled` و `widget.voice_auto` را تغییر می‌دهد. بنابراین رنگ، visibility، privacy/logging، handoff و credentialها در autosave صوتی reset نمی‌شوند. `Play a test phrase` نیز فقط از API گفتاری همان browser مدیر استفاده می‌کند و نه ضبط می‌کند و نه به provider درخواست می‌فرستد.
 
 ### Voice — قابلیت‌های موکاپ که در افزونه UI عملی ندارند یا عمداً متفاوت‌اند
 

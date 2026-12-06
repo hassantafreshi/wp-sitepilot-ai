@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests\Unit;
+namespace WSAISA\Tests\Unit;
 
-use AISAAutoPilot\Content\KbGaps;
-use AISAAutoPilot\Content\SavedAnswers;
+use WSAISA\Content\KbGaps;
+use WSAISA\Content\SavedAnswers;
 use PHPUnit\Framework\TestCase;
 
 if ( ! defined( 'DAY_IN_SECONDS' ) ) {

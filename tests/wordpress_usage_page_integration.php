@@ -7,22 +7,22 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\UsagePage;
+use WSAISA\Admin\UsagePage;
 
 $missing = new stdClass();
 $options = array(
-	'aisaautopilot_usage_log',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_period',
-	'aisaautopilot_usage_period_contexts',
-	'aisaautopilot_usage_daily',
-	'aisaautopilot_usage_historical_totals',
-	'aisaautopilot_usage_historical_log',
-	'aisaautopilot_usage_period_archive',
+	'wsaisa_usage_log',
+	'wsaisa_usage_totals',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_period',
+	'wsaisa_usage_period_contexts',
+	'wsaisa_usage_daily',
+	'wsaisa_usage_historical_totals',
+	'wsaisa_usage_historical_log',
+	'wsaisa_usage_period_archive',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -67,12 +67,12 @@ try {
 		);
 	}
 
-	update_option( 'aisaautopilot_usage_period', $period, false );
-	update_option( 'aisaautopilot_usage_totals', array(), false );
-	update_option( 'aisaautopilot_monthly_budget', 0, false );
-	update_option( 'aisaautopilot_usage_period_contexts', array(), false );
-	update_option( 'aisaautopilot_usage_daily', array(), false );
-	update_option( 'aisaautopilot_usage_log', array(), false );
+	update_option( 'wsaisa_usage_period', $period, false );
+	update_option( 'wsaisa_usage_totals', array(), false );
+	update_option( 'wsaisa_monthly_budget', 0, false );
+	update_option( 'wsaisa_usage_period_contexts', array(), false );
+	update_option( 'wsaisa_usage_daily', array(), false );
+	update_option( 'wsaisa_usage_log', array(), false );
 	$empty_html = $render();
 	$check(
 		false !== strpos( $empty_html, 'data-sp-usage-state="empty"' )
@@ -89,7 +89,7 @@ try {
 	);
 
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 500,
 			'completion_tokens' => 400,
@@ -99,9 +99,9 @@ try {
 		),
 		false
 	);
-	update_option( 'aisaautopilot_monthly_budget', 1000, false );
+	update_option( 'wsaisa_monthly_budget', 1000, false );
 	update_option(
-		'aisaautopilot_usage_period_contexts',
+		'wsaisa_usage_period_contexts',
 		array(
 			'text_generation'   => array( 'tokens' => 400, 'requests' => 4 ),
 			'structured_output' => array( 'tokens' => 300, 'requests' => 3 ),
@@ -109,7 +109,7 @@ try {
 		),
 		false
 	);
-	update_option( 'aisaautopilot_usage_daily', $daily, false );
+	update_option( 'wsaisa_usage_daily', $daily, false );
 	$near_html = $render();
 	$near_text = html_entity_decode( $near_html, ENT_QUOTES, 'UTF-8' );
 	$check(
@@ -127,7 +127,7 @@ try {
 	);
 
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 600,
 			'completion_tokens' => 400,
@@ -138,7 +138,7 @@ try {
 		false
 	);
 	update_option(
-		'aisaautopilot_usage_period_contexts',
+		'wsaisa_usage_period_contexts',
 		array(
 			'text_generation'        => array( 'tokens' => 400, 'requests' => 4 ),
 			'structured_output'      => array( 'tokens' => 300, 'requests' => 3 ),

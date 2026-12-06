@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
 /**
  * Canonical Health page.
@@ -14,7 +14,7 @@ final class ConnectionsPage {
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$report = ( new HealthDiagnostics() )->report();
@@ -26,12 +26,12 @@ final class ConnectionsPage {
 			<section class="sp-screen">
 				<?php
 				Ui::page_header(
-					__( 'Health', 'ai-site-assistant-autopilot' ),
-					__( 'Eight checks that explain any problem before your visitors find it.', 'ai-site-assistant-autopilot' ),
+					__( 'Health', 'whitestudio-ai-site-assistant' ),
+					__( 'Eight checks that explain any problem before your visitors find it.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'   => ConnectionChip::derive(),
 						'action' => array(
-							'label' => __( 'Run all checks', 'ai-site-assistant-autopilot' ),
+							'label' => __( 'Run all checks', 'whitestudio-ai-site-assistant' ),
 							'type'  => 'button',
 							'id'    => 'sp-run-diagnostics',
 						),
@@ -67,13 +67,13 @@ final class ConnectionsPage {
 		Ui::json_script(
 			'sp-conn-i18n',
 			array(
-				'button'    => __( 'Run all checks', 'ai-site-assistant-autopilot' ),
-				'busy'      => __( 'Checking…', 'ai-site-assistant-autopilot' ),
-				'checking'  => __( 'Checking…', 'ai-site-assistant-autopilot' ),
-				'queued'    => __( 'Queued', 'ai-site-assistant-autopilot' ),
-				'waiting'   => __( 'Waiting', 'ai-site-assistant-autopilot' ),
-				'completed' => __( 'Eight checks finished.', 'ai-site-assistant-autopilot' ),
-				'failed'    => __( 'Health checks could not be completed. Please try again.', 'ai-site-assistant-autopilot' ),
+				'button'    => __( 'Run all checks', 'whitestudio-ai-site-assistant' ),
+				'busy'      => __( 'Checking…', 'whitestudio-ai-site-assistant' ),
+				'checking'  => __( 'Checking…', 'whitestudio-ai-site-assistant' ),
+				'queued'    => __( 'Queued', 'whitestudio-ai-site-assistant' ),
+				'waiting'   => __( 'Waiting', 'whitestudio-ai-site-assistant' ),
+				'completed' => __( 'Eight checks finished.', 'whitestudio-ai-site-assistant' ),
+				'failed'    => __( 'Health checks could not be completed. Please try again.', 'whitestudio-ai-site-assistant' ),
 			)
 		);
 	}
