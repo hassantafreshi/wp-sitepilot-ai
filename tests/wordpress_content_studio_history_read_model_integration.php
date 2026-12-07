@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Content\ContentStudioReadModel;
+use WSAISA\Content\ContentStudioReadModel;
 
 $original_user_id = get_current_user_id();
 $checks           = array();
@@ -37,7 +37,7 @@ $create = static function ( array $post ) use ( &$post_ids ): int {
 
 try {
 	wp_set_current_user( 1 );
-	$prefix   = 'AISAAutoPilot Content Studio history ' . wp_generate_password( 8, false, false );
+	$prefix   = 'AI Site Assistant Content Studio history ' . wp_generate_password( 8, false, false );
 	$older_id = $create(
 		array(
 			'post_type'     => 'post',
@@ -80,7 +80,7 @@ try {
 	);
 	foreach ( array( $older_id, $newer_id, $fallback_draft_id, $attachment_id ) as $owned_id ) {
 		if ( $owned_id > 0 ) {
-			update_post_meta( $owned_id, '_aisaautopilot_generated', '1' );
+			update_post_meta( $owned_id, '_wsaisa_generated', '1' );
 		}
 	}
 
@@ -88,7 +88,7 @@ try {
 	$query_filter = static function ( WP_Query $query ) use ( $fixture_ids ): void {
 		$meta_query = (array) $query->get( 'meta_query' );
 		$owns_query = array( 'post', 'page' ) === $query->get( 'post_type' )
-			&& '_aisaautopilot_generated' === ( $meta_query[0]['key'] ?? '' );
+			&& '_wsaisa_generated' === ( $meta_query[0]['key'] ?? '' );
 		if ( $owns_query ) {
 			$query->set( 'post__in', $fixture_ids );
 		}
@@ -120,11 +120,11 @@ try {
 		'Content Studio History orders saved output by creation time and timestamps fresh local-date drafts'
 	);
 	$check(
-		__( 'Published by you', 'ai-site-assistant-autopilot' ) === ( $newer_row['state'] ?? '' )
+		__( 'Published by you', 'whitestudio-ai-site-assistant' ) === ( $newer_row['state'] ?? '' )
 		&& 'ok' === ( $newer_row['tone'] ?? '' )
 		&& '' !== ( $newer_row['edit_url'] ?? '' )
-		&& __( 'Template not recorded', 'ai-site-assistant-autopilot' ) === ( $newer_row['template'] ?? '' )
-		&& __( 'Usage not recorded', 'ai-site-assistant-autopilot' ) === ( $newer_row['usage'] ?? '' ),
+		&& __( 'Template not recorded', 'whitestudio-ai-site-assistant' ) === ( $newer_row['template'] ?? '' )
+		&& __( 'Usage not recorded', 'whitestudio-ai-site-assistant' ) === ( $newer_row['usage'] ?? '' ),
 		'Content Studio History exposes destination/state and never invents template or usage attribution'
 	);
 } finally {

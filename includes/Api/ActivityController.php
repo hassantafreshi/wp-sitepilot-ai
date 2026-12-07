@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Activity\ActivityFeed;
+use WSAISA\Activity\ActivityFeed;
 
 /** Authenticated, redacted activity feed for the redesigned Activity page. */
 final class ActivityController {

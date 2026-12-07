@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Activity;
+namespace WSAISA\Activity;
 
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Security\Redactor;
+use WSAISA\Logging\Logger;
+use WSAISA\Security\Redactor;
 
 /**
  * Read model for the single operational timeline. It intentionally consumes

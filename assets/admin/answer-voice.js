@@ -1,4 +1,4 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 /**
  * Controls for the truthful, browser-mediated Answer Desk Voice tab.
  * It never starts an audio recording, calls a provider, or stores audio.
@@ -9,7 +9,7 @@
 	var root = document.querySelector( '[data-sp-voice-settings]' );
 	if ( ! root ) { return; }
 
-	var config = window.AISAAutoPilotAI || {};
+	var config = window.WSAISAAI || {};
 
 	function strings() { return config.i18n || {}; }
 	function voiceEnabled() { return root.getAttribute( 'data-sp-voice-enabled' ) === '1'; }
@@ -107,7 +107,7 @@
 
 		try {
 			// Spoken in the admin language, which is also the utterance's lang below.
-			var utterance = new window.SpeechSynthesisUtterance( strings().voiceTestPhrase || 'This is a local AutoPilot voice test.' );
+			var utterance = new window.SpeechSynthesisUtterance( strings().voiceTestPhrase || 'This is a local AI Site Assistant voice test.' );
 			utterance.lang = document.documentElement.lang || '';
 			utterance.onend = function () {
 				setStatus( strings().voiceTestDone || 'Test phrase finished in this browser.', 'saved' );

@@ -3,18 +3,18 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Connectors\ConnectorRegistry;
-use AISAAutoPilot\Connectors\NativeFormConnector;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Execution\ActionExecutor;
-use AISAAutoPilot\Execution\ActionStore;
+use WSAISA\Connectors\ConnectorRegistry;
+use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Core\Settings;
+use WSAISA\Execution\ActionExecutor;
+use WSAISA\Execution\ActionStore;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
-$original_logs     = get_option( 'aisaautopilot_logs', $missing );
+$original_logs     = get_option( 'wsaisa_logs', $missing );
 $original_user_id  = get_current_user_id();
 $checks            = array();
 $post_ids          = array();
@@ -31,7 +31,7 @@ $restore_option = static function ( string $name, $value ) use ( $missing ): voi
 	update_option( $name, $value, false );
 };
 $plan = array(
-	'title'                => 'AISAAutoPilot immutable proposal fixture',
+	'title'                => 'AI Site Assistant immutable proposal fixture',
 	'description'          => 'A bounded local fixture.',
 	'fields'               => array(
 		array( 'key' => 'email', 'type' => 'email', 'label' => 'Email', 'required' => true, 'placeholder' => '', 'options' => array() ),
@@ -79,11 +79,11 @@ try {
 		wp_delete_post( $post_id, true );
 	}
 	foreach ( $action_ids as $action_id ) {
-		delete_transient( 'aisaautopilot_action_' . $action_id );
-		delete_option( 'aisaautopilot_action_claim_' . str_replace( '-', '', $action_id ) );
+		delete_transient( 'wsaisa_action_' . $action_id );
+		delete_option( 'wsaisa_action_claim_' . str_replace( '-', '', $action_id ) );
 	}
 	$restore_option( Settings::OPTION, $original_settings );
-	$restore_option( 'aisaautopilot_logs', $original_logs );
+	$restore_option( 'wsaisa_logs', $original_logs );
 	wp_set_current_user( $original_user_id );
 }
 

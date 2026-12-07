@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Logging;
+namespace WSAISA\Logging;
 
-use AISAAutoPilot\Security\Redactor;
+use WSAISA\Security\Redactor;
 
 /**
  * Lightweight, redacted, append-style local log kept as a bounded ring buffer
@@ -11,7 +11,7 @@ use AISAAutoPilot\Security\Redactor;
  */
 final class Logger {
 
-	private const OPTION = 'aisaautopilot_logs';
+	private const OPTION = 'wsaisa_logs';
 	private const MAX    = 200;
 
 	/** Seconds a writer waits for a concurrent append before writing anyway. */
@@ -75,7 +75,7 @@ final class Logger {
 			return null;
 		}
 
-		$name     = 'aisaautopilot_logs_' . md5( ( defined( 'DB_NAME' ) ? (string) DB_NAME : '' ) . '|' . $wpdb->options );
+		$name     = 'wsaisa_logs_' . md5( ( defined( 'DB_NAME' ) ? (string) DB_NAME : '' ) . '|' . $wpdb->options );
 		$suppress = $wpdb->suppress_errors( true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- advisory lock, nothing to cache.
 		$acquired = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, self::LOCK_WAIT ) );

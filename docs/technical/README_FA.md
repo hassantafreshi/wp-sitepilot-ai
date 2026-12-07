@@ -1,4 +1,4 @@
-# مستندات فنی AI Site Assistant AutoPilot
+# مستندات فنی WhiteStudio AI Site Assistant
 
 این پوشه مرجع فنی افزونه است. مخاطبش توسعه‌دهنده‌ها، بازبین‌ها و agentهای همین پروژه‌اند و محتوایش ساختار کد، سطح‌های مدیریت، API، دادهٔ ذخیره‌شده، امنیت، تست و انتشار است. همهٔ ادعاها از کد نسخهٔ 1.0.4 خوانده شده‌اند. اگر کد و این سند اختلاف داشتند، کد درست است و سند باید در همان تغییر به‌روز شود.
 
@@ -6,14 +6,14 @@
 
 | مورد | مقدار |
 |---|---|
-| نام و فایل اصلی | AI Site Assistant AutoPilot، [`ai-site-assistant-autopilot.php`](../../ai-site-assistant-autopilot.php) |
-| نسخه | 1.0.4 (`AISAAUTOPILOT_VERSION`) |
+| نام و فایل اصلی | WhiteStudio AI Site Assistant، [`whitestudio-ai-site-assistant.php`](../../whitestudio-ai-site-assistant.php) |
+| نسخه | 1.0.4 (`WSAISA_VERSION`) |
 | حداقل محیط | WordPress 6.2، PHP 8.1 (بررسی در `Activator`) |
-| namespace | `AISAAutoPilot\` با autoloader داخل فایل اصلی (بدون Composer در زمان اجرا) |
-| text domain | `ai-site-assistant-autopilot`، MO فارسی داخل `languages/` |
-| REST | فضای `aisaautopilot/v1`، 60 جفت مسیر و متد، 7 مسیر عمومی |
+| namespace | `WSAISA\` با autoloader داخل فایل اصلی (بدون Composer در زمان اجرا) |
+| text domain | `whitestudio-ai-site-assistant`، MO فارسی داخل `languages/` |
+| REST | فضای `wsaisa/v1`، 60 جفت مسیر و متد، 7 مسیر عمومی |
 | منوی مدیریت | 10 آیتم قابل‌مشاهده و 8 alias پنهان |
-| جدول‌ها | `aisaautopilot_kb`، `aisaautopilot_chats`، `aisaautopilot_widget_chats`، `aisaautopilot_handoffs` |
+| جدول‌ها | `wsaisa_kb`، `wsaisa_chats`، `wsaisa_widget_chats`، `wsaisa_handoffs` |
 | ابزار توسعه | PHPUnit، PHP_CodeSniffer با WPCS، PHPStan (سطح پیکربندی در `phpstan.neon`)، Playwright Core برای مرورگر |
 
 ## فهرست اسناد
@@ -26,7 +26,7 @@
 | [DATA_MODEL_FA.md](DATA_MODEL_FA.md) | optionها، جدول‌ها، post typeها، transientها، cron و رفتار حذف افزونه |
 | [AI_AND_KNOWLEDGE_FA.md](AI_AND_KNOWLEDGE_FA.md) | providerها و HTTP امن، سقف مصرف، ایندکس دانش سایت، جست‌وجوی معنایی، موتور پاسخ و تبدیل گفتار |
 | [ANSWER_DESK_FA.md](ANSWER_DESK_FA.md) | ویجت بازدیدکننده، ثبت گفت‌وگو، انتقال به انسان، صندوق آن و کنسول پرسش مدیر |
-| [FORMS_CONTENT_STORE_FA.md](FORMS_CONTENT_STORE_FA.md) | فرم بومی، Form Composer، Easy Form Builder، Content Studio، Store Copilot، Health و Activity Log |
+| [FORMS_CONTENT_STORE_FA.md](FORMS_CONTENT_STORE_FA.md) | فرم بومی، Form Composer، Easy Form Builder، Content Studio، Store Assistant، Health و Activity Log |
 | [SECURITY_FA.md](SECURITY_FA.md) | مجوزها، nonce، KeyVault، Redactor، SafeHttp، rate limit و زنجیرهٔ «پیشنهاد، تأیید، اجرا» |
 | [QUALITY_AND_RELEASE_FA.md](QUALITY_AND_RELEASE_FA.md) | PHPUnit، integration، browser matrix و fixture، گیت‌ها، ترجمه و ساخت نسخهٔ انتشار |
 | [EXTENDING_FA.md](EXTENDING_FA.md) | filterها، shortcodeها، connector و provider، و قواعد افزودن قابلیت تازه |
@@ -37,7 +37,7 @@
 - رابط ساختگی ممنوع است. کنترلی که backend واقعی ندارد قفل یا صادقانه برچسب‌گذاری می‌شود.
 - WooCommerce فقط پیش‌نویس می‌سازد.
 - کلیدها و اسرار هرگز به DOM، پاسخ REST، لاگ یا خروجی آزمون نمی‌رسند.
-- شناسه‌های منجمد: namespace، پیشوند `aisaautopilot_*`، slugهای مدیریت، فضای REST، text domain و `KeyVault::KEY_DERIVATION_SALT` که `'sitepilot-ai|'` می‌ماند.
+- شناسه‌های منجمد: namespace، پیشوند `wsaisa_*`، slugهای مدیریت، فضای REST، text domain و `KeyVault::KEY_DERIVATION_SALT` که `'sitepilot-ai|'` می‌ماند.
 - منوی مدیریت دقیقاً ده آیتم دارد و صفحه‌های تازه به‌صورت alias یا tab اضافه می‌شوند.
 
 ## اسناد مرتبط

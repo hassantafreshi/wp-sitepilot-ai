@@ -15,12 +15,12 @@ if ( ! in_array( $mode, array( 'prepare', 'prepare-empty', 'restore' ), true ) )
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-const FIXTURE_OPTION = 'aisaautopilot_activity_log_browser_fixture';
-const FIXTURE_META   = '_aisaautopilot_activity_log_browser_fixture';
-const LOG_OPTION     = 'aisaautopilot_logs';
+const FIXTURE_OPTION = 'wsaisa_activity_log_browser_fixture';
+const FIXTURE_META   = '_wsaisa_activity_log_browser_fixture';
+const LOG_OPTION     = 'wsaisa_logs';
 
 $restore = static function (): void {
 	$record = get_option( FIXTURE_OPTION, null );
@@ -33,7 +33,7 @@ $restore = static function (): void {
 	}
 	$live = get_option( LOG_OPTION, array() );
 	$unowned = array_values( array_filter( is_array( $live ) ? $live : array(), static function ( $entry ): bool {
-		return ! is_array( $entry ) || 0 !== strpos( (string) ( $entry['message'] ?? '' ), 'AISAAutoPilot Activity Log browser ' );
+		return ! is_array( $entry ) || 0 !== strpos( (string) ( $entry['message'] ?? '' ), 'AI Site Assistant Activity Log browser ' );
 	} ) );
 
 	$post_id = absint( $record['post_id'] ?? 0 );
@@ -92,8 +92,8 @@ try {
 	}
 	wp_set_current_user( 1 );
 	$suffix        = wp_generate_password( 10, false, false );
-	$draft_message = 'AISAAutoPilot Activity Log browser draft ' . $suffix;
-	$error_message = 'AISAAutoPilot Activity Log browser issue ' . $suffix;
+	$draft_message = 'AI Site Assistant Activity Log browser draft ' . $suffix;
+	$error_message = 'AI Site Assistant Activity Log browser issue ' . $suffix;
 	$draft_id      = wp_insert_post(
 		array(
 			'post_type'   => 'post',
@@ -110,7 +110,7 @@ try {
 	if ( $post_id <= 0 ) {
 		throw new RuntimeException( 'WordPress did not create the Activity Log browser draft.' );
 	}
-	update_post_meta( $post_id, '_aisaautopilot_generated', '1' );
+	update_post_meta( $post_id, '_wsaisa_generated', '1' );
 	update_post_meta( $post_id, FIXTURE_META, '1' );
 
 	update_option(
@@ -133,7 +133,7 @@ try {
 				'time'    => gmdate( 'c', $now - 300 ),
 				'level'   => 'info',
 				'event'   => 'handoff_email',
-				'message' => 'AISAAutoPilot Activity Log browser handoff ' . $suffix,
+				'message' => 'AI Site Assistant Activity Log browser handoff ' . $suffix,
 				'context' => array(),
 			),
 			array(
@@ -147,7 +147,7 @@ try {
 				'time'    => gmdate( 'c', $now - 90 ),
 				'level'   => 'info',
 				'event'   => 'woo.draft.created',
-				'message' => 'AISAAutoPilot Activity Log browser missing product ' . $suffix,
+				'message' => 'AI Site Assistant Activity Log browser missing product ' . $suffix,
 				'context' => array( 'product_id' => 999999 ),
 			),
 			array(

@@ -1,16 +1,16 @@
 <?php
 /**
- * Local WordPress integration checks for Store Copilot's four mockup tabs.
+ * Local WordPress integration checks for Store Assistant's four mockup tabs.
  * No provider request, product write, order read, or settings mutation occurs.
  */
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\StoreCopilotPage;
-use AISAAutoPilot\Admin\WooCommerceSettings;
+use WSAISA\Admin\StoreCopilotPage;
+use WSAISA\Admin\WooCommerceSettings;
 
 $original_get     = $_GET;
 $original_user_id = get_current_user_id();
@@ -44,7 +44,7 @@ try {
 	$check(
 		false !== $new_at && false !== $caps_at && false !== $prod_at && false !== $ord_at
 		&& $new_at < $caps_at && $caps_at < $prod_at && $prod_at < $ord_at,
-		'Store Copilot keeps the four mockup tabs in canonical New product, capabilities, products, orders order'
+		'Store Assistant keeps the four mockup tabs in canonical New product, capabilities, products, orders order'
 	);
 	$check(
 		false !== strpos( $new_product, 'data-sp-store-copilot' )
@@ -77,7 +77,7 @@ try {
 		false !== strpos( $orders, 'data-sp-store-orders' )
 		&& 4 === substr_count( $orders, 'data-sp-store-order-permission=' )
 		&& false !== strpos( $orders, 'visitor-facing order lookup is not registered' )
-		&& false !== strpos( $orders, 'not registered as Store Copilot routes in Phase 1' )
+		&& false !== strpos( $orders, 'not registered as Store Assistant routes in Phase 1' )
 		&& false === strpos( $orders, 'sp-low-stock' )
 		&& false === strpos( $orders, 'sp-recent-orders' ),
 		'Orders exposes the actual manager-only read contract and no former stock or recent-order dashboard UI'

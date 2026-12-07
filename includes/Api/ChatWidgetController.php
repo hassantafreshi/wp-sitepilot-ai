@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Chat\ChatEngine;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Security\RateLimiter;
-use AISAAutoPilot\Support\HandoffContact;
-use AISAAutoPilot\Support\HandoffService;
+use WSAISA\Chat\ChatEngine;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
+use WSAISA\Security\RateLimiter;
+use WSAISA\Support\HandoffContact;
+use WSAISA\Support\HandoffService;
 
 /** Public, deliberately limited API for the site assistant widget. */
 final class ChatWidgetController {
@@ -52,7 +52,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'widget_disabled',
-					'message' => __( 'The assistant widget is disabled.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'The assistant widget is disabled.', 'whitestudio-ai-site-assistant' ),
 				),
 				403
 			);
@@ -66,7 +66,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'empty',
-					'message' => __( 'Please enter a question.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Please enter a question.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -76,7 +76,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'question_too_long',
-					'message' => __( 'Please shorten your message and try again.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Please shorten your message and try again.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -86,7 +86,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'rate_limited',
-					'message' => __( 'Please wait before sending another message.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Please wait before sending another message.', 'whitestudio-ai-site-assistant' ),
 				),
 				429
 			);
@@ -105,7 +105,7 @@ final class ChatWidgetController {
 				);
 			}
 			if ( $this->conversation_logging_enabled() ) {
-				$stored                    = ( new \AISAAutoPilot\Chat\VisitorConversationStore() )->append_turn(
+				$stored                    = ( new \WSAISA\Chat\VisitorConversationStore() )->append_turn(
 					sanitize_text_field( (string) $request->get_param( 'conversation_id' ) ),
 					$question,
 					(string) ( $result['answer'] ?? '' ),
@@ -119,7 +119,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'assistant_unavailable',
-					'message' => __( 'The assistant is temporarily unavailable. Please try again later.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'The assistant is temporarily unavailable. Please try again later.', 'whitestudio-ai-site-assistant' ),
 				),
 				503
 			);
@@ -143,7 +143,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'widget_disabled',
-					'message' => __( 'The assistant widget is disabled.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'The assistant widget is disabled.', 'whitestudio-ai-site-assistant' ),
 				),
 				403
 			);
@@ -153,7 +153,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'handoff_disabled',
-					'message' => __( 'Human handoff is not enabled.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Human handoff is not enabled.', 'whitestudio-ai-site-assistant' ),
 				),
 				403
 			);
@@ -163,7 +163,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'rate_limited',
-					'message' => __( 'Please wait before requesting another handoff.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Please wait before requesting another handoff.', 'whitestudio-ai-site-assistant' ),
 				),
 				429
 			);
@@ -183,10 +183,10 @@ final class ChatWidgetController {
 		if ( array() !== $contact['invalid'] ) {
 			$invalid           = $contact['invalid'][0];
 			$messages_by_field = array(
-				'name'    => __( 'Please enter your name.', 'ai-site-assistant-autopilot' ),
-				'email'   => __( 'Please provide a valid email address.', 'ai-site-assistant-autopilot' ),
-				'phone'   => __( 'Please enter a valid mobile number.', 'ai-site-assistant-autopilot' ),
-				'website' => __( 'Please enter a valid website address.', 'ai-site-assistant-autopilot' ),
+				'name'    => __( 'Please enter your name.', 'whitestudio-ai-site-assistant' ),
+				'email'   => __( 'Please provide a valid email address.', 'whitestudio-ai-site-assistant' ),
+				'phone'   => __( 'Please enter a valid mobile number.', 'whitestudio-ai-site-assistant' ),
+				'website' => __( 'Please enter a valid website address.', 'whitestudio-ai-site-assistant' ),
 			);
 			return new \WP_REST_Response(
 				array(
@@ -203,7 +203,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'missing_contact',
-					'message' => __( 'Please fill in the required details.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Please fill in the required details.', 'whitestudio-ai-site-assistant' ),
 					'fields'  => $contact['missing'],
 				),
 				400
@@ -214,7 +214,7 @@ final class ChatWidgetController {
 				array(
 					'ok'      => false,
 					'code'    => 'no_messages',
-					'message' => __( 'No messages to send.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'No messages to send.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -224,7 +224,7 @@ final class ChatWidgetController {
 		// A visitor deliberately pressed "Talk to human", so keeping this request
 		// in the protected inbox is appropriate. Ordinary chat messages remain
 		// client-side only.
-		$inbox_id = ( new \AISAAutoPilot\Support\HandoffInbox() )->record(
+		$inbox_id = ( new \WSAISA\Support\HandoffInbox() )->record(
 			$messages,
 			$contact['values']['name'],
 			$contact['values']['email'],
@@ -237,8 +237,8 @@ final class ChatWidgetController {
 				'ok'        => (bool) $result['ok'],
 				'code'      => ! empty( $result['ok'] ) ? 'sent' : 'handoff_failed',
 				'message'   => ! empty( $result['ok'] )
-					? __( 'Your request has been sent to the support team.', 'ai-site-assistant-autopilot' )
-					: __( 'We could not send the request. Please try again later.', 'ai-site-assistant-autopilot' ),
+					? __( 'Your request has been sent to the support team.', 'whitestudio-ai-site-assistant' )
+					: __( 'We could not send the request. Please try again later.', 'whitestudio-ai-site-assistant' ),
 				'reference' => $inbox_id,
 			)
 		);
@@ -255,12 +255,12 @@ final class ChatWidgetController {
 	}
 
 	public function test_telegram(): \WP_REST_Response {
-		$result = ( new \AISAAutoPilot\Support\HandoffTelegram() )->test_connection();
+		$result = ( new \WSAISA\Support\HandoffTelegram() )->test_connection();
 		return new \WP_REST_Response( array_merge( array( 'ok' => $result['ok'] ), $result ) );
 	}
 
 	public function test_twilio(): \WP_REST_Response {
-		$result = ( new \AISAAutoPilot\Support\HandoffTwilio() )->test_connection();
+		$result = ( new \WSAISA\Support\HandoffTwilio() )->test_connection();
 		return new \WP_REST_Response( array_merge( array( 'ok' => $result['ok'] ), $result ) );
 	}
 

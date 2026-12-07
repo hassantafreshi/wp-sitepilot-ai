@@ -1,6 +1,6 @@
 <?php
 /**
- * Local WordPress contracts for the Easy Form Builder copilot details page.
+ * Local WordPress contracts for the Easy Form Builder assistant details page.
  *
  * Proves the page lists exactly the operations the customise skill executes, every area the
  * capability catalog refuses, catalog-derived counts and the last applied change from the
@@ -9,15 +9,15 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\EasyFormBuilderPage;
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Efb\EfbCustomizeSkill;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Admin\EasyFormBuilderPage;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Efb\EfbCustomizeSkill;
+use WSAISA\Logging\Logger;
 
-const EFB_DETAILS_LOG_OPTION = 'aisaautopilot_logs';
+const EFB_DETAILS_LOG_OPTION = 'wsaisa_logs';
 
 $missing       = new stdClass();
 $original_logs = get_option( EFB_DETAILS_LOG_OPTION, $missing );
@@ -42,7 +42,7 @@ try {
 	switch_to_locale( 'en_US' );
 
 	$ready   = ! empty( ( new EasyFormBuilderConnector() )->get_health()['available'] );
-	$catalog = json_decode( (string) file_get_contents( AISAAUTOPILOT_DIR . 'includes/Efb/efb-capability-catalog.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- bundled plugin asset.
+	$catalog = json_decode( (string) file_get_contents( WSAISA_DIR . 'includes/Efb/efb-capability-catalog.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- bundled plugin asset.
 	$blocked = count( (array) ( $catalog['safe_ai_contract']['blocked'] ?? array() ) );
 	$writable = 0;
 	foreach ( array( 'field_properties', 'form_properties' ) as $section ) {
@@ -56,7 +56,7 @@ try {
 	update_option( EFB_DETAILS_LOG_OPTION, array(), false );
 	$html = $render();
 	$check( false !== strpos( $html, 'data-sp-efb-state="' . ( $ready ? 'available' : 'unavailable' ) . '"' ), 'The page states the real Easy Form Builder connection' );
-	$check( count( EfbCustomizeSkill::OPS ) === substr_count( $html, 'data-sp-efb-op="' ), 'Every operation the copilot executes is listed, and nothing more' );
+	$check( count( EfbCustomizeSkill::OPS ) === substr_count( $html, 'data-sp-efb-op="' ), 'Every operation the assistant executes is listed, and nothing more' );
 	foreach ( EfbCustomizeSkill::OPS as $op ) {
 		if ( false === strpos( $html, 'data-sp-efb-op="' . $op . '"' ) ) {
 			$check( false, 'Operation ' . $op . ' is listed' );

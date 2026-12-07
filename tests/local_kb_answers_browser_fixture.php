@@ -16,15 +16,15 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Content\KbGaps;
-use AISAAutoPilot\Content\SavedAnswers;
+use WSAISA\Content\KbGaps;
+use WSAISA\Content\SavedAnswers;
 
-const FIXTURE_OPTION  = 'aisaautopilot_kb_answers_browser_fixture';
-const FIXTURE_MARKER  = 'AutoPilot QA · ';
-const FIXTURE_OPTIONS = array( 'aisaautopilot_kb_gaps', 'aisaautopilot_kb_saved_answers' );
+const FIXTURE_OPTION  = 'wsaisa_kb_answers_browser_fixture';
+const FIXTURE_MARKER  = 'AI Site Assistant QA · ';
+const FIXTURE_OPTIONS = array( 'wsaisa_kb_gaps', 'wsaisa_kb_saved_answers' );
 
 $restore = static function (): void {
 	$record = get_option( FIXTURE_OPTION, null );
@@ -89,7 +89,7 @@ try {
 		throw new RuntimeException( $draft_id->get_error_message() );
 	}
 	$draft_id = (int) $draft_id;
-	update_post_meta( $draft_id, '_aisaautopilot_generated', '1' );
+	update_post_meta( $draft_id, '_wsaisa_generated', '1' );
 	update_option(
 		FIXTURE_OPTION,
 		array(
@@ -121,12 +121,12 @@ try {
 			'draft_post_id' => $question[4],
 		);
 	}
-	update_option( 'aisaautopilot_kb_gaps', $gaps, false );
+	update_option( 'wsaisa_kb_gaps', $gaps, false );
 
 	$answer_question = FIXTURE_MARKER . 'What are your opening hours?';
 	$answer_id       = SavedAnswers::key( $answer_question );
 	update_option(
-		'aisaautopilot_kb_saved_answers',
+		'wsaisa_kb_saved_answers',
 		array(
 			$answer_id => array(
 				'question'  => $answer_question,

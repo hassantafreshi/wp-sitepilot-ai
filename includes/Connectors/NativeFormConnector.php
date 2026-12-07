@@ -1,38 +1,38 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Connectors;
+namespace WSAISA\Connectors;
 
-use AISAAutoPilot\Skills\FormPlanSchema;
+use WSAISA\Skills\FormPlanSchema;
 
 /**
  * Built-in form connector — the safe fallback that always works.
  *
- * Stores the form as a `aisaautopilot_form` custom post type and renders it with the
- * [aisaautopilot_form] shortcode. This guarantees the full request→approve→create
+ * Stores the form as a `wsaisa_form` custom post type and renders it with the
+ * [wsaisa_form] shortcode. This guarantees the full request→approve→create
  * loop is demonstrable even when no third-party form plugin is installed.
  */
 final class NativeFormConnector implements ConnectorInterface {
 
-	public const POST_TYPE = 'aisaautopilot_form';
+	public const POST_TYPE = 'wsaisa_form';
 
 	/**
 	 * Submission post type.
 	 *
 	 * `register_post_type()` rejects names longer than 20 characters, so this is
 	 * deliberately `_entry` rather than the longer `_submission`: the prefix
-	 * alone is 13 characters and `aisaautopilot_submission` would be 24.
+	 * alone is 13 characters and `wsaisa_submission` would be 24.
 	 */
-	public const SUBMISSION_TYPE = 'aisaautopilot_entry';
+	public const SUBMISSION_TYPE = 'wsaisa_entry';
 
-	public const META_KEY = '_aisaautopilot_form_plan';
+	public const META_KEY = '_wsaisa_form_plan';
 
 	public function get_id(): string {
 		return 'native_form';
 	}
 
 	public function get_name(): string {
-		return __( 'AISAAutoPilot Built-in Forms', 'ai-site-assistant-autopilot' );
+		return __( 'AI Site Assistant Built-in Forms', 'whitestudio-ai-site-assistant' );
 	}
 
 	public function is_available(): bool {
@@ -47,40 +47,40 @@ final class NativeFormConnector implements ConnectorInterface {
 		$errors = array();
 
 		if ( '' === trim( (string) ( $plan['title'] ?? '' ) ) ) {
-			$errors[] = __( 'The form has no title.', 'ai-site-assistant-autopilot' );
+			$errors[] = __( 'The form has no title.', 'whitestudio-ai-site-assistant' );
 		}
 
 		$fields = $plan['fields'] ?? array();
 		if ( ! is_array( $fields ) || array() === $fields ) {
-			$errors[] = __( 'The form has no fields.', 'ai-site-assistant-autopilot' );
+			$errors[] = __( 'The form has no fields.', 'whitestudio-ai-site-assistant' );
 			$fields   = array();
 		}
 		if ( count( $fields ) > FormPlanSchema::MAX_FIELDS ) {
-			$errors[] = sprintf( /* translators: %d: maximum number of fields. */ __( 'A AISAAutoPilot Form can contain at most %d fields.', 'ai-site-assistant-autopilot' ), FormPlanSchema::MAX_FIELDS );
+			$errors[] = sprintf( /* translators: %d: maximum number of fields. */ __( 'A AI Site Assistant Form can contain at most %d fields.', 'whitestudio-ai-site-assistant' ), FormPlanSchema::MAX_FIELDS );
 		}
 
 		foreach ( $fields as $field ) {
 			if ( ! is_array( $field ) ) {
-				$errors[] = __( 'The form contains an invalid field definition.', 'ai-site-assistant-autopilot' );
+				$errors[] = __( 'The form contains an invalid field definition.', 'whitestudio-ai-site-assistant' );
 				continue;
 			}
 			$type = (string) ( $field['type'] ?? '' );
 			if ( in_array( $type, FormPlanSchema::FORBIDDEN_FIELD_TYPES, true ) ) {
-				$errors[] = sprintf( /* translators: %s: field type. */ __( 'Field type "%s" is not allowed.', 'ai-site-assistant-autopilot' ), $type );
+				$errors[] = sprintf( /* translators: %s: field type. */ __( 'Field type "%s" is not allowed.', 'whitestudio-ai-site-assistant' ), $type );
 			} elseif ( ! in_array( $type, FormPlanSchema::ALLOWED_FIELD_TYPES, true ) ) {
-				$errors[] = sprintf( /* translators: %s: field type. */ __( 'Unsupported field type "%s".', 'ai-site-assistant-autopilot' ), $type );
+				$errors[] = sprintf( /* translators: %s: field type. */ __( 'Unsupported field type "%s".', 'whitestudio-ai-site-assistant' ), $type );
 			}
 			if ( '' === sanitize_key( (string) ( $field['key'] ?? '' ) ) || '' === trim( (string) ( $field['label'] ?? '' ) ) ) {
-				$errors[] = __( 'Every form field needs a stable key and a label.', 'ai-site-assistant-autopilot' );
+				$errors[] = __( 'Every form field needs a stable key and a label.', 'whitestudio-ai-site-assistant' );
 			}
 			if ( in_array( $type, array( 'select', 'radio' ), true ) && array() === (array) ( $field['options'] ?? array() ) ) {
-				$errors[] = __( 'Select and radio fields need at least one option.', 'ai-site-assistant-autopilot' );
+				$errors[] = __( 'Select and radio fields need at least one option.', 'whitestudio-ai-site-assistant' );
 			}
 		}
 
 		$recipient = sanitize_email( (string) ( $plan['notification_email'] ?? '' ) );
 		if ( '' === $recipient || ! is_email( $recipient ) ) {
-			$errors[] = __( 'The form needs a valid notification email address.', 'ai-site-assistant-autopilot' );
+			$errors[] = __( 'The form needs a valid notification email address.', 'whitestudio-ai-site-assistant' );
 		}
 
 		return $errors;
@@ -103,7 +103,7 @@ final class NativeFormConnector implements ConnectorInterface {
 			return array(
 				'status'  => 'failed',
 				'code'    => 'execution_failed',
-				'message' => __( 'The form could not be saved.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'The form could not be saved.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -114,7 +114,7 @@ final class NativeFormConnector implements ConnectorInterface {
 			'connector' => $this->get_name(),
 			'form_id'   => (int) $post_id,
 			'edit_url'  => (string) get_edit_post_link( $post_id, 'raw' ),
-			'shortcode' => sprintf( '[aisaautopilot_form id="%d"]', (int) $post_id ),
+			'shortcode' => sprintf( '[wsaisa_form id="%d"]', (int) $post_id ),
 			'is_draft'  => 'draft' === $status,
 			'warnings'  => array(),
 		);
@@ -123,8 +123,8 @@ final class NativeFormConnector implements ConnectorInterface {
 	public function get_health(): array {
 		return array(
 			'available' => true,
-			'version'   => AISAAUTOPILOT_VERSION,
-			'notes'     => __( 'Always available.', 'ai-site-assistant-autopilot' ),
+			'version'   => WSAISA_VERSION,
+			'notes'     => __( 'Always available.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
@@ -136,7 +136,7 @@ final class NativeFormConnector implements ConnectorInterface {
 			register_post_type(
 				self::POST_TYPE,
 				array(
-					'label'           => __( 'AISAAutoPilot Forms', 'ai-site-assistant-autopilot' ),
+					'label'           => __( 'AI Site Assistant Forms', 'whitestudio-ai-site-assistant' ),
 					'public'          => false,
 					'show_ui'         => true,
 					'show_in_menu'    => false,
@@ -152,7 +152,7 @@ final class NativeFormConnector implements ConnectorInterface {
 			register_post_type(
 				self::SUBMISSION_TYPE,
 				array(
-					'label'        => __( 'Form Submissions', 'ai-site-assistant-autopilot' ),
+					'label'        => __( 'Form Submissions', 'whitestudio-ai-site-assistant' ),
 					'public'       => false,
 					'show_ui'      => true,
 					'show_in_menu' => false,

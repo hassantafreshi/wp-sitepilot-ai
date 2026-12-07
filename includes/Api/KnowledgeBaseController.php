@@ -1,16 +1,16 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Admin\ContentStudioNavigation;
-use AISAAutoPilot\Content\ContentIndexer;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Content\KbGaps;
-use AISAAutoPilot\Content\SavedAnswers;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Admin\ContentStudioNavigation;
+use WSAISA\Content\ContentIndexer;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Content\KbGaps;
+use WSAISA\Content\SavedAnswers;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * REST controller for Knowledge Base and Usage endpoints.
@@ -51,7 +51,7 @@ final class KnowledgeBaseController {
 		if ( ( new UsageTracker() )->is_exhausted() ) {
 			return $this->respond(
 				array(
-					'message' => __( 'The local AI usage cap has been reached. Raise or reset the token cap before starting a full re-index so existing knowledge is not cleared without a replacement pass.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'The local AI usage cap has been reached. Raise or reset the token cap before starting a full re-index so existing knowledge is not cleared without a replacement pass.', 'whitestudio-ai-site-assistant' ),
 				),
 				false,
 				429,
@@ -62,7 +62,7 @@ final class KnowledgeBaseController {
 		$kb = new KnowledgeBase();
 		$kb->truncate();
 
-		return $this->respond( array( 'message' => __( 'Knowledge base cleared.', 'ai-site-assistant-autopilot' ) ), true );
+		return $this->respond( array( 'message' => __( 'Knowledge base cleared.', 'whitestudio-ai-site-assistant' ) ), true );
 	}
 
 	/**
@@ -106,14 +106,14 @@ final class KnowledgeBaseController {
 	public function delete_entry( \WP_REST_Request $request ): \WP_REST_Response {
 		$post_id = absint( $request->get_param( 'post_id' ) );
 		if ( $post_id <= 0 ) {
-			return $this->respond( array( 'message' => __( 'Invalid post ID.', 'ai-site-assistant-autopilot' ) ), false, 400, 'invalid_id' );
+			return $this->respond( array( 'message' => __( 'Invalid post ID.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'invalid_id' );
 		}
 
 		$kb     = new KnowledgeBase();
 		$result = $kb->delete_by_post_id( $post_id );
 
 		return $this->respond(
-			array( 'message' => $result ? __( 'Entry removed.', 'ai-site-assistant-autopilot' ) : __( 'Entry not found.', 'ai-site-assistant-autopilot' ) ),
+			array( 'message' => $result ? __( 'Entry removed.', 'whitestudio-ai-site-assistant' ) : __( 'Entry not found.', 'whitestudio-ai-site-assistant' ) ),
 			$result
 		);
 	}
@@ -124,12 +124,12 @@ final class KnowledgeBaseController {
 	public function chat( \WP_REST_Request $request ): \WP_REST_Response {
 		$question = sanitize_text_field( (string) $request->get_param( 'question' ) );
 		if ( '' === trim( $question ) ) {
-			return $this->respond( array( 'message' => __( 'Please enter a question.', 'ai-site-assistant-autopilot' ) ), false, 400, 'empty_question' );
+			return $this->respond( array( 'message' => __( 'Please enter a question.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'empty_question' );
 		}
 
 		$provider_manager = new ProviderManager();
 		if ( ! $provider_manager->is_configured() ) {
-			return $this->respond( array( 'message' => __( 'AI provider is not configured.', 'ai-site-assistant-autopilot' ) ), false, 400, 'not_configured' );
+			return $this->respond( array( 'message' => __( 'AI provider is not configured.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'not_configured' );
 		}
 
 		$kb      = new KnowledgeBase();
@@ -138,7 +138,7 @@ final class KnowledgeBaseController {
 		if ( '' === $context ) {
 			return $this->respond(
 				array(
-					'message' => __( 'The knowledge base is empty. Please index your content first.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'The knowledge base is empty. Please index your content first.', 'whitestudio-ai-site-assistant' ),
 				),
 				false,
 				400,
@@ -146,7 +146,7 @@ final class KnowledgeBaseController {
 			);
 		}
 
-		$system_prompt = "You are AI Site Assistant AutoPilot, a helpful assistant for a WordPress website.\n"
+		$system_prompt = "You are WhiteStudio AI Site Assistant, a helpful assistant for a WordPress website.\n"
 			. "Answer the user's question based ONLY on the website content provided below.\n"
 			. "If the answer is not in the content, say so honestly.\n"
 			. "Respond in the same language as the user's question.\n"
@@ -168,7 +168,7 @@ final class KnowledgeBaseController {
 		} catch ( ProviderException $e ) {
 			return $this->respond( array( 'message' => $e->user_message() ), false, $e->status_code(), $e->error_code() );
 		} catch ( \Throwable $e ) {
-			return $this->respond( array( 'message' => __( 'The AI provider could not answer this question. Please try again.', 'ai-site-assistant-autopilot' ) ), false, 502, 'ai_error' );
+			return $this->respond( array( 'message' => __( 'The AI provider could not answer this question. Please try again.', 'whitestudio-ai-site-assistant' ) ), false, 502, 'ai_error' );
 		}
 	}
 
@@ -184,7 +184,7 @@ final class KnowledgeBaseController {
 			$item['write_url'] = ContentStudioNavigation::write_url(
 				sprintf(
 					/* translators: %s: a question a site visitor asked that the site could not answer. */
-					__( 'Write a help article that answers this question from a site visitor: %s', 'ai-site-assistant-autopilot' ),
+					__( 'Write a help article that answers this question from a site visitor: %s', 'whitestudio-ai-site-assistant' ),
 					(string) $item['question']
 				),
 				(string) $item['hash']
@@ -226,7 +226,7 @@ final class KnowledgeBaseController {
 		if ( '' !== $gap_hash ) {
 			$gap = $gaps->get( $gap_hash );
 			if ( null === $gap ) {
-				return $this->respond( array( 'message' => __( 'This question is no longer in the list. Reload the page and try again.', 'ai-site-assistant-autopilot' ) ), false, 404, 'gap_not_found' );
+				return $this->respond( array( 'message' => __( 'This question is no longer in the list. Reload the page and try again.', 'whitestudio-ai-site-assistant' ) ), false, 404, 'gap_not_found' );
 			}
 			$question = $gap['question'];
 		}
@@ -234,14 +234,14 @@ final class KnowledgeBaseController {
 		$result = ( new SavedAnswers() )->save( $question, (string) $request->get_param( 'answer' ), sanitize_key( (string) $request->get_param( 'id' ) ) );
 		if ( ! $result['ok'] ) {
 			$messages = array(
-				'invalid_question'   => __( 'Enter the question visitors ask.', 'ai-site-assistant-autopilot' ),
+				'invalid_question'   => __( 'Enter the question visitors ask.', 'whitestudio-ai-site-assistant' ),
 				/* translators: %s: maximum number of characters in a saved answer. */
-				'invalid_answer'     => sprintf( __( 'Write an answer of up to %s characters.', 'ai-site-assistant-autopilot' ), number_format_i18n( SavedAnswers::ANSWER_MAX ) ),
-				'duplicate_question' => __( 'Another saved answer already covers this question.', 'ai-site-assistant-autopilot' ),
+				'invalid_answer'     => sprintf( __( 'Write an answer of up to %s characters.', 'whitestudio-ai-site-assistant' ), number_format_i18n( SavedAnswers::ANSWER_MAX ) ),
+				'duplicate_question' => __( 'Another saved answer already covers this question.', 'whitestudio-ai-site-assistant' ),
 				/* translators: %s: maximum number of saved answers. */
-				'saved_answers_full' => sprintf( __( 'You can keep up to %s saved answers. Delete one before adding another.', 'ai-site-assistant-autopilot' ), number_format_i18n( SavedAnswers::MAX_KEEP ) ),
+				'saved_answers_full' => sprintf( __( 'You can keep up to %s saved answers. Delete one before adding another.', 'whitestudio-ai-site-assistant' ), number_format_i18n( SavedAnswers::MAX_KEEP ) ),
 			);
-			return $this->respond( array( 'message' => $messages[ $result['code'] ] ?? __( 'Could not save the answer.', 'ai-site-assistant-autopilot' ) ), false, 400, $result['code'] );
+			return $this->respond( array( 'message' => $messages[ $result['code'] ] ?? __( 'Could not save the answer.', 'whitestudio-ai-site-assistant' ) ), false, 400, $result['code'] );
 		}
 		if ( '' !== $gap_hash ) {
 			$gaps->dismiss( $gap_hash );
@@ -263,9 +263,9 @@ final class KnowledgeBaseController {
 	 */
 	public function answers_delete( \WP_REST_Request $request ): \WP_REST_Response {
 		if ( ! ( new SavedAnswers() )->delete( sanitize_key( (string) $request->get_param( 'id' ) ) ) ) {
-			return $this->respond( array( 'message' => __( 'This saved answer no longer exists.', 'ai-site-assistant-autopilot' ) ), false, 404, 'not_found' );
+			return $this->respond( array( 'message' => __( 'This saved answer no longer exists.', 'whitestudio-ai-site-assistant' ) ), false, 404, 'not_found' );
 		}
-		return $this->respond( array( 'message' => __( 'Saved answer deleted.', 'ai-site-assistant-autopilot' ) ), true );
+		return $this->respond( array( 'message' => __( 'Saved answer deleted.', 'whitestudio-ai-site-assistant' ) ), true );
 	}
 
 	/**
@@ -281,7 +281,7 @@ final class KnowledgeBaseController {
 			$gaps->dismiss( $hash );
 		}
 
-		return $this->respond( array( 'message' => __( 'Updated.', 'ai-site-assistant-autopilot' ) ), true );
+		return $this->respond( array( 'message' => __( 'Updated.', 'whitestudio-ai-site-assistant' ) ), true );
 	}
 
 	/**
@@ -301,7 +301,7 @@ final class KnowledgeBaseController {
 		$budget = $this->requested_budget( $request );
 		if ( null === $budget ) {
 			return $this->respond(
-				array( 'message' => __( 'Enter a whole-number token cap between 0 and 1,000,000,000.', 'ai-site-assistant-autopilot' ) ),
+				array( 'message' => __( 'Enter a whole-number token cap between 0 and 1,000,000,000.', 'whitestudio-ai-site-assistant' ) ),
 				false,
 				400,
 				'invalid_budget'
@@ -313,7 +313,7 @@ final class KnowledgeBaseController {
 
 		return $this->respond(
 			array(
-				'message' => __( 'Budget updated.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'Budget updated.', 'whitestudio-ai-site-assistant' ),
 				'budget'  => $budget,
 			),
 			true
@@ -357,7 +357,7 @@ final class KnowledgeBaseController {
 		$tracker = new UsageTracker();
 		$tracker->reset();
 
-		return $this->respond( array( 'message' => __( 'Usage data reset.', 'ai-site-assistant-autopilot' ) ), true );
+		return $this->respond( array( 'message' => __( 'Usage data reset.', 'whitestudio-ai-site-assistant' ) ), true );
 	}
 
 	/**

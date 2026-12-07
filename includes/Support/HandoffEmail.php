@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Support;
+namespace WSAISA\Support;
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Core\Settings;
+use WSAISA\Logging\Logger;
 
 class HandoffEmail {
 	private Logger $logger;
@@ -33,7 +33,7 @@ class HandoffEmail {
         </style></head><body>
         <div class="hdr"><h1>Support Request</h1><p>Blog: ' . esc_html( $blog_name ) . ' - ' . esc_html( gmdate( 'Y-m-d H:i T' ) ) . '</p></div>
         <div class="body"><h2 style="margin:0 0 16px;font-size:16px;">Conversation:</h2>' . $messages_html . '</div>
-        <div class="ftr">Sent by AI Site Assistant AutoPilot - ' . esc_html( get_site_url() ) . '</div></body></html>';
+        <div class="ftr">Sent by WhiteStudio AI Site Assistant - ' . esc_html( get_site_url() ) . '</div></body></html>';
 		return $headers;
 	}
 
@@ -57,10 +57,10 @@ class HandoffEmail {
 	public function build_contact_html( array $contact ): string {
 		$rows = array();
 		foreach ( array(
-			'name'    => __( 'Visitor', 'ai-site-assistant-autopilot' ),
-			'email'   => __( 'Email', 'ai-site-assistant-autopilot' ),
-			'phone'   => __( 'Mobile', 'ai-site-assistant-autopilot' ),
-			'website' => __( 'Website', 'ai-site-assistant-autopilot' ),
+			'name'    => __( 'Visitor', 'whitestudio-ai-site-assistant' ),
+			'email'   => __( 'Email', 'whitestudio-ai-site-assistant' ),
+			'phone'   => __( 'Mobile', 'whitestudio-ai-site-assistant' ),
+			'website' => __( 'Website', 'whitestudio-ai-site-assistant' ),
 		) as $key => $label ) {
 			$value = (string) ( $contact[ $key ] ?? '' );
 			if ( '' !== $value ) {

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests\Unit;
+namespace WSAISA\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Connectors\WooCommerceOrderSkill;
+use WSAISA\Connectors\WooCommerceOrderSkill;
 
 /**
  * Unit tests for WooCommerceOrderSkill.

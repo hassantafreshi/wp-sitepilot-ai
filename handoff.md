@@ -1,7 +1,7 @@
 # Handoff — ادامه بازطراحی افزونه براساس موکاپ
 
 آخرین به‌روزرسانی: ۲۰۲۶-۰۹-۲۱
-وضعیت جاری: **صف انتشار تمام شد — T15 تا T25 همه تکمیل‌اند و فاز ۴ بسته است. Plugin Check اکنون ۰ error و ۰ warning است.** مالک در ۲۰۲۶-۰۹-۲۱ تصمیم D-34 را به گزینهٔ (ج) برگرداند و هر ۲۴ یافته در ۱۰ فایل **رفع** شد، نه پذیرفته؛ ZIP دوباره ساخته شد. **بستهٔ معتبر فعلی: SHA-256 `68FA68A56CFDBB7C11608B7794B42D375DE3F1596F14954AD29C45EB527F3B47`، ۷۶۰٬۴۳۲ بایت، ۱۷۰ entry.** ساخت `90E5AE16…` منسوخ است. **هشدار:** `master` روی `3a0e309` و tag `v0.0.1` هر دو درخت پیش از رفع را دارند و باید دوباره ساخته شوند. گزارش آمادگی در [`docs/RELEASE_READINESS_0.0.1_FA.md`](docs/RELEASE_READINESS_0.0.1_FA.md) است. **دو مورد باز که هیچ‌کدام کار ایجنت نیست:** (۱) **امضای مالک** در بخش ۷ گزارش؛ (۲) **checklist پذیرش محیطی E-1 تا E-4** — کلید واقعی provider با `tests/ai_runtime_check.php`، تحویل واقعی SMTP، میکروفون مرورگر واقعی، و draft واقعی ووکامرس. آزمون‌ها هرگز provider واقعی صدا نمی‌زنند و ایمیل یا پیامک واقعی نمی‌فرستند، پس این چهار مورد ذاتاً بیرون از QA خودکارند. **مانده برای نشست هماهنگ‌کننده:** ساخت commit انتشار روی `master` و tag `v0.0.1` با `commit-tree` (تصمیم D-05). سابقهٔ پیشین: **T15 تا T24 تکمیل.** T24 در ۲۰۲۶-۰۹-۲۱ روی نصب تمیز `C:\xampp\htdocs\wp-clean` (WordPress 7.1.1) با **۵۹ PASS / ۰ FAIL** سبز شد و هر شش ردپای افزونه پس از حذف به پایه برگشت. **تغییر invariant مهم:** worktree اکنون **تمیز** است روی شاخهٔ `snapshot/pre-release-0.0.1-20260921` در commit `39c2ae3`؛ `master` دست‌نخورده روی `459bfd8`. معیار سلامت دیگر «modified=107» نیست، بلکه «هیچ تغییر غیرمنتظره‌ای نسبت به `39c2ae3`». سابقهٔ پیشین: **T15 تا T23 تکمیل.** T23 در ۲۰۲۶-۰۹-۲۱ با تصمیم مالک (D-34 الف) بسته شد — صادقانه با حکم مستند، نه با گیت ۰/۰: Plugin Check روی ZIP ۱۱ error و ۱۳ warning می‌دهد که ۲۳ از ۲۴ مثبت کاذب است و در `RELEASE_NOTES.md` برای بازبین WordPress.org افشا شده؛ بدهی رفع در **B-11**. **T24 شروع نشد و `نیازمند تصمیم` است:** مالک D-04 را روی `C:\xampp\htdocs\wp-test-ai` بست، ولی بازرسی فقط‌خواندنی نشان داد آن نصب تمیز نیست و بستر فعال کار موازی زبان‌بسته‌های EFB است (mu-plugin سراسری، تزریق ثابت سناریومحور، `DISABLE_WP_CRON`، locale غیرانگلیسی). هیچ چیزی در آن نصب لمس نشد. **قدم بعدی: تصمیم تکمیلی مالک دربارهٔ محیط پذیرش.** ادامهٔ وضعیت پیشین: **ZIP نسخهٔ `0.0.1` دست‌نخورده معتبر است (`dist/ai-site-assistant-autopilot-0.0.1.zip`، ۱۷۰ entry، ۷۵۹٬۳۸۸ بایت، SHA-256 `90E5AE16…`). T23 اجرا شد و junction سالم ماند، ولی گیت ۰/۰ سبز نشد: Plugin Check 2.0.0 روی ZIP **۱۱ error و ۱۳ warning** داد که **۲۳ تای آن‌ها از ۲۴ مثبت کاذب‌اند و هیچ‌کدام آسیب‌پذیری نیست**. پس T23 روی `نیازمند تصمیم` است و **تصمیم باز و مسدودکننده D-34** است: `0.0.1` با همین ZIP منتشر شود (پیشنهاد)، فقط تنها مثبت واقعی رفع شود، یا هر ۱۰ نقطه در ۸ فایل رفع شود. D-33 بسته است (گزینهٔ الف) و بدهی‌اش در B-10 ثبت شده. T24 پشت D-04 (وردپرس تمیز) و T25 پشت D-05 (commit) است. S5-A (T29 تا T43) طبق D-13 (ب) پس از انتشار اجرا می‌شود. S7 (T57 تا T72) منتظر D-26 و D-27 است.**
+وضعیت جاری: **صف انتشار تمام شد — T15 تا T25 همه تکمیل‌اند و فاز ۴ بسته است. Plugin Check اکنون ۰ error و ۰ warning است.** مالک در ۲۰۲۶-۰۹-۲۱ تصمیم D-34 را به گزینهٔ (ج) برگرداند و هر ۲۴ یافته در ۱۰ فایل **رفع** شد، نه پذیرفته؛ ZIP دوباره ساخته شد. **بستهٔ معتبر فعلی: SHA-256 `68FA68A56CFDBB7C11608B7794B42D375DE3F1596F14954AD29C45EB527F3B47`، ۷۶۰٬۴۳۲ بایت، ۱۷۰ entry.** ساخت `90E5AE16…` منسوخ است. **هشدار:** `master` روی `3a0e309` و tag `v0.0.1` هر دو درخت پیش از رفع را دارند و باید دوباره ساخته شوند. گزارش آمادگی در [`docs/RELEASE_READINESS_0.0.1_FA.md`](docs/RELEASE_READINESS_0.0.1_FA.md) است. **دو مورد باز که هیچ‌کدام کار ایجنت نیست:** (۱) **امضای مالک** در بخش ۷ گزارش؛ (۲) **checklist پذیرش محیطی E-1 تا E-4** — کلید واقعی provider با `tests/ai_runtime_check.php`، تحویل واقعی SMTP، میکروفون مرورگر واقعی، و draft واقعی ووکامرس. آزمون‌ها هرگز provider واقعی صدا نمی‌زنند و ایمیل یا پیامک واقعی نمی‌فرستند، پس این چهار مورد ذاتاً بیرون از QA خودکارند. **مانده برای نشست هماهنگ‌کننده:** ساخت commit انتشار روی `master` و tag `v0.0.1` با `commit-tree` (تصمیم D-05). سابقهٔ پیشین: **T15 تا T24 تکمیل.** T24 در ۲۰۲۶-۰۹-۲۱ روی نصب تمیز `C:\xampp\htdocs\wp-clean` (WordPress 7.1.1) با **۵۹ PASS / ۰ FAIL** سبز شد و هر شش ردپای افزونه پس از حذف به پایه برگشت. **تغییر invariant مهم:** worktree اکنون **تمیز** است روی شاخهٔ `snapshot/pre-release-0.0.1-20260921` در commit `39c2ae3`؛ `master` دست‌نخورده روی `459bfd8`. معیار سلامت دیگر «modified=107» نیست، بلکه «هیچ تغییر غیرمنتظره‌ای نسبت به `39c2ae3`». سابقهٔ پیشین: **T15 تا T23 تکمیل.** T23 در ۲۰۲۶-۰۹-۲۱ با تصمیم مالک (D-34 الف) بسته شد — صادقانه با حکم مستند، نه با گیت ۰/۰: Plugin Check روی ZIP ۱۱ error و ۱۳ warning می‌دهد که ۲۳ از ۲۴ مثبت کاذب است و در `RELEASE_NOTES.md` برای بازبین WordPress.org افشا شده؛ بدهی رفع در **B-11**. **T24 شروع نشد و `نیازمند تصمیم` است:** مالک D-04 را روی `C:\xampp\htdocs\wp-test-ai` بست، ولی بازرسی فقط‌خواندنی نشان داد آن نصب تمیز نیست و بستر فعال کار موازی زبان‌بسته‌های EFB است (mu-plugin سراسری، تزریق ثابت سناریومحور، `DISABLE_WP_CRON`، locale غیرانگلیسی). هیچ چیزی در آن نصب لمس نشد. **قدم بعدی: تصمیم تکمیلی مالک دربارهٔ محیط پذیرش.** ادامهٔ وضعیت پیشین: **ZIP نسخهٔ `0.0.1` دست‌نخورده معتبر است (`dist/whitestudio-ai-site-assistant-0.0.1.zip`، ۱۷۰ entry، ۷۵۹٬۳۸۸ بایت، SHA-256 `90E5AE16…`). T23 اجرا شد و junction سالم ماند، ولی گیت ۰/۰ سبز نشد: Plugin Check 2.0.0 روی ZIP **۱۱ error و ۱۳ warning** داد که **۲۳ تای آن‌ها از ۲۴ مثبت کاذب‌اند و هیچ‌کدام آسیب‌پذیری نیست**. پس T23 روی `نیازمند تصمیم` است و **تصمیم باز و مسدودکننده D-34** است: `0.0.1` با همین ZIP منتشر شود (پیشنهاد)، فقط تنها مثبت واقعی رفع شود، یا هر ۱۰ نقطه در ۸ فایل رفع شود. D-33 بسته است (گزینهٔ الف) و بدهی‌اش در B-10 ثبت شده. T24 پشت D-04 (وردپرس تمیز) و T25 پشت D-05 (commit) است. S5-A (T29 تا T43) طبق D-13 (ب) پس از انتشار اجرا می‌شود. S7 (T57 تا T72) منتظر D-26 و D-27 است.**
 
 ## به‌روزرسانی ۲۰۲۶-۰۹-۲۱ — D-34 برگشت: هر ۲۴ یافتهٔ Plugin Check **رفع** شد؛ ZIP بازسازی شد
 
@@ -59,10 +59,10 @@
   | حذف و وارسی | option `0→4→0`، جدول `0→4→0`، بقیه `0→0→0` | `07`، `09`، `10-comparison.json` |
   | پاک‌سازی | preflight WARNINGS 0 و BLOCKERS 0؛ `git status` نسبت به `39c2ae3` کاملاً تمیز | `11-preflight-final.txt` |
 
-- **پذیرش شامل چه بود:** ویجت عمومی پیش‌فرض **خاموش** (`public_assistant_enabled` falsy، `should_render_widget()` false، و `do_action('wp_footer')` **صفر بایت** markup ویجت)؛ **منوی ۸ آیتمی D-23** با ترتیب و slug دقیق (Content Studio روی slug قدیمی `aisaautopilot-form-builder`)؛ **هر ۱۱ alias قدیمی ثبت‌شده ولی نامرئی**؛ و **۶۵ route با ۱۳۲ handler که همگی `permission_callback` دارند** — برابر inventory T19؛ و هر ۴ جدول ساخته‌شده.
-- **یک assertion اصلاح شد، نه سست.** بررسی اول روی `/aisaautopilot/v1` شکست. ریشه: آن مسیر **از آنِ افزونه نیست** — هستهٔ وردپرس برای هر namespace یک index کشف با callback `WP_REST_Server::get_namespace_index` و بدون `permission_callback` می‌سازد، و اثبات شد افزونه هرگز namespace خام را ثبت نمی‌کند. assertion اکنون هویت core بودن index را صریح می‌سنجد و شرط permission را روی ۶۵ مسیر زیرین اجرا می‌کند.
+- **پذیرش شامل چه بود:** ویجت عمومی پیش‌فرض **خاموش** (`public_assistant_enabled` falsy، `should_render_widget()` false، و `do_action('wp_footer')` **صفر بایت** markup ویجت)؛ **منوی ۸ آیتمی D-23** با ترتیب و slug دقیق (Content Studio روی slug قدیمی `wsaisa-form-builder`)؛ **هر ۱۱ alias قدیمی ثبت‌شده ولی نامرئی**؛ و **۶۵ route با ۱۳۲ handler که همگی `permission_callback` دارند** — برابر inventory T19؛ و هر ۴ جدول ساخته‌شده.
+- **یک assertion اصلاح شد، نه سست.** بررسی اول روی `/wsaisa/v1` شکست. ریشه: آن مسیر **از آنِ افزونه نیست** — هستهٔ وردپرس برای هر namespace یک index کشف با callback `WP_REST_Server::get_namespace_index` و بدون `permission_callback` می‌سازد، و اثبات شد افزونه هرگز namespace خام را ثبت نمی‌کند. assertion اکنون هویت core بودن index را صریح می‌سنجد و شرط permission را روی ۶۵ مسیر زیرین اجرا می‌کند.
 - **افشای صادقانه — `debug.log` با ۵۰۶ بایت ساخته شد، ولی هیچ خطی از افزونهٔ ما نیست.** هر دو خط `PHP Deprecated: Function the_block_template_skip_link is deprecated since version 6.4.0` است. خود هسته در `wp-includes/default-filters.php` آن تابع را با یادداشت «Retained for backwards-compatibility» روی `wp_footer` می‌بندد، و **probe خودِ من** (`do_action('wp_footer')` در بررسی ویجت) آن را در بستر CLI شلیک کرد. grep کل افزونه **صفر** ارجاع به آن دارد. پس **صفر تشخیص PHP قابل‌انتساب به افزونه**.
-- **دو تلهٔ ابزاری که خوردم و رفع شد:** (۱) `Set-Content -Encoding utf8` در PowerShell 5.1 **BOM** می‌نویسد، پس `declare(strict_types=1)` دیگر اولین دستور نبود و هر سه smoke با fatal error ایستادند — با `[IO.File]::WriteAllText` و `UTF8Encoding($false)` حل شد. (۲) `local_admin_assets_smoke.php` وجود فایل را با `dirname( __DIR__ )` می‌سنجد که نسبت به **مسیر خود اسکریپت** حل می‌شود، پس کپی scratchpad `files=no` می‌داد؛ در کپی به `AISAAUTOPILOT_DIR` تغییر کرد که **سخت‌گیرانه‌تر** است چون نسخهٔ نصب‌شده از ZIP را می‌سنجد. هر ۱۶ فایل JS مستقل هم بررسی و موجود بودند.
+- **دو تلهٔ ابزاری که خوردم و رفع شد:** (۱) `Set-Content -Encoding utf8` در PowerShell 5.1 **BOM** می‌نویسد، پس `declare(strict_types=1)` دیگر اولین دستور نبود و هر سه smoke با fatal error ایستادند — با `[IO.File]::WriteAllText` و `UTF8Encoding($false)` حل شد. (۲) `local_admin_assets_smoke.php` وجود فایل را با `dirname( __DIR__ )` می‌سنجد که نسبت به **مسیر خود اسکریپت** حل می‌شود، پس کپی scratchpad `files=no` می‌داد؛ در کپی به `WSAISA_DIR` تغییر کرد که **سخت‌گیرانه‌تر** است چون نسخهٔ نصب‌شده از ZIP را می‌سنجد. هر ۱۶ فایل JS مستقل هم بررسی و موجود بودند.
 - **چه چیزی در `wp-clean` تغییر کرد:** افزونه نصب و سپس کاملاً حذف شد (پوشه و همهٔ ردپای دیتابیس)؛ `debug.log` با دو خط deprecation هسته ساخته شد؛ و دو پوشهٔ **خالی** `wp-content/uploads/2026/09` ایجاد شد که ساختار استاندارد وردپرس است (افزونه **صفر** فراخوانی `wp_upload_dir()` دارد، پس از ما نیست). نصب بدون افزونهٔ ما و بدون هیچ ردپای دیتابیسی رها شد.
 - **هیچ فایل مخزنی تغییر نکرد** — کپی‌های smoke در scratchpad ماندند. junction نصب اصلی `wp` لمس نشد و ZIP دست‌نخورده است.
 - **اسناد:** رودمپ (ردیف T24 ← تکمیل، ردیف D-04 ← بسته با مشخصات کامل محیط، بخش جزئیات T24، دو سطر ژورنال)، `docs/technical/QUALITY_AND_RELEASE_FA.md` (بند تازهٔ «پذیرش نصب تمیز» با شرایط محیط، قاعدهٔ `debug.log`، مسیر حذف، تلهٔ BOM، تلهٔ `dirname(__DIR__)` و قاعدهٔ namespace index). راهنمای کاربر تغییری نمی‌خواهد. commit انجام نشد.
@@ -106,7 +106,7 @@
 اسکریپت `try/finally` با سوئیچ `-DryRun`؛ اول dry-run اجرا شد و بعد اجرای واقعی. **SWAP_FAILURES 0.**
 
 - ۱۴ assert پیش از swap: SHA و اندازه و شمار entry ZIP، پیشوند همهٔ entryها برابر text domain، صفر جداکنندهٔ backslash، `LinkType=Junction` و `Target` برابر source، آزاد بودن نام park.
-- rename به `ai-site-assistant-autopilot.dev-junction` (تغییر نام **link**، نه هدفش)، سپس `Expand-Archive` در پوشهٔ plugins.
+- rename به `whitestudio-ai-site-assistant.dev-junction` (تغییر نام **link**، نه هدفش)، سپس `Expand-Archive` در پوشهٔ plugins.
 - ۱۴ assert روی پوشهٔ استخراج‌شده: reparse point نیست، `LinkType` خالی است، **هیچ‌یک از ۹ نشانهٔ منبع** (`handoff.md`، `docs`، `tests`، `scripts`، `vendor`، `node_modules`، `.git`، `test-artifacts`، `composer.json`) در آن نیست، شمار فایل‌ها **۱۷۰ برابر ۱۷۰** entry، و فایل اصلی بایت‌به‌بایت برابر منبع.
 - حذف پوشهٔ استخراج‌شده **فقط پس از** تکرار همان assertها در `finally`. **هرگز حذف بازگشتی از میان junction.**
 - restore: `LinkType=Junction`، `Target` برابر source، سه فایل منبع (`handoff.md`، فایل اصلی، `fa_IR.mo`) و فهرست ۳۲تایی سطح ریشه بایت‌به‌بایت بدون تغییر. سپس render smoke **۱۸/۰** و preflight پاک.
@@ -115,7 +115,7 @@
 
 - Plugin Check **2.0.0**، mode `new`، **۲۷ static check موجود / ۲۷ اجراشده / ۰ اجرانشده**. جمع: **۱۱ error و ۱۳ warning** ← گیت ۰/۰ سبز نشد.
 - **کنترل مثبت:** همان runner روی `akismet` **۳۳ error و ۱۰۱ warning** می‌دهد. یعنی runner واقعاً یافته پیدا می‌کند و یک ۰/۰ در افزونهٔ ما معنادار می‌بود.
-- **۲۳ check از ۲۷ کاملاً پاک بودند**، از جمله سه تای پرریسک: **`plugin_readme` صفر** (readme.txt بازنویسی‌شدهٔ T21 از نظر Plugin Check کامل است)، **`trademarks` صفر** و **`prefixing` صفر** (پیشوند `aisaautopilot_` همه‌جا رعایت شده).
+- **۲۳ check از ۲۷ کاملاً پاک بودند**، از جمله سه تای پرریسک: **`plugin_readme` صفر** (readme.txt بازنویسی‌شدهٔ T21 از نظر Plugin Check کامل است)، **`trademarks` صفر** و **`prefixing` صفر** (پیشوند `wsaisa_` همه‌جا رعایت شده).
 - **حکم: ۲۳ یافته از ۲۴ مثبت کاذب‌اند، یکی واقعی و کم‌اثر، و هیچ‌کدام آسیب‌پذیری نیستند.** جدول کامل حکم‌ها در جزئیات T23 رودمپ است. خلاصه:
   - ۸ error `late_escaping` روی `AnswerDeskHandoffPage` 251/255/382/386: خروجی `card_class()` و `state_class()` از مجموعهٔ بستهٔ `' is-ready'`، `' is-needs-setup'`، `' is-paused'`، `' is-off'` می‌آید؛
   - ۱ error روی پیام **سازندهٔ** `ProviderException` در `UsageCappedProvider:66` که به UI نمی‌رود (متن کاربر از `user_message()` می‌آید)؛
@@ -146,7 +146,7 @@
 - **تنها فایل محصول/ابزار که عوض شد `scripts/build-phase1-release.ps1` است.** هیچ فایلی از worktree حذف نشد. سه نقص:
   1. **`test-artifacts/` استثنا نبود** — نه در `$excludedDirectories` و نه در regex فایل‌های توسعه. افزوده شد (به‌همراه `.claude`، `dist`، `.github` و دو پوشهٔ cache در regex).
   2. **`handoff.md` در ریشهٔ افزونه allow-list ریشه را می‌شکست** و build را متوقف می‌کرد. به `$excludedFiles` افزوده شد.
-  3. **نقص تازه‌ای که در همین task پیدا شد و از دو مورد بالا مهم‌تر است:** build با `msgfmt --check --output-file $moFile $poFile` روی **خودِ** `languages/ai-site-assistant-autopilot-fa_IR.mo` می‌نوشت. یعنی هر ساخت یک فایل tracked را بی‌صدا عوض می‌کرد و ZIP یک MO می‌برد که **هیچ گیتی رویش اجرا نشده بود**: اندازه از ۲۳۳٬۸۷۳ به ۲۴۳٬۵۸۰ بایت و hash از `03FAF4AA…` به `2C6E447A…` می‌رفت (msgfmt جدول hash می‌نویسد و `POT-Creation-Date` را می‌اندازد). محتوا یکی است — هر دو **۱۸۱۹** پیام ترجمه‌شده و `msgunfmt` روی دو فایل فقط **یک خط** اختلاف دارد — ولی MOیی که عرضه می‌شود باید همانی باشد که QA رویش اجرا شده. اکنون PO در یک فایل موقت `--check` می‌شود و آن فایل در `finally` پاک می‌شود، MO دست‌نخورده می‌ماند (تنها نویسنده‌اش `scripts/compile-mo.php` است)، و اگر MO از PO قدیمی‌تر باشد build با پیام «Run scripts/compile-mo.php» متوقف می‌شود.
+  3. **نقص تازه‌ای که در همین task پیدا شد و از دو مورد بالا مهم‌تر است:** build با `msgfmt --check --output-file $moFile $poFile` روی **خودِ** `languages/whitestudio-ai-site-assistant-fa_IR.mo` می‌نوشت. یعنی هر ساخت یک فایل tracked را بی‌صدا عوض می‌کرد و ZIP یک MO می‌برد که **هیچ گیتی رویش اجرا نشده بود**: اندازه از ۲۳۳٬۸۷۳ به ۲۴۳٬۵۸۰ بایت و hash از `03FAF4AA…` به `2C6E447A…` می‌رفت (msgfmt جدول hash می‌نویسد و `POT-Creation-Date` را می‌اندازد). محتوا یکی است — هر دو **۱۸۱۹** پیام ترجمه‌شده و `msgunfmt` روی دو فایل فقط **یک خط** اختلاف دارد — ولی MOیی که عرضه می‌شود باید همانی باشد که QA رویش اجرا شده. اکنون PO در یک فایل موقت `--check` می‌شود و آن فایل در `finally` پاک می‌شود، MO دست‌نخورده می‌ماند (تنها نویسنده‌اش `scripts/compile-mo.php` است)، و اگر MO از PO قدیمی‌تر باشد build با پیام «Run scripts/compile-mo.php» متوقف می‌شود.
   - **MO پس از هر دو اجرای آزمایشی با `scripts/compile-mo.php` بازگردانده شد و بایت‌به‌بایت برابر حالت اولیه است** (`03FAF4AA080ECCCD4A67DF8B5A5E4BDA9A25187897EB8D78F0BEA2FB880F864D`، ۲۳۳٬۸۷۳ بایت، ۱۸۱۹ از ۱۸۱۹).
 - **وارسی مستقل، جدا از اعتبارسنجی خودِ build:** `test-artifacts/release-zip/20260920-t22/verify-zip.ps1` فهرست entryها را با درخت منبع می‌سنجد (صفر کمبود، صفر اضافه)، ۱۹ مسیر توسعه‌ای را رد می‌کند، جداکنندهٔ backslash را می‌شمارد، ریشه را allow-list می‌کند، `.mo`/`.po`/`.pot` و سه فایل ریشه را بایت‌به‌بایت با منبع مقایسه می‌کند و نسخه را **از داخل خود ZIP** در هر سه جا می‌خواند. **۳۱ PASS / ۰ FAIL.**
 - **کنترل منفی:** نسخهٔ HEAD اسکریپت (`git show HEAD:scripts/build-phase1-release.ps1`) با **exit 1** روی «unexpected files in the plugin root: …/handoff.md» می‌شکند، و ZIP نیمه‌ساختهٔ آن **۱۸۴** entry دارد که **۱۳** تای آن‌ها `test-artifacts/`اند. یعنی اگر کسی فقط `handoff.md` را جابه‌جا می‌کرد، تصویرهای QA بی‌صدا منتشر می‌شدند.
@@ -154,7 +154,7 @@
 
   | گیت | نتیجه | شاهد |
   |---|---|---|
-  | build | **exit 0**؛ ۱۷۰ entry، ۷۵۹٬۳۸۸ بایت، SHA-256 `90E5AE16B321DBAF1D4C6EDC3415E3E9C8336E3301FD025052ED1496BC33193E` | `dist/ai-site-assistant-autopilot-0.0.1.zip` |
+  | build | **exit 0**؛ ۱۷۰ entry، ۷۵۹٬۳۸۸ بایت، SHA-256 `90E5AE16B321DBAF1D4C6EDC3415E3E9C8336E3301FD025052ED1496BC33193E` | `dist/whitestudio-ai-site-assistant-0.0.1.zip` |
   | وارسی مستقل ZIP | **31 PASS / 0 FAIL** | `test-artifacts/release-zip/20260920-t22/zip-verification.txt` |
   | کنترل منفی | اسکریپت HEAD: exit 1؛ ZIP آن ۱۸۴ entry با ۱۳ فایل `test-artifacts/` | `…/negative-control.txt`، `…/zip-entries-prefix-negative-control.txt` |
   | smoke | **8/8**: php-lint 234/234، node-check 45/45، PHPCS 134/134 با 0/0، PHPStan 0، PHPUnit **156 / 547**، menu 5/0، assets 20/0، render 18/0 — برابر خط مبنای T21 | `test-artifacts/gates/20260920-160315-smoke` |
@@ -168,8 +168,8 @@
 ## به‌روزرسانی ۲۰۲۶-۰۹-۲۰ — D-03 بسته شد؛ T21 تکمیل (نسخهٔ 0.0.1)
 
 - **تصمیم مالک، D-03:** نسخه **`0.0.1`** است، نه 1.1.0. دلیل مالک: افزونه هنوز رسماً منتشر نشده و به نسخهٔ ۱ نرسیده است. **سیاست نسخه‌گذاری تا رسیدن به `1.0.0`: هر bump فقط راست‌ترین جزء (patch) را یک واحد بالا می‌برد، نه minor و نه major** — پس نسخهٔ بعدی `0.0.2` است. این در ردیف D-03 رودمپ و در `docs/technical/QUALITY_AND_RELEASE_FA.md` ثبت شد تا دوباره بحث نشود. `Tested up to: 7.1` تأیید شد.
-- **نسخه در سه جا:** سربرگ `Version:`، `AISAAUTOPILOT_VERSION` و `Stable tag`. preflight پایانی روی سایت زنده `plugin v0.0.1` می‌دهد.
-  - **نکتهٔ صادقانه:** `0.0.1` از `1.0.4` پایین‌تر است. هیچ‌جای کد `version_compare` روی نسخهٔ افزونه ندارد (`AISAAUTOPILOT_VERSION` فقط cache-busting و یک فیلد اطلاعاتی در `NativeFormConnector` است) و هیچ نسخه‌ای منتشر نشده، پس هیچ سایتی مسیر ارتقا ندارد. `tests/phpstan-bootstrap.php` هنوز یک stub با `'1.0.4'` دارد و `tests/bootstrap.php` یکی با `'0.6.0'`؛ هیچ‌کدام در ZIP نمی‌روند و عمداً دست‌نخورده ماندند.
+- **نسخه در سه جا:** سربرگ `Version:`، `WSAISA_VERSION` و `Stable tag`. preflight پایانی روی سایت زنده `plugin v0.0.1` می‌دهد.
+  - **نکتهٔ صادقانه:** `0.0.1` از `1.0.4` پایین‌تر است. هیچ‌جای کد `version_compare` روی نسخهٔ افزونه ندارد (`WSAISA_VERSION` فقط cache-busting و یک فیلد اطلاعاتی در `NativeFormConnector` است) و هیچ نسخه‌ای منتشر نشده، پس هیچ سایتی مسیر ارتقا ندارد. `tests/phpstan-bootstrap.php` هنوز یک stub با `'1.0.4'` دارد و `tests/bootstrap.php` یکی با `'0.6.0'`؛ هیچ‌کدام در ZIP نمی‌روند و عمداً دست‌نخورده ماندند.
 - **`readme.txt` بازنویسی شد:**
   - توضیح اکنون یک **فهرست سادهٔ قابلیت‌های نسخهٔ ۱** است. **این عمدی و موقت است، به دستور صریح مالک**؛ خودش پیش از انتشار واقعی بازنویسی‌اش می‌کند. بقیهٔ بخش‌ها نهایی‌اند.
   - بخش تازهٔ `== What deleting the plugin removes ==`.
@@ -180,11 +180,11 @@
 - **`MANUAL-TESTING.md`** کامل بازنویسی شد. سند قبلی کهنه بود: منوهای «Settings»، «Copilot» و «Logs»، گام «Clear log» که با تصمیم A2.10 حذف شده، دو بخش با شمارهٔ Part 11، و «live voice conversation» در EFB که وجود ندارد. سند تازه ۱۳ بخش مطابق IA امروز دارد، گام‌هایی که فقط مالک می‌تواند تأیید کند با **(محیط واقعی)** نشانه‌گذاری شده‌اند، و Part 12 جدول پاک‌سازی حذف افزونه را گام‌به‌گام می‌آزماید.
 - **inventory کامل پاک‌سازی (درخواست صریح مالک: «فقط فهرست قبلی را کپی نکن»):** grep کل `includes/` برای `add_option`/`update_option`/`delete_option`، `set_transient`، `CREATE TABLE`، `register_post_type`، کلیدهای meta، `update_site_option`، `update_user_meta`، `add_role`/`add_cap` و `wp_cache_*`. نتیجه: **۲۷ option نام‌دار، ۴ جدول، ۵ خانوادهٔ transient، ۱ cron، ۴ کلید post meta و ۲ post type. هیچ user meta، هیچ option شبکه‌ای، هیچ role یا cap و هیچ کلید اختصاصی object cache وجود ندارد.**
 - **دو نقص واقعی در `uninstall.php` پیدا و رفع شد:**
-  1. **هیچ transientی پاک نمی‌شد.** اکنون `_transient_aisaautopilot_%` و `_transient_timeout_aisaautopilot_%` با `DELETE ... LIKE` می‌روند.
-  2. **جاروی پیشوند لازم بود.** `RebrandMigrator::migrate_options()` هر option `sitepilot_*` را با تغییر پیشوند منتقل می‌کند و فهرست را از دیتابیس کشف می‌کند، نه از آرایه‌ای ثابت؛ پس سایتی که از نام قدیمی ارتقا یافته می‌تواند ردیف `aisaautopilot_*` داشته باشد که نامش در کد امروز اصلاً اعلام نشده. اکنون یک جاروی پایانی `aisaautopilot_%` هست. پیشوند منجمد و مخصوص همین افزونه است.
+  1. **هیچ transientی پاک نمی‌شد.** اکنون `_transient_wsaisa_%` و `_transient_timeout_wsaisa_%` با `DELETE ... LIKE` می‌روند.
+  2. **جاروی پیشوند لازم بود.** `RebrandMigrator::migrate_options()` هر option `sitepilot_*` را با تغییر پیشوند منتقل می‌کند و فهرست را از دیتابیس کشف می‌کند، نه از آرایه‌ای ثابت؛ پس سایتی که از نام قدیمی ارتقا یافته می‌تواند ردیف `wsaisa_*` داشته باشد که نامش در کد امروز اصلاً اعلام نشده. اکنون یک جاروی پایانی `wsaisa_%` هست. پیشوند منجمد و مخصوص همین افزونه است.
   - `tests/UninstallInventoryTest.php` یک آزمون تازه گرفت که هر سه جارو را می‌خواهد؛ روی `uninstall.php` پیش از تغییر شکست می‌خورد.
 - **F-11 بسته شد، بدون تغییر کد:** ناهم‌نامی `exclude_ids`/`widget_exclude_ids` در T73 رفع شده بود (یک خوانندهٔ واحد، `Settings::widget_exclusions()`، که هر سه کلید را یکی می‌کند و `ChatWidget`، `ChatWidgetSettings` و `AnswerDeskWidgetPage` همان را صدا می‌زنند). امروز با اجرای دوبارهٔ `tests/wordpress_widget_visibility_integration.php` (**۲۷ check، ۰ failed**) اثبات و رسماً بسته شد. `exclude_pages` و `widget_exclude_ids` طبق قاعدهٔ حفظ حذف نشدند و در `DATA_MODEL_FA.md` به‌عنوان کلید فقط‌خواندنی قدیمی تعریف‌اند.
-- **یافتهٔ تازه، عمداً رفع‌نشده (قاعدهٔ حفظ):** کلید `monthly_token_budget` در `Settings::defaults()` هیچ نویسنده و خواننده‌ای ندارد؛ سقف واقعی option `aisaautopilot_monthly_budget` است که دکمهٔ «Save cap» در تب Usage & Cost می‌نویسد. هم‌خانوادهٔ F-12 است و برای T22/T29 ثبت شد.
+- **یافتهٔ تازه، عمداً رفع‌نشده (قاعدهٔ حفظ):** کلید `monthly_token_budget` در `Settings::defaults()` هیچ نویسنده و خواننده‌ای ندارد؛ سقف واقعی option `wsaisa_monthly_budget` است که دکمهٔ «Save cap» در تب Usage & Cost می‌نویسد. هم‌خانوادهٔ F-12 است و برای T22/T29 ثبت شد.
 - **گیت‌ها:**
 
   | گیت | نتیجه | شاهد |
@@ -249,7 +249,7 @@
 - **روش:** sniffهای امنیتی استاندارد کامل `WordPress` (۱۸ خطا و ۵ هشدار در ۹ فایل، همه مثبت کاذب با حکم فایل‌به‌فایل)، ممیزی ۱۷۳ `phpcs:ignore`، خواندن دستی nonce/capability، SSRF، اسرار، SQL، CSV، `innerHTML` و rate limit، و **کنترل منفی** برای هر آزمون تازه روی 56dd00b.
 - **چهار نقص رفع شد، هیچ ریسکی پذیرفته نشد:**
   - **S20-1 (متوسط)** XSS ذخیره‌شده در کنسول «Ask your knowledge base»: `escHtml()` در `assets/admin/chat.js` نقل‌قول را escape نمی‌کرد و خروجی داخل `href` می‌رفت؛ پاسخ تزریق‌شده روی محتوای سایت می‌توانست event handler به پیوند بچسباند. از 56dd00b وجود داشت. رفع + `tests/admin_chat_markdown_check.cjs` (7/0؛ روی نسخهٔ پایه شکست می‌خورد).
-  - **S20-2 (متوسط)** حذف افزونه جدول‌های `aisaautopilot_widget_chats` و `aisaautopilot_handoffs` (دادهٔ بازدیدکننده) و ۱۱ option از جمله `aisaautopilot_wp_connector_key` را جا می‌گذاشت (Q19-1). `uninstall.php` کامل شد + `tests/UninstallInventoryTest.php` که هر ثابت option/جدول تازه در `includes/` را در `uninstall.php` می‌جوید.
+  - **S20-2 (متوسط)** حذف افزونه جدول‌های `wsaisa_widget_chats` و `wsaisa_handoffs` (دادهٔ بازدیدکننده) و ۱۱ option از جمله `wsaisa_wp_connector_key` را جا می‌گذاشت (Q19-1). `uninstall.php` کامل شد + `tests/UninstallInventoryTest.php` که هر ثابت option/جدول تازه در `includes/` را در `uninstall.php` می‌جوید.
   - **S20-3 (کم)** توکن Telegram بی‌فاصله پس از `/bot` در URL از `Redactor` می‌گذشت. lookbehind + آزمون.
   - **S20-4 (کم؛ R-1 — مالک «همین حالا رفع شود» را برگزید)** چهار مسیر تبدیل گفتار محتوای فایل را نمی‌سنجیدند. `VoiceTranscriber::detect_mime()` ۱۲ بایت آغازین را با امضای WebM/Ogg/MP4/WAV می‌سنجد؛ نام و نوع فایلی که به provider می‌رود از بایت‌ها ساخته می‌شود نه از سربرگ کلاینت. +۲ آزمون در `LanguageAndVoiceTest`.
 - **گیت‌ها:**
@@ -269,10 +269,10 @@
 ## به‌روزرسانی ۲۰۲۶-۰۹-۱۸ — T73 تکمیل: F-11 و F-12 حل شدند (نشست `sitepilot-ai-b2`)
 
 - **درخواست مالک:** دو محدودیتی که T14 «با تصمیم مستند» بسته بود حل شوند: اگر مشکل UI است پیاده‌سازی، اگر مستندات است تعریف. به‌علاوه، فهرست همهٔ قفل‌های صادقانه و بن‌بست‌های پروژه با علت هرکدام (در پاسخ همان گفتگو داده شد).
-- **F-11، UI:** کارت «Pages where the chat appears» (`#answer-desk-visibility`) در `aisaautopilot-widget`: «Every page» یا «Every page except the ones below»، نوع محتوا، دستهٔ نوشته و جست‌وجوی مورد تکی با عنوان از `wp/v2/search`. ردیف خلاصه در برگهٔ Widget (`[data-sp-widget-where]`، پیوند «Choose pages»). خواننده سه نقص داشت که رفع شد: `widget_exclude_ids` به‌جای `exclude_ids`، `exclude_pages` بی‌اثر، و مقایسهٔ شناسهٔ صفحهٔ دسته با شناسهٔ نوشته. هیچ کلیدی حذف نشد؛ ذخیره `exclude_pages` و `widget_exclude_ids` را خالی می‌کند.
+- **F-11، UI:** کارت «Pages where the chat appears» (`#answer-desk-visibility`) در `wsaisa-widget`: «Every page» یا «Every page except the ones below»، نوع محتوا، دستهٔ نوشته و جست‌وجوی مورد تکی با عنوان از `wp/v2/search`. ردیف خلاصه در برگهٔ Widget (`[data-sp-widget-where]`، پیوند «Choose pages»). خواننده سه نقص داشت که رفع شد: `widget_exclude_ids` به‌جای `exclude_ids`، `exclude_pages` بی‌اثر، و مقایسهٔ شناسهٔ صفحهٔ دسته با شناسهٔ نوشته. هیچ کلیدی حذف نشد؛ ذخیره `exclude_pages` و `widget_exclude_ids` را خالی می‌کند.
 - **F-12، مستندات:** دوازده کلید بازنشسته در `Settings::WIDGET_RETIRED_DEFAULTS`، با جدول «کلید ← کنترل زنده» در `docs/technical/DATA_MODEL_FA.md`. به آن‌ها سیم‌کشی نشود؛ T21 دیگر تصمیمی دربارهٔ آن‌ها ندارد.
 - **گیت‌ها:** integration تازه `tests/wordpress_widget_visibility_integration.php` **27/0**؛ `tests/widget_customise_browser_matrix.cjs` **85 PASS / 0 FAIL** (en_US 41، fa_IR 44)؛ smoke 8/8 (`test-artifacts/gates/20260918-213643-smoke`)؛ preflight 21:35 پاک. شواهد: `test-artifacts/widget-visibility/20260918-t73/`.
-- **پیامد برای دیگر آزمون‌ها:** `browser_release_check.cjs` هر وقت `AISAAUTOPILOT_BROWSER_WIDGET_CUSTOMISE_FIXTURE=1` باشد `widgetVisibilityHealthy()` را هم اجرا می‌کند، و `tests/local_widget_customise_browser_fixture.php` اکنون Answer Desk را روشن، `kb_auto_index` را خاموش و یک برگهٔ QA نشان‌دار می‌سازد که restore حذفش می‌کند.
+- **پیامد برای دیگر آزمون‌ها:** `browser_release_check.cjs` هر وقت `WSAISA_BROWSER_WIDGET_CUSTOMISE_FIXTURE=1` باشد `widgetVisibilityHealthy()` را هم اجرا می‌کند، و `tests/local_widget_customise_browser_fixture.php` اکنون Answer Desk را روشن، `kb_auto_index` را خاموش و یک برگهٔ QA نشان‌دار می‌سازد که restore حذفش می‌کند.
 - **درس، برای همهٔ نشست‌ها:** سه نشست (T15، T56، T73) امروز دو بار هم‌زمان browser matrix اجرا کردند؛ حساب QA و option تنظیمات مشترک است و هیچ قفلی نیست. پیش از هر matrix یا gate، پردازه‌های `tests\*matrix*`، `browser_release_check` و `run-gates` را ببینید و با پیام «claimed / released» نوبت بگیرید. پیشنهاد برای بعد: یک lock در `tests/local_browser_user.php`.
 - **یافتهٔ باز:** قفل «Match my theme colours» در برگهٔ Widget در گزارش شکاف و هیچ task‌ی نیامده است؛ برای T29 (اکنون پس از انتشار، D-13 ب).
 - commit انجام نشد.
@@ -280,11 +280,11 @@
 ## به‌روزرسانی ۲۰۲۶-۰۹-۱۸ — T15 تکمیل (browser smoke انتشار)
 
 - **درخواست مالک:** «T15»، ادامه پس از قطع ساعت 20:31. وابستگی T14 تکمیل؛ preflight 20:38 با WARNINGS 0 و BLOCKERS 0.
-- **wrapper:** `tests/release_smoke_browser_matrix.cjs` — برای هر locale کاربر QA موقت؛ گذر ۱ همهٔ routeها جز Activity Log در fixtureهای Store Copilot و Answer Desk (بازگردانی LIFO)؛ گذر ۲ Activity Log در fixture خودش. شمار route **۱۹** است، نه ۱۸ (Form Studio از T54).
+- **wrapper:** `tests/release_smoke_browser_matrix.cjs` — برای هر locale کاربر QA موقت؛ گذر ۱ همهٔ routeها جز Activity Log در fixtureهای Store Assistant و Answer Desk (بازگردانی LIFO)؛ گذر ۲ Activity Log در fixture خودش. شمار route **۱۹** است، نه ۱۸ (Form Studio از T54).
 - **گیت:** اجرای 6 (21:00 تا 21:25) exit 0: en_US **288 / 0**، fa_IR **299 / 0**، جمع **587 PASS / 0 FAIL**؛ هر ۱۹ route با HTTP 200، پوستهٔ `.sp-app` و `ROUTE_390 overflow=0`؛ صفر console error و pageerror. `FAILED_RESPONSES 4` عمدی است (سه پاسخ ساختگی و 400 واقعی `provider/test` که check انتظار دارد). شاهد: `test-artifacts/release-smoke/20260918-t15/run6-matrix.txt`، تصویرها در `test-artifacts/release-smoke/<locale>/`.
-- **آنچه در آزمون‌ها تغییر کرد:** `tests/browser_release_check.cjs` (Form Studio در فهرست پیش‌فرض، `AISAAUTOPILOT_BROWSER_EXCLUDE_SLUGS`، تصویر 1440 و 390 هر route، و چهار assertion متن Content Studio و Activity Log که فقط در انگلیسی سبز می‌شدند اکنون locale-aware‌اند)؛ سه fixture دیگر بدون snapshot به تنظیمات زنده دست نمی‌زنند. کد محصول تغییر نکرد.
+- **آنچه در آزمون‌ها تغییر کرد:** `tests/browser_release_check.cjs` (Form Studio در فهرست پیش‌فرض، `WSAISA_BROWSER_EXCLUDE_SLUGS`، تصویر 1440 و 390 هر route، و چهار assertion متن Content Studio و Activity Log که فقط در انگلیسی سبز می‌شدند اکنون locale-aware‌اند)؛ سه fixture دیگر بدون snapshot به تنظیمات زنده دست نمی‌زنند. کد محصول تغییر نکرد.
 - **تاریخچهٔ اجراها:** اجرای 1 و 2 با matrixهای نشست‌های دیگر هم‌زمان بودند و بی‌اعتبارند؛ اجرای 3 در Setup timeout خورد، هم‌زمان با PHPStan گیت smoke نشستی دیگر، و تکرار نشد؛ اجرای 4 را مالک قطع کرد؛ اجرای 5 چهار FAIL فارسیِ ناشی از assertion انگلیسی داشت.
-- **سه یافتهٔ بصری برای T17، رفع‌نشده:** F15-1، سربرگ Store Copilot در fa_IR به لبهٔ راست نمی‌چسبد؛ F15-2، در پیش‌نمایش ویجت Answer Desk متن انگلیسی ذخیره‌شده در RTL «?» را به ابتدای جمله می‌برد (سطح `sitepilot-ai-b2`)؛ F15-3، «محل نگهداری کلید» در Advanced settings در fa_IR از ابتدا بریده می‌شود.
+- **سه یافتهٔ بصری برای T17، رفع‌نشده:** F15-1، سربرگ Store Assistant در fa_IR به لبهٔ راست نمی‌چسبد؛ F15-2، در پیش‌نمایش ویجت Answer Desk متن انگلیسی ذخیره‌شده در RTL «?» را به ابتدای جمله می‌برد (سطح `sitepilot-ai-b2`)؛ F15-3، «محل نگهداری کلید» در Advanced settings در fa_IR از ابتدا بریده می‌شود.
 - **گیت smoke:** پس از آزاد شدن پنجره به دست `sitepilot-ai-b2` (21:35) اجرا شد: **8/8** (php-lint 233/233، node-check 42/42، PHPCS 134/134 با 0/0، PHPStan 0، PHPUnit 149 / 514، menu 5/0، assets 20/0، render 18/0). شاهد: `test-artifacts/gates/20260918-213643-smoke`. preflight 21:39 با `settings_stored=False`، WARNINGS 0 و BLOCKERS 0؛ پنجره ساعت 21:40 آزاد شد.
 - **پاک‌سازی:** «Local browser QA account removed.»؛ preflight پایانی 21:26: `settings_stored=False`، WARNINGS 0، BLOCKERS 0. پیام آزادسازی پنجره در 21:26 به `sitepilot-ai-b2` و `sitepilot-ai-2a` فرستاده شد. commit انجام نشد.
 
@@ -297,7 +297,7 @@
   - **شناسه‌ها:** `KeyVault` و `RebrandMigrator` با 56dd00b صفر خط diff دارند؛ salt و Text Domain بدون تغییرند؛ هر ۱۵ slug پایه ثبت‌اند؛ optionها و جدول‌ها فقط اضافه شده‌اند.
   - **preserve-list:** ۱۴ ردیف، همه «حفظ» با شاهد.
 - **یافته‌ها:**
-  - **Q19-1، مهم برای T20 و T21:** `uninstall.php` جدول‌های `aisaautopilot_handoffs` و `aisaautopilot_widget_chats` را، که دادهٔ بازدیدکننده دارند، drop نمی‌کند. ده option تازه را هم پاک نمی‌کند، و option قدیمی `aisaautopilot_last_diagnostics` پس از ارتقا یتیم می‌ماند. فهرست کامل در جزئیات T21 رودمپ است.
+  - **Q19-1، مهم برای T20 و T21:** `uninstall.php` جدول‌های `wsaisa_handoffs` و `wsaisa_widget_chats` را، که دادهٔ بازدیدکننده دارند، drop نمی‌کند. ده option تازه را هم پاک نمی‌کند، و option قدیمی `wsaisa_last_diagnostics` پس از ارتقا یتیم می‌ماند. فهرست کامل در جزئیات T21 رودمپ است.
   - **Q19-2:** «Clear log» با تصمیم A2.10 حذف شده، ولی راهنما (F40 و G32) هنوز آن را قابلیت می‌شمارد. یافته در `GUIDE_PLAN_FA.md` ثبت شد.
   - **Q19-3:** `dashboard.js`، `WidgetRenderer.php` و `chat-widget.js|css` hook ندارند ولی در ZIP می‌روند (← T22 و T23).
 - **اسناد:** [`docs/CONTRACT_AUDIT_Q4_T19_REPORT_FA.md`](docs/CONTRACT_AUDIT_Q4_T19_REPORT_FA.md) (تازه)؛ در رودمپ: ردیف T19، ردیف D-13، وابستگی T29، ورودی‌های T20 و T21 و ژورنال؛ یک یافته در `GUIDE_PLAN_FA.md`. شواهد در `test-artifacts/contract-audit/20260918-t19/`. commit انجام نشد.
@@ -318,7 +318,7 @@
   | ترجمه | MO 2324 از 2465، `msgfmt --check` سالم | خروجی `scripts/compile-mo.php` |
   | پاک‌سازی | «Local browser QA account removed.»؛ preflight پیش از اجرای نهایی 0/0. preflight پایانی دو هشدار حساب QA دارد که **از آنِ matrix در حال اجرای T15 در نشست دیگر** است و دست نخورد | `…/20260918-t56/preflight-final.txt` |
 
-- **افشای برخورد (مهم برای هر نشست):** اجرای چهارم matrix هم‌زمان با `widget_customise_browser_matrix.cjs` نشستی دیگر (حدود 19:40 تا 19:50) اجرا شد. همهٔ matrixهای مدیریتی **یک** رکورد حساب QA دارند (`aisaautopilot_local_browser_user`): matrix من locale آن را عوض کرد و در `finally` حساب را حذف کرد. نتیجهٔ اجرای چهارم (68 FAIL) دور ریخته شد و اجرای آن نشست هم احتمالاً بی‌اعتبار است؛ به نشست `sitepilot-ai-b2` پیام داده شد. پس از آن نشست دیگری T15 را اجرا می‌کرد (`release_smoke_browser_matrix.cjs`) و نگهبان تازه یک بار درست رد کرد. **راه‌حل ریشه‌ای** (نام حساب جدا برای هر job در `local_browser_user.php`) همهٔ matrixها را لمس می‌کند و به T15/T17 سپرده شد.
+- **افشای برخورد (مهم برای هر نشست):** اجرای چهارم matrix هم‌زمان با `widget_customise_browser_matrix.cjs` نشستی دیگر (حدود 19:40 تا 19:50) اجرا شد. همهٔ matrixهای مدیریتی **یک** رکورد حساب QA دارند (`wsaisa_local_browser_user`): matrix من locale آن را عوض کرد و در `finally` حساب را حذف کرد. نتیجهٔ اجرای چهارم (68 FAIL) دور ریخته شد و اجرای آن نشست هم احتمالاً بی‌اعتبار است؛ به نشست `sitepilot-ai-b2` پیام داده شد. پس از آن نشست دیگری T15 را اجرا می‌کرد (`release_smoke_browser_matrix.cjs`) و نگهبان تازه یک بار درست رد کرد. **راه‌حل ریشه‌ای** (نام حساب جدا برای هر job در `local_browser_user.php`) همهٔ matrixها را لمس می‌کند و به T15/T17 سپرده شد.
 - **بیرون از دامنه، برای T17:** عنوان ردیف «Embeddings» در Health در fa_IR لاتین («Embedding») و چپ‌نشین است.
 - **اسناد:** گزارش تازهٔ [`docs/OVERVIEW_FORM_STUDIO_S6_EXECUTION_REPORT_FA.md`](docs/OVERVIEW_FORM_STUDIO_S6_EXECUTION_REPORT_FA.md)، plan S6 (S6.1.8 و S6.3)، رودمپ (ردیف، جزئیات، سه سطر خط مبنا، ژورنال)، tracker، `docs/technical/QUALITY_AND_RELEASE_FA.md`، `docs/technical/ADMIN_SURFACES_FA.md`، `docs/user-guide/GUIDE_PLAN_FA.md` (G01، G05، G22، G23، G28 تا G31 و یک یافته). commit انجام نشد.
 - **قدم بعدی:** `/aisa-next T29` که **به D-13 نیاز دارد**؛ یا مسیر فاز ۴ (T15 را نشست دیگری در دست دارد، T18، T19). هر browser run یا gate tier تک‌تک اجرا شود.
@@ -370,7 +370,7 @@
 
 - **درخواست مالک:** «T13». وابستگی‌های T09، T11 و T12 تکمیل. preflight 12:21 یک BLOCKER داشت (پاسخ ندادن `wp-login.php` در مهلت preflight)؛ probe دوباره با مهلت ۶۰ ثانیه 200 داد، پس گذرا بود.
 - **آزمون دائمی تازه (جانشین fixture و check‌های موقت T07 تا T12 بیرون از repo):**
-  - `tests/local_front_chat_widget_browser_fixture.php` — `prepare`/`restore`؛ snapshot کامل `aisaautopilot_settings` و `WPLANG` پیش از هر تغییر در `aisaautopilot_front_chat_widget_browser_fixture` (الگوی نام همان که `wp-probe.php` می‌شناسد)؛ restore بدون snapshot بی‌اثر. سناریو با `AISAAUTOPILOT_FRONT_WIDGET_SCENARIO`: `main` (کانال ایمیل آماده با گیرندهٔ `.invalid`، voice روشن، خواندن خودکار خاموش)، `auto` و `quiet` (بدون کانال و بدون voice). زبان با `AISAAUTOPILOT_BROWSER_LOCALE`.
+  - `tests/local_front_chat_widget_browser_fixture.php` — `prepare`/`restore`؛ snapshot کامل `wsaisa_settings` و `WPLANG` پیش از هر تغییر در `wsaisa_front_chat_widget_browser_fixture` (الگوی نام همان که `wp-probe.php` می‌شناسد)؛ restore بدون snapshot بی‌اثر. سناریو با `WSAISA_FRONT_WIDGET_SCENARIO`: `main` (کانال ایمیل آماده با گیرندهٔ `.invalid`، voice روشن، خواندن خودکار خاموش)، `auto` و `quiet` (بدون کانال و بدون voice). زبان با `WSAISA_BROWSER_LOCALE`.
   - `tests/front_chat_widget_browser_check.cjs` — بازدیدکنندهٔ خارج‌شده روی صفحهٔ اول قالب فعال؛ mock کامل `/widget/ask`، `/widget/handoff` و `/public/voice` و stub میکروفن و گفتار. تازه‌ها نسبت به check‌های موقت: keyboard از صفحه تا launcher، Tab و Shift+Tab در پنل با حلقهٔ focus مرئی برای هر کنترل، کنتراست WCAG برای 22 جفت متن و آیکون، هم‌لبه بودن عنوان و زیرعنوان، کامل دیده شدن placeholder هنگام ضبط، جهت composer.
   - `tests/front_chat_widget_browser_matrix.cjs` — `en_US,fa_IR` × `main,auto,quiet`؛ **حساب QA نمی‌سازد** چون ویجت سطح بازدیدکننده است.
 - **matrix چهار نقص واقعی پیدا کرد که همین‌جا رفع شدند:**
@@ -393,7 +393,7 @@
 - **شکست گذرای باز:** در اجرای چهارم، یک بار در en_US 1440 focus با Tab از پنل full screen بیرون رفت. در پنج اجرای بعدی تکرار نشد و ریشه‌اش پیدا نشد. check اکنون مسیر کامل focus و مقصد را در پیام شکست چاپ می‌کند؛ اگر در T14 یا T17 تکرار شد، از همان پیام شروع کنید (مظنون‌ها: عنصری که `trapFocus()` به‌خاطر `offsetParent` یا `hidden` از فهرست خود کنار می‌گذارد ولی مرورگر focusپذیر می‌داند).
 - **ترجمه:** رشتهٔ نمایشی تازه‌ای افزوده نشد؛ PO و MO تغییر نکردند.
 - **اسناد:** رودمپ (ردیف، جزئیات، دو سطر خط مبنا و ژورنال)، plan S3.3 (S3.3.6 تکمیل، F-17 بسته، F-23 تا F-25، سه اختلاف عمدی تازه، بخش «شواهد T13»)، `docs/technical/ANSWER_DESK_FA.md` (جهت و اندازهٔ composer، توکن کنتراست، F-17، آزمون مرورگر)، `docs/technical/QUALITY_AND_RELEASE_FA.md` (ردیف matrix تازه)، `docs/user-guide/GUIDE_PLAN_FA.md` (DG-01 **بسته**، G14 نیاز به به‌روزرسانی پس از T13، یک یافته). tracker در T14 به‌روز می‌شود. commit انجام نشد.
-- **برای T17:** همان رنگ‌های کم‌رنگ (`#a9abc4`، `#9a9db8`، `#7e81a3`) در `assets/admin/aisaautopilot-ui.css` هم هست و کنتراست‌شان سنجیده نشده.
+- **برای T17:** همان رنگ‌های کم‌رنگ (`#a9abc4`، `#9a9db8`، `#7e81a3`) در `assets/admin/wsaisa-ui.css` هم هست و کنتراست‌شان سنجیده نشده.
 - **قدم بعدی:** `/aisa-next T14` — `run-gates.ps1 -Tier full`، به‌روزرسانی plan S3.3، `docs/FRONT_CHAT_WIDGET_S3_3_EXECUTION_REPORT_FA.md` (با F-11، F-12 و فهرست اختلاف‌های عمدی)، ردیف tracker S3.3 ← تکمیل و بازنویسی handoff برای فاز ۴. T56 هنوز باز است؛ هیچ browser run یا gate tier هم‌زمان با آن اجرا نشود.
 
 ## به‌روزرسانی ۲۰۲۶-۰۹-۱۸ — T12 بسته شد (voice صادقانه در ویجت)
@@ -481,7 +481,7 @@
 - **درخواست مالک:** «T10». وابستگی T08 تکمیل و D-24 تأییدشده بود؛ preflight 19:00 با WARNINGS 0 و BLOCKERS 0.
 - **کد:**
   - `assets/frontend/widget.js`:
-    - **F-15:** `getSettings()` حذف شد. `voiceEnabled` (تازه)، `voiceAuto` و `voiceName` از `AISAAutoPilotWidget` خوانده می‌شوند، پس بازدیدکننده‌ای که گفت‌وگو را باز نمی‌کند هیچ درخواستی نمی‌فرستد. route `GET /widget/settings` حفظ شده ولی ویجت آن را صدا نمی‌زند.
+    - **F-15:** `getSettings()` حذف شد. `voiceEnabled` (تازه)، `voiceAuto` و `voiceName` از `WSAISAWidget` خوانده می‌شوند، پس بازدیدکننده‌ای که گفت‌وگو را باز نمی‌کند هیچ درخواستی نمی‌فرستد. route `GET /widget/settings` حفظ شده ولی ویجت آن را صدا نمی‌زند.
     - **F-13:** `renderAnswer()` زیرمجموعهٔ Markdown پاسخ (پاراگراف، فهرست، عنوان، bold، italic، کد درون‌خطی، پیوند) را فقط با DOM API می‌سازد؛ پیوند از `safeLink()` تازه می‌گذرد (فقط http/https). `addClarifyOptions()` گزینه‌های مدل را زیر پاسخ می‌گذارد و کلیک **فقط composer را پر می‌کند** (مرز D-24؛ chipهای نوشتهٔ مدیر همچنان با کلیک ارسال می‌شوند).
     - **F-07:** برچسب دکمه هنگام انتظار «Stop waiting for the reply» (فارسی «توقف انتظار برای پاسخ»)؛ پس از کلیک یادداشت `p.spw-note[data-spw-note="stopped"]` می‌گوید سایت ممکن است پاسخ را تمام کند ولی اینجا نشان داده نمی‌شود. `NO_RETRY` برای `rate_limited`، `usage_cap_reached`، `question_too_long`، `empty` و `widget_disabled` دکمهٔ «Try again» را برمی‌دارد.
     - **F-14:** فقط `data.ok && data.answer` نوبت دستیار است. **F-06:** هر حباب `dir="auto"`.
@@ -542,9 +542,9 @@
 - **کد:**
   - `Settings`: پیش‌فرض‌های نسخهٔ 2 (`auto_open` 0، `voice_auto` false، 392×624، `panel_radius` 20، `defaults_revision` 2).
   - `Settings::migrate_widget_defaults()` در `Plugin::boot()`: فقط وقتی نشان بازبینی ذخیره نشده، و فقط مقدارهای قدیمیِ کلیدهای بدون نویسندهٔ UI (`auto_open` 5، `window_width` 380، `window_height` 550). `voice_auto` و `panel_radius` نویسندهٔ UI دارند و دست نمی‌خورند.
-  - `Settings::widget_copy()`: عنوان، زیرعنوان، greeting و notice دست‌نخورده به زبان جاری. renderer، `AISAAutoPilotWidget`، `GET /widget/settings`، customiser و دو پیش‌نمایش مدیر از آن می‌خوانند.
+  - `Settings::widget_copy()`: عنوان، زیرعنوان، greeting و notice دست‌نخورده به زبان جاری. renderer، `WSAISAWidget`، `GET /widget/settings`، customiser و دو پیش‌نمایش مدیر از آن می‌خوانند.
   - `ChatWidgetSettings`: کنترل «Open the chat by itself» (Never، 5، 10، 20، 30، 60 ثانیه؛ سقف ذخیره 120). اگر متن ترجمه‌شدهٔ پیش‌فرض ذخیره شود، پیش‌فرض انگلیسی ذخیره می‌شود.
-  - `widget.css`: نقطهٔ «آنلاین» حذف شد؛ `::before` ناحیهٔ کلیک دکمه‌های آیکنی را به 44px می‌رساند؛ `overflow: hidden` از `.spw-mic` برداشته شد؛ reduced motion حلقهٔ launcher را پنهان می‌کند. `aisaautopilot-ui.css`: نقطهٔ پیش‌نمایش customiser حذف شد.
+  - `widget.css`: نقطهٔ «آنلاین» حذف شد؛ `::before` ناحیهٔ کلیک دکمه‌های آیکنی را به 44px می‌رساند؛ `overflow: hidden` از `.spw-mic` برداشته شد؛ reduced motion حلقهٔ launcher را پنهان می‌کند. `wsaisa-ui.css`: نقطهٔ پیش‌نمایش customiser حذف شد.
   - PO و MO: 6 msgid تازه؛ MO با 2280 ترجمه از 2421.
 - **آزمون:** تازه `tests/wordpress_front_chat_widget_render_integration.php`؛ `tests/browser_release_check.cjs` در بخش customise چهار check تازه گرفت. `tests/wordpress_answer_desk_menu_badge_integration.php` از T54 قرمز بود (انتظار 10 آیتم منو) و به 8 آیتم D-23 اصلاح شد.
 - **گیت‌ها:**
@@ -566,13 +566,13 @@
 
 ## به‌روزرسانی ۲۰۲۶-۰۹-۱۷ — T54، T55 تکمیل؛ IA به هشت صفحهٔ اصلی + Form Studio بازآرایی شد
 
-- **درخواست مالک:** دستور مستقیم در گفتگو (نه از مسیر رودمپ): «main pages» به هشت مورد تعریف شود — Overview، Setup & Connection، Integrations، Site Knowledge، Answer Desk، Store Copilot، Content Studio، Form Studio — و Usage & Cost/Health/Activity Log به تب زیر Overview بروند؛ اسم «Form Composer» نامناسب است، اسم بگرد و پیشنهاد بده؛ ساختار JSON فرم‌ها مثل Easy Form Builder باشد.
+- **درخواست مالک:** دستور مستقیم در گفتگو (نه از مسیر رودمپ): «main pages» به هشت مورد تعریف شود — Overview، Setup & Connection، Integrations، Site Knowledge، Answer Desk، Store Assistant، Content Studio، Form Studio — و Usage & Cost/Health/Activity Log به تب زیر Overview بروند؛ اسم «Form Composer» نامناسب است، اسم بگرد و پیشنهاد بده؛ ساختار JSON فرم‌ها مثل Easy Form Builder باشد.
 - **تصمیم ثبت‌شده:** D-23 در رودمپ. نام منتخب برای رتبهٔ صفحهٔ فرم: **Form Studio** (گزینه‌های دیگر: Form Copilot، Smart Forms — دلایل رد در `docs/OVERVIEW_FORM_STUDIO_S6_AUDIT_AND_PLAN_FA.md`).
 - **کد:**
   - `OverviewNavigation` تازه (الگوی `ContentStudioNavigation`) نوار تب Overview/Usage & Cost/Health/Activity Log را بالای هر چهار صفحه رندر می‌کند.
   - `AdminMenu`: Usage/Connections/Logs از `$pages` به `$aliases` منتقل و در `ALIAS_OWNERS` به Overview نگاشت شدند؛ URL/slug/کلاس هرکدام دست‌نخورده.
-  - `AdminMenu::SLUG_FORM_STUDIO` (`aisaautopilot-form-studio`) هشتمین آیتم visible؛ مستقیماً به `CopilotPage::render_forms()` (متد تازهٔ استخراج‌شده از بدنهٔ compose/review/result) می‌رود. لینک قدیمی `mode=forms` عیناً همان محتوا را نگه داشت؛ `ContentStudioNavigation::forms_url()` اکنون به مسیر تازه اشاره می‌کند.
-  - رشتهٔ نمایشی «Form Composer» در هشت فایل PHP (`CopilotPage`، `IntegrationsPage`، `NativeFormsPage`، `SettingsPage`، `HomePage`، `EasyFormBuilderPage`، `CopilotController`، `ActivityTimeline`) به «Form Studio» تغییر کرد. شناسه‌های داخلی — کلید `form_composer_enabled`، id ماشینی `form-composer`، کلاس‌های CSS `sp-fc-*`، idهای `aisaautopilot-compose-screen`/`review-screen` — **عمداً دست‌نخورده** ماندند (همان الگوی «Content Studio» روی `SLUG_FORM_BUILDER`).
+  - `AdminMenu::SLUG_FORM_STUDIO` (`wsaisa-form-studio`) هشتمین آیتم visible؛ مستقیماً به `CopilotPage::render_forms()` (متد تازهٔ استخراج‌شده از بدنهٔ compose/review/result) می‌رود. لینک قدیمی `mode=forms` عیناً همان محتوا را نگه داشت؛ `ContentStudioNavigation::forms_url()` اکنون به مسیر تازه اشاره می‌کند.
+  - رشتهٔ نمایشی «Form Composer» در هشت فایل PHP (`CopilotPage`، `IntegrationsPage`، `NativeFormsPage`، `SettingsPage`، `HomePage`، `EasyFormBuilderPage`، `CopilotController`، `ActivityTimeline`) به «Form Studio» تغییر کرد. شناسه‌های داخلی — کلید `form_composer_enabled`، id ماشینی `form-composer`، کلاس‌های CSS `sp-fc-*`، idهای `wsaisa-compose-screen`/`review-screen` — **عمداً دست‌نخورده** ماندند (همان الگوی «Content Studio» روی `SLUG_FORM_BUILDER`).
   - S6.2: بخش «قرارداد JSON فرم و سازگاری با Easy Form Builder» در `docs/technical/FORMS_CONTENT_STORE_FA.md` نوشته شد. یافته: `EfbFormConverter`/`EfbFormModel` از پیش دقیقاً همان شکل مسطح `form_structer` واقعی EFB را می‌سازند؛ محدودیت مسیر بومی (هفت نوع فیلد ساده) آگاهانه است، نه نقص.
 - **تست‌ها:** `local_admin_menu_smoke.php` (فهرست ۸تایی)، `local_admin_assets_smoke.php` (+Form Studio)، و هفت integration (`wordpress_content_studio_navigation`، `wordpress_form_composer_page`، `wordpress_integrations_hub`، `wordpress_activity_timeline`، `wordpress_overview_metrics`، `wordpress_usage_cap_response`، `wordpress_form_proposal_context`) با IA/رشتهٔ تازه هم‌گام شدند.
 - **گیت‌ها:** `run-gates.ps1 -Tier full` **9/9** — php-lint 230/230، node-check 37/37، PHPCS **134/134 با 0/0** (دو warning تراز `AdminMenu.php` با `phpcbf` رفع شد)، PHPStan 0، PHPUnit **149/514** (بدون افت)، menu-smoke 5/0، assets-smoke **20/0**، render-smoke 18/0، Phase 1 45/0. هفت integration مستقیم: **۶۱ چک، صفر شکست**. preflight پایانی WARNINGS 0 و BLOCKERS 0. — artifact: `test-artifacts/gates/20260917-093847-full`.
@@ -601,7 +601,7 @@
   |---|---|---|
   | قاب‌های موکاپ | 28 تصویر: 4 حالت و 3 phase voice × LTR/RTL × 1440/390 | `test-artifacts/front-chat-widget/mockup/` |
   | baseline ویجت | 18 تصویر، 9 در هر locale؛ `direction` درست، تنها درخواست افزونه پیش از ارسال `GET widget/settings`، صفر console، pageerror و HTTP ≥ 400، overflow افقی 0 | `test-artifacts/front-chat-widget/baseline/`، `20260917-t07/capture-plugin.txt` |
-  | پاک‌سازی | «T07 widget fixture removed.»، `aisaautopilot_settings` همچنان نبود، `WPLANG` همان رشتهٔ خالی، preflight با WARNINGS 0 و BLOCKERS 0 | `20260917-t07/preflight-after-capture.txt` |
+  | پاک‌سازی | «T07 widget fixture removed.»، `wsaisa_settings` همچنان نبود، `WPLANG` همان رشتهٔ خالی، preflight با WARNINGS 0 و BLOCKERS 0 | `20260917-t07/preflight-after-capture.txt` |
   | بدون تغییر کد | mtime و اندازهٔ 279 فایل پیش و پس از task؛ تنها اختلاف `includes/Admin/AdminMenu.php` ساعت 09:24 از نشست هم‌زمان T54 است | `20260917-t07/code-mtime-before.txt`، `code-mtime-after.txt` |
 
 - **fixture موقت:** `t07_widget_fixture.php` و `t07_capture.cjs` بیرون از repo‌اند (نسخه در `20260917-t07/`). fixture رسمی با همین الگو در T13 ساخته می‌شود: snapshot تنظیمات و `WPLANG` پیش از هر تغییر، و restore بدون snapshot بی‌اثر.
@@ -707,7 +707,7 @@
   - آزمون: `tests/Unit/HandoffContactTest.php`، `tests/Unit/UnansweredQuestionsTest.php`، `tests/wordpress_kb_gaps_write_it_integration.php`، `tests/answer_handoff_browser_matrix.cjs`، `tests/kb_answers_browser_matrix.cjs`، `tests/local_kb_answers_browser_fixture.php`.
 - **اسناد:** `ANSWER_DESK_FA.md`، `AI_AND_KNOWLEDGE_FA.md`، `REST_API_FA.md`، `DATA_MODEL_FA.md`، `SECURITY_FA.md`، `ADMIN_SURFACES_FA.md`، `QUALITY_AND_RELEASE_FA.md`، رودمپ (D-20 تا D-22، T30، خط مبنا، ژورنال)، tracker، گزارش شکاف موکاپ (A-05)، plan S5 و GUIDE_PLAN (یافته‌ها برای G09، G14، G17، G18؛ DG-04 بسته شد). commit انجام نشد.
 - **باقی‌مانده، ثبت و پنهان‌نشده:**
-  - `uninstall.php` جدول‌های `aisaautopilot_handoffs` و `aisaautopilot_widget_chats` را هنوز حذف نمی‌کند (از پیش در فهرست T21).
+  - `uninstall.php` جدول‌های `wsaisa_handoffs` و `wsaisa_widget_chats` را هنوز حذف نمی‌کند (از پیش در فهرست T21).
   - زبان ویجت عمومی از `WPLANG` می‌آید، پس فیلدهای کارت روی سایت انگلیسی انگلیسی‌اند.
   - گفت‌وگوهای بایگانی‌شده فقط تا 100 مورد در صفحه بار می‌شوند.
 - **قدم بعدی:** بدون تغییر، `/aisa-next T05`.
@@ -767,7 +767,7 @@
   | preflight پایانی | WARNINGS 0 و BLOCKERS 0 |
 
 - **آنچه اجرا نشد و پنهان نیست:** matrix مرورگر EFB Copilot دوباره اجرا **نشد**. هیچ JS، هیچ رشتهٔ رابط admin و هیچ assertion تغییر نکرد؛ تنها تغییرهای این نوبت یک اسکریپت build، یک msgstr در PO و MO بازکامپایل‌شده‌اند، و رشتهٔ اصلاح‌شده به ChatEngine تعلق دارد نه به سطح EFB Copilot. regression کامل در T05 انجام می‌شود.
-- **فایل‌های این نوبت:** `scripts/compile-mo.php`، `languages/ai-site-assistant-autopilot-fa_IR.po`، `languages/ai-site-assistant-autopilot-fa_IR.mo`، `docs/PRODUCT_COMPLETION_ROADMAP_FA.md`، `docs/EFB_COPILOT_S3_2_AUDIT_AND_PLAN_FA.md`، `docs/technical/QUALITY_AND_RELEASE_FA.md`، `docs/user-guide/GUIDE_PLAN_FA.md` و همین handoff. هیچ کد محصولی جز ترجمه تغییر نکرد.
+- **فایل‌های این نوبت:** `scripts/compile-mo.php`، `languages/whitestudio-ai-site-assistant-fa_IR.po`، `languages/whitestudio-ai-site-assistant-fa_IR.mo`، `docs/PRODUCT_COMPLETION_ROADMAP_FA.md`، `docs/EFB_COPILOT_S3_2_AUDIT_AND_PLAN_FA.md`، `docs/technical/QUALITY_AND_RELEASE_FA.md`، `docs/user-guide/GUIDE_PLAN_FA.md` و همین handoff. هیچ کد محصولی جز ترجمه تغییر نکرد.
 - **شواهد:** `test-artifacts/efb-copilot/20260916-t03-reverify/` (i18n-coverage.txt، untranslated-audit.txt، fa-runtime-check.txt، سه اسکریپت وارسی و preflight-after.txt) و `test-artifacts/gates/20260916-154356-static`.
 - **یادداشت دربارهٔ بخش‌های قدیمی‌تر همین سند:** عدد «2329 entry» در بخش T03 پایین‌تر و «2281» در بخش طرح v2 همان شمار merge هستند و برای حفظ تاریخچه دست‌نخورده ماندند. عدد درست کاتالوگ عرضه‌شده همین بالا است.
 - **قدم بعدی:** `/aisa-next T05` — regression کامل با `run-gates.ps1 -Tier full` و مقایسه با خط مبنا؛ سپس T06. هیچ‌کدام به تصمیم باز وابسته نیستند.
@@ -866,7 +866,7 @@
 - **تصمیم‌ها طبق مستندات:**
   1. کارت‌های کانال موکاپ اصلی در tab انتقال ماندند و فقط نوار صندوق طرح تازه اضافه شد، چون موکاپ اصلی برای ده صفحهٔ منو منبع بالاتر است.
   2. متن حالت بدون کانال طبق رفتار واقعی نوشته شد.
-  3. `design/claude-design-v2/AutoPilot Admin Extended.dc.html` با نسخهٔ Claude Design جایگزین شد. پیش‌نویس قبلی در `Docs/docs/design/claude-design-v2/uploads/` مانده است.
+  3. `design/claude-design-v2/AI Site Assistant Admin Extended.dc.html` با نسخهٔ Claude Design جایگزین شد. پیش‌نویس قبلی در `Docs/docs/design/claude-design-v2/uploads/` مانده است.
 - **نوار «Waiting for a person» در انتقال به انسان:**
   - شمار واقعی `new` و `failed` را نشان می‌دهد (`HandoffInbox::count_failed()` تازه و `AnswerDeskHandoffPage`).
   - وقتی انتقال در دسترس نیست، صادقانه می‌گوید به بازدیدکنندگان گزینهٔ گفت‌وگو با یک فرد داده نمی‌شود.
@@ -930,9 +930,9 @@
   5. agent کامل مقاله‌نویسی برای کاربران افزونه، با فهرست task و ویژگی‌ها، ساخته شود که برای هر مقاله خودش تصویر بگیرد.
 - **(۱) S5:** T29 تا T53 در رودمپ و `docs/MOCKUP_GAP_S5_AUDIT_AND_PLAN_FA.md`. تصمیم‌های D-13 تا D-19 باز هستند.
 - **(۲) طرح:**
-  - `design/claude-design-v2/AutoPilot Admin Extended.dc.html` و `EXTENDED_SURFACES_BRIEF.md`، که حالا جدول وضعیت اجرا و اختلاف‌های عمدی را دارد.
+  - `design/claude-design-v2/AI Site Assistant Admin Extended.dc.html` و `EXTENDED_SURFACES_BRIEF.md`، که حالا جدول وضعیت اجرا و اختلاف‌های عمدی را دارد.
   - **در پروژهٔ Claude Design بارگذاری نشده است.** توصیهٔ قبلی به اجرای `/design-login` نادرست بود: این فرمان در افزونهٔ VS Code وجود ندارد، و ابزار DesignSync فقط پروژه‌های design-system را در جریان `/design-sync` می‌نویسد، نه پروژهٔ طراحی معمولی مالک.
-  - **راه‌های واقعی:** مالک `AutoPilot Admin Extended.dc.html` را خودش از مرورگر به پروژه اضافه کند (اگر پروژه `support.js` ندارد، آن را هم)، یا طرح به‌صورت canvas Artifact منتشر شود.
+  - **راه‌های واقعی:** مالک `AI Site Assistant Admin Extended.dc.html` را خودش از مرورگر به پروژه اضافه کند (اگر پروژه `support.js` ندارد، آن را هم)، یا طرح به‌صورت canvas Artifact منتشر شود.
   - اجرای افزونه به این کار وابسته نیست.
 - **(۲) اجرا:**
   - کنسول «از دانش سایت بپرسید» (`ChatPage`، `chat.js`، `voice.js`)
@@ -966,7 +966,7 @@
   - DATA_MODEL (با باقی‌مانده‌های uninstall برای T21)؛
   - AI_AND_KNOWLEDGE، ANSWER_DESK، FORMS_CONTENT_STORE، SECURITY، QUALITY_AND_RELEASE، EXTENDING.
 
-  ادعاها با کد تطبیق داده شدند و دو نادرستی جزئی (`KbGaps::dismiss` و کلیدهای `AISAAutoPilotWidget`) اصلاح شد.
+  ادعاها با کد تطبیق داده شدند و دو نادرستی جزئی (`KbGaps::dismiss` و کلیدهای `WSAISAWidget`) اصلاح شد.
 - **(۵) راهنمای کاربر:**
   - agent `.claude/agents/aisa-docs-writer.md`، فرمان `/aisa-docs`، حافظهٔ agent؛
   - `docs/user-guide/`:
@@ -1000,7 +1000,7 @@
 - **گیت‌ها:** `run-gates.ps1 -Tier release` **53/53**: php-lint 213/213، node-check 28/28، PHPCS 130/130 با 0/0، PHPStan 0، PHPUnit 137 / 470، menu 5/0، assets 19/0، render 18/0، Phase 1 45/0 و هر 44 integration suite (از جمله menu badge 6/0 و Form Composer page 4/0). اجرای اول 51/52 بود: attribute تازهٔ `data-sp-form-assistant-chips` زیررشتهٔ `data-sp-form-assistant` بود و شمارش آزمون را دوبرابر کرد؛ به `data-sp-fc-suggestions` تغییر نام یافت. preflight ساعت 07:10 با WARNINGS 0 و BLOCKERS 0.
 - **browser (Chrome headless، en_US و fa_IR، 1440 و 390):** همهٔ صفحه‌ها و tabها و aliasها 118 OK بدون overflow، console error یا HTTP خطا؛ ویجت 54/0؛ Setup wizard 106/0 (از جمله پاسخ واقعی 400 `invalid_config`)؛ check هدفمند alias و منو و گوشی 42/0. پاک‌سازی: `Answer Desk browser fixture removed.`، `WPLANG restored.` و `Local browser QA account removed.`. شواهد: `test-artifacts/mockup-parity/` (`plugin/`، `widget-after/`، `setup/`، `alias-check/`، `mockup/`) و `test-artifacts/gates/20260915-070523-release`.
 - **آزمون تازه یا به‌روزشده:** `tests/wordpress_answer_desk_menu_badge_integration.php` (تازه، 6/0؛ یک رشتهٔ نشانه‌دار درج و دقیقاً همان حذف می‌شود). `tests/wordpress_form_composer_page_integration.php` به قرارداد تازهٔ چیپ‌ها (3 نمونه در بوم و 3 پیشنهاد دستیار) به‌روز شد و `tests/wordpress_phase1_integration.php` به جای `sp-page-head` روی `sp-pagebar` می‌سنجد.
-- **اصلاح هشدار قبلی:** تغییرهای `ChatWidget.php`، `widget.js`، `widget.css`، `Plugin.php`، `aisaautopilot-ui.css` و صفحه‌های admin که در بخش‌های پایین به «نشست دیگر» نسبت داده شده بود، از همین کار هم‌ترازی UI بوده است و اکنون گیت browser و integration دارند.
+- **اصلاح هشدار قبلی:** تغییرهای `ChatWidget.php`، `widget.js`، `widget.css`، `Plugin.php`، `wsaisa-ui.css` و صفحه‌های admin که در بخش‌های پایین به «نشست دیگر» نسبت داده شده بود، از همین کار هم‌ترازی UI بوده است و اکنون گیت browser و integration دارند.
 - **یادداشت:** اسکریپت‌های capture این کار در scratchpad نشست ماندند و وارد repo نشدند؛ دام‌های غیرواضح آن در memory ثبت شد.
 - **قدم بعدی:** تصمیم مالک روی بخش ۵ گزارش شکاف (به‌ویژه A-05، A-18 و بستهٔ C-01 تا C-03)؛ سپس `/aisa-next T03`.
 
@@ -1046,8 +1046,8 @@
   - برای Pro، مرجع خود EFB `is_efb_pro()` است (بررسی کد با دامنه)، نه option خام؛ تست `test-addon-install-plan-gate.php:112` خود EFB همین را می‌گوید. پس «فقط `get_option`» برای Pro کافی نیست و با قید «بدون فراخوانی کلاس EFB» سند تناقض دارد (مرتبط با D-11).
   - **Free Plus را هر مدیر EFB رایگان و بدون کد انتخاب می‌کند**، پس گیت Free Plus/Pro دیوار پرداخت نیست.
 - **گیت پلن:** سایت محلی واقعاً Pro است (`emsfb_pro="1"`). مقدارهای Free، Free Plus و بقیه فقط درون پردازش با `pre_option_emsfb_pro` شبیه‌سازی شدند (صفر نوشتن) و فقط 1 و 3 گیت را باز کردند. تأیید دستی Free و Free Plus روی نصب واقعی انجام نشد، چون پلن EFB مالک را عوض می‌کند، و بخشی از گیت S4.1.0 باقی است.
-- **هشدار محیط:** preflight ساعت 03:32 یک کاربر QA باقی‌مانده (ثبت 03:30:55) و option `aisaautopilot_local_browser_user` نشان داد. هم‌زمان با `plugin_capture.cjs` و `npm run test:browser` یک نشست دیگر پدید آمدند، نه این نشست. حذف نشدند. پیش از هر browser run تازه با preflight بررسی شوند و اگر آن نشست تمام شده بود، با `tests/local_browser_user.php delete` پاک شوند.
-- **هشدار worktree:** در همین بازه `assets/admin/aisaautopilot-ui.css` هم تغییر کرد (mtime 03:40:13، 12 خط): selectorهای `.sp-pagebar__title`، `.sp-pagebar__sub` و `.sp-subtabs__tab` با پیشوند `.sp-app`، رنگ muted با token و یک focus ring. کار نشست دیگری است، نه این نشست. revert نشد و هنوز گیت یا browser check ندارد؛ پیش از بستن S3.2 (T05) در regression کامل دیده شود.
+- **هشدار محیط:** preflight ساعت 03:32 یک کاربر QA باقی‌مانده (ثبت 03:30:55) و option `wsaisa_local_browser_user` نشان داد. هم‌زمان با `plugin_capture.cjs` و `npm run test:browser` یک نشست دیگر پدید آمدند، نه این نشست. حذف نشدند. پیش از هر browser run تازه با preflight بررسی شوند و اگر آن نشست تمام شده بود، با `tests/local_browser_user.php delete` پاک شوند.
+- **هشدار worktree:** در همین بازه `assets/admin/wsaisa-ui.css` هم تغییر کرد (mtime 03:40:13، 12 خط): selectorهای `.sp-pagebar__title`، `.sp-pagebar__sub` و `.sp-subtabs__tab` با پیشوند `.sp-app`، رنگ muted با token و یک focus ring. کار نشست دیگری است، نه این نشست. revert نشد و هنوز گیت یا browser check ندارد؛ پیش از بستن S3.2 (T05) در regression کامل دیده شود.
 - شواهد: `test-artifacts/efb-agent-abilities/20260915-external-review/`.
 - **تصمیم‌های باز مالک:** D-10 (اولویت S4.1 نسبت به ۱.۱.۰)، D-11 (سطح پرداختی جدا یا کافی بودن گیت EFB)، D-12 (`efb.entries.generate_test` بدون فلگ آزمایشی)، به‌علاوهٔ D-02 تا D-09.
 - **قدم بعدی:** `/aisa-next T03`. T26 هم اجراپذیر است. B-09 فقط پس از تصمیم مالک وارد صف می‌شود.
@@ -1067,7 +1067,7 @@
   - کلید placeholder موقت در KeyVault بر کلید Connectors مقدم است، پس کلید واقعی لمس نشد.
   - budget فقط در همان پردازش 0 شد. هر 12 option پیش از تغییر snapshot، در `finally` restore و سپس با snapshot مقایسه شدند.
 - D-09 باز است: نوشتن ترتیبی لاگ سالم است، ولی این suite هم‌زمانی را بازتولید نمی‌کند.
-- **هشدار:** این suite مانند بقیهٔ integrationها `aisaautopilot_logs` را snapshot و restore می‌کند. رکوردی که سایت زنده در همان چند ثانیهٔ اجرا بنویسد، با restore از بین می‌رود. آن را هم‌زمان با browser run اجرا نکنید.
+- **هشدار:** این suite مانند بقیهٔ integrationها `wsaisa_logs` را snapshot و restore می‌کند. رکوردی که سایت زنده در همان چند ثانیهٔ اجرا بنویسد، با restore از بین می‌رود. آن را هم‌زمان با browser run اجرا نکنید.
 - شواهد: `test-artifacts/efb-copilot/20260915-t02/` (run1، run2، preflight-after) و `test-artifacts/gates/20260915-031830-only`.
 - **قدم بعدی:** `/aisa-next T03` (localization باقی‌ماندهٔ `efb-copilot.js`). T26 هم اجراپذیر است. تصمیم‌های باز: D-08 و D-09.
 
@@ -1089,7 +1089,7 @@
   - `getUserMedia` برای نتیجهٔ قطعی stub شد؛ پیام fallback، نبود auto-send و نبود upload assert می‌شوند.
   - login دیگر منتظر DOM داشبورد نمی‌ماند.
 - یافته‌های باز:
-  - **D-09:** در baseline، رکورد `efb.client.chat_submitted` هم‌زمان با درخواست chat در `aisaautopilot_logs` ثبت نشد. فرضیه: lost update در option. پیشنهاد: task کوچک پس از T02.
+  - **D-09:** در baseline، رکورد `efb.client.chat_submitted` هم‌زمان با درخواست chat در `wsaisa_logs` ثبت نشد. فرضیه: lost update در option. پیشنهاد: task کوچک پس از T02.
   - انتخاب دوبارهٔ همان فیلد پس از Clear پیام «You selected …» تکراری می‌سازد؛ برای T04.
 - شواهد: `test-artifacts/efb-copilot/20260915-t01/` (baseline، run1 تا run4، final، preflight-after).
 - **هشدار محیط:**
@@ -1144,7 +1144,7 @@
 ## مسیرها و محیط
 
 - workspace: `C:\files\projects\SitePilot AI`
-- source افزونه: `C:\files\projects\SitePilot AI\apps\wordpress-plugin\ai-site-assistant-autopilot`
+- source افزونه: `C:\files\projects\SitePilot AI\apps\wordpress-plugin\whitestudio-ai-site-assistant`
 - موکاپ canonical: `C:\files\projects\SitePilot AI\mockups\design_handoff_admin_redesign`
 - موکاپ EFB: `EFB Builder Chat.dc.html`
 - WordPress محلی: `C:\xampp\htdocs\wp`
@@ -1159,7 +1159,7 @@
 برای Git در این محیط از safe.directory محلی استفاده شود:
 
 ```powershell
-git -c safe.directory='C:/files/projects/SitePilot AI/apps/wordpress-plugin/ai-site-assistant-autopilot' status --short
+git -c safe.directory='C:/files/projects/SitePilot AI/apps/wordpress-plugin/whitestudio-ai-site-assistant' status --short
 ```
 
 ## هشدار حیاتی درباره worktree
@@ -1170,7 +1170,7 @@ worktree بسیار dirty است و بخش بزرگی از تغییرها متع
 
 - فاز ۰ baseline/PHPCS/اتصال source: تکمیل.
 - فاز ۱ shell/navigation ده‌صفحه‌ای: تکمیل.
-- فاز ۲ صفحات wp-admin شامل Overview، Setup، Integrations، Site Knowledge، Answer Desk، Store Copilot، Content Studio، Usage، Health و Activity Log: تکمیل و گزارش‌شده.
+- فاز ۲ صفحات wp-admin شامل Overview، Setup، Integrations، Site Knowledge، Answer Desk، Store Assistant، Content Studio، Usage، Health و Activity Log: تکمیل و گزارش‌شده.
 - S3.1 Form Composer: تکمیل با compose/review/result، approval و publish confirmation، RTL/390px و regression کامل.
 - S3.2 EFB Copilot: تکمیل ۲۰۲۶-۰۹-۱۷ (گزارش: `docs/EFB_COPILOT_S3_2_EXECUTION_REPORT_FA.md`).
 - S3.3 Front Chat Widget: هنوز آغاز نشده؛ بعدی T07.
@@ -1257,8 +1257,8 @@ worktree بسیار dirty است و بخش بزرگی از تغییرها متع
 
 فایل‌ها:
 
-- `languages/ai-site-assistant-autopilot-fa_IR.po`
-- `languages/ai-site-assistant-autopilot-fa_IR.mo`
+- `languages/whitestudio-ai-site-assistant-fa_IR.po`
+- `languages/whitestudio-ai-site-assistant-fa_IR.mo`
 - `scripts/compile-mo.php`
 
 رشته‌های پوسته، welcome/chips، selected-field، preview actions و voice اصلی فارسی شده‌اند. MO با اسکریپت جدید و POMO خود WordPress کامپایل شد:
@@ -1281,7 +1281,7 @@ fixture:
 
 - تنظیم کامل قبلی افزونه را نگه می‌دارد.
 - EFB Copilot را موقتاً فعال می‌کند.
-- فقط یک فرم با نام دقیق `AISAAutoPilot EFB Copilot browser QA` می‌سازد.
+- فقط یک فرم با نام دقیق `AI Site Assistant EFB Copilot browser QA` می‌سازد.
 - هنگام restore فقط همان form ID را بعد از تطبیق دوباره نام حذف می‌کند.
 - تنظیم قبلی را کامل restore می‌کند.
 - matrix برای `en_US,fa_IR` حساب مدیر موقت می‌سازد و در `finally` حذف می‌کند.
@@ -1371,7 +1371,7 @@ Local browser QA account removed.
 node tests/efb_copilot_browser_matrix.cjs
 ```
 
-انتظار: هر دو `en_US` و `fa_IR` پاس، cleanup نهایی پاس. اگر 429/500 باقی ماند، `FAILED_RESPONSES` اکنون URL دقیق را چاپ می‌کند. خطای وابستگی/asset خود EFB را از خطای افزونه تفکیک کن، اما خطای `/aisaautopilot/v1/efb/*` را ignore نکن.
+انتظار: هر دو `en_US` و `fa_IR` پاس، cleanup نهایی پاس. اگر 429/500 باقی ماند، `FAILED_RESPONSES` اکنون URL دقیق را چاپ می‌کند. خطای وابستگی/asset خود EFB را از خطای افزونه تفکیک کن، اما خطای `/wsaisa/v1/efb/*` را ignore نکن.
 
 نکته: درخواست عمدی `/efb/chat` در QA چون provider واقعی تنظیم نشده با 400 `provider_not_configured` برمی‌گردد و فقط همان 400 در تست مجاز است. تست برای جلوگیری از هزینه/تماس خارجی credential اختراع نمی‌کند.
 
@@ -1383,7 +1383,7 @@ node tests/efb_copilot_browser_matrix.cjs
 
 حداقل assertions:
 
-- `/aisaautopilot/v1/efb/log` ثبت شده و callback callable است.
+- `/wsaisa/v1/efb/log` ثبت شده و callback callable است.
 - dispatch معتبر client log با nonce/capability داخلی test process پاسخ 200 می‌دهد و 500 نمی‌دهد.
 - `selected_field` ناموجود یا خارج از `fields` به prompt راه پیدا نمی‌کند.
 - selected ID معتبر با label/type گرفته‌شده از catalogue به skill می‌رسد.
@@ -1404,7 +1404,7 @@ node tests/efb_copilot_browser_matrix.cjs
 رشته‌های لازم را به `EfbBuilderButton::$i18n` و PO اضافه کن، سپس:
 
 ```powershell
-& 'C:\xampp\php\php.exe' scripts/compile-mo.php 'C:\xampp\htdocs\wp' languages/ai-site-assistant-autopilot-fa_IR.po languages/ai-site-assistant-autopilot-fa_IR.mo
+& 'C:\xampp\php\php.exe' scripts/compile-mo.php 'C:\xampp\htdocs\wp' languages/whitestudio-ai-site-assistant-fa_IR.po languages/whitestudio-ai-site-assistant-fa_IR.mo
 ```
 
 در Persian browser run بررسی کن که shell، welcome، chips، banner، placeholder و action labels واقعاً فارسی‌اند؛ فقط direction کافی نیست.
@@ -1467,7 +1467,7 @@ baseline قبل از S3.2:
 - Pro fieldها باید fail-closed بمانند و CTA رسمی EFB نشان داده شود؛ substitute جعلی نساز.
 - header voice فقط میانبر transcript-first است. تا وقتی backend session/stream واقعی وجود ندارد، آن را realtime/full-screen معرفی نکن.
 - typing indicator فقط هنگام REST واقعی نمایش داده می‌شود و داده جعلی نیست.
-- main menu باید دقیقاً ۸ آیتم اصلی visible بماند (D-23، ۲۰۲۶-۰۹-۱۷: Overview با ۴ تب داخلی + Setup & Connection + Integrations + Site Knowledge + Answer Desk + Store Copilot + Content Studio + Form Studio)؛ سطوح تخصصی EFB/Form Studio (نام تازهٔ Form Composer) routeهای پنهان یا تب هستند. جزئیات: T54/T55 در رودمپ و `docs/OVERVIEW_FORM_STUDIO_S6_AUDIT_AND_PLAN_FA.md`.
+- main menu باید دقیقاً ۸ آیتم اصلی visible بماند (D-23، ۲۰۲۶-۰۹-۱۷: Overview با ۴ تب داخلی + Setup & Connection + Integrations + Site Knowledge + Answer Desk + Store Assistant + Content Studio + Form Studio)؛ سطوح تخصصی EFB/Form Studio (نام تازهٔ Form Composer) routeهای پنهان یا تب هستند. جزئیات: T54/T55 در رودمپ و `docs/OVERVIEW_FORM_STUDIO_S6_AUDIT_AND_PLAN_FA.md`.
 - فایل POT قدیمی‌تر از PO است و هنوز regenerate کامل نشده؛ بدون ابزار مطمئن، POT را ناقص بازنویسی نکن. این debt را در گزارش release نهایی نگه دار.
 
 ## تعریف پایان S3.2

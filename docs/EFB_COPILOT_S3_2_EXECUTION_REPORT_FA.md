@@ -31,7 +31,7 @@ S3.2 بسته شد. هیچ gate نسبت به خط مبنا افت نکرده ا
 ## تغییرات UI
 
 - **پوسته** (`includes/Efb/EfbBuilderButton.php`، `assets/admin/efb-copilot.js`، `assets/admin/efb-copilot.css`): FAB navy، پنجرهٔ 388×576 با radius 18، هدر gradient، actions، پیام‌ها، chips و composer مطابق ساختار موکاپ؛ logical properties برای RTL؛ `prefers-reduced-motion`؛ پنجره در 390×844 داخل viewport.
-- **انتخاب فیلد:** bridge روی `.efbField[data-id="<id>-id"]`، highlight مستقل با کلاس `aisaautopilot-efb-field-selected`، بنر «در حال کار روی …» با Clear. کلیک روی کنترل درونی `-el` هم فیلد را انتخاب می‌کند (T01). پیام انتخاب برای همان فیلد تکرار نمی‌شود (T04).
+- **انتخاب فیلد:** bridge روی `.efbField[data-id="<id>-id"]`، highlight مستقل با کلاس `wsaisa-efb-field-selected`، بنر «در حال کار روی …» با Clear. کلیک روی کنترل درونی `-el` هم فیلد را انتخاب می‌کند (T01). پیام انتخاب برای همان فیلد تکرار نمی‌شود (T04).
 - **chipها فقط composer را پر می‌کنند** و focus را همان‌جا می‌برند؛ هیچ درخواستی هنگام باز کردن پنل یا کلیک chip فرستاده نمی‌شود (T04).
 - **voice صادقانه:** کد realtime و ارسال خودکار حذف شد. دکمهٔ هدر و میکروفن composer فقط ضبط و تبدیل گفتار موجود را آغاز و متوقف می‌کنند، transcript در composer قابل ویرایش است و هرگز خودکار ارسال نمی‌شود. وضعیت با `aria-live` اعلام می‌شود و New chat نوار وضعیت میکروفن را پاک می‌کند.
 - **کارت‌ها:** how-to از پاسخ واقعی `answer_help`؛ chipهای پیشنهاد موضوع؛ کارت Pro با نام فیلد کنارگذاشته‌شده، CTA که دیالوگ خود EFB را باز می‌کند و پیوند قیمت محلی‌شده با `rel="noopener noreferrer"`.
@@ -54,7 +54,7 @@ S3.2 بسته شد. هیچ gate نسبت به خط مبنا افت نکرده ا
 
 ## قابلیت‌های افزونه که موکاپ برایشان UI ندارد
 
-- صفحهٔ پنهان جزئیات و سازگاری EFB (`EasyFormBuilderPage`، alias `aisaautopilot-efb` زیر Integrations، B-10): عملیات مجاز، حوزه‌های ممنوع و آخرین تغییر از لاگ.
+- صفحهٔ پنهان جزئیات و سازگاری EFB (`EasyFormBuilderPage`، alias `wsaisa-efb` زیر Integrations، B-10): عملیات مجاز، حوزه‌های ممنوع و آخرین تغییر از لاگ.
 - endpointهای قدیمی `plan`، `customize` و `save` برای سازگاری API؛ مسیر canonical گفت‌وگو `chat` است.
 - Activity Log و trace فنی درخواست و اعمال operation؛ شناسهٔ trace در پیام شکست رسم دوباره به کاربر نشان داده می‌شود.
 - کاتالوگ کامل propertyهای فیلد و فرم و تبدیل ساختاری EFB، به‌عنوان قرارداد اجرایی داخلی.

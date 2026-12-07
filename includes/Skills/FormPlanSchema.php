@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Skills;
+namespace WSAISA\Skills;
 
 /**
  * The contract for a form plan (MVP Form Copilot Spec §7-§8).
@@ -10,9 +10,9 @@ namespace AISAAutoPilot\Skills;
 final class FormPlanSchema {
 
 	/**
-	 * Field types offered by the independent AISAAutoPilot Forms product.
+	 * Field types offered by the independent AI Site Assistant Forms product.
 	 *
-	 * This is intentionally smaller than Easy Form Builder. AISAAutoPilot Forms is
+	 * This is intentionally smaller than Easy Form Builder. AI Site Assistant Forms is
 	 * a single-step, email-only form flow; uploads, payments, passwords and
 	 * account fields belong in an advanced form product instead.
 	 */

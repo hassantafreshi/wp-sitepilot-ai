@@ -1,28 +1,42 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Providers;
+namespace WSAISA\Providers;
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
 
 /**
  * Builds a configured provider from saved settings. In standalone mode this
  * resolves the local BYOK key and OpenAI-compatible endpoint.
  *
  * Supports two key management modes:
- * - "keyvault" (default): AISAAutoPilot's own encrypted storage (XSalsa20/AES-256-GCM)
+ * - "keyvault" (default): AI Site Assistant's own encrypted storage (XSalsa20/AES-256-GCM)
  * - "wp_connectors": WordPress 7.0+ native Connectors API (Settings → Connectors)
  */
 final class ProviderManager {
 
 	public function is_configured(): bool {
+		if ( Settings::uses_wp_ai_client() ) {
+			return WordPressAiClientProvider::is_available();
+		}
+
 		return '' !== $this->resolve_api_key()
 			&& '' !== (string) Settings::get( 'base_url' )
 			&& '' !== (string) Settings::get( 'model' );
 	}
 
 	public function make(): ProviderInterface {
+		if ( Settings::uses_wp_ai_client() ) {
+			return new UsageCappedProvider(
+				new WordPressAiClientProvider(
+					(string) Settings::get( 'model', WordPressAiClientProvider::SITE_DEFAULT_MODEL ),
+					(float) Settings::get( 'temperature', 0.2 ),
+					$this->separate_embedding_provider()
+				)
+			);
+		}
+
 		// Separate embedding key if the user set one, otherwise the effective
 		// provider key (connectors-aware) — so the fallback works in every mode.
 		// Anthropic is the exception: its key cannot buy embeddings anywhere, so
@@ -70,6 +84,10 @@ final class ProviderManager {
 		$embed_model = (string) ( $config['embedding_model'] ?? '' );
 		$embed_key   = (string) ( $config['embedding_api_key'] ?? '' );
 
+		if ( WordPressAiClientProvider::API === $preset['api'] ) {
+			return new WordPressAiClientProvider( '' !== $model ? $model : WordPressAiClientProvider::SITE_DEFAULT_MODEL, $temperature );
+		}
+
 		if ( 'anthropic' === $preset['api'] ) {
 			return new AnthropicProvider( $base_url, $model, $api_key, $temperature, $timeout, $embed_url, $embed_model, $embed_key );
 		}
@@ -102,6 +120,21 @@ final class ProviderManager {
 	public function embedding_model(): string {
 		$model = (string) Settings::get( 'embedding_model', '' );
 		return '' !== $model ? $model : 'text-embedding-3-small';
+	}
+
+	/**
+	 * The embedding endpoint an administrator set up separately in Advanced
+	 * settings, used for semantic search when the chat model comes from the
+	 * WordPress AI Client (which has no embeddings). Null when none is set.
+	 */
+	private function separate_embedding_provider(): ?ProviderInterface {
+		$base  = (string) Settings::get( 'embedding_base_url', '' );
+		$model = (string) Settings::get( 'embedding_model', '' );
+		if ( '' === $base || '' === $model || ! Settings::has_embedding_key() ) {
+			return null;
+		}
+
+		return new OpenAiCompatibleProvider( $base, $model, Settings::get_embedding_key(), 0.0, 45, $base, $model, Settings::get_embedding_key() );
 	}
 
 	/**

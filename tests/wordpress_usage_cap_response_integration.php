@@ -10,28 +10,28 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\ChatController;
-use AISAAutoPilot\Api\ChatWidgetController;
-use AISAAutoPilot\Api\CopilotController;
-use AISAAutoPilot\Api\KnowledgeBaseController;
-use AISAAutoPilot\Api\PublicChatController;
-use AISAAutoPilot\Chat\ConversationManager;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Api\ChatController;
+use WSAISA\Api\ChatWidgetController;
+use WSAISA\Api\CopilotController;
+use WSAISA\Api\KnowledgeBaseController;
+use WSAISA\Api\PublicChatController;
+use WSAISA\Chat\ConversationManager;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
 
 $missing = new stdClass();
 $checks  = array();
 $options = array(
 	Settings::OPTION,
 	Settings::KEY_OPTION,
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_usage_period',
-	'aisaautopilot_kb_answer_cache',
-	'aisaautopilot_kb_version',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_totals',
+	'wsaisa_usage_period',
+	'wsaisa_kb_answer_cache',
+	'wsaisa_kb_version',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -40,8 +40,8 @@ foreach ( $options as $option ) {
 
 $test_ip       = '203.0.113.77';
 $rate_keys      = array(
-	'aisaautopilot_rate_widget_text_' . hash_hmac( 'sha256', 'ip:' . $test_ip, wp_salt( 'auth' ) ),
-	'aisaautopilot_rate_public_text_' . hash_hmac( 'sha256', 'ip:' . $test_ip, wp_salt( 'auth' ) ),
+	'wsaisa_rate_widget_text_' . hash_hmac( 'sha256', 'ip:' . $test_ip, wp_salt( 'auth' ) ),
+	'wsaisa_rate_public_text_' . hash_hmac( 'sha256', 'ip:' . $test_ip, wp_salt( 'auth' ) ),
 );
 $original_rates = array();
 foreach ( $rate_keys as $key ) {
@@ -106,10 +106,10 @@ try {
 		)
 	);
 	Settings::set_api_key( 'usage-cap-response-test-key' );
-	update_option( 'aisaautopilot_monthly_budget', 1, false );
-	update_option( 'aisaautopilot_usage_period', wp_date( 'Y-m' ), false );
+	update_option( 'wsaisa_monthly_budget', 1, false );
+	update_option( 'wsaisa_usage_period', wp_date( 'Y-m' ), false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 1,
 			'completion_tokens' => 0,
@@ -124,7 +124,8 @@ try {
 		array(
 			'post_title'   => 'Usage cap response fixture',
 			'post_content' => 'A temporary knowledge record for the cap response test.',
-			'post_status'  => 'draft',
+			// Published: the knowledge base only serves entries whose post is public.
+			'post_status'  => 'publish',
 		),
 		true
 	);
@@ -153,18 +154,18 @@ try {
 	};
 	add_filter( 'pre_http_request', $provider_filter, 10, 3 );
 
-	$form_request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/form/plan' );
+	$form_request = new WP_REST_Request( 'POST', '/wsaisa/v1/form/plan' );
 	$form_request->set_param( 'prompt', 'Create a small contact form.' );
 	$form_response = ( new CopilotController() )->plan( $form_request );
 	$check( $is_cap_response( $form_response ), 'Form Studio returns an actionable 429 when the shared cap is reached' );
 
-	$kb_request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/kb/chat' );
+	$kb_request = new WP_REST_Request( 'POST', '/wsaisa/v1/kb/chat' );
 	$kb_request->set_param( 'question', 'What is the usage cap response fixture?' );
 	$kb_response = ( new KnowledgeBaseController() )->chat( $kb_request );
 	$check( $is_cap_response( $kb_response ), 'Knowledge Base chat returns an actionable 429 when the shared cap is reached' );
 
 	$conversation_id = $conversation->create( 'Usage cap response fixture' );
-	$chat_request    = new WP_REST_Request( 'POST', '/aisaautopilot/v1/chat/ask' );
+	$chat_request    = new WP_REST_Request( 'POST', '/wsaisa/v1/chat/ask' );
 	$chat_request->set_param( 'conversation_id', $conversation_id );
 	$chat_request->set_param( 'question', 'Explain the usage cap response fixture.' );
 	$chat_response = ( new ChatController() )->ask( $chat_request );
@@ -174,12 +175,12 @@ try {
 		'Admin chat returns 429 without recording a fabricated assistant response'
 	);
 
-	$widget_request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/widget/ask' );
+	$widget_request = new WP_REST_Request( 'POST', '/wsaisa/v1/widget/ask' );
 	$widget_request->set_param( 'question', 'Tell me about the usage cap response fixture.' );
 	$widget_response = ( new ChatWidgetController() )->ask( $widget_request );
 	$check( $is_cap_response( $widget_response ), 'Widget chat returns an actionable 429 when the shared cap is reached' );
 
-	$public_request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/public/chat' );
+	$public_request = new WP_REST_Request( 'POST', '/wsaisa/v1/public/chat' );
 	$public_request->set_param( 'question', 'Can you describe the usage cap response fixture?' );
 	$public_response = ( new PublicChatController() )->ask( $public_request );
 	$check( $is_cap_response( $public_response ), 'Public chat returns an actionable 429 when the shared cap is reached' );
@@ -195,6 +196,7 @@ try {
 		$conversation->delete( $conversation_id );
 	}
 	if ( $fixture_post_id > 0 ) {
+		wp_clear_scheduled_hook( \WSAISA\Content\ContentHooks::CRON_ACTION, array( $fixture_post_id ) );
 		$kb->delete_by_post_id( $fixture_post_id );
 		wp_delete_post( $fixture_post_id, true );
 	}

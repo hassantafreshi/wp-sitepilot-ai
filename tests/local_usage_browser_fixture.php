@@ -14,21 +14,21 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-const FIXTURE_OPTION = 'aisaautopilot_usage_browser_fixture';
+const FIXTURE_OPTION = 'wsaisa_usage_browser_fixture';
 
 $options = array(
-	'aisaautopilot_usage_log',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_period',
-	'aisaautopilot_usage_period_contexts',
-	'aisaautopilot_usage_daily',
-	'aisaautopilot_usage_historical_totals',
-	'aisaautopilot_usage_historical_log',
-	'aisaautopilot_usage_period_archive',
+	'wsaisa_usage_log',
+	'wsaisa_usage_totals',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_period',
+	'wsaisa_usage_period_contexts',
+	'wsaisa_usage_daily',
+	'wsaisa_usage_historical_totals',
+	'wsaisa_usage_historical_log',
+	'wsaisa_usage_period_archive',
 );
 
 $restore = static function () use ( $options ): void {
@@ -80,9 +80,9 @@ try {
 		);
 	}
 
-	update_option( 'aisaautopilot_usage_log', array(), false );
+	update_option( 'wsaisa_usage_log', array(), false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 500,
 			'completion_tokens' => 400,
@@ -92,10 +92,10 @@ try {
 		),
 		false
 	);
-	update_option( 'aisaautopilot_monthly_budget', 1000, false );
-	update_option( 'aisaautopilot_usage_period', $today->format( 'Y-m' ), false );
+	update_option( 'wsaisa_monthly_budget', 1000, false );
+	update_option( 'wsaisa_usage_period', $today->format( 'Y-m' ), false );
 	update_option(
-		'aisaautopilot_usage_period_contexts',
+		'wsaisa_usage_period_contexts',
 		array(
 			'text_generation'   => array( 'tokens' => 400, 'requests' => 4 ),
 			'structured_output' => array( 'tokens' => 300, 'requests' => 3 ),
@@ -103,10 +103,10 @@ try {
 		),
 		false
 	);
-	update_option( 'aisaautopilot_usage_daily', $daily, false );
-	update_option( 'aisaautopilot_usage_historical_totals', array(), false );
-	update_option( 'aisaautopilot_usage_historical_log', array(), false );
-	update_option( 'aisaautopilot_usage_period_archive', array(), false );
+	update_option( 'wsaisa_usage_daily', $daily, false );
+	update_option( 'wsaisa_usage_historical_totals', array(), false );
+	update_option( 'wsaisa_usage_historical_log', array(), false );
+	update_option( 'wsaisa_usage_period_archive', array(), false );
 
 	echo wp_json_encode(
 		array(

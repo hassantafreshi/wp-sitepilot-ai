@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Connectors;
+namespace WSAISA\Connectors;
 
 /**
  * Holds connectors and resolves a capability to the native, safe default.

@@ -1,4 +1,4 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 /**
  * Setup & Connection — the mockup's four-step wizard.
  *
@@ -14,7 +14,7 @@
 	var root = document.querySelector( '[data-sp-setup-wizard]' );
 	if ( ! root ) { return; }
 
-	var cfg = window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAAI || {};
 	var catalog = readCatalog();
 	var providers = catalog.providers || {};
 	var S = catalog.i18n || {};
@@ -36,6 +36,8 @@
 	// Which stage a failed provider test stopped at, from the server diagnostic.
 	var FAILED_STAGE = {
 		no_api_key: 'key',
+		wp_ai_not_configured: 'key',
+		wp_ai_unavailable: 'reach',
 		provider_unauthorized: 'key',
 		provider_payment_required: 'key',
 		provider_rate_limited: 'key',
@@ -284,7 +286,11 @@
 
 	// ── Step 3: key, check, models, advanced ─────────────────────────────
 
+	// The WordPress AI Client preset needs no key or endpoint: WordPress holds the connection.
+	function usesWpAi() { return preset().api === 'wp_ai_client'; }
+
 	function endpointNeeded() {
+		if ( usesWpAi() ) { return false; }
 		var key = providerKey();
 		var base = value( 'sp-base-url' );
 		return key === 'custom' || key === 'azure' || ! base || base.indexOf( 'YOUR-RESOURCE' ) !== -1;
@@ -294,9 +300,10 @@
 		var box = one( '[data-sp-setup-endpoint]' );
 		var toggle = one( '[data-sp-setup-endpoint-toggle]' );
 		var forced = endpointNeeded();
+		if ( usesWpAi() ) { open = false; }
 		if ( box ) { box.hidden = ! ( open || forced ); }
 		if ( toggle ) {
-			toggle.hidden = forced;
+			toggle.hidden = forced || usesWpAi();
 			toggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
 			toggle.textContent = open ? t( 'endpointHide', 'Hide the endpoint' ) : t( 'endpointChange', 'Change the endpoint' );
 		}
@@ -307,12 +314,20 @@
 		var label = entry.label || providerKey();
 		var connector = keyMode() === 'wp_connectors';
 
+		var wpAi = usesWpAi();
+		all( '[data-sp-setup-key-field]' ).forEach( function ( node ) { node.hidden = wpAi; } );
 		var heading = one( '[data-sp-setup-key-heading]' );
-		if ( heading ) { heading.textContent = t( 'keyHeading', 'Connect your {provider} key', { provider: label } ); }
+		if ( heading ) {
+			heading.textContent = wpAi
+				? t( 'wpAiHeading', 'Use the AI connected to WordPress' )
+				: t( 'keyHeading', 'Connect your {provider} key', { provider: label } );
+		}
 		var lead = one( '[data-sp-setup-key-lead]' );
-		if ( lead ) {
+		if ( lead && wpAi ) {
+			lead.textContent = t( 'wpAiLead', 'Requests go through the AI provider connected in Settings → Connectors. This plugin stores no key in this mode.' );
+		} else if ( lead ) {
 			lead.textContent = connector
-				? t( 'keyLeadConnector', 'The key stays in Settings → Connectors. AutoPilot sends it only to {host}.', { host: host() } )
+				? t( 'keyLeadConnector', 'The key stays in Settings → Connectors. AI Site Assistant sends it only to {host}.', { host: host() } )
 				: t( 'keyLeadVault', 'We store it encrypted on this site and never send it anywhere except {host}.', { host: host() } );
 		}
 
@@ -324,7 +339,7 @@
 
 		var input = byId( 'sp-api-key' );
 		if ( input ) {
-			input.disabled = connector;
+			input.disabled = connector || wpAi;
 			if ( connector ) { input.value = ''; }
 			if ( root.getAttribute( 'data-has-vault-key' ) === '1' ) {
 				input.placeholder = t( 'keySavedPlaceholder', '•••••••• saved — leave blank to keep it' );
@@ -335,7 +350,7 @@
 
 		var hint = one( '[data-sp-setup-key-source]' );
 		if ( hint ) {
-			hint.textContent = connector ? t( 'connectorKeyHint', 'This choice uses the key saved in Settings → Connectors.' ) : ( entry.note || t( 'keyHint', 'Nothing is saved until the check passes.' ) );
+			hint.textContent = wpAi ? ( entry.note || '' ) : connector ? t( 'connectorKeyHint', 'This choice uses the key saved in Settings → Connectors.' ) : ( entry.note || t( 'keyHint', 'Nothing is saved until the check passes.' ) );
 		}
 
 		var toggle = one( '[data-sp-setup-endpoint-toggle]' );

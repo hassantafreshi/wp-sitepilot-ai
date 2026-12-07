@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Execution;
+namespace WSAISA\Execution;
 
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Logging\Logger;
 
 /**
  * Stores a proposed action (a validated form plan awaiting approval) with a
@@ -24,11 +24,11 @@ final class ActionStore {
 	}
 
 	private function transient_key( string $action_id ): string {
-		return 'aisaautopilot_action_' . $action_id;
+		return 'wsaisa_action_' . $action_id;
 	}
 
 	private function claim_key( string $action_id ): string {
-		return 'aisaautopilot_action_claim_' . str_replace( '-', '', $action_id );
+		return 'wsaisa_action_claim_' . str_replace( '-', '', $action_id );
 	}
 
 	/**
@@ -123,7 +123,7 @@ final class ActionStore {
 	}
 
 	/**
-	 * Removes only AISAAutoPilot's expired, non-autoloaded replay locks. This keeps
+	 * Removes only AI Site Assistant's expired, non-autoloaded replay locks. This keeps
 	 * the one-time-action guarantee without accumulating options indefinitely.
 	 */
 	private function purge_stale_claims(): void {
@@ -132,7 +132,7 @@ final class ActionStore {
 			return;
 		}
 
-		$like = $wpdb->esc_like( 'aisaautopilot_action_claim_' ) . '%';
+		$like = $wpdb->esc_like( 'wsaisa_action_claim_' ) . '%';
 		$sql  = $wpdb->prepare(
 			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
 			$like,

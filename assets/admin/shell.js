@@ -1,16 +1,16 @@
 /**
- * AISAAutoPilot shared shell helpers.
+ * AI Site Assistant shared shell helpers.
  *
  * Toast, dismissible banners and the running-job bar. Loaded on every
- * AISAAutoPilot admin screen before the per-screen scripts.
+ * AI Site Assistant admin screen before the per-screen scripts.
  *
- * @namespace AISAAutoPilotShell
+ * @namespace WSAISAShell
  */
 ( function () {
 	'use strict';
 
 	var toastTimer = null;
-	var strings = window.AISAAutoPilotShellConfig || {};
+	var strings = window.WSAISAShellConfig || {};
 
 	function byId( id ) {
 		return document.getElementById( id );
@@ -294,7 +294,7 @@
 		initJobbar();
 	}
 
-	window.AISAAutoPilotShell = {
+	window.WSAISAShell = {
 		toast: toast,
 		job: job,
 		confirm: confirmDialog

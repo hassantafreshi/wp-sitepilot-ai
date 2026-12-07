@@ -7,41 +7,41 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\ChatPage;
-use AISAAutoPilot\Admin\CopilotPage;
-use AISAAutoPilot\Admin\ConnectionsPage;
-use AISAAutoPilot\Admin\EasyFormBuilderPage;
-use AISAAutoPilot\Admin\HistoryPage;
-use AISAAutoPilot\Admin\HomePage;
-use AISAAutoPilot\Admin\IntegrationsPage;
-use AISAAutoPilot\Admin\KnowledgeBasePage;
-use AISAAutoPilot\Admin\LogsPage;
-use AISAAutoPilot\Admin\NativeFormsPage;
-use AISAAutoPilot\Admin\SettingsPage;
-use AISAAutoPilot\Admin\UsagePage;
-use AISAAutoPilot\Admin\WooCommerceDashboardPage;
-use AISAAutoPilot\Admin\WooCommerceSettings;
-use AISAAutoPilot\Api\FormDeliveryController;
-use AISAAutoPilot\Api\ChatWidgetController;
-use AISAAutoPilot\Api\PublicChatController;
-use AISAAutoPilot\Api\RestRoutes;
-use AISAAutoPilot\Api\VoiceController;
-use AISAAutoPilot\Chat\ConversationManager;
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Connectors\NativeFormConnector;
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Connectors\WooCommerceProductSkill;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\Plugin;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Frontend\ChatWidgetSettings;
-use AISAAutoPilot\Security\RateLimiter;
-use AISAAutoPilot\Support\HandoffTelegram;
-use AISAAutoPilot\Voice\VoiceTranscriber;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\ChatPage;
+use WSAISA\Admin\CopilotPage;
+use WSAISA\Admin\ConnectionsPage;
+use WSAISA\Admin\EasyFormBuilderPage;
+use WSAISA\Admin\HistoryPage;
+use WSAISA\Admin\HomePage;
+use WSAISA\Admin\IntegrationsPage;
+use WSAISA\Admin\KnowledgeBasePage;
+use WSAISA\Admin\LogsPage;
+use WSAISA\Admin\NativeFormsPage;
+use WSAISA\Admin\SettingsPage;
+use WSAISA\Admin\UsagePage;
+use WSAISA\Admin\WooCommerceDashboardPage;
+use WSAISA\Admin\WooCommerceSettings;
+use WSAISA\Api\FormDeliveryController;
+use WSAISA\Api\ChatWidgetController;
+use WSAISA\Api\PublicChatController;
+use WSAISA\Api\RestRoutes;
+use WSAISA\Api\VoiceController;
+use WSAISA\Chat\ConversationManager;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Connectors\WooCommerceProductSkill;
+use WSAISA\Core\Settings;
+use WSAISA\Core\Plugin;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Frontend\ChatWidgetSettings;
+use WSAISA\Security\RateLimiter;
+use WSAISA\Support\HandoffTelegram;
+use WSAISA\Voice\VoiceTranscriber;
 
 wp_set_current_user( 1 );
 $checks = array();
@@ -104,7 +104,7 @@ try {
 		return $html;
 	};
 	$page = $render( new CopilotPage(), array( 'mode' => 'forms' ) );
-	$check( false !== strpos( $page, 'aisaautopilot-voice-toggle' ) && false !== strpos( $page, 'aisaautopilot-compose-screen' ) && false !== strpos( $page, 'aisaautopilot-review-screen' ), 'Form Studio keeps its exclusive voice/text compose and review UI, reached through the legacy Content Studio deep link' );
+	$check( false !== strpos( $page, 'wsaisa-voice-toggle' ) && false !== strpos( $page, 'wsaisa-compose-screen' ) && false !== strpos( $page, 'wsaisa-review-screen' ), 'Form Studio keeps its exclusive voice/text compose and review UI, reached through the legacy Content Studio deep link' );
 	$home = $render( new HomePage() );
 	$check( false !== strpos( $home, 'sp-pagebar' ) && false !== strpos( $home, 'sp-weekstats' ) && false !== strpos( $home, 'page=' . AdminMenu::SLUG_SETUP ), 'Overview renders the mockup header, metrics and Setup route' );
 	$integrations = $render( new IntegrationsPage(), array( 'page' => AdminMenu::SLUG_INTEGRATIONS ) );
@@ -161,14 +161,14 @@ try {
 	$widget_page = $render( new ChatWidgetSettings() );
 	$check( false !== strpos( $widget_page, 'data-sp-widget' ) && false !== strpos( $widget_page, 'widget[title]' ) && false !== strpos( $widget_page, 'sp-w-stage' ), 'redesigned widget keeps settings and live preview' );
 	$woo_dashboard = $render( new WooCommerceDashboardPage(), array( 'tab' => 'products' ) );
-	$check( false !== strpos( $woo_dashboard, 'data-sp-store-copilot' ) && false !== strpos( $woo_dashboard, 'data-sp-store-products' ) && false === strpos( $woo_dashboard, 'sp-stat-revenue' ) && false === strpos( $woo_dashboard, 'sp-sales-chart' ), 'Store Copilot Products tab keeps the mockup read-only product contract without legacy analytics targets' );
+	$check( false !== strpos( $woo_dashboard, 'data-sp-store-copilot' ) && false !== strpos( $woo_dashboard, 'data-sp-store-products' ) && false === strpos( $woo_dashboard, 'sp-stat-revenue' ) && false === strpos( $woo_dashboard, 'sp-sales-chart' ), 'Store Assistant Products tab keeps the mockup read-only product contract without legacy analytics targets' );
 	$woo_settings = $render( new WooCommerceSettings() );
 	$check( false !== strpos( $woo_settings, 'data-sp-store-copilot' ) && false !== strpos( $woo_settings, 'data-sp-store-tab="capabilities"' ) && false !== strpos( $woo_settings, 'data-sp-store-setting="enabled"' ) && false === strpos( $woo_settings, 'sp_woo_nonce' ), 'legacy WooCommerce alias now keeps the canonical Store capability contract' );
 	$efb_health = ( new EasyFormBuilderConnector() )->get_health();
 	$check( ! empty( $efb_health['compatible'] ) && version_compare( (string) $efb_health['version'], '4.1.0', '>=' ), 'Easy Form Builder passes the active version and schema contract' );
 	$efb_result = ( new EasyFormBuilderConnector() )->execute_action(
 		array(
-			'title' => 'AISAAutoPilot EFB integration test',
+			'title' => 'AI Site Assistant EFB integration test',
 			'fields' => array(
 				array( 'type' => 'text', 'label' => 'Name', 'required' => true ),
 				array( 'type' => 'select', 'label' => 'Topic', 'required' => false, 'options' => array( 'Sales', 'Support' ) ),
@@ -178,17 +178,17 @@ try {
 	$efb_form_id = (int) ( $efb_result['form_id'] ?? 0 );
 	global $wpdb;
 	$efb_row = $efb_form_id > 0 ? $wpdb->get_row( $wpdb->prepare( "SELECT form_name, form_structer FROM {$wpdb->prefix}emsfb_form WHERE form_id = %d", $efb_form_id ), ARRAY_A ) : null; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	$check( 'success' === ( $efb_result['status'] ?? '' ) && is_array( $efb_row ) && 'AISAAutoPilot EFB integration test' === ( $efb_row['form_name'] ?? '' ) && false !== strpos( (string) ( $efb_row['form_structer'] ?? '' ), 'Name' ), 'Easy Form Builder creates an editable native form using its verified storage contract' );
+	$check( 'success' === ( $efb_result['status'] ?? '' ) && is_array( $efb_row ) && 'AI Site Assistant EFB integration test' === ( $efb_row['form_name'] ?? '' ) && false !== strpos( (string) ( $efb_row['form_structer'] ?? '' ), 'Name' ), 'Easy Form Builder creates an editable native form using its verified storage contract' );
 
 	do_action( 'rest_api_init' );
 	$routes = rest_get_server()->get_routes();
-	$check( isset( $routes['/aisaautopilot/v1/forms/delivery/test'] ) && isset( $routes['/aisaautopilot/v1/woocommerce/plan'] ) && isset( $routes['/aisaautopilot/v1/woocommerce/analytics/dashboard'] ), 'Phase 1 delivery and WooCommerce routes are registered' );
-	$check( isset( $routes['/aisaautopilot/v1/provider/test'] ) && isset( $routes['/aisaautopilot/v1/provider/models'] ), 'provider test and live model-list routes are registered' );
-	$check( isset( $routes['/aisaautopilot/v1/chat/voice/transcribe'] ) && isset( $routes['/aisaautopilot/v1/public/voice'] ) && ! isset( $routes['/aisaautopilot/v1/voice/transcribe'] ), 'voice routes use protected admin upload and rate-limited public upload contracts' );
+	$check( isset( $routes['/wsaisa/v1/forms/delivery/test'] ) && isset( $routes['/wsaisa/v1/woocommerce/plan'] ) && isset( $routes['/wsaisa/v1/woocommerce/analytics/dashboard'] ), 'Phase 1 delivery and WooCommerce routes are registered' );
+	$check( isset( $routes['/wsaisa/v1/provider/test'] ) && isset( $routes['/wsaisa/v1/provider/models'] ), 'provider test and live model-list routes are registered' );
+	$check( isset( $routes['/wsaisa/v1/chat/voice/transcribe'] ) && isset( $routes['/wsaisa/v1/public/voice'] ) && ! isset( $routes['/wsaisa/v1/voice/transcribe'] ), 'voice routes use protected admin upload and rate-limited public upload contracts' );
 	$voice_response = ( new VoiceController() )->transcribe_chat( new \WP_REST_Request( 'POST' ) );
 	$voice_data = $voice_response->get_data();
 	$check( 400 === $voice_response->get_status() && 'invalid_audio' === ( $voice_data['code'] ?? '' ), 'admin voice endpoint rejects missing audio before contacting an AI provider' );
-	$voice_tmp = wp_tempnam( 'aisaautopilot-voice-contract' );
+	$voice_tmp = wp_tempnam( 'wsaisa-voice-contract' );
 	file_put_contents( $voice_tmp, 'a' );
 	$check( 'audio_too_long' === VoiceTranscriber::validate_file( array( 'tmp_name' => $voice_tmp, 'size' => 1, 'type' => 'audio/webm' ), 45001 ), 'voice contract caps recordings at 45 seconds' );
 	$temporary_settings = Settings::all();
@@ -203,7 +203,7 @@ try {
 	$check( 400 === $public_voice_response->get_status() && 'invalid_audio' === ( $public_voice_data['code'] ?? '' ), 'public widget voice accepts only the safe upload contract' );
 	$rate_ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : 'unknown';
 	$rate_ip  = substr( preg_replace( '/[^0-9a-fA-F:.]/', '', $rate_ip ) ?? '', 0, 64 );
-	$rate_key = 'aisaautopilot_rate_public_text_' . hash_hmac( 'sha256', 'ip:' . $rate_ip, wp_salt( 'auth' ) );
+	$rate_key = 'wsaisa_rate_public_text_' . hash_hmac( 'sha256', 'ip:' . $rate_ip, wp_salt( 'auth' ) );
 	delete_transient( $rate_key );
 	$check( RateLimiter::allow( 'public_text', 1, MINUTE_IN_SECONDS ) && ! RateLimiter::allow( 'public_text', 1, MINUTE_IN_SECONDS ), 'central security rate limiter denies excess requests' );
 	$handoff_request = new \WP_REST_Request( 'POST' );
@@ -218,9 +218,9 @@ try {
 	$security_conversation_id = $manager->create( 'Temporary ownership test' );
 	$security_user_id = wp_insert_user(
 		array(
-			'user_login' => 'aisaautopilot-security-' . wp_generate_password( 12, false, false ),
+			'user_login' => 'wsaisa-security-' . wp_generate_password( 12, false, false ),
 			'user_pass'  => wp_generate_password( 32, true, true ),
-			'user_email' => 'aisaautopilot-security-' . wp_generate_password( 10, false, false ) . '@example.test',
+			'user_email' => 'wsaisa-security-' . wp_generate_password( 10, false, false ) . '@example.test',
 			'role'       => 'administrator',
 		)
 	);
@@ -237,7 +237,7 @@ try {
 	$canonical_widget_output = (string) ob_get_clean();
 	$check(
 		false !== strpos( $canonical_widget_output, 'id="spw-toggle"' )
-		&& false === strpos( $canonical_widget_output, 'aisaautopilot-public-chat' ),
+		&& false === strpos( $canonical_widget_output, 'wsaisa-public-chat' ),
 		'enabling Answer Desk renders one configurable widget instead of a second incompatible launcher'
 	);
 
@@ -259,11 +259,11 @@ try {
 	$form_id = (int) ( $result['form_id'] ?? 0 );
 	$check( 'success' === ( $result['status'] ?? '' ) && $form_id > 0, 'native connector creates draft form' );
 	$check( $plan === get_post_meta( $form_id, NativeFormConnector::META_KEY, true ), 'only form definition is stored' );
-	$markup = do_shortcode( sprintf( '[aisaautopilot_form id="%d"]', $form_id ) );
-	$check( false !== strpos( $markup, 'aisaautopilot-form__honeypot' ) && false === strpos( $markup, 'multipart/form-data' ), 'front-end form has honeypot and no upload surface' );
+	$markup = do_shortcode( sprintf( '[wsaisa_form id="%d"]', $form_id ) );
+	$check( false !== strpos( $markup, 'wsaisa-form__honeypot' ) && false === strpos( $markup, 'multipart/form-data' ), 'front-end form has honeypot and no upload surface' );
 
 	$delivery_recipient = Settings::form_notification_email();
-	delete_transient( 'aisaautopilot_form_delivery_test_' . get_current_user_id() );
+	delete_transient( 'wsaisa_form_delivery_test_' . get_current_user_id() );
 	add_filter(
 		'pre_wp_mail',
 		static function ( $pre, array $args ) use ( &$delivery_mail ) {
@@ -278,7 +278,7 @@ try {
 	$delivery_sent             = ! empty( $delivery_data['ok'] );
 	$delivery_recipient_exists = '' !== $delivery_recipient;
 	$delivery_recipient_match  = $delivery_recipient === (string) ( $delivery_mail['to'] ?? '' );
-	$delivery_data_free        = __( "This is a AISAAutoPilot Forms delivery test.\n\nNo visitor data is included in this message.", 'ai-site-assistant-autopilot' ) === (string) ( $delivery_mail['message'] ?? '' );
+	$delivery_data_free        = __( "This is a AI Site Assistant Forms delivery test.\n\nNo visitor data is included in this message.", 'whitestudio-ai-site-assistant' ) === (string) ( $delivery_mail['message'] ?? '' );
 	$check( $delivery_recipient_exists && $delivery_sent && $delivery_recipient_match && $delivery_data_free, 'delivery test sends a data-free message to the configured recipient' );
 	if ( ! ( $delivery_recipient_exists && $delivery_sent && $delivery_recipient_match && $delivery_data_free ) ) {
 		printf(
@@ -292,7 +292,7 @@ try {
 	}
 	$rate_limited = ( new FormDeliveryController() )->test();
 	$check( 429 === $rate_limited->get_status(), 'delivery test is rate-limited per administrator' );
-	delete_transient( 'aisaautopilot_form_delivery_test_' . get_current_user_id() );
+	delete_transient( 'wsaisa_form_delivery_test_' . get_current_user_id() );
 
 	if ( WooCommerceConnector::is_active() ) {
 		$settings = Settings::all();
@@ -301,7 +301,7 @@ try {
 		$store = new ActionStore();
 		$draft_action = $store->create(
 			array(
-				'name' => 'AISAAutoPilot P1 test draft', 'description' => 'Temporary product created by the integration test.', 'short_description' => '',
+				'name' => 'AI Site Assistant P1 test draft', 'description' => 'Temporary product created by the integration test.', 'short_description' => '',
 				'price' => '19.99', 'regular_price' => '19.99', 'sale_price' => '', 'categories' => array(), 'sku' => '', 'weight' => '',
 				'stock_status' => 'instock', 'stock_quantity' => 0, 'manage_stock' => false, 'status' => 'draft', 'type' => 'simple',
 			),
@@ -309,7 +309,7 @@ try {
 		);
 		$draft_result = ( new WooCommerceProductSkill( $store ) )->execute( $draft_action );
 		$product_id = (int) ( $draft_result['product_id'] ?? 0 );
-		$check( ! empty( $draft_result['ok'] ) && $product_id > 0 && 'draft' === get_post_status( $product_id ) && '1' === get_post_meta( $product_id, '_aisaautopilot_generated', true ), 'approved WooCommerce action creates exactly one product draft with an AutoPilot source marker' );
+		$check( ! empty( $draft_result['ok'] ) && $product_id > 0 && 'draft' === get_post_status( $product_id ) && '1' === get_post_meta( $product_id, '_wsaisa_generated', true ), 'approved WooCommerce action creates exactly one product draft with an AI Site Assistant source marker' );
 		$replay_result = ( new WooCommerceProductSkill( $store ) )->execute( $draft_action );
 		$check( empty( $replay_result['ok'] ) && 'action_expired' === ( $replay_result['code'] ?? '' ), 'WooCommerce product proposal cannot be replayed' );
 	} else {

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Efb;
+namespace WSAISA\Efb;
 
 /**
  * Loads the compact EFB form model (field capabilities + default templates).
@@ -138,44 +138,6 @@ final class EfbFormModel {
 		}
 
 		return $out;
-	}
-
-	public static function requires_pro_field( string $type ): bool {
-		$definition = self::field_type( $type );
-
-		return is_array( $definition ) && 'pro' === (string) ( $definition['plan'] ?? '' );
-	}
-
-	/**
-	 * Whether adding this type needs a licence with Pro features. Wider than
-	 * requires_pro_field(): a field EFB renders on every plan can still be one
-	 * AISAAutoPilot only creates for Free Plus and Pro installs. Editing an existing
-	 * field of that type is never gated.
-	 */
-	public static function requires_pro_to_create( string $type ): bool {
-		$definition = self::field_type( $type );
-		if ( ! is_array( $definition ) ) {
-			return false;
-		}
-
-		return 'pro' === (string) ( $definition['plan'] ?? '' ) || ! empty( $definition['ai_create_requires_pro'] );
-	}
-
-	/**
-	 * Settings EFB itself locks behind a Pro licence — the whole mobile
-	 * responsive block sits under a padlock in the builder. Writing them on a
-	 * Free install would change keys the admin cannot see or undo.
-	 */
-	public static function requires_pro_property( string $key ): bool {
-		$definition = self::field_property( $key );
-
-		return is_array( $definition ) && ! empty( $definition['requires_pro'] );
-	}
-
-	public static function requires_pro_form_property( string $key ): bool {
-		$definition = self::form_property( $key );
-
-		return is_array( $definition ) && ! empty( $definition['requires_pro'] );
 	}
 
 	/**
@@ -335,40 +297,29 @@ final class EfbFormModel {
 	}
 
 	/**
-	 * Types the form designer may use. Pro-only ones stay in the list even on a
-	 * Free install: the designer should still reach for the right field so the
-	 * admin can be told what a licence would add, rather than silently getting a
-	 * lesser form. The licence check happens after the plan exists.
+	 * Types the form designer may use.
 	 *
 	 * @return string[]
 	 */
-	public static function designable_types( bool $has_pro_features = true ): array {
-		unset( $has_pro_features );
-
+	public static function designable_types(): array {
 		return self::allowed_types();
 	}
 
 	/**
-	 * Compact capability list rendered for the AI prompt. Without Pro features the
-	 * Pro-only types are still offered but flagged, so the model uses one only
-	 * when it genuinely belongs and the admin gets a concrete upgrade prompt.
+	 * Compact capability list rendered for the AI prompt.
 	 */
-	public static function capabilities_for_prompt( bool $has_pro_features = true ): string {
+	public static function capabilities_for_prompt(): string {
 		$lines = array();
 		foreach ( self::capabilities() as $c ) {
 			if ( ! is_array( $c ) ) {
 				continue;
 			}
 			$type    = (string) $c['type'];
-			$pro     = ! $has_pro_features && self::requires_pro_to_create( $type )
-				? ' [needs Easy Form Builder Free Plus or Pro — use only if the request really calls for it]'
-				: '';
 			$lines[] = sprintf(
-				'- %s: %s%s%s',
+				'- %s: %s%s',
 				$type,
 				(string) ( $c['label'] ?? '' ),
-				! empty( $c['needs_options'] ) ? ' (requires "options")' : '',
-				$pro
+				! empty( $c['needs_options'] ) ? ' (requires "options")' : ''
 			);
 		}
 
@@ -376,47 +327,8 @@ final class EfbFormModel {
 	}
 
 	/**
-	 * Split a plan's fields into the ones this licence can create and the Pro-only
-	 * ones. The caller builds the form from the first list and tells the admin
-	 * exactly what the second would add.
-	 *
-	 * @param array<string,mixed> $plan
-	 * @return array{plan:array<string,mixed>,pro_fields:array<int,array{type:string,label:string}>}
-	 */
-	public static function split_pro_fields( array $plan, bool $has_pro_features ): array {
-		if ( $has_pro_features ) {
-			return array(
-				'plan'       => $plan,
-				'pro_fields' => array(),
-			);
-		}
-
-		$kept = array();
-		$pro  = array();
-		foreach ( (array) ( $plan['fields'] ?? array() ) as $field ) {
-			$type = is_array( $field ) ? (string) ( $field['type'] ?? '' ) : '';
-			if ( '' !== $type && self::requires_pro_to_create( $type ) ) {
-				$definition = self::field_type( $type );
-				$pro[]      = array(
-					'type'  => $type,
-					'label' => (string) ( $field['label'] ?? ( $definition['label'] ?? $type ) ),
-				);
-				continue;
-			}
-			$kept[] = $field;
-		}
-
-		$plan['fields'] = $kept;
-
-		return array(
-			'plan'       => $plan,
-			'pro_fields' => $pro,
-		);
-	}
-
-	/**
 	 * Full field knowledge for customization prompts. The model sees the actual
-	 * EFB palette IDs, plan requirements and whether an operation is executable;
+	 * EFB palette IDs and whether an operation is executable;
 	 * it no longer guesses that a Step is a Heading.
 	 */
 	public static function field_types_for_prompt(): string {
@@ -429,9 +341,8 @@ final class EfbFormModel {
 			if ( 'steps' === $id ) {
 				$status = 'add_step only (structural, never a heading)';
 			}
-			$plan  = (string) ( $definition['plan'] ?? 'free' );
 			$label = (string) ( $definition['label'] ?? $id );
-			$line  = sprintf( '- %s: %s [%s; %s]', $id, $label, $plan, $status );
+			$line  = sprintf( '- %s: %s [%s]', $id, $label, $status );
 
 			// Settings this type's panel simply does not have. Without this the
 			// model keeps proposing edits the validator can only reject.

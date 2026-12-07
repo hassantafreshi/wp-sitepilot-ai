@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Core\Settings;
+use WSAISA\Logging\Logger;
 
 /**
  * WordPress hooks that keep the Knowledge Base in sync with site content.
@@ -21,7 +21,7 @@ use AISAAutoPilot\Logging\Logger;
  */
 final class ContentHooks {
 
-	public const CRON_ACTION = 'aisaautopilot_index_post';
+	public const CRON_ACTION = 'wsaisa_index_post';
 
 	private Logger $logger;
 
@@ -58,6 +58,13 @@ final class ContentHooks {
 			if ( 'publish' === $old_status ) {
 				$this->remove_from_kb( (int) $post->ID );
 			}
+			return;
+		}
+
+		// A password added to a published post removes it from the knowledge
+		// base at once, without waiting for the deferred index job.
+		if ( '' !== (string) $post->post_password ) {
+			$this->remove_from_kb( (int) $post->ID );
 			return;
 		}
 

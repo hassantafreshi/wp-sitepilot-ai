@@ -14,9 +14,9 @@
 declare(strict_types=1);
 
 define( 'WP_ADMIN', true );
-require 'C:/xampp/htdocs/wp/wp-load.php';
+require ( getenv( 'WSAISA_WP_ROOT' ) ?: 'C:/xampp/htdocs/wp' ) . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
+use WSAISA\Admin\AdminMenu;
 
 wp_set_current_user( 1 );
 

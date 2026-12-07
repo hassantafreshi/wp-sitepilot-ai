@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Connectors\WooCommerceContentSkill;
+use WSAISA\Connectors\WooCommerceContentSkill;
 
 /**
  * Dormant WooCommerce content handlers retained for a later Phase 2 surface.
@@ -38,7 +38,7 @@ class WooCommerceContentController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid',
-					'error' => __( 'product_id is required.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'product_id is required.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -60,7 +60,7 @@ class WooCommerceContentController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid',
-					'error' => __( 'product_id is required.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'product_id is required.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -83,7 +83,7 @@ class WooCommerceContentController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid',
-					'error' => __( 'product_id is required.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'product_id is required.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -106,7 +106,7 @@ class WooCommerceContentController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid',
-					'error' => __( 'product_ids array is required.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'product_ids array is required.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -131,7 +131,7 @@ class WooCommerceContentController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid',
-					'error' => __( 'product_id and description are required.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'product_id and description are required.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);

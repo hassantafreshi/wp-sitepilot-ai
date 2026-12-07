@@ -1,11 +1,11 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 ( function () {
 	'use strict';
 
 	var root = document.querySelector( '[data-sp-handoff-inbox-list]' );
 	if ( ! root ) { return; }
 
-	var cfg = window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAAI || {};
 	var data = readJson( 'sp-handoff-inbox-data' );
 	var T = data.i18n || {};
 	var labels = data.labels || {};
@@ -45,12 +45,12 @@
 	}
 
 	function toast( message ) {
-		var shell = window.AISAAutoPilotShell;
+		var shell = window.WSAISAShell;
 		if ( shell && 'function' === typeof shell.toast ) { shell.toast( message ); }
 	}
 
 	function confirmAction( opts ) {
-		var shell = window.AISAAutoPilotShell;
+		var shell = window.WSAISAShell;
 		if ( shell && 'function' === typeof shell.confirm ) { return shell.confirm( opts ); }
 		return Promise.resolve( window.confirm( opts.title ) );
 	}
@@ -145,7 +145,7 @@
 	function updateMenuBubble( waiting ) {
 		Array.prototype.forEach.call( document.querySelectorAll( '#adminmenu .awaiting-mod' ), function ( bubble ) {
 			var link = bubble.closest( 'a' );
-			if ( ! link || -1 === String( link.getAttribute( 'href' ) || '' ).indexOf( 'page=aisaautopilot-conversations' ) ) { return; }
+			if ( ! link || -1 === String( link.getAttribute( 'href' ) || '' ).indexOf( 'page=wsaisa-conversations' ) ) { return; }
 			var count = bubble.querySelector( '.pending-count' );
 			var spoken = bubble.querySelector( '.screen-reader-text' );
 			bubble.className = 'awaiting-mod count-' + waiting;

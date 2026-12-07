@@ -8,12 +8,12 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AnswerConversationsPage;
-use AISAAutoPilot\Admin\AnswerDeskNavigation;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Admin\AnswerConversationsPage;
+use WSAISA\Admin\AnswerDeskNavigation;
+use WSAISA\Core\Settings;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
@@ -57,7 +57,7 @@ try {
 	$markup = $render_widget();
 	$check(
 		array( 'conversations', 'widget', 'handoff', 'voice' ) === array_column( $tabs, 'id' )
-		&& false !== strpos( (string) $tabs[1]['url'], 'page=aisaautopilot-conversations&tab=widget' )
+		&& false !== strpos( (string) $tabs[1]['url'], 'page=wsaisa-conversations&tab=widget' )
 		&& false !== strpos( $markup, 'data-sp-answer-desk' )
 		&& false !== strpos( $markup, 'data-sp-answer-tab="widget"' ),
 		'Widget is served from the canonical Answer Desk route with the four mockup tabs in order'

@@ -42,7 +42,7 @@
 | wrapper فیلد `.efbField[data-id="<id>-id"]` | `admin-efb.js:7162` (`<section>` در حالت ویرایش) و `admin-efb.js:7164` (`<div>`) | `efb-copilot.js:130-131،148-152`؛ `tests/efb_copilot_browser_check.cjs:51،67` | شناسه بدون تغییر. commit `26515b6f` (۲۰۲۶-۰۹-۱۴) تگ غلط `<setion>` را به `<section>` اصلاح کرد؛ هر دو wrapper همان `data-id` را دارند |
 | کنترل‌های درونی `.efbField[data-id="<id>-el"]` | `admin-efb.js:6386،6396،6463،7118`؛ `pro_els-efb.js:225،699،817` | `efb-copilot.js:148-151`: `closest()` روی خود کنترل متوقف می‌شود و چون پسوند `-id` نیست، انتخابی انجام نمی‌شود | runtime: 3 کنترل درونی (`input` و `textarea`) با کلاس `efbField`، و `closest()` از آن‌ها `<id>-el` برمی‌گرداند. اما کلیک Playwright روی input فیلد دوم در Chrome، فیلد را انتخاب کرد و banner نشان داد، احتمالاً چون کنترل در حالت ویرایش `disabled` است. ریسک در عمل بازتولید نشد؛ assertion دائمی در T01 |
 | stepها `.efbField[data-id="<step>"]` بدون پسوند | `admin-efb.js:6256-6257،6626` | شرط پسوند `-id` در `efb-copilot.js:151` آن‌ها را کنار می‌گذارد | درست؛ step فیلد انتخاب‌پذیر نیست |
-| کلاس انتخاب EFB `field-selected-efb` | `admin-efb.js:4502-4510` (افزودن روی `[data-id="${activeEl_efb}"]`) و `4516-4518` (حذف) | افزونه این کلاس را نمی‌خواند و کلاس مستقل `aisaautopilot-efb-field-selected` می‌گذارد | بدون تغییر؛ تداخل ندارد |
+| کلاس انتخاب EFB `field-selected-efb` | `admin-efb.js:4502-4510` (افزودن روی `[data-id="${activeEl_efb}"]`) و `4516-4518` (حذف) | افزونه این کلاس را نمی‌خواند و کلاس مستقل `wsaisa-efb-field-selected` می‌گذارد | بدون تغییر؛ تداخل ندارد |
 | slug صفحه‌ها `Emsfb` و `Emsfb_create` | `includes/admin/class-Emsfb-admin.php:170-178`، `includes/admin/class-Emsfb-create.php:36` | `includes/Efb/EfbBuilderButton.php:30` | بدون تغییر؛ runtime هر دو HTTP 200 |
 | تابع EFB مصرف‌شده | `editFormEfb` | `efb-copilot.js:327` (تنها فراخوانی مستقیم تابع EFB) | runtime: function |
 | لایهٔ تازهٔ steps/progress (commit `097de0b8`) | کلیدهای `valj_efb[0].steps_style` (`classic/circles/pills/chevrons`) و `progress_style` (`classic/bar/segments/ring`)، fallback `classic` در `steps-progress-builder-efb.js:147-158` و `functions.php:356-370`؛ picker در `val-efb.js:892،903`؛ writer در `admin-efb.js:4931-4951`؛ assetها در `class-Emsfb-admin.php` | افزونه این کلیدها را نمی‌شناسد؛ کاتالوگ آن‌ها را ندارد | runtime: هر پنج global و CSS/runtime/builder بارگذاری شده؛ canvas ویرایش همچنان step را با `.efbField.stepNavEfb[data-tag="steps"]` رسم می‌کند (1 عدد) و `.efb-sp` فقط در preview و front است (0 در canvas)، پس bridge تأثیر نمی‌پذیرد. شکاف کاتالوگ ← T26 و T27 |
@@ -63,7 +63,7 @@
 | RTL و 390px | جهت `rtl` در `fa_IR`، پنل در `x=24`؛ در 390×844 داخل viewport و بدون overflow |
 
 یافته‌های باز:
-- رکورد client log هم‌زمان با chat در baseline از `aisaautopilot_logs` افتاد (D-09). ← با T28 رفع شد؛ بخش پایین را ببینید.
+- رکورد client log هم‌زمان با chat در baseline از `wsaisa_logs` افتاد (D-09). ← با T28 رفع شد؛ بخش پایین را ببینید.
 - انتخاب دوبارهٔ همان فیلد پس از Clear پیام «You selected …» تکراری می‌سازد (T04). **بسته شد در T04:** پیام فقط وقتی تکرار می‌شود که فیلد تازه‌ای انتخاب شود یا از آخرین اعلام یک نوبت گفت‌وگو گذشته باشد.
 
 شاهد: `test-artifacts/efb-copilot/20260915-t01/`.
@@ -161,7 +161,7 @@
 
 | پوشش تازه | چه چیزی اثبات شد |
 |---|---|
-| صفر درخواست خودکار | باز کردن پنل و کلیک روی chip هیچ درخواستی به `/aisaautopilot/v1/` نمی‌فرستد (`PLUGIN_REQUESTS_ON_OPEN []`) |
+| صفر درخواست خودکار | باز کردن پنل و کلیک روی chip هیچ درخواستی به `/wsaisa/v1/` نمی‌فرستد (`PLUGIN_REQUESTS_ON_OPEN []`) |
 | chipهای prefill | chip فقط composer را پر و focus می‌کند، چیزی در گفت‌وگو ثبت نمی‌کند و `data-sp-efb-chip` دارد |
 | زبان واقعی رابط | عنوان، خط زمینه، برچسب FAB، خوشامد، placeholder و aria-label چهار action در `fa_IR` فارسی‌اند (`LOCALE_COPY`) |
 | keyboard | focus ring دیدنی روی composer و دکمهٔ کنار آن، Tab به کنترل‌های composer، Shift+Enter خط تازه بدون ارسال، Enter ارسال |

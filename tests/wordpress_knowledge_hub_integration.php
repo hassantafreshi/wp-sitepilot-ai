@@ -7,14 +7,14 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\KnowledgeBasePage;
-use AISAAutoPilot\Content\ContentIndexer;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\KnowledgeBasePage;
+use WSAISA\Content\ContentIndexer;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
 
 wp_set_current_user( 1 );
 
@@ -61,7 +61,7 @@ try {
 		array(
 			'post_type'    => 'post',
 			'post_status'  => 'publish',
-			'post_title'   => 'AISAAutoPilot Site Knowledge UI fixture',
+			'post_title'   => 'AI Site Assistant Site Knowledge UI fixture',
 			'post_content' => 'Temporary local fixture for the Site Knowledge mockup contract.',
 		),
 		true
@@ -70,13 +70,13 @@ try {
 		throw new RuntimeException( $post_id->get_error_message() );
 	}
 	$post_id = (int) $post_id;
-	wp_clear_scheduled_hook( 'aisaautopilot_index_post', array( $post_id ) );
+	wp_clear_scheduled_hook( 'wsaisa_index_post', array( $post_id ) );
 
 	$seeded = $knowledge_base->upsert(
 		array(
 			'post_id'      => $post_id,
 			'post_type'    => 'post',
-			'title'        => 'AISAAutoPilot Site Knowledge UI fixture',
+			'title'        => 'AI Site Assistant Site Knowledge UI fixture',
 			'summary'      => 'Direct local fixture only; no AI provider is contacted.',
 			'keywords'     => 'site knowledge, ui, fixture',
 			'category'     => 'Testing',
@@ -164,7 +164,7 @@ try {
 	);
 } finally {
 	if ( $post_id > 0 ) {
-		wp_clear_scheduled_hook( 'aisaautopilot_index_post', array( $post_id ) );
+		wp_clear_scheduled_hook( 'wsaisa_index_post', array( $post_id ) );
 		$knowledge_base->delete_by_post_id( $post_id );
 		wp_delete_post( $post_id, true );
 	}

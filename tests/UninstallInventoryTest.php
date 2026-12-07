@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
 
@@ -27,7 +27,7 @@ final class UninstallInventoryTest extends TestCase {
 				continue;
 			}
 			$code = (string) file_get_contents( $file->getPathname() );
-			preg_match_all( "/const\s+(\w*(?:OPTION|OPT|TABLE)\w*)\s*=\s*'(aisaautopilot_[a-z0-9_]+)'/", $code, $matches, PREG_SET_ORDER );
+			preg_match_all( "/const\s+(\w*(?:OPTION|OPT|TABLE)\w*)\s*=\s*'(wsaisa_[a-z0-9_]+)'/", $code, $matches, PREG_SET_ORDER );
 			foreach ( $matches as $match ) {
 				$found[ $file->getBasename( '.php' ) . '::' . $match[1] ] = $match[2];
 			}
@@ -37,9 +37,9 @@ final class UninstallInventoryTest extends TestCase {
 
 	public function test_scan_finds_the_known_storage(): void {
 		$declared = self::declared_storage();
-		$this->assertContains( 'aisaautopilot_settings', $declared );
-		$this->assertContains( 'aisaautopilot_handoffs', $declared );
-		$this->assertContains( 'aisaautopilot_widget_chats', $declared );
+		$this->assertContains( 'wsaisa_settings', $declared );
+		$this->assertContains( 'wsaisa_handoffs', $declared );
+		$this->assertContains( 'wsaisa_widget_chats', $declared );
 		$this->assertGreaterThanOrEqual( 25, count( $declared ) );
 	}
 
@@ -61,14 +61,14 @@ final class UninstallInventoryTest extends TestCase {
 	 */
 	public function test_uninstall_sweeps_transients_and_the_frozen_prefix(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		$this->assertStringContainsString( "esc_like( '_transient_aisaautopilot_' )", $uninstall );
-		$this->assertStringContainsString( "esc_like( '_transient_timeout_aisaautopilot_' )", $uninstall );
-		$this->assertStringContainsString( "esc_like( 'aisaautopilot_' ) . '%'", $uninstall );
+		$this->assertStringContainsString( "esc_like( '_transient_wsaisa_' )", $uninstall );
+		$this->assertStringContainsString( "esc_like( '_transient_timeout_wsaisa_' )", $uninstall );
+		$this->assertStringContainsString( "esc_like( 'wsaisa_' ) . '%'", $uninstall );
 	}
 
 	public function test_visitor_data_tables_are_dropped(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}aisaautopilot_widget_chats', $uninstall );
-		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}aisaautopilot_handoffs', $uninstall );
+		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_widget_chats', $uninstall );
+		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_handoffs', $uninstall );
 	}
 }

@@ -19,15 +19,15 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\ChatWidgetController;
-use AISAAutoPilot\Api\PublicChatController;
-use AISAAutoPilot\Core\Plugin;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Frontend\ChatWidget;
-use AISAAutoPilot\Frontend\ChatWidgetSettings;
+use WSAISA\Api\ChatWidgetController;
+use WSAISA\Api\PublicChatController;
+use WSAISA\Core\Plugin;
+use WSAISA\Core\Settings;
+use WSAISA\Frontend\ChatWidget;
+use WSAISA\Frontend\ChatWidgetSettings;
 
 $missing       = new stdClass();
 $original      = get_option( Settings::OPTION, $missing );
@@ -45,7 +45,7 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 
 $block_http = static function () use ( &$outbound ) {
 	++$outbound;
-	return new WP_Error( 'aisaautopilot_test_blocked', 'Outbound HTTP is blocked in this test.' );
+	return new WP_Error( 'wsaisa_test_blocked', 'Outbound HTTP is blocked in this test.' );
 };
 $block_mail = static function () use ( &$outbound ) {
 	++$outbound;
@@ -72,13 +72,13 @@ $render = static function (): string {
 
 /** The object handed to widget.js, decoded from the localized script data. */
 $localized = static function (): array {
-	wp_dequeue_script( 'aisaautopilot-widget' );
-	wp_deregister_script( 'aisaautopilot-widget' );
-	wp_dequeue_style( 'aisaautopilot-widget' );
-	wp_deregister_style( 'aisaautopilot-widget' );
+	wp_dequeue_script( 'wsaisa-widget' );
+	wp_deregister_script( 'wsaisa-widget' );
+	wp_dequeue_style( 'wsaisa-widget' );
+	wp_deregister_style( 'wsaisa-widget' );
 	Plugin::instance()->enqueue_widget_assets();
-	$data = (string) wp_scripts()->get_data( 'aisaautopilot-widget', 'data' );
-	if ( 1 !== preg_match( '/var AISAAutoPilotWidget = (\{.*\});/s', $data, $match ) ) {
+	$data = (string) wp_scripts()->get_data( 'wsaisa-widget', 'data' );
+	if ( 1 !== preg_match( '/var WSAISAWidget = (\{.*\});/s', $data, $match ) ) {
 		return array();
 	}
 	$decoded = json_decode( $match[1], true );
@@ -122,7 +122,7 @@ try {
 	$store_raw( array( 'enabled' => true ), false );
 	$check( '' === $render(), 'Answer Desk off in Integrations renders no widget' );
 	$gate_off_script = $localized();
-	$check( array() === $gate_off_script && ! wp_script_is( 'aisaautopilot-widget', 'enqueued' ), 'Answer Desk off in Integrations enqueues no widget script or data' );
+	$check( array() === $gate_off_script && ! wp_script_is( 'wsaisa-widget', 'enqueued' ), 'Answer Desk off in Integrations enqueues no widget script or data' );
 
 	$store_raw( array( 'enabled' => false ), true );
 	$check( '' === $render(), 'The widget visibility switch off renders no widget' );
@@ -403,8 +403,8 @@ try {
 	);
 	$check( false === strpos( $render(), 'class="spw-side"' ), 'With neither questions nor a ready channel the side column is not rendered at all' );
 
-	$css = (string) file_get_contents( AISAAUTOPILOT_DIR . 'assets/frontend/widget.css' );
-	$js  = (string) file_get_contents( AISAAUTOPILOT_DIR . 'assets/frontend/widget.js' );
+	$css = (string) file_get_contents( WSAISA_DIR . 'assets/frontend/widget.css' );
+	$js  = (string) file_get_contents( WSAISA_DIR . 'assets/frontend/widget.js' );
 	$check( false === strpos( $css, 'spw-avatar__dot' ), 'widget.css has no rule for the removed online dot' );
 	$check(
 		1 === preg_match( '/\.spw-hbtn::before,\s*\.spw-root \.spw-jump::before \{ inset: -5px; \}/', $css ) && 1 === preg_match( '/\.spw-send::before,\s*\.spw-root \.spw-mic::before \{ inset: -4px; \}/', $css ),
@@ -474,7 +474,7 @@ try {
 		&& false !== strpos( $html, '<span class="spw-nudge__text" dir="auto">' ),
 		'Copy written by the site owner carries dir="auto": greeting, chips, popular questions, header and nudge (F-06)'
 	);
-	$composer_js = (string) file_get_contents( AISAAUTOPILOT_DIR . 'assets/frontend/widget.js' );
+	$composer_js = (string) file_get_contents( WSAISA_DIR . 'assets/frontend/widget.js' );
 	$check(
 		1 === preg_match( '/<textarea class="spw-input" id="spw-input" rows="1"\s+placeholder=/', $html )
 		&& 1 === preg_match( '/function autoGrow\(node\) \{\s+if \(!node\) return;\s+if \(node\.value\) node\.setAttribute\(\'dir\', \'auto\'\);\s+else node\.removeAttribute\(\'dir\'\);/', $composer_js ),
@@ -542,7 +542,7 @@ try {
 	);
 
 	$ask = static function ( string $question ): array {
-		$request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/widget/ask' );
+		$request = new WP_REST_Request( 'POST', '/wsaisa/v1/widget/ask' );
 		$request->set_param( 'question', $question );
 		$response = ( new ChatWidgetController() )->ask( $request );
 		return array(
@@ -606,7 +606,7 @@ try {
 
 	// ── Handoff card (T11) ──────────────────────────────────────
 	$handoff_route = static function ( array $body ): WP_REST_Response {
-		$request = new WP_REST_Request( 'POST', '/' . \AISAAutoPilot\Api\RestRoutes::NAMESPACE . '/widget/handoff' );
+		$request = new WP_REST_Request( 'POST', '/' . \WSAISA\Api\RestRoutes::NAMESPACE . '/widget/handoff' );
 		foreach ( $body as $key => $value ) {
 			$request->set_param( $key, $value );
 		}
@@ -812,11 +812,11 @@ try {
 	);
 
 	// ── POST /public/voice follows the mic switch (F-09) ───
-	$voice_scope   = 'aisaautopilot_rate_public_voice_' . hash_hmac( 'sha256', 'ip:' . substr( preg_replace( '/[^0-9a-fA-F:.]/', '', (string) ( $_SERVER['REMOTE_ADDR'] ?? 'unknown' ) ) ?? '', 0, 64 ), wp_salt( 'auth' ) );
+	$voice_scope   = 'wsaisa_rate_public_voice_' . hash_hmac( 'sha256', 'ip:' . substr( preg_replace( '/[^0-9a-fA-F:.]/', '', (string) ( $_SERVER['REMOTE_ADDR'] ?? 'unknown' ) ) ?? '', 0, 64 ), wp_salt( 'auth' ) );
 	$voice_counter = get_transient( $voice_scope );
 
 	$transcribe = static function (): array {
-		$request  = new WP_REST_Request( 'POST', '/aisaautopilot/v1/public/voice' );
+		$request  = new WP_REST_Request( 'POST', '/wsaisa/v1/public/voice' );
 		$response = ( new PublicChatController() )->transcribe( $request );
 		return array(
 			'status' => $response->get_status(),
@@ -865,10 +865,10 @@ try {
 	while ( is_locale_switched() ) {
 		restore_previous_locale();
 	}
-	wp_dequeue_script( 'aisaautopilot-widget' );
-	wp_deregister_script( 'aisaautopilot-widget' );
-	wp_dequeue_style( 'aisaautopilot-widget' );
-	wp_deregister_style( 'aisaautopilot-widget' );
+	wp_dequeue_script( 'wsaisa-widget' );
+	wp_deregister_script( 'wsaisa-widget' );
+	wp_dequeue_style( 'wsaisa-widget' );
+	wp_deregister_style( 'wsaisa-widget' );
 	remove_filter( 'pre_http_request', $block_http, 1 );
 	remove_filter( 'pre_wp_mail', $block_mail, 1 );
 	wp_set_current_user( $original_user );

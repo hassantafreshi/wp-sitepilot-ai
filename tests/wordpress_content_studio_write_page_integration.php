@@ -8,11 +8,11 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\CopilotPage;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\CopilotPage;
 
 $original_get     = $_GET;
 $original_user_id = get_current_user_id();
@@ -39,7 +39,7 @@ $create = static function ( array $post ) use ( &$post_ids ): int {
 
 try {
 	wp_set_current_user( 1 );
-	$prefix      = 'AISAAutoPilot Content Studio Write ' . wp_generate_password( 8, false, false );
+	$prefix      = 'AI Site Assistant Content Studio Write ' . wp_generate_password( 8, false, false );
 	$post_id     = $create(
 		array(
 			'post_type'    => 'post',
@@ -65,17 +65,17 @@ try {
 		)
 	);
 	if ( $post_id > 0 ) {
-		update_post_meta( $post_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $post_id, '_wsaisa_generated', '1' );
 	}
 	if ( $page_id > 0 ) {
-		update_post_meta( $page_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $page_id, '_wsaisa_generated', '1' );
 	}
 
 	$fixture_ids = array_filter( array( $post_id, $page_id, $unmarked_id ) );
 	$query_filter = static function ( WP_Query $query ) use ( $fixture_ids ): void {
 		$meta_query = (array) $query->get( 'meta_query' );
 		$owns_query = array( 'post', 'page' ) === $query->get( 'post_type' )
-			&& '_aisaautopilot_generated' === ( $meta_query[0]['key'] ?? '' );
+			&& '_wsaisa_generated' === ( $meta_query[0]['key'] ?? '' );
 		if ( $owns_query ) {
 			$query->set( 'post__in', $fixture_ids );
 		}

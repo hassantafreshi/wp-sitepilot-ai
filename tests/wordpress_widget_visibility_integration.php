@@ -16,13 +16,13 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AnswerDeskWidgetPage;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Frontend\ChatWidget;
-use AISAAutoPilot\Frontend\ChatWidgetSettings;
+use WSAISA\Admin\AnswerDeskWidgetPage;
+use WSAISA\Core\Settings;
+use WSAISA\Frontend\ChatWidget;
+use WSAISA\Frontend\ChatWidgetSettings;
 
 $missing        = new stdClass();
 $original       = get_option( Settings::OPTION, $missing );
@@ -34,7 +34,7 @@ $checks         = array();
 $outbound       = 0;
 $created_posts  = array();
 $created_term   = 0;
-$marker         = 'aisaautopilot-visibility-fixture-' . wp_generate_password( 6, false );
+$marker         = 'wsaisa-visibility-fixture-' . wp_generate_password( 6, false );
 
 $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 	$checks[] = array(
@@ -45,7 +45,7 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 
 $block_http = static function () use ( &$outbound ) {
 	++$outbound;
-	return new WP_Error( 'aisaautopilot_test_blocked', 'Outbound HTTP is blocked in this test.' );
+	return new WP_Error( 'wsaisa_test_blocked', 'Outbound HTTP is blocked in this test.' );
 };
 $block_mail = static function () use ( &$outbound ) {
 	++$outbound;
@@ -185,7 +185,7 @@ try {
 	$shortcode_a = ChatWidget::render_standalone();
 	$visit( array( 'page_id' => $page_b ) );
 	$check( $hidden_a && $shows(), 'A chosen page hides the chat there and nowhere else (the key the default always had, exclude_ids)' );
-	$check( '' === $shortcode_a, 'The [aisaautopilot_chat] shortcode follows the same rule' );
+	$check( '' === $shortcode_a, 'The [wsaisa_chat] shortcode follows the same rule' );
 
 	$store(
 		array(
@@ -387,7 +387,7 @@ try {
 	$check( false, 'Widget visibility contracts complete without a fatal error: ' . $error->getMessage() );
 } finally {
 	foreach ( $created_posts as $created_id ) {
-		wp_clear_scheduled_hook( \AISAAutoPilot\Content\ContentHooks::CRON_ACTION, array( $created_id ) );
+		wp_clear_scheduled_hook( \WSAISA\Content\ContentHooks::CRON_ACTION, array( $created_id ) );
 		$entry = get_post( $created_id );
 		if ( $entry instanceof WP_Post && false !== strpos( $entry->post_title, $marker ) ) {
 			wp_delete_post( $created_id, true );

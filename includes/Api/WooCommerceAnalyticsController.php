@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Connectors\WooCommerceAnalyticsSkill;
+use WSAISA\Connectors\WooCommerceAnalyticsSkill;
 
 /**
  * Legacy WooCommerce analytics handlers retained for a later surface.
@@ -67,7 +67,7 @@ class WooCommerceAnalyticsController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid_id',
-					'error' => __( 'Invalid customer ID.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Invalid customer ID.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);

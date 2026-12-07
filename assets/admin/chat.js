@@ -1,8 +1,8 @@
-/* global AISAAutoPilotChat */
+/* global WSAISAChat */
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotChat || {};
+	var cfg = window.WSAISAChat || {};
 	var T = readJson( 'sp-chat-i18n' );
 	var conf = readJson( 'sp-chat-config' );
 	var currentConvId = null;
@@ -135,7 +135,7 @@
 
 	/* ── Shared shell helpers ── */
 	function toast( message ) {
-		var shell = window.AISAAutoPilotShell;
+		var shell = window.WSAISAShell;
 		if ( shell && 'function' === typeof shell.toast ) {
 			shell.toast( message );
 			return;
@@ -144,7 +144,7 @@
 	}
 
 	function confirmAction( opts ) {
-		var shell = window.AISAAutoPilotShell;
+		var shell = window.WSAISAShell;
 		if ( shell && 'function' === typeof shell.confirm ) {
 			return shell.confirm( opts );
 		}
@@ -152,8 +152,8 @@
 	}
 
 	function stopSpeech() {
-		if ( window.AISAAutoPilotVoice && window.AISAAutoPilotVoice.stopSpeech ) {
-			window.AISAAutoPilotVoice.stopSpeech();
+		if ( window.WSAISAVoice && window.WSAISAVoice.stopSpeech ) {
+			window.WSAISAVoice.stopSpeech();
 		}
 	}
 
@@ -222,8 +222,8 @@
 		}
 
 		button.addEventListener( 'click', function () {
-			if ( ! window.AISAAutoPilotVoice ) { return; }
-			setPlaying( window.AISAAutoPilotVoice.toggleSpeech( textNode.textContent || '', function () { setPlaying( false ); } ) );
+			if ( ! window.WSAISAVoice ) { return; }
+			setPlaying( window.WSAISAVoice.toggleSpeech( textNode.textContent || '', function () { setPlaying( false ); } ) );
 		} );
 		return button;
 	}

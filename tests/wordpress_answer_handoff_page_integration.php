@@ -7,14 +7,14 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\AnswerConversationsPage;
-use AISAAutoPilot\Admin\AnswerDeskNavigation;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Support\HandoffInbox;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\AnswerConversationsPage;
+use WSAISA\Admin\AnswerDeskNavigation;
+use WSAISA\Core\Settings;
+use WSAISA\Support\HandoffInbox;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
@@ -69,7 +69,7 @@ try {
 
 	$check(
 		array( 'conversations', 'widget', 'handoff', 'voice' ) === array_column( $tabs, 'id' )
-		&& false !== strpos( (string) $tabs[2]['url'], 'page=aisaautopilot-conversations&tab=handoff' )
+		&& false !== strpos( (string) $tabs[2]['url'], 'page=wsaisa-conversations&tab=handoff' )
 		&& false !== strpos( $markup, 'data-sp-answer-desk' )
 		&& false !== strpos( $markup, 'data-sp-answer-tab="handoff"' )
 		&& false !== strpos( $markup, 'data-sp-handoff-settings' ),

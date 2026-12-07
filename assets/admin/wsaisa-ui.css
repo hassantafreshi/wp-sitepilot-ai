@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════
-   AI Site Assistant AutoPilot — UI system
-   A 1:1 translation of "UI wireframe/AI Site Assistant AutoPilot.dc.html" into
+   WhiteStudio AI Site Assistant — UI system
+   A 1:1 translation of "UI wireframe/WhiteStudio AI Site Assistant.dc.html" into
    reusable classes. Every value here comes from that file.
    ═══════════════════════════════════════════════════════════════ */
 
@@ -88,8 +88,8 @@
 /* Screens that predate the shared header keep a top gutter. */
 .sp-app:not(:has(.sp-pagebar)) { padding-block-start: 24px; }
 
-body.aisaautopilot-admin,
-body.aisaautopilot-admin #wpwrap { background: var(--sp-bg); }
+body.wsaisa-admin,
+body.wsaisa-admin #wpwrap { background: var(--sp-bg); }
 
 @media (max-width: 782px) {
 	.sp-app { padding-inline: 6px 16px; }
@@ -1784,7 +1784,7 @@ html[dir="rtl"] .sp-send svg { transform: scaleX(-1); }
 .sp-modal__title { font-size: 18px; font-weight: 800; margin: 0 0 8px !important; }
 .sp-modal__text { margin: 0 0 14px; font-size: 13.5px; color: var(--sp-muted); }
 .sp-modal__foot { display: flex; gap: 9px; justify-content: flex-end; flex-wrap: wrap; }
-/* Shared confirm dialog (AISAAutoPilotShell.confirm): icon tile, danger action. */
+/* Shared confirm dialog (WSAISAShell.confirm): icon tile, danger action. */
 .sp-modal__icon { display: inline-flex; align-items: center; justify-content: center; inline-size: 38px; block-size: 38px; margin-block-end: 12px; border-radius: 11px; background: var(--sp-tint); color: var(--sp-primary); }
 .sp-modal__icon.is-danger { background: #fdebee; color: #a2233a; }
 .sp-app .sp-modal__title { font-size: 16px; color: var(--sp-ink); }
@@ -2618,7 +2618,7 @@ button.sp-pagebar__action:disabled { opacity: 0.6; cursor: default; }
 
 /* ── Answer Desk: Widget ─────────────────────────────────────── */
 
-/* T16: Answer Desk, Content Studio, Store Copilot, Activity Log, Health and Usage & Cost used to set
+/* T16: Answer Desk, Content Studio, Store Assistant, Activity Log, Health and Usage & Cost used to set
    their own inline size (100% - 40px, capped at --sp-max; 100% - 24px on phones). Their header then
    stopped 40 to 140px short of the edge every other page and the mockup reach. They now take the
    shared .sp-app width like every page; `.sp-pagebody` still caps the content at 1120px, and the
@@ -3474,7 +3474,7 @@ button.sp-answer-voice-engine:hover { border-color: #ccd1f0; }
 
 .sp-app[data-sp-content-studio] .sp-pagebar__titles { min-inline-size: 0; }
 
-/* Store Copilot follows the mockup's deliberately compact Phase 1 surface:
+/* Store Assistant follows the mockup's deliberately compact Phase 1 surface:
    proposal and product rows stay narrow, while capabilities use one split
    panel rather than the former analytics dashboard. */
 
@@ -3561,7 +3561,7 @@ button.sp-store-example:hover { text-decoration: underline; }
 	line-height: 1.6;
 }
 .sp-store-proposal__body { margin-block-start: 10px; padding-block-start: 12px; border-block-start: 1px solid #f2f3f9; }
-/* T16: one value column after a fixed key column, lock notes at the far end (Store Copilot proposal). */
+/* T16: one value column after a fixed key column, lock notes at the far end (Store Assistant proposal). */
 .sp-store-proposal__fields .sp-kv__row { flex-wrap: wrap; justify-content: flex-start; padding-inline: 20px; }
 .sp-store-proposal__fields .sp-kv__k { flex: 0 0 144px; }
 .sp-store-proposal__fields .sp-kv__v { flex: 1 1 0; min-inline-size: 0; text-align: start; overflow-wrap: anywhere; }
@@ -4177,9 +4177,9 @@ html[dir="rtl"] .sp-app[data-sp-logs] .sp-pagebar__titles { text-align: start; }
 
 /* ── Specialist Form Composer — Form Composer.dc.html ──────────────── */
 .sp-form-composer { --sp-max: 1480px; padding-block-start: 20px; }
-.sp-form-composer #aisaautopilot-compose-screen,
-.sp-form-composer #aisaautopilot-review-screen,
-.sp-form-composer #aisaautopilot-result-screen { overflow: hidden; border: 1px solid #e2e4ee; border-block-start: 0; border-radius: 0 0 14px 14px; background: #fff; box-shadow: 0 8px 26px rgba(20, 21, 43, .06); }
+.sp-form-composer #wsaisa-compose-screen,
+.sp-form-composer #wsaisa-review-screen,
+.sp-form-composer #wsaisa-result-screen { overflow: hidden; border: 1px solid #e2e4ee; border-block-start: 0; border-radius: 0 0 14px 14px; background: #fff; box-shadow: 0 8px 26px rgba(20, 21, 43, .06); }
 .sp-fc-header { display: flex; align-items: center; gap: 13px; min-block-size: 64px; padding: 14px 20px; border: 1px solid #e2e4ee; border-radius: 14px 14px 0 0; background: #fff; }
 .sp-fc-header__icon,
 .sp-fc-assistant__head > span:first-child { display: inline-flex; flex: 0 0 36px; inline-size: 36px; block-size: 36px; align-items: center; justify-content: center; border-radius: 10px; background: #202a8d; }
@@ -4639,7 +4639,7 @@ html[dir="rtl"] .sp-adv-readonly { font-size: 11.5px; font-weight: 700; letter-s
 	.sp-adv__nav { display: none; }
 }
 
-/* ── Easy Form Builder copilot details ───────────────────────── */
+/* ── Easy Form Builder assistant details ───────────────────────── */
 
 .sp-efbx { display: flex; flex-direction: column; gap: 14px; max-width: 900px; }
 .sp-efbx-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 18px; border: 1.5px solid var(--sp-line); border-radius: 12px; background: #fff; }

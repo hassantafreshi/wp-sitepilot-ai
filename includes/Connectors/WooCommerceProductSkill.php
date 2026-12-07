@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Connectors;
+namespace WSAISA\Connectors;
 
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Skills\ProductPlanValidator;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Skills\ProductPlanValidator;
 
 /**
  * Phase 1 WooCommerce AI workflow.
@@ -29,12 +29,12 @@ final class WooCommerceProductSkill {
 	/** @return array<string,mixed> */
 	public function plan( string $prompt ): array {
 		if ( ! $this->ready() ) {
-			return $this->failure( 'connector_not_available', __( 'WooCommerce AI draft creation is not available for this account.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'connector_not_available', __( 'WooCommerce AI draft creation is not available for this account.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$manager = new ProviderManager();
 		if ( ! $manager->is_configured() ) {
-			return $this->failure( 'provider_not_configured', __( 'AI provider not configured.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'provider_not_configured', __( 'AI provider not configured.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$categories       = WooCommerceConnector::get_categories();
@@ -43,7 +43,7 @@ final class WooCommerceProductSkill {
 			$category_context[] = sprintf( '%d: %s', (int) $id, $name );
 		}
 
-		$system_prompt = "You are AI Site Assistant AutoPilot. Create a proposal for exactly one WooCommerce simple product.\n"
+		$system_prompt = "You are WhiteStudio AI Site Assistant. Create a proposal for exactly one WooCommerce simple product.\n"
 			. "Respond only with a JSON object matching this schema:\n"
 			. '{"name":"string","description":"string","short_description":"string","price":"29.99","regular_price":"29.99","sale_price":"","categories":[1],"sku":"string","weight":"","stock_status":"instock|outofstock|onbackorder","stock_quantity":0,"manage_stock":false,"status":"draft","type":"simple"}' . "\n"
 			. "Rules: status must be draft, type must be simple, omit fields you cannot infer, never propose an edit or a publish action.\n"
@@ -78,33 +78,33 @@ final class WooCommerceProductSkill {
 			return $this->failure( $e->error_code(), $e->user_message() );
 		} catch ( \Throwable $e ) {
 			$this->logger->error( 'woo.draft.plan_failed', $e->getMessage() );
-			return $this->failure( 'provider_error', __( 'The product proposal could not be created. Please try again.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'provider_error', __( 'The product proposal could not be created. Please try again.', 'whitestudio-ai-site-assistant' ) );
 		}
 	}
 
 	/** @return array<string,mixed> */
 	public function execute( string $action_id ): array {
 		if ( ! $this->ready() ) {
-			return $this->failure( 'connector_not_available', __( 'WooCommerce AI draft creation is not available for this account.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'connector_not_available', __( 'WooCommerce AI draft creation is not available for this account.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$claim = $this->store->claim( $action_id, get_current_user_id(), 'woocommerce_product_draft' );
 		if ( 'missing' === $claim['status'] ) {
-			return $this->failure( 'action_expired', __( 'This product proposal has expired. Please create a new proposal.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'action_expired', __( 'This product proposal has expired. Please create a new proposal.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 'forbidden' === $claim['status'] ) {
-			return $this->failure( 'permission_denied', __( 'You are not allowed to approve this product proposal.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'permission_denied', __( 'You are not allowed to approve this product proposal.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 'already_claimed' === $claim['status'] ) {
-			return $this->failure( 'action_already_processed', __( 'This product proposal is already being processed or has already been used.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'action_already_processed', __( 'This product proposal is already being processed or has already been used.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 'wrong_connector' === $claim['status'] ) {
-			return $this->failure( 'invalid_action', __( 'This approval is not a WooCommerce product draft.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'invalid_action', __( 'This approval is not a WooCommerce product draft.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$record = (array) ( $claim['record'] ?? array() );
 		if ( 'woocommerce_product_draft' !== (string) ( $record['connector_id'] ?? '' ) ) {
-			return $this->failure( 'invalid_action', __( 'This approval is not a WooCommerce product draft.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'invalid_action', __( 'This approval is not a WooCommerce product draft.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$plan       = (array) ( $record['plan'] ?? array() );
 		$validation = ( new ProductPlanValidator() )->validate( $plan );
@@ -120,7 +120,7 @@ final class WooCommerceProductSkill {
 			return $this->create_draft( $plan );
 		} catch ( \Throwable $e ) {
 			$this->logger->error( 'woo.draft.create_failed', $e->getMessage() );
-			return $this->failure( 'execution_failed', __( 'The product draft could not be created. Please try again.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'execution_failed', __( 'The product draft could not be created. Please try again.', 'whitestudio-ai-site-assistant' ) );
 		}
 	}
 
@@ -128,7 +128,7 @@ final class WooCommerceProductSkill {
 	private function create_draft( array $plan ): array {
 		$sku = (string) ( $plan['sku'] ?? '' );
 		if ( '' !== $sku && function_exists( 'wc_get_product_id_by_sku' ) && wc_get_product_id_by_sku( $sku ) ) {
-			return $this->failure( 'duplicate_sku', __( 'A product with this SKU already exists. Edit the proposal and use a unique SKU.', 'ai-site-assistant-autopilot' ) );
+			return $this->failure( 'duplicate_sku', __( 'A product with this SKU already exists. Edit the proposal and use a unique SKU.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$product = new \WC_Product_Simple();
@@ -148,7 +148,7 @@ final class WooCommerceProductSkill {
 		$product->set_sku( $sku );
 		$product->set_weight( (string) ( $plan['weight'] ?? '' ) );
 		$product->set_category_ids( array_values( array_intersect( (array) $plan['categories'], array_keys( WooCommerceConnector::get_categories() ) ) ) );
-		$product->update_meta_data( '_aisaautopilot_generated', '1' );
+		$product->update_meta_data( '_wsaisa_generated', '1' );
 		$product_id = $product->save();
 
 		if ( $product_id <= 0 ) {
@@ -161,7 +161,7 @@ final class WooCommerceProductSkill {
 			'product_id'  => $product_id,
 			'edit_url'    => admin_url( 'post.php?post=' . $product_id . '&action=edit' ),
 			'product_url' => get_permalink( $product_id ),
-			'message'     => __( 'Product draft created. Review it in WooCommerce before publishing.', 'ai-site-assistant-autopilot' ),
+			'message'     => __( 'Product draft created. Review it in WooCommerce before publishing.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 

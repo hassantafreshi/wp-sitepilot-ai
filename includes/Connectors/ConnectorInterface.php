@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Connectors;
+namespace WSAISA\Connectors;
 
 /**
  * A connector adapts the `form.create` capability to a real WordPress

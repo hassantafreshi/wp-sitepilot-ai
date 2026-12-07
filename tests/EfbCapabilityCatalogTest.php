@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Efb\EfbCustomizeSkill;
-use AISAAutoPilot\Efb\EfbFormModel;
+use WSAISA\Efb\EfbCustomizeSkill;
+use WSAISA\Efb\EfbFormModel;
 
 final class EfbCapabilityCatalogTest extends TestCase {
 
@@ -81,18 +81,12 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		$this->assertSame( 'property_not_available_for_type:min_selections:range', $result['dropped'][2]['reason'] );
 	}
 
-	public function test_range_is_addable_but_only_on_a_pro_featured_licence(): void {
+	public function test_range_is_addable_without_a_licence_gate(): void {
 		$ops = EfbCustomizeSkill::validate_ops_verbose(
 			array( array( 'op' => 'add_field', 'field' => array( 'type' => 'range', 'label' => 'Budget' ) ) )
 		);
 		$this->assertCount( 1, $ops['ops'] );
 		$this->assertSame( 'range', $ops['ops'][0]['field']['type'] );
-
-		// EFB renders a slider on every plan, so its plan stays free; AISAAutoPilot
-		// only creates one for Free Plus and Pro installs.
-		$this->assertFalse( EfbFormModel::requires_pro_field( 'range' ) );
-		$this->assertTrue( EfbFormModel::requires_pro_to_create( 'range' ) );
-		$this->assertFalse( EfbFormModel::requires_pro_to_create( 'text' ) );
 
 		// Configuring an existing slider is never gated.
 		$edit = EfbCustomizeSkill::validate_ops_verbose(
@@ -126,7 +120,7 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		$this->assertStringNotContainsString( 'Drag and drop', $properties . $types );
 	}
 
-	public function test_heading_panel_and_licence_aware_designer(): void {
+	public function test_heading_panel_and_designer_types(): void {
 		$fields = array(
 			array( 'id' => 'head', 'label' => 'Heading', 'type' => 'heading' ),
 			array( 'id' => 'name', 'label' => 'Full name', 'type' => 'text' ),
@@ -157,39 +151,22 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		);
 		$this->assertCount( 1, $text['ops'] );
 
-		// Heading and esign are Pro. The designer still knows about them on a Free
-		// install — flagged, not hidden — so the admin gets their form plus an
-		// honest note about what a licence would add.
-		$this->assertContains( 'heading', EfbFormModel::designable_types( false ) );
-		$this->assertStringContainsString( '- heading:', EfbFormModel::capabilities_for_prompt( false ) );
-		$this->assertStringContainsString( 'needs Easy Form Builder Free Plus or Pro', EfbFormModel::capabilities_for_prompt( false ) );
-		$this->assertStringNotContainsString( 'needs Easy Form Builder Free Plus or Pro', EfbFormModel::capabilities_for_prompt( true ) );
+		// The designer offers every type it can build; nothing is held back by a plan.
+		$this->assertContains( 'heading', EfbFormModel::designable_types() );
+		$this->assertStringContainsString( '- heading:', EfbFormModel::capabilities_for_prompt() );
 	}
 
-	public function test_pro_fields_are_split_out_of_a_free_plan_not_silently_kept(): void {
-		$plan = array(
-			'title'  => 'Contract',
-			'fields' => array(
-				array( 'type' => 'heading', 'label' => 'Your details' ),
-				array( 'type' => 'text', 'label' => 'Full name' ),
-				array( 'type' => 'esign', 'label' => 'Signature' ),
-			),
-		);
-
-		// A licence with Pro features loses nothing.
-		$pro = EfbFormModel::split_pro_fields( $plan, true );
-		$this->assertCount( 3, $pro['plan']['fields'] );
-		$this->assertSame( array(), $pro['pro_fields'] );
-
-		// Without it the form is still built, and the omissions are named so the
-		// admin can be told rather than handed a lesser form or an upgrade wall.
-		$free = EfbFormModel::split_pro_fields( $plan, false );
-		$this->assertCount( 1, $free['plan']['fields'] );
-		$this->assertSame( 'Full name', $free['plan']['fields'][0]['label'] );
-		$this->assertCount( 2, $free['pro_fields'] );
-		$this->assertSame( 'heading', $free['pro_fields'][0]['type'] );
-		$this->assertSame( 'Your details', $free['pro_fields'][0]['label'] );
-		$this->assertSame( 'esign', $free['pro_fields'][1]['type'] );
+	public function test_no_licence_or_upgrade_gate_reaches_the_model_or_the_plan(): void {
+		// WordPress.org guideline 5: nothing in this plugin may be locked behind a
+		// licence. The licence reader is gone and no prompt mentions a paid plan.
+		$this->assertFalse( class_exists( '\WSAISA\Efb\EfbLicense' ) );
+		$this->assertFalse( method_exists( EfbFormModel::class, 'split_pro_fields' ) );
+		foreach ( array( EfbFormModel::capabilities_for_prompt(), EfbFormModel::field_types_for_prompt(), EfbFormModel::customization_capabilities_for_prompt() ) as $prompt ) {
+			$this->assertDoesNotMatchRegularExpression( '/Free Plus|licen[cs]e|upgrade|purchase/i', $prompt );
+		}
+		$catalog = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Efb/efb-capability-catalog.json' );
+		$this->assertStringNotContainsString( 'requires_pro', $catalog );
+		$this->assertStringNotContainsString( '"plan": "pro"', $catalog );
 	}
 
 	public function test_quantity_checklist_settings(): void {
@@ -221,7 +198,6 @@ final class EfbCapabilityCatalogTest extends TestCase {
 
 		// chlRadio exists in stored forms but not in EFB's palette.
 		$chl_radio = EfbFormModel::field_type( 'chlRadio' );
-		$this->assertSame( 'pro', $chl_radio['plan'] );
 		$this->assertArrayNotHasKey( 'ai_create', array_filter( $chl_radio, static fn ( $v, $k ): bool => 'ai_create' === $k && $v, ARRAY_FILTER_USE_BOTH ) );
 	}
 
@@ -255,10 +231,6 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		// EFB writes the captions to the bare `on`/`off` keys.
 		$this->assertSame( 'on', EfbFormModel::field_property( 'switch_on_text' )['storage_key'] );
 		$this->assertSame( 'off', EfbFormModel::field_property( 'switch_off_text' )['storage_key'] );
-
-		// Its colour pickers sit behind EFB's Pro padlock; the captions do not.
-		$this->assertTrue( EfbFormModel::requires_pro_property( 'switch_on_color' ) );
-		$this->assertFalse( EfbFormModel::requires_pro_property( 'switch_on_text' ) );
 	}
 
 	public function test_screen_recorder_has_no_camera_controls_and_records_its_limits(): void {
@@ -289,22 +261,7 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		$this->assertStringContainsString( 'secure context', $notes );
 	}
 
-	public function test_mobile_settings_are_marked_pro_like_efb_marks_them(): void {
-		// EFB wraps every mobile block in efbMobileProControlEfb(), which padlocks
-		// the controls on a Free install. Writing those keys anyway would move
-		// settings the admin can neither see nor undo.
-		foreach ( array( 'mobile_width', 'mobile_label_position', 'mobile_label_size', 'mobile_label_align', 'mobile_help_align', 'mobile_hide_label', 'mobile_hide_help', 'mobile_option_columns' ) as $property ) {
-			$this->assertTrue( EfbFormModel::requires_pro_property( $property ), $property . ' is behind EFB\'s mobile padlock' );
-		}
-		$this->assertTrue( EfbFormModel::requires_pro_form_property( 'global_mobile_hide_labels' ) );
-
-		// The desktop equivalents are ordinary settings on every plan.
-		foreach ( array( 'width', 'label_size', 'label_align', 'help_align', 'corner', 'css_classes' ) as $property ) {
-			$this->assertFalse( EfbFormModel::requires_pro_property( $property ), $property . ' must stay ungated' );
-		}
-
-		// Gating belongs to the licence-aware controller, so the validator still
-		// passes them through.
+	public function test_mobile_settings_are_writable_without_a_licence_gate(): void {
 		$ops = EfbCustomizeSkill::validate_ops_verbose(
 			array( array( 'op' => 'set_field_property', 'target' => 'Name', 'property' => 'mobile_width', 'value' => 'full' ) ),
 			array( array( 'id' => 'name', 'label' => 'Name', 'type' => 'text' ) )
@@ -371,11 +328,6 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		$this->assertSame( 'invalid_property_value:record_quality', $result['dropped'][1]['reason'] );
 		$this->assertSame( 'property_not_available_for_type:recorder_watermark:audio_recorder', $result['dropped'][2]['reason'] );
 		$this->assertSame( 'property_not_available_for_type:recorder_facing:screen_recorder', $result['dropped'][3]['reason'] );
-
-		// EFB's palette marks all three Pro, so a Free install cannot render them.
-		$this->assertTrue( EfbFormModel::requires_pro_field( 'audio_recorder' ) );
-		$this->assertTrue( EfbFormModel::requires_pro_field( 'video_recorder' ) );
-		$this->assertTrue( EfbFormModel::requires_pro_field( 'screen_recorder' ) );
 	}
 
 	public function test_dadfile_extras_do_not_leak_onto_the_plain_file_field(): void {
@@ -651,9 +603,6 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		$this->assertSame( array( 'classic', 'bar', 'segments', 'ring' ), EfbFormModel::form_property( 'progress_style' )['values'] );
 		$this->assertSame( 'classic', EfbFormModel::form_property( 'steps_style' )['default'] );
 		$this->assertSame( 'classic', EfbFormModel::form_property( 'progress_style' )['default'] );
-		foreach ( array( 'hide_steps_row', 'hide_progress_bar', 'steps_style', 'progress_style' ) as $key ) {
-			$this->assertFalse( EfbFormModel::requires_pro_form_property( $key ), $key . ' has no Pro lock in EFB' );
-		}
 
 		// A new form keeps EFB's own defaults and carries no style key, so EFB draws classic.
 		$form = EfbFormModel::template( 'form_settings' );

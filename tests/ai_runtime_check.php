@@ -7,15 +7,15 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\CopilotController;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Api\CopilotController;
+use WSAISA\Providers\ProviderManager;
 
 wp_set_current_user( 1 );
 
-$original_logs = get_option( 'aisaautopilot_logs', null );
+$original_logs = get_option( 'wsaisa_logs', null );
 $action_id     = '';
 
 try {
@@ -43,11 +43,11 @@ try {
 	}
 } finally {
 	if ( '' !== $action_id ) {
-		delete_transient( 'aisaautopilot_action_' . $action_id );
+		delete_transient( 'wsaisa_action_' . $action_id );
 	}
 	if ( null === $original_logs ) {
-		delete_option( 'aisaautopilot_logs' );
+		delete_option( 'wsaisa_logs' );
 	} else {
-		update_option( 'aisaautopilot_logs', $original_logs, false );
+		update_option( 'wsaisa_logs', $original_logs, false );
 	}
 }

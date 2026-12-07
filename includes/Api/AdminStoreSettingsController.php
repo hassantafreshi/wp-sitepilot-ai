@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Core\Settings;
 
 /**
- * Restricted updates for the two real Store Copilot preferences.
+ * Restricted updates for the two real Store Assistant preferences.
  *
  * This route is intentionally available to a site administrator even when
  * WooCommerce is currently unavailable. It stores a preference only; it never
@@ -19,7 +19,7 @@ final class AdminStoreSettingsController {
 		if ( ! $request->has_param( 'enabled' ) || ! $request->has_param( 'enable_search' ) ) {
 			return $this->error(
 				'store_settings_incomplete',
-				__( 'Both Store Copilot settings are required.', 'ai-site-assistant-autopilot' )
+				__( 'Both Store Assistant settings are required.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 

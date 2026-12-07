@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Admin\HealthDiagnostics;
+use WSAISA\Admin\HealthDiagnostics;
 
 /**
  * Runs the saved-config Health diagnostic report.
@@ -22,7 +22,7 @@ final class HealthController {
 				array(
 					'ok'      => false,
 					'code'    => 'health_diagnostics_failed',
-					'message' => __( 'Health checks could not be completed. Please try again.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Health checks could not be completed. Please try again.', 'whitestudio-ai-site-assistant' ),
 				),
 				500
 			);

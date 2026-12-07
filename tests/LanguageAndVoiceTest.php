@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Core\SiteLanguage;
-use AISAAutoPilot\Voice\VoiceTranscriber;
+use WSAISA\Core\SiteLanguage;
+use WSAISA\Voice\VoiceTranscriber;
 
 final class LanguageAndVoiceTest extends TestCase {
 	public function test_normalizes_wordpress_locales_to_bcp47(): void {

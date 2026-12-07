@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Core;
+namespace WSAISA\Core;
 
-use AISAAutoPilot\Chat\ConversationManager;
-use AISAAutoPilot\Connectors\NativeFormConnector;
-use AISAAutoPilot\Content\KnowledgeBase;
+use WSAISA\Chat\ConversationManager;
+use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Content\KnowledgeBase;
 
 /**
- * Carries data across the `sitepilot-ai` → `ai-site-assistant-autopilot` rename.
+ * Carries data across the `sitepilot-ai` → `whitestudio-ai-site-assistant` rename.
  *
  * Every persisted name the plugin owns changed with the rebrand: two custom
  * tables, the option keys, the two custom post types, the form-plan meta key,
@@ -25,11 +25,11 @@ use AISAAutoPilot\Content\KnowledgeBase;
 final class RebrandMigrator {
 
 	/** Set once the migration has completed, so it never runs twice. */
-	private const DONE_OPTION = 'aisaautopilot_rebrand_migrated';
+	private const DONE_OPTION = 'wsaisa_rebrand_migrated';
 
 	private const OLD_PREFIX    = 'sitepilot_';
 	private const OLD_AI_PREFIX = 'sitepilot_ai_';
-	private const NEW_PREFIX    = 'aisaautopilot_';
+	private const NEW_PREFIX    = 'wsaisa_';
 
 	/** Legacy table suffix => current table suffix. */
 	private const TABLES = array(
@@ -45,7 +45,7 @@ final class RebrandMigrator {
 
 	private const OLD_META_KEY = '_sitepilot_form_plan';
 	private const OLD_CRON     = 'sitepilot_ai_index_post';
-	private const NEW_CRON     = 'aisaautopilot_index_post';
+	private const NEW_CRON     = 'wsaisa_index_post';
 
 	/**
 	 * Migrate legacy data, unless this site has already been migrated.
@@ -176,7 +176,7 @@ final class RebrandMigrator {
 	 * Map a legacy key onto its new name, or null when it is not ours.
 	 *
 	 * `sitepilot_ai_` collapses to the new prefix because the product name now
-	 * carries the "AI" itself: `sitepilot_ai_settings` → `aisaautopilot_settings`.
+	 * carries the "AI" itself: `sitepilot_ai_settings` → `wsaisa_settings`.
 	 */
 	private static function rename_key( string $old ): ?string {
 		if ( str_starts_with( $old, self::OLD_AI_PREFIX ) ) {

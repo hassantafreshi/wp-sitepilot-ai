@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Support;
+namespace WSAISA\Support;
 
 /*
  * Exception messages here are never echoed: they travel back through the REST
@@ -10,8 +10,8 @@ namespace AISAAutoPilot\Support;
  */
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Core\Settings;
+use WSAISA\Logging\Logger;
 
 /**
  * Telegram Bot API handler for human handoff.
@@ -74,7 +74,7 @@ class HandoffTelegram {
 		if ( ! $this->is_configured() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Telegram not configured.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'Telegram not configured.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -90,7 +90,7 @@ class HandoffTelegram {
 			$this->logger->error( 'handoff_telegram', 'Invalid bot token format.' );
 			return array(
 				'ok'    => false,
-				'error' => __( 'Invalid Telegram bot token format.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'Invalid Telegram bot token format.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -132,7 +132,7 @@ class HandoffTelegram {
 					$this->logger->error( 'handoff_telegram', 'Invalid bot token (401).' );
 					return array(
 						'ok'    => false,
-						'error' => __( 'Telegram: invalid bot token.', 'ai-site-assistant-autopilot' ),
+						'error' => __( 'Telegram: invalid bot token.', 'whitestudio-ai-site-assistant' ),
 					);
 				}
 
@@ -140,7 +140,7 @@ class HandoffTelegram {
 					$this->logger->error( 'handoff_telegram', 'Bot blocked by user (403).' );
 					return array(
 						'ok'    => false,
-						'error' => __( 'Telegram: bot was blocked by the user.', 'ai-site-assistant-autopilot' ),
+						'error' => __( 'Telegram: bot was blocked by the user.', 'whitestudio-ai-site-assistant' ),
 					);
 				}
 
@@ -148,7 +148,7 @@ class HandoffTelegram {
 					$this->logger->error( 'handoff_telegram', 'Chat not found (404).' );
 					return array(
 						'ok'    => false,
-						'error' => __( 'Telegram: chat not found. Check Chat ID.', 'ai-site-assistant-autopilot' ),
+						'error' => __( 'Telegram: chat not found. Check Chat ID.', 'whitestudio-ai-site-assistant' ),
 					);
 				}
 
@@ -157,7 +157,7 @@ class HandoffTelegram {
 					$this->logger->info( 'handoff_telegram', 'Telegram rate limited the handoff request.' );
 					return array(
 						'ok'    => false,
-						'error' => __( 'Telegram is temporarily rate-limiting delivery.', 'ai-site-assistant-autopilot' ),
+						'error' => __( 'Telegram is temporarily rate-limiting delivery.', 'whitestudio-ai-site-assistant' ),
 					);
 				}
 
@@ -208,7 +208,7 @@ class HandoffTelegram {
 		// rather than reaching for cURL directly: wp_remote_post() respects the
 		// site's HTTP configuration — proxies, timeouts, SSL policy, filters —
 		// and keeps this plugin free of a direct ext-curl dependency.
-		$boundary = 'aisaautopilot' . wp_generate_password( 24, false );
+		$boundary = 'wsaisa' . wp_generate_password( 24, false );
 		$filename = str_replace( array( '"', "\r", "\n" ), '', basename( $file_path ) );
 		$eol      = "\r\n";
 
@@ -303,7 +303,7 @@ class HandoffTelegram {
 		if ( '' === $token ) {
 			return array(
 				'ok'      => false,
-				'message' => __( 'No bot token configured.', 'ai-site-assistant-autopilot' ),
+				'message' => __( 'No bot token configured.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -319,7 +319,7 @@ class HandoffTelegram {
 			if ( is_wp_error( $response ) ) {
 				return array(
 					'ok'      => false,
-					'message' => __( 'Network error: ', 'ai-site-assistant-autopilot' ) . $response->get_error_message(),
+					'message' => __( 'Network error: ', 'whitestudio-ai-site-assistant' ) . $response->get_error_message(),
 				);
 			}
 
@@ -332,7 +332,7 @@ class HandoffTelegram {
 					'ok'      => true,
 					'message' => sprintf(
 						/* translators: %s: bot username */
-						__( 'Connected as @%s', 'ai-site-assistant-autopilot' ),
+						__( 'Connected as @%s', 'whitestudio-ai-site-assistant' ),
 						$bot['username'] ?? 'unknown'
 					),
 				);
@@ -341,13 +341,13 @@ class HandoffTelegram {
 			if ( 401 === $code ) {
 				return array(
 					'ok'      => false,
-					'message' => __( 'Invalid bot token.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Invalid bot token.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
 			return array(
 				'ok'      => false,
-				'message' => __( 'Unexpected response (HTTP ', 'ai-site-assistant-autopilot' ) . $code . ')',
+				'message' => __( 'Unexpected response (HTTP ', 'whitestudio-ai-site-assistant' ) . $code . ')',
 			);
 
 		} catch ( \Throwable $e ) {

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Efb;
+namespace WSAISA\Efb;
 
 /**
  * Answers "how do I …?" questions about the Easy Form Builder editor from a

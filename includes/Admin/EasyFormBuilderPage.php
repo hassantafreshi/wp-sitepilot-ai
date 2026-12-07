@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Efb\EfbCustomizeSkill;
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Efb\EfbCustomizeSkill;
+use WSAISA\Logging\Logger;
 
 /**
- * Easy Form Builder copilot details: what the copilot may change in the form open in the
+ * Easy Form Builder assistant details: what the assistant may change in the form open in the
  * Easy Form Builder editor, what it may never touch, and the last change it applied.
  *
  * Proposals live in the Easy Form Builder editor, never on this page. The operation list is the
@@ -21,7 +21,7 @@ final class EasyFormBuilderPage {
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$health    = ( new EasyFormBuilderConnector() )->get_health();
@@ -39,12 +39,12 @@ final class EasyFormBuilderPage {
 			<section class="sp-screen">
 				<?php
 				Ui::page_header(
-					__( 'Easy Form Builder copilot', 'ai-site-assistant-autopilot' ),
-					__( 'What the copilot may change in the form open in the Easy Form Builder editor, and what it applied last.', 'ai-site-assistant-autopilot' ),
+					__( 'Easy Form Builder assistant', 'whitestudio-ai-site-assistant' ),
+					__( 'What the assistant may change in the form open in the Easy Form Builder editor, and what it applied last.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'   => ConnectionChip::derive(),
 						'action' => array(
-							'label' => __( 'Back to Integrations', 'ai-site-assistant-autopilot' ),
+							'label' => __( 'Back to Integrations', 'whitestudio-ai-site-assistant' ),
 							'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS ),
 						),
 					)
@@ -55,14 +55,14 @@ final class EasyFormBuilderPage {
 
 				<?php if ( $ready ) : ?>
 					<section class="sp-efbx-status is-ready" data-sp-efb-status aria-labelledby="sp-efbx-status-title">
-						<span class="sp-efbx-status__icon"><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
+						<span class="sp-efbx-status__icon"><?php echo wp_kses( $check, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 						<div class="sp-efbx-status__body">
 							<h2 class="sp-efbx-status__title" id="sp-efbx-status-title">
 							<?php
 							echo esc_html(
 								sprintf(
 									/* translators: %s: Easy Form Builder version. */
-									__( 'Connected to Easy Form Builder %s', 'ai-site-assistant-autopilot' ),
+									__( 'Connected to Easy Form Builder %s', 'whitestudio-ai-site-assistant' ),
 									(string) ( $health['version'] ?? '' )
 								)
 							);
@@ -74,34 +74,34 @@ final class EasyFormBuilderPage {
 								echo esc_html(
 									sprintf(
 										/* translators: %s: number of Easy Form Builder properties the AI may change. */
-										_n( '%s AI-writable property', '%s AI-writable properties', $writable, 'ai-site-assistant-autopilot' ),
+										_n( '%s AI-writable property', '%s AI-writable properties', $writable, 'whitestudio-ai-site-assistant' ),
 										number_format_i18n( $writable )
 									)
 								);
 								?>
 								</span>
-								<span class="sp-efbx-chip"><?php esc_html_e( 'Changes the open editor only', 'ai-site-assistant-autopilot' ); ?></span>
+								<span class="sp-efbx-chip"><?php esc_html_e( 'Changes the open editor only', 'whitestudio-ai-site-assistant' ); ?></span>
 							</div>
 						</div>
-						<a class="sp-efbx-button" href="<?php echo esc_url( admin_url( 'admin.php?page=Emsfb' ) ); ?>"><?php esc_html_e( 'Open EFB forms', 'ai-site-assistant-autopilot' ); ?></a>
+						<a class="sp-efbx-button" href="<?php echo esc_url( admin_url( 'admin.php?page=Emsfb' ) ); ?>"><?php esc_html_e( 'Open EFB forms', 'whitestudio-ai-site-assistant' ); ?></a>
 					</section>
 				<?php else : ?>
 					<section class="sp-efbx-status is-off" data-sp-efb-status aria-labelledby="sp-efbx-status-title">
 						<div class="sp-efbx-status__body">
 							<h2 class="sp-efbx-status__title" id="sp-efbx-status-title">
-								<?php echo esc_html( $active ? __( 'Easy Form Builder needs attention', 'ai-site-assistant-autopilot' ) : __( 'Easy Form Builder is not active', 'ai-site-assistant-autopilot' ) ); ?>
+								<?php echo esc_html( $active ? __( 'Easy Form Builder needs attention', 'whitestudio-ai-site-assistant' ) : __( 'Easy Form Builder is not active', 'whitestudio-ai-site-assistant' ) ); ?>
 							</h2>
 							<?php if ( $active ) : ?>
 								<p class="sp-efbx-status__text"><?php echo esc_html( (string) ( $health['notes'] ?? '' ) ); ?></p>
 							<?php endif; ?>
-							<p class="sp-efbx-status__text"><?php esc_html_e( 'The copilot works inside the Easy Form Builder editor, version 4.1 or newer. Simple forms still work with Form Studio.', 'ai-site-assistant-autopilot' ); ?></p>
+							<p class="sp-efbx-status__text"><?php esc_html_e( 'The assistant works inside the Easy Form Builder editor, version 4.1 or newer. Simple forms still work with Form Studio.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</div>
 						<?php if ( $active ) : ?>
-							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugins.php?s=easy+form+builder' ) ); ?>"><?php esc_html_e( 'Open Plugins to update it', 'ai-site-assistant-autopilot' ); ?></a>
+							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugins.php?s=easy+form+builder' ) ); ?>"><?php esc_html_e( 'Open Plugins to update it', 'whitestudio-ai-site-assistant' ); ?></a>
 						<?php elseif ( $installed ) : ?>
-							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugins.php?s=easy+form+builder' ) ); ?>"><?php esc_html_e( 'Activate Easy Form Builder', 'ai-site-assistant-autopilot' ); ?></a>
+							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugins.php?s=easy+form+builder' ) ); ?>"><?php esc_html_e( 'Activate Easy Form Builder', 'whitestudio-ai-site-assistant' ); ?></a>
 						<?php else : ?>
-							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugin-install.php?s=easy+form+builder&tab=search&type=term' ) ); ?>"><?php esc_html_e( 'Install Easy Form Builder', 'ai-site-assistant-autopilot' ); ?></a>
+							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugin-install.php?s=easy+form+builder&tab=search&type=term' ) ); ?>"><?php esc_html_e( 'Install Easy Form Builder', 'whitestudio-ai-site-assistant' ); ?></a>
 						<?php endif; ?>
 					</section>
 				<?php endif; ?>
@@ -109,8 +109,8 @@ final class EasyFormBuilderPage {
 					<div class="sp-efbx-grid">
 						<section class="sp-efbx-card sp-efbx-ops<?php echo $ready ? '' : ' is-muted'; ?>" aria-labelledby="sp-efbx-ops-title">
 							<div class="sp-efbx-card__head">
-								<h2 class="sp-efbx-card__title" id="sp-efbx-ops-title"><?php esc_html_e( 'What the AI may change', 'ai-site-assistant-autopilot' ); ?></h2>
-								<p class="sp-efbx-card__text"><?php esc_html_e( 'The server checks every proposal against this list before the editor shows it.', 'ai-site-assistant-autopilot' ); ?></p>
+								<h2 class="sp-efbx-card__title" id="sp-efbx-ops-title"><?php esc_html_e( 'What the AI may change', 'whitestudio-ai-site-assistant' ); ?></h2>
+								<p class="sp-efbx-card__text"><?php esc_html_e( 'The server checks every proposal against this list before the editor shows it.', 'whitestudio-ai-site-assistant' ); ?></p>
 							</div>
 							<?php foreach ( $this->operation_groups( $catalog ) as $group ) : ?>
 								<h3 class="sp-efbx-group"><?php echo esc_html( $group['title'] ); ?></h3>
@@ -132,7 +132,7 @@ final class EasyFormBuilderPage {
 
 						<div class="sp-efbx-side">
 							<section class="sp-efbx-card sp-efbx-last" aria-labelledby="sp-efbx-last-title" data-sp-efb-last>
-								<h2 class="sp-efbx-card__title" id="sp-efbx-last-title"><?php esc_html_e( 'Last change applied', 'ai-site-assistant-autopilot' ); ?></h2>
+								<h2 class="sp-efbx-card__title" id="sp-efbx-last-title"><?php esc_html_e( 'Last change applied', 'whitestudio-ai-site-assistant' ); ?></h2>
 								<?php if ( $last['applied'] ) : ?>
 									<p class="sp-efbx-last__message" dir="auto"><?php echo esc_html( $last['message'] ); ?></p>
 									<p class="sp-efbx-last__meta">
@@ -143,7 +143,7 @@ final class EasyFormBuilderPage {
 											echo esc_html(
 												sprintf(
 													/* translators: %s: trace identifier of the applied change. */
-													__( 'Trace %s', 'ai-site-assistant-autopilot' ),
+													__( 'Trace %s', 'whitestudio-ai-site-assistant' ),
 													$last['trace']
 												)
 											);
@@ -152,13 +152,13 @@ final class EasyFormBuilderPage {
 										<?php endif; ?>
 									</p>
 								<?php else : ?>
-									<p class="sp-efbx-last__empty"><?php esc_html_e( 'Nothing applied yet. Proposals are made from the chat button inside the Easy Form Builder editor.', 'ai-site-assistant-autopilot' ); ?></p>
+									<p class="sp-efbx-last__empty"><?php esc_html_e( 'Nothing applied yet. Proposals are made from the chat button inside the Easy Form Builder editor.', 'whitestudio-ai-site-assistant' ); ?></p>
 								<?php endif; ?>
-								<a class="sp-efbx-button is-block" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_LOGS ) ); ?>"><?php esc_html_e( 'Open activity log', 'ai-site-assistant-autopilot' ); ?></a>
+								<a class="sp-efbx-button is-block" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_LOGS ) ); ?>"><?php esc_html_e( 'Open activity log', 'whitestudio-ai-site-assistant' ); ?></a>
 							</section>
 							<section class="sp-efbx-card sp-efbx-note" aria-labelledby="sp-efbx-note-title">
-								<h2 class="sp-efbx-note__title" id="sp-efbx-note-title"><?php esc_html_e( 'Nothing is saved on its own', 'ai-site-assistant-autopilot' ); ?></h2>
-								<p class="sp-efbx-note__text"><?php esc_html_e( 'The copilot only changes the form open in the editor. Your form is saved when you press Save in Easy Form Builder.', 'ai-site-assistant-autopilot' ); ?></p>
+								<h2 class="sp-efbx-note__title" id="sp-efbx-note-title"><?php esc_html_e( 'Nothing is saved on its own', 'whitestudio-ai-site-assistant' ); ?></h2>
+								<p class="sp-efbx-note__text"><?php esc_html_e( 'The assistant only changes the form open in the editor. Your form is saved when you press Save in Easy Form Builder.', 'whitestudio-ai-site-assistant' ); ?></p>
 							</section>
 						</div>
 					</div>
@@ -182,7 +182,7 @@ final class EasyFormBuilderPage {
 			'field_types'      => 0,
 			'blocked'          => array(),
 		);
-		$file    = AISAAUTOPILOT_DIR . self::CATALOG;
+		$file    = WSAISA_DIR . self::CATALOG;
 		if ( ! is_readable( $file ) ) {
 			return $summary;
 		}
@@ -208,61 +208,61 @@ final class EasyFormBuilderPage {
 	}
 
 	/**
-	 * Operations the copilot executes, grouped for reading, followed by the areas it never touches.
+	 * Operations the assistant executes, grouped for reading, followed by the areas it never touches.
 	 *
 	 * @param array{field_properties:int,form_properties:int,field_types:int,blocked:array<int,string>} $catalog
 	 * @return array<int, array{title:string, rows:array<int, array{op:string,label:string,tag:string,tone:string,blocked:bool}>}>
 	 */
 	private function operation_groups( array $catalog ): array {
-		$allowed = __( 'Allowed', 'ai-site-assistant-autopilot' );
-		$checked = __( 'Checked', 'ai-site-assistant-autopilot' );
+		$allowed = __( 'Allowed', 'whitestudio-ai-site-assistant' );
+		$checked = __( 'Checked', 'whitestudio-ai-site-assistant' );
 		$labels  = array(
-			'set_form_name'      => array( 'form', __( 'Rename the form', 'ai-site-assistant-autopilot' ), $checked ),
-			'set_confirmation'   => array( 'form', __( 'Change the message shown after sending', 'ai-site-assistant-autopilot' ), $checked ),
+			'set_form_name'      => array( 'form', __( 'Rename the form', 'whitestudio-ai-site-assistant' ), $checked ),
+			'set_confirmation'   => array( 'form', __( 'Change the message shown after sending', 'whitestudio-ai-site-assistant' ), $checked ),
 			'set_form_property'  => array(
 				'form',
 				sprintf(
 					/* translators: %s: number of form settings the AI may change. */
-					_n( 'Change the %s form setting marked AI-writable', 'Change one of %s form settings marked AI-writable', $catalog['form_properties'], 'ai-site-assistant-autopilot' ),
+					_n( 'Change the %s form setting marked AI-writable', 'Change one of %s form settings marked AI-writable', $catalog['form_properties'], 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( $catalog['form_properties'] )
 				),
 				$checked,
 			),
-			'add_step'           => array( 'form', __( 'Add a step to a multi-step form', 'ai-site-assistant-autopilot' ), $allowed ),
+			'add_step'           => array( 'form', __( 'Add a step to a multi-step form', 'whitestudio-ai-site-assistant' ), $allowed ),
 			'add_field'          => array(
 				'fields',
 				sprintf(
 					/* translators: %s: number of field types the AI may create. */
-					_n( 'Add a field of the %s allowed type', 'Add a field of one of %s allowed types', $catalog['field_types'], 'ai-site-assistant-autopilot' ),
+					_n( 'Add a field of the %s allowed type', 'Add a field of one of %s allowed types', $catalog['field_types'], 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( $catalog['field_types'] )
 				),
 				$allowed,
 			),
-			'set_field'          => array( 'fields', __( 'Change a field’s label, placeholder, help text, width or whether it is required', 'ai-site-assistant-autopilot' ), $checked ),
+			'set_field'          => array( 'fields', __( 'Change a field’s label, placeholder, help text, width or whether it is required', 'whitestudio-ai-site-assistant' ), $checked ),
 			'set_field_property' => array(
 				'fields',
 				sprintf(
 					/* translators: %s: number of field settings the AI may change. */
-					_n( 'Change the %s field setting marked AI-writable', 'Change one of %s field settings marked AI-writable', $catalog['field_properties'], 'ai-site-assistant-autopilot' ),
+					_n( 'Change the %s field setting marked AI-writable', 'Change one of %s field settings marked AI-writable', $catalog['field_properties'], 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( $catalog['field_properties'] )
 				),
 				$checked,
 			),
-			'remove_field'       => array( 'fields', __( 'Remove a field and its settings', 'ai-site-assistant-autopilot' ), $checked ),
-			'add_option'         => array( 'choices', __( 'Add a choice to a select, radio or checkbox', 'ai-site-assistant-autopilot' ), $allowed ),
-			'remove_option'      => array( 'choices', __( 'Remove a choice', 'ai-site-assistant-autopilot' ), $checked ),
+			'remove_field'       => array( 'fields', __( 'Remove a field and its settings', 'whitestudio-ai-site-assistant' ), $checked ),
+			'add_option'         => array( 'choices', __( 'Add a choice to a select, radio or checkbox', 'whitestudio-ai-site-assistant' ), $allowed ),
+			'remove_option'      => array( 'choices', __( 'Remove a choice', 'whitestudio-ai-site-assistant' ), $checked ),
 		);
 		$groups  = array(
 			'form'    => array(
-				'title' => __( 'Form', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'Form', 'whitestudio-ai-site-assistant' ),
 				'rows'  => array(),
 			),
 			'fields'  => array(
-				'title' => __( 'Fields', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'Fields', 'whitestudio-ai-site-assistant' ),
 				'rows'  => array(),
 			),
 			'choices' => array(
-				'title' => __( 'Choices', 'ai-site-assistant-autopilot' ),
+				'title' => __( 'Choices', 'whitestudio-ai-site-assistant' ),
 				'rows'  => array(),
 			),
 		);
@@ -280,14 +280,14 @@ final class EasyFormBuilderPage {
 		}
 
 		$never = array(
-			'title' => __( 'Only in Easy Form Builder', 'ai-site-assistant-autopilot' ),
+			'title' => __( 'Only in Easy Form Builder', 'whitestudio-ai-site-assistant' ),
 			'rows'  => array(),
 		);
 		foreach ( $catalog['blocked'] as $item ) {
 			$never['rows'][] = array(
 				'op'      => '',
 				'label'   => $this->blocked_label( $item ),
-				'tag'     => __( 'Never', 'ai-site-assistant-autopilot' ),
+				'tag'     => __( 'Never', 'whitestudio-ai-site-assistant' ),
 				'tone'    => 'err',
 				'blocked' => true,
 			);
@@ -303,14 +303,14 @@ final class EasyFormBuilderPage {
 
 	private function blocked_label( string $item ): string {
 		$labels = array(
-			'global settings'                         => __( 'Easy Form Builder global settings', 'ai-site-assistant-autopilot' ),
-			'add-on activation'                       => __( 'Turning add-ons on or off', 'ai-site-assistant-autopilot' ),
-			'credentials and API keys'                => __( 'Credentials and API keys', 'ai-site-assistant-autopilot' ),
-			'payment gateway and price configuration' => __( 'Payment gateways and prices', 'ai-site-assistant-autopilot' ),
-			'raw HTML'                                => __( 'Raw HTML', 'ai-site-assistant-autopilot' ),
-			'unallowlisted URLs'                      => __( 'Links to addresses that are not allowed', 'ai-site-assistant-autopilot' ),
-			'conditional-logic rules'                 => __( 'Conditional logic rules', 'ai-site-assistant-autopilot' ),
-			'submission data'                         => __( 'Submitted entries', 'ai-site-assistant-autopilot' ),
+			'global settings'                         => __( 'Easy Form Builder global settings', 'whitestudio-ai-site-assistant' ),
+			'add-on activation'                       => __( 'Turning add-ons on or off', 'whitestudio-ai-site-assistant' ),
+			'credentials and API keys'                => __( 'Credentials and API keys', 'whitestudio-ai-site-assistant' ),
+			'payment gateway and price configuration' => __( 'Payment gateways and prices', 'whitestudio-ai-site-assistant' ),
+			'raw HTML'                                => __( 'Raw HTML', 'whitestudio-ai-site-assistant' ),
+			'unallowlisted URLs'                      => __( 'Links to addresses that are not allowed', 'whitestudio-ai-site-assistant' ),
+			'conditional-logic rules'                 => __( 'Conditional logic rules', 'whitestudio-ai-site-assistant' ),
+			'submission data'                         => __( 'Submitted entries', 'whitestudio-ai-site-assistant' ),
 		);
 
 		return $labels[ $item ] ?? $item;
@@ -332,7 +332,7 @@ final class EasyFormBuilderPage {
 
 			return array(
 				'applied' => true,
-				'message' => '' !== $message ? $message : __( 'A change was applied in the editor.', 'ai-site-assistant-autopilot' ),
+				'message' => '' !== $message ? $message : __( 'A change was applied in the editor.', 'whitestudio-ai-site-assistant' ),
 				'when'    => false !== $timestamp ? (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $timestamp ) : '',
 				'trace'   => (string) ( $context['trace_id'] ?? '' ),
 			);

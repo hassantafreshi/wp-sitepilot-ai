@@ -1,6 +1,6 @@
 <?php
 /**
- * Local WordPress integration checks for Store Copilot's live settings.
+ * Local WordPress integration checks for Store Assistant's live settings.
  *
  * The suite never calls an AI provider and never creates a WooCommerce object.
  * It verifies the protected preference route and the disabled smart-search
@@ -9,12 +9,12 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\WooCommerceController;
-use AISAAutoPilot\Connectors\WooCommerceProductSkill;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Api\WooCommerceController;
+use WSAISA\Connectors\WooCommerceProductSkill;
+use WSAISA\Core\Settings;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
@@ -31,7 +31,7 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 
 $dispatch = static function ( int $user_id, array $params ): \WP_REST_Response {
 	wp_set_current_user( $user_id );
-	$request = new \WP_REST_Request( 'POST', '/aisaautopilot/v1/woocommerce/admin-settings' );
+	$request = new \WP_REST_Request( 'POST', '/wsaisa/v1/woocommerce/admin-settings' );
 	foreach ( $params as $key => $value ) {
 		$request->set_param( $key, $value );
 	}
@@ -55,14 +55,14 @@ try {
 	do_action( 'rest_api_init' );
 	$routes = rest_get_server()->get_routes();
 	$check(
-		isset( $routes['/aisaautopilot/v1/woocommerce/admin-settings'] )
-		&& isset( $routes['/aisaautopilot/v1/woocommerce/smart-search'] ),
+		isset( $routes['/wsaisa/v1/woocommerce/admin-settings'] )
+		&& isset( $routes['/wsaisa/v1/woocommerce/smart-search'] ),
 		'Store settings and the explicitly gated protected search route are registered'
 	);
 
 	$subscriber_id = wp_insert_user(
 		array(
-			'user_login' => 'aisaautopilot_store_' . wp_generate_password( 12, false, false ),
+			'user_login' => 'wsaisa_store_' . wp_generate_password( 12, false, false ),
 			'user_pass'  => wp_generate_password( 24, true, true ),
 			'user_email' => 'store-' . wp_generate_password( 12, false, false ) . '@example.test',
 			'role'       => 'subscriber',
@@ -111,7 +111,7 @@ try {
 		'Paused Store connector blocks proposal creation server-side before a provider call'
 	);
 	wp_set_current_user( 1 );
-	$disabled_read = rest_do_request( new \WP_REST_Request( 'GET', '/aisaautopilot/v1/woocommerce/categories' ) );
+	$disabled_read = rest_do_request( new \WP_REST_Request( 'GET', '/wsaisa/v1/woocommerce/categories' ) );
 	$disabled_read_status = $disabled_read instanceof \WP_REST_Response ? $disabled_read->get_status() : 0;
 	$check(
 		in_array( $disabled_read_status, array( 401, 403 ), true ),

@@ -9,10 +9,10 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
@@ -30,7 +30,7 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 
 $dispatch = static function ( int $user_id, array $params ): \WP_REST_Response {
 	wp_set_current_user( $user_id );
-	$request = new \WP_REST_Request( 'POST', '/aisaautopilot/v1/handoff/admin-settings' );
+	$request = new \WP_REST_Request( 'POST', '/wsaisa/v1/handoff/admin-settings' );
 	foreach ( $params as $key => $value ) {
 		$request->set_param( $key, $value );
 	}
@@ -66,13 +66,13 @@ try {
 	do_action( 'rest_api_init' );
 	$routes = rest_get_server()->get_routes();
 	$check(
-		isset( $routes['/aisaautopilot/v1/handoff/admin-settings'] ),
+		isset( $routes['/wsaisa/v1/handoff/admin-settings'] ),
 		'Human handoff stores channel settings through a separate protected route'
 	);
 
 	$subscriber_id = wp_insert_user(
 		array(
-			'user_login' => 'aisaautopilot_handoff_' . wp_generate_password( 12, false, false ),
+			'user_login' => 'wsaisa_handoff_' . wp_generate_password( 12, false, false ),
 			'user_pass'  => wp_generate_password( 24, true, true ),
 			'user_email' => 'handoff-' . wp_generate_password( 12, false, false ) . '@example.test',
 			'role'       => 'subscriber',
@@ -149,12 +149,12 @@ try {
 	// Details the handoff card asks for.
 	$fields_request = static function ( int $user_id, $fields ): \WP_REST_Response {
 		wp_set_current_user( $user_id );
-		$request = new \WP_REST_Request( 'POST', '/aisaautopilot/v1/handoff/visitor-fields' );
+		$request = new \WP_REST_Request( 'POST', '/wsaisa/v1/handoff/visitor-fields' );
 		$request->set_param( 'fields', $fields );
 		return rest_do_request( $request );
 	};
 	$check(
-		isset( $routes['/aisaautopilot/v1/handoff/visitor-fields'] )
+		isset( $routes['/wsaisa/v1/handoff/visitor-fields'] )
 		&& array(
 			'name'    => 'off',
 			'email'   => 'off',
@@ -198,7 +198,7 @@ try {
 
 	wp_set_current_user( 1 );
 	ob_start();
-	( new \AISAAutoPilot\Admin\AnswerDeskHandoffPage() )->render();
+	( new \WSAISA\Admin\AnswerDeskHandoffPage() )->render();
 	$page_html = (string) ob_get_clean();
 	$check(
 		false !== strpos( $page_html, 'data-sp-handoff-details-form' )

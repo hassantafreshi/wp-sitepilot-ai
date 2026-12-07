@@ -11,14 +11,14 @@ if ( ! in_array( $mode, array( 'create', 'delete' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-const OPTION = 'aisaautopilot_local_browser_user';
+const OPTION = 'wsaisa_local_browser_user';
 
-$locale = (string) getenv( 'AISAAUTOPILOT_BROWSER_LOCALE' );
+$locale = (string) getenv( 'WSAISA_BROWSER_LOCALE' );
 if ( '' !== $locale && 1 !== preg_match( '/^[A-Za-z]{2,3}_[A-Za-z]{2,4}$/', $locale ) ) {
-	fwrite( STDERR, "AISAAUTOPILOT_BROWSER_LOCALE must be a locale such as fa_IR.\n" );
+	fwrite( STDERR, "WSAISA_BROWSER_LOCALE must be a locale such as fa_IR.\n" );
 	exit( 64 );
 }
 
@@ -43,7 +43,7 @@ if ( is_array( $existing ) && ! empty( $existing['user_id'] ) && get_userdata( (
 	exit( 0 );
 }
 
-$username = 'aisaautopilot_release_qa_' . strtolower( wp_generate_password( 8, false, false ) );
+$username = 'wsaisa_release_qa_' . strtolower( wp_generate_password( 8, false, false ) );
 $password = wp_generate_password( 28, true, true );
 $email    = $username . '@example.test';
 $user_id  = wp_create_user( $username, $password, $email );

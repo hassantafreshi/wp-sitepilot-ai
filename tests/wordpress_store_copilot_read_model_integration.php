@@ -1,18 +1,18 @@
 <?php
 /**
- * Local WordPress integration check for Store Copilot's read-only product row.
+ * Local WordPress integration check for Store Assistant's read-only product row.
  * It creates one exact temporary draft product and deletes that exact post in
  * finally. No provider, order, publish, edit, bulk, or refund action occurs.
  */
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\StoreCopilotPage;
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Admin\StoreCopilotPage;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Core\Settings;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
@@ -44,7 +44,7 @@ try {
 	if ( ! WooCommerceConnector::is_active() ) {
 		$check( true, 'Store read model safely returns no product rows while WooCommerce is inactive' );
 	} else {
-		$title      = 'AISAAutoPilot Store Read Model ' . wp_generate_password( 12, false, false );
+		$title      = 'AI Site Assistant Store Read Model ' . wp_generate_password( 12, false, false );
 		$created_product = wp_insert_post(
 			array(
 				'post_type'   => 'product',
@@ -56,7 +56,7 @@ try {
 		$product_id = is_wp_error( $created_product ) ? 0 : (int) $created_product;
 		$check( $product_id > 0, 'Store read-model fixture creates one named Woo product safely' );
 		if ( $product_id > 0 ) {
-			update_post_meta( $product_id, '_aisaautopilot_generated', '1' );
+			update_post_meta( $product_id, '_wsaisa_generated', '1' );
 		}
 
 		$rows = WooCommerceConnector::recent_products( 20 );
@@ -75,7 +75,7 @@ try {
 			&& '' !== $row['origin']
 			&& '' !== $row['status']
 			&& 'draft' === get_post_status( $product_id ),
-			'Read model returns the exact temporary AutoPilot draft with its source marker and localized status label'
+			'Read model returns the exact temporary AI Site Assistant draft with its source marker and localized status label'
 		);
 
 		$_GET['tab'] = 'products';
@@ -84,7 +84,7 @@ try {
 		$markup = (string) ob_get_clean();
 		$check(
 			false !== strpos( $markup, $title )
-			&& false !== strpos( $markup, 'Created by AutoPilot' )
+			&& false !== strpos( $markup, 'Created by AI Site Assistant' )
 			&& false !== strpos( $markup, 'data-sp-store-product-generated="1"' )
 			&& false === strpos( $markup, 'action=edit' ),
 			'Products tab renders the real source-marked draft as read-only markup without an edit link'

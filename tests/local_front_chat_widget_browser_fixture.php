@@ -8,8 +8,8 @@
  * and is a no-op without a snapshot. Nothing else is created: no posts, rows, users or keys.
  *
  * Environment:
- *   AISAAUTOPILOT_BROWSER_LOCALE          en_US (default) or any installed locale, e.g. fa_IR.
- *   AISAAUTOPILOT_FRONT_WIDGET_SCENARIO   main (default): an e-mail handoff channel is ready
+ *   WSAISA_BROWSER_LOCALE          en_US (default) or any installed locale, e.g. fa_IR.
+ *   WSAISA_FRONT_WIDGET_SCENARIO   main (default): an e-mail handoff channel is ready
  *                                         (recipient on .invalid, name optional, e-mail required)
  *                                         and voice input is on with read-aloud off.
  *                                         auto: as main, with automatic read-aloud on.
@@ -27,12 +27,12 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
-const FRONT_WIDGET_FIXTURE_OPTION = 'aisaautopilot_front_chat_widget_browser_fixture';
+const FRONT_WIDGET_FIXTURE_OPTION = 'wsaisa_front_chat_widget_browser_fixture';
 
 $restore = static function (): void {
 	$record = get_option( FRONT_WIDGET_FIXTURE_OPTION, null );
@@ -65,8 +65,8 @@ if ( 'restore' === $mode ) {
 // A crashed earlier run leaves its snapshot behind: put that state back first.
 $restore();
 
-$locale   = getenv( 'AISAAUTOPILOT_BROWSER_LOCALE' ) ?: 'en_US';
-$scenario = getenv( 'AISAAUTOPILOT_FRONT_WIDGET_SCENARIO' ) ?: 'main';
+$locale   = getenv( 'WSAISA_BROWSER_LOCALE' ) ?: 'en_US';
+$scenario = getenv( 'WSAISA_FRONT_WIDGET_SCENARIO' ) ?: 'main';
 if ( ! preg_match( '/^[a-z]{2,3}_[A-Z]{2}$/', $locale ) || ! in_array( $scenario, array( 'main', 'auto', 'quiet' ), true ) ) {
 	fwrite( STDERR, "Invalid locale or scenario.\n" );
 	exit( 64 );

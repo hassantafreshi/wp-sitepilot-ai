@@ -10,8 +10,8 @@
 موکاپ یک فروشگاه نمایشی (Northwind) با گفت‌وگوی از پیش نوشته، popular questions ثابت و چرخهٔ خودکار voice می‌سازد. این‌ها ابزار prototype هستند و وارد محصول نمی‌شوند. سطح canonical همان renderer واقعی است:
 
 - `Core/Plugin::render_widget()` در `wp_footer`، فقط وقتی `Settings::answer_desk_enabled()` و `ChatWidget::should_render_widget()` هر دو درست‌اند؛
-- `Core/Plugin::enqueue_widget_assets()` با شیء محلی `AISAAutoPilotWidget`؛
-- shortcode `[aisaautopilot_chat]` از `ChatWidget::render_standalone()`.
+- `Core/Plugin::enqueue_widget_assets()` با شیء محلی `WSAISAWidget`؛
+- shortcode `[wsaisa_chat]` از `ChatWidget::render_standalone()`.
 
 S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نویسد. بازطراحی موکاپ از پیش روی همین renderer انجام شده است (شواهد تصویری ۲۰۲۶-۰۹-۱۵ در `test-artifacts/mockup-parity/widget-after/`) و baseline امروز آن را تأیید می‌کند. پس کار S3.3 **بستن شکاف‌های اندازه‌گیری‌شده، صداقت رابط و اثبات با browser matrix** است، نه ساختن دوباره.
 
@@ -22,7 +22,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 | ادعای رودمپ | نتیجهٔ وارسی T07 | شاهد |
 |---|---|---|
 | renderer canonical `ChatWidget` در `wp_footer` با دو دروازه | درست | `includes/Core/Plugin.php:65`، `:179`–`:186` |
-| assetها `widget.js` و `widget.css`؛ shortcode `[aisaautopilot_chat]` | درست | `Plugin.php:63`، `:125`–`:126` |
+| assetها `widget.js` و `widget.css`؛ shortcode `[wsaisa_chat]` | درست | `Plugin.php:63`، `:125`–`:126` |
 | `WidgetRenderer` و `chat-widget.*` بی‌hook | درست؛ در `includes/` هیچ ارجاعی جز خود کلاس نیست | grep؛ `tests/wordpress_answer_desk_lifecycle_integration.php` |
 | ویجت expand، handoff، ضبط صدا، گفتار مرورگر، suggestion، citation و typing دارد | درست | `widget.js` |
 | «`aria-live` در JS ندارد» | **کهنه.** `#spw-msgs` در PHP `role="log"` و `aria-live="polite"` دارد و وضعیت کارت انتقال `role="status"` و `aria-live="polite"`. آنچه واقعاً نیست: اعلام وضعیت ضبط، transcribe و خطای میکروفن برای صفحه‌خوان (فقط placeholder عوض می‌شود) | `ChatWidget.php:124`، `:228`؛ `widget.js:440`–`:451` |
@@ -33,7 +33,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 | مسیر | روش | مجوز | مصرف در `widget.js` | نکته |
 |---|---|---|---|---|
-| `/widget/settings` | GET | عمومی | T07: `getSettings()` در `init`، **روی هر بار بارگذاری صفحه**. از T10: **استفاده نمی‌شود**؛ همان داده‌ها در `AISAAutoPilotWidget` هستند (F-15) | اعتبارنامه یا قاعدهٔ استثنا برنمی‌گرداند. route حفظ می‌شود |
+| `/widget/settings` | GET | عمومی | T07: `getSettings()` در `init`، **روی هر بار بارگذاری صفحه**. از T10: **استفاده نمی‌شود**؛ همان داده‌ها در `WSAISAWidget` هستند (F-15) | اعتبارنامه یا قاعدهٔ استثنا برنمی‌گرداند. route حفظ می‌شود |
 | `/widget/ask` | POST | عمومی، 20 در ساعت (`RateLimiter` با `widget_text`) | `send()` | 403 `widget_disabled`، 400 `empty` و `question_too_long`، 429 `rate_limited` و `usage_cap_reached`، 503 `assistant_unavailable`. پاسخ موفق همان پوشهٔ `ChatEngine::result()` است (`answer`، `sources`، `status`، `clarify_options`، `handoff_offer`) به‌اضافهٔ `conversation_id` وقتی logging روشن است. از T10 هر رد `message` دارد و هیچ ردی `answer` ندارد (F-14) |
 | `/widget/conversation` | POST | عمومی | استفاده نمی‌شود | همیشه `messages: []` برمی‌گرداند. ثبت نوبت‌ها در خود `/widget/ask` انجام می‌شود |
 | `/widget/handoff` | POST | عمومی، 5 در ساعت | `requestHandoff()` | ارسال هم‌زمان به همهٔ کانال‌های آماده؛ قرارداد کامل در `docs/technical/ANSWER_DESK_FA.md` |
@@ -136,9 +136,9 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 - **Stop و Try again:** دکمهٔ send در busy به Stop تبدیل می‌شود؛ خطا دکمهٔ «Try again» دارد که همان پرسش را بدون تکرار حباب کاربر دوباره می‌فرستد. از T10: برچسب «Stop waiting for the reply» با یادداشت `[data-spw-note="stopped"]`، و «Try again» فقط برای خطای گذرا.
 - **Markdown امن و گزینه‌های clarify (T10):** پاسخ Markdown با DOM رندر می‌شود؛ `clarify_options` به‌صورت دکمه‌هایی زیر پاسخ که فقط composer را پر می‌کنند. موکاپ پاسخ قالب‌بندی‌شده یا پرسش روشن‌کننده ندارد.
 - **rate limit:** 20 پرسش و 5 انتقال در ساعت برای هر شناسهٔ بازدیدکننده؛ پیام سرور با retry نمایش داده می‌شود.
-- **shortcode** `[aisaautopilot_chat]`.
+- **shortcode** `[wsaisa_chat]`.
 - **تنظیمات عمیق ظاهر:** تم تیره، دوازده رنگ بخش، چهار آیکون، چهار جایگاه، گوشه‌ها، `prefers-contrast: more` و `@media print`.
-- **پرش به آخرین پیام**، **nudge یک‌بار در session**، **باز شدن با `#aisaautopilot-chat`** و **`auto_open`**.
+- **پرش به آخرین پیام**، **nudge یک‌بار در session**، **باز شدن با `#wsaisa-chat`** و **`auto_open`**.
 
 ## تصمیم breakpoint
 
@@ -160,7 +160,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 | F-02 | ابعاد پیش‌فرض 380×550 و گوشهٔ 16px به‌جای 392×624 و 20px موکاپ، چون پیش‌فرض‌های `Settings` روی CSS می‌نشینند | baseline `panel {"width":380,"height":550}` | T08. **رفع شد:** پیش‌فرض 392×624 و 20px، مهاجرت 380×550. `panel_radius` نویسندهٔ UI دارد و مهاجرت داده نمی‌شود. browser در 1440: `{"width":392,"height":624,"radius":"20px"}` |
 | F-03 | نقطهٔ سبز «آنلاین» همیشه روشن است، بدون دادهٔ واقعی | `widget.css:197` | T08. **رفع شد:** از markup، CSS ویجت و پیش‌نمایش customiser (`.sp-wpanel__sub::before`) حذف شد |
 | F-04 | hit target دکمه‌های header 34×34 و composer 36×36؛ گیت T08 دست‌کم 44px است | baseline `hit` | T08: ناحیهٔ کلیک با pseudo-element بزرگ می‌شود و اندازهٔ دیداری موکاپ می‌ماند. **رفع شد:** اندازهٔ کلیک‌پذیر اندازه‌گیری‌شده با `elementFromPoint` بین 44×44 و 45×45 برای voice، expand، close، mic، send و بستن nudge؛ اندازهٔ دیداری 34 و 36 و 24 ماند. chip، پیوند footnote و دکمه‌های کارت انتقال متن‌دارند و در T17 سنجیده می‌شوند |
-| F-05 | پیش‌فرض‌های `title`، `subtitle` و `greeting` در `Settings::widget_defaults()` رشتهٔ انگلیسی ثابت‌اند، پس سایت فارسی بدون ویرایش مدیر «Hi! How can I help you?» می‌بیند | `baseline/fa_IR/widget-panel-390.png` | T08: وقتی مقدار ذخیره‌شده همان پیش‌فرض است، رشتهٔ ترجمه‌شده نمایش داده شود. **رفع شد** با `Settings::widget_copy()` برای عنوان، زیرعنوان، greeting و `conversation_notice`، در renderer، script data، REST، customiser و دو پیش‌نمایش مدیر. عنوان پیش‌فرض نام محصول است و در PO هم «AI Site Assistant AutoPilot» مانده |
+| F-05 | پیش‌فرض‌های `title`، `subtitle` و `greeting` در `Settings::widget_defaults()` رشتهٔ انگلیسی ثابت‌اند، پس سایت فارسی بدون ویرایش مدیر «Hi! How can I help you?» می‌بیند | `baseline/fa_IR/widget-panel-390.png` | T08: وقتی مقدار ذخیره‌شده همان پیش‌فرض است، رشتهٔ ترجمه‌شده نمایش داده شود. **رفع شد** با `Settings::widget_copy()` برای عنوان، زیرعنوان، greeting و `conversation_notice`، در renderer، script data، REST، customiser و دو پیش‌نمایش مدیر. عنوان پیش‌فرض نام محصول است و در PO هم «WhiteStudio AI Site Assistant» مانده |
 | F-06 | حباب پیام، chip و پرسش ستون `dir` ندارند؛ متن لاتین در سایت RTL نقطه‌گذاری را جابه‌جا نشان می‌دهد (همان یافتهٔ T04 در EFB) | `baseline/fa_IR/widget-fullscreen-1440.png` | T10. **رفع شد:** `dir="auto"` روی حباب هر نوبت، گزینهٔ clarify و یادداشت در JS، و greeting، chip، پرسش ستون، عنوان و زیرعنوان header و متن nudge در PHP. browser در fa_IR: حباب پاسخ لاتین `direction: ltr` داخل پنل RTL |
 | F-07 | Stop فقط `fetch` را abort می‌کند؛ سرور پاسخ را کامل و مصرف و (با logging) نوبت را ثبت می‌کند. برای 429 هم دکمهٔ «Try again» بی‌درنگ نمایش داده می‌شود | `widget.js:251`، `:324`؛ `ChatWidgetController.php:78`–`:111` | T10. **رفع شد:** برچسب «Stop waiting for the reply» (فارسی «توقف انتظار برای پاسخ»)، یادداشت `[data-spw-note="stopped"]` که می‌گوید سایت ممکن است پاسخ را تمام کند ولی اینجا نشان داده نمی‌شود، و `NO_RETRY` برای `rate_limited`، `usage_cap_reached`، `question_too_long`، `empty` و `widget_disabled`. browser: 503 با «Try again»، هر دو 429 و 400 بدون آن؛ پاسخ دیرِ درخواستِ متوقف‌شده در thread نمی‌نشیند. سمت سرور تغییر نکرد: درخواستی که رسیده لغوپذیر نیست |
 | F-08 | full screen scroll بدنه را قفل نمی‌کند | `setFull()` | T09. **رفع شد:** `lockPageScroll()` با snapshot دقیق inline `overflow` روی `html` و `body`؛ بدون snapshot، باز کردن قفل بی‌اثر است. browser در 1440 و 768، دو زبان: `overflow` هر دو `hidden`، تلاش برای scroll صفر پیکسل، و پس از Escape، کلیک scrim و بستن پنل مقدار دقیقاً به رشتهٔ خالی اولیه برگشت |
@@ -172,14 +172,14 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 | F-12 | دوازده کلید پیش‌فرض بدون نویسنده و خواننده | جدول تنظیمات | در T14 برای T21 ثبت شد. **تعریف شد در T73:** کلیدهای بازنشستهٔ طرح نخست، جمع‌شده در `Settings::WIDGET_RETIRED_DEFAULTS`، با کنترل زندهٔ جانشین هر کدام در `docs/technical/DATA_MODEL_FA.md`؛ حذف نمی‌شوند و T21 تصمیمی دربارهٔ آن‌ها ندارد |
 | F-13 | `clarify_options` پاسخ `ChatEngine` در ویجت رندر نمی‌شود و `answer` که Markdown است به‌صورت متن خام نمایش داده می‌شود | `ChatEngine.php:351`–`:353`، `widget.js:182` | T10. **رفع شد:** `renderAnswer()` پاراگراف، فهرست، عنوان، bold، italic، کد درون‌خطی و پیوند http/https را فقط با DOM API می‌سازد؛ `addClarifyOptions()` حداکثر 5 گزینه که فقط composer را پر می‌کنند (D-24). browser: `strong` 1، `ul` 1 با 2 `li`، `code` 1، پیوند امن با `noopener`، بدون نشانهٔ خام؛ کلیک گزینه composer را پر کرد و درخواستی نفرستاد. کد fenced و جدول پشتیبانی نمی‌شوند |
 | F-14 | پاسخ 400 `empty` کلید `answer` دارد و `widget.js` هر `data.answer` را موفق می‌خواند. کلاینت پرسش خالی نمی‌فرستد، پس فقط با درخواست دستی رخ می‌دهد | `ChatWidgetController.php:61`–`:68` | T10. **رفع شد در دو سو:** سرور برای `empty` کلید `message` می‌فرستد و `widget.js` فقط `ok && answer` را نوبت دستیار می‌داند. integration: 400 `empty` و `question_too_long` هر دو بدون `answer` |
-| F-15 | `GET /widget/settings` روی هر بارگذاری هر صفحه برای هر بازدیدکننده فرستاده می‌شود، حتی اگر پنل هرگز باز نشود | baseline `plugin requests before first send: ["GET widget/settings"]` | T10. **رفع شد با گزینهٔ دوم:** `getSettings()` حذف شد و `voiceEnabled` (تازه)، `voiceAuto` و `voiceName` از `AISAAutoPilotWidget` خوانده می‌شوند؛ بنابراین حتی پس از باز شدن پنل هم درخواست settings نیست. `voiceName` پیش‌فرض ثابت «Google UK English Female» را از دست داد، چون پیش‌تر ویجت مقدار REST (رشتهٔ خالی) را می‌خواند. browser: صفر درخواست افزونه پس از 3 ثانیه و پس از باز شدن پنل، در هر چهار ترکیب |
+| F-15 | `GET /widget/settings` روی هر بارگذاری هر صفحه برای هر بازدیدکننده فرستاده می‌شود، حتی اگر پنل هرگز باز نشود | baseline `plugin requests before first send: ["GET widget/settings"]` | T10. **رفع شد با گزینهٔ دوم:** `getSettings()` حذف شد و `voiceEnabled` (تازه)، `voiceAuto` و `voiceName` از `WSAISAWidget` خوانده می‌شوند؛ بنابراین حتی پس از باز شدن پنل هم درخواست settings نیست. `voiceName` پیش‌فرض ثابت «Google UK English Female» را از دست داد، چون پیش‌تر ویجت مقدار REST (رشتهٔ خالی) را می‌خواند. browser: صفر درخواست افزونه پس از 3 ثانیه و پس از باز شدن پنل، در هر چهار ترکیب |
 | F-19 (تازه در T10) | برجسته‌سازی کلمه هنگام خواندن با صدا فقط کلمهٔ اول را روشن می‌کرد: `onboundary` هر span را با `charIdx` ثابت صفر مقایسه می‌کرد | `widget.js` پیش از T10، `var charIdx = 0` بدون افزایش | T10. **رفع شد:** هر `.spw-word` `start` و `end` خود را در متن سادهٔ خوانده‌شده نگه می‌دارد و `speakText()` همان متن ساده را می‌خواند. T10 آن را با بازخوانی کد بست. **در T12 در مرورگر اثبات شد:** با stub کردن `SpeechSynthesisUtterance` و `speechSynthesis` و شلیک رویدادهای واقعی `onboundary` روی همان متنی که به موتور گفتار داده می‌شود، کلمهٔ اول، چهارم و آخر هرکدام **دقیقاً یک** span را روشن کردند، مرز غیرکلمه (`sentence`) چیزی را تغییر نداد و `onend` همه را پاک کرد — در هر دو زبان |
 | F-16 | وضعیت ضبط، transcribe و خطای میکروفن برای صفحه‌خوان اعلام نمی‌شود | `setRecordingUi()` | T12. **رفع شد:** ناحیهٔ `role="status" aria-live="polite"` با قلاب `data-spw-voice-status` تنها وقتی رندر می‌شود که `voice_enabled` روشن باشد، و `setVoiceStatus()` تنها نویسندهٔ آن است: فاز ضبط (همان جملهٔ placeholder، پس دیده و شنیده یکی است)، فاز `transcribing`، و پیام پایانی که می‌گوید متن در کادر پیام است و **هنوز چیزی ارسال نشده**. هر شش مسیر خطا ناحیه را خالی می‌کنند (خودِ خطا در `role="log"` اعلام می‌شود) و ارسال عمدی هم آن را پاک می‌کند. کلاس `.spw-live` بصری پنهان است ولی `display:none` نیست، چون ناحیهٔ پنهان‌شده اصلاً خوانده نمی‌شود |
 | F-20 (تازه در T11) | رونوشتی که کارت انتقال می‌فرستد `textContent` حباب را می‌خواند. از T10 پاسخ با `renderAnswer()` به پاراگراف و فهرست تبدیل می‌شود و `textContent` مرز بلوک‌ها را ندارد، پس تیم پشتیبانی «… find a clear answer to that yet.Would you like me to …» را می‌گرفت | بدنهٔ mockشدهٔ `/widget/handoff` پیش از T11 | T11. **رفع شد:** `addMessage()` همان خوانش سادهٔ پاسخ (که برای خواندن با صدا ساخته می‌شود) را روی گره نگه می‌دارد و `requestHandoff()` آن را می‌فرستد؛ `textContent` جایگزین است اگر نبود. browser: نقش‌ها `user,assistant`، بدون `yet.Would` و دست‌کم دو خط |
 | F-21 (تازه در T11) | پیش‌فرض برچسب دکمهٔ انتقال در فرم مدیر `Talk to human` بود و در renderer `Talk to a human`؛ `handoff_text` کلید `widget_defaults()` نیست، پس نخستین ذخیرهٔ tab Widget متن دیگری از آنچه بازدیدکننده دیده بود ذخیره می‌کرد | `ChatWidgetSettings.php:305` و `:477` در برابر `ChatWidget.php:42` | T11. **رفع شد:** هر دو `Talk to a human`. msgid قدیمی `Talk to human` در PO می‌ماند تا بازتولید POT در T18 |
 | F-22 (تازه در T11) | چهار کلید handoff در دادهٔ localize: `handoffText` و `handoffHook` را `widget.js` هرگز نمی‌خواند (هر دو در markup رندر می‌شوند) و `handoffSending`/`handoffSent` نسخهٔ تکراری `i18n.sending` و `i18n.sent` بودند؛ یعنی متن نوشتهٔ مدیر روی هر بارگذاری هر صفحه بی‌دلیل فرستاده می‌شد | `Plugin.php:141`–`:144` پیش از T11 | T11. **رفع شد:** هر چهار کلید حذف شدند و `requestHandoff()` از `str('sending')` و `str('sent')` می‌خواند. assertion آزمون lifecycle که وجود آن‌ها را می‌خواست، دقیقاً به قرارداد تازه بازنویسی شد: greeting و voiceName در دادهٔ اسکریپت، برچسب و قلاب در markup |
-| F-23 (تازه در T13) | متن کمکی کوچک کنتراست کافی نداشت: برچسب «Today» و placeholder ‏2.55:1، footnote ‏2.26:1، خط منبع 3.62:1 و برچسب ستون پرسش‌ها 2.66:1 (کمینهٔ WCAG AA برای متن کوچک 4.5:1) | اجرای نخست matrix، `20260918-t13/run1-en-main.txt` | T13. **رفع شد:** `--spw-faint` از `#9a9db8` به `#686b8a` (دست‌کم 4.56:1 روی همهٔ سطوح روشن تا `#eef0fb`) و در تم تیره از `#6b7280` به `#9098a6`؛ footnote (`#a9abc4`) و خط منبع (`#7e81a3`) رنگ ثابت خود را از دست دادند و همان توکن را می‌خوانند. اندازه‌گیری مرورگر: 4.95 تا 5.17 به 1. همین رنگ‌های کم‌رنگ در `aisaautopilot-ui.css` مدیر هم هست (برای T17) |
-| F-24 (تازه در T13) | عنوان پیش‌فرض لاتین («AI Site Assistant AutoPilot») با `dir="auto"` (F-06) در سایت فارسی چپ‌چین می‌شد و زیرعنوان فارسی راست‌چین، پس دو سطر header از هم جدا بودند؛ همین برای متن nudge و پرسش ستون با متن لاتین | بازبینی تصویری `t13/fa_IR/widget-fullscreen-1440.png` و `widget-panel-390.png` پیش از اصلاح | T13. **رفع شد:** `text-align` عنوان، زیرعنوان، متن nudge و پرسش ستون از `dir` ریشهٔ ویجت می‌آید. `text-align: match-parent` نخست امتحان شد و در fa_IR 390 شکست خورد: Chrome آن را نمی‌شناسد (`CSS.supports` برابر false) و فقط `-webkit-match-parent` را دارد. check لبهٔ متن عنوان و زیرعنوان را با Range می‌سنجد |
+| F-23 (تازه در T13) | متن کمکی کوچک کنتراست کافی نداشت: برچسب «Today» و placeholder ‏2.55:1، footnote ‏2.26:1، خط منبع 3.62:1 و برچسب ستون پرسش‌ها 2.66:1 (کمینهٔ WCAG AA برای متن کوچک 4.5:1) | اجرای نخست matrix، `20260918-t13/run1-en-main.txt` | T13. **رفع شد:** `--spw-faint` از `#9a9db8` به `#686b8a` (دست‌کم 4.56:1 روی همهٔ سطوح روشن تا `#eef0fb`) و در تم تیره از `#6b7280` به `#9098a6`؛ footnote (`#a9abc4`) و خط منبع (`#7e81a3`) رنگ ثابت خود را از دست دادند و همان توکن را می‌خوانند. اندازه‌گیری مرورگر: 4.95 تا 5.17 به 1. همین رنگ‌های کم‌رنگ در `wsaisa-ui.css` مدیر هم هست (برای T17) |
+| F-24 (تازه در T13) | عنوان پیش‌فرض لاتین («WhiteStudio AI Site Assistant») با `dir="auto"` (F-06) در سایت فارسی چپ‌چین می‌شد و زیرعنوان فارسی راست‌چین، پس دو سطر header از هم جدا بودند؛ همین برای متن nudge و پرسش ستون با متن لاتین | بازبینی تصویری `t13/fa_IR/widget-fullscreen-1440.png` و `widget-panel-390.png` پیش از اصلاح | T13. **رفع شد:** `text-align` عنوان، زیرعنوان، متن nudge و پرسش ستون از `dir` ریشهٔ ویجت می‌آید. `text-align: match-parent` نخست امتحان شد و در fa_IR 390 شکست خورد: Chrome آن را نمی‌شناسد (`CSS.supports` برابر false) و فقط `-webkit-match-parent` را دارد. check لبهٔ متن عنوان و زیرعنوان را با Range می‌سنجد |
 | F-25 (تازه در T13) | هنگام ضبط، placeholder «Listening… tap the mic again to stop» در composer یک‌خطی بریده می‌شد؛ در فارسی «… برای توقف دوباره روی» بدون «میکروفن بزنید» | بازبینی تصویری `t13/*/widget-voice-recording-390.png` پیش از اصلاح | T13. **رفع شد:** `autoGrow()` کادر خالی را به اندازهٔ placeholder می‌گیرد و `setRecordingUi()` پس از عوض کردن placeholder آن را صدا می‌زند. check ارتفاع لازم متن placeholder را با ارتفاع کادر مقایسه می‌کند. **بازنگری به درخواست مالک (۲۰۲۶-۰۹-۱۸، پیگیری T13):** کادر دوخطی هنگام ضبط کاربرپسند نبود (پرش ارتفاع composer و راهنمای متنی به‌جای نشانهٔ دیداری). اکنون placeholder ضبط `i18n.listening` یک‌خطی («Listening…» / «در حال گوش دادن...»، msgid موجود در PO) است، کادر قاب coral با نقطهٔ زنده و زمان m:ss به رقم زبان صفحه (`Intl.NumberFormat`؛ فارسی «۰:۰۱») می‌گیرد، و هر دو دکمهٔ میکروفن به دکمهٔ توقف (مربع `ICON_STOP`) با `aria-label` و `title` «Stop recording» بدل می‌شوند؛ جملهٔ کامل «… tap the mic again to stop» در ناحیهٔ status برای صفحه‌خوان ماند. matrix در 1440 و 390 دو زبان: ارتفاع کادر هنگام ضبط برابر حالت عادی (50px و 53px)، placeholder کامل دیده می‌شود، زمان جلو می‌رود، کنتراست زمان 6.01:1، و توقف همه را برمی‌گرداند. `autoGrow()` برای placeholderهای بلندتر از کادر ماند. **یافتهٔ جانبی:** دکمهٔ میکروفن composer transition نداشت و `transition: all` دکمه‌های قالب hello-elementor به آن نشت می‌کرد؛ رنگ coral آهسته می‌آمد و تصویرهای T13 کمرنگ گرفته شده بودند. `.spw-mic` اکنون transition خودش را دارد (برابر دکمه‌های header) |
 | F-26 (تازه در پیگیری T13) | دکمهٔ «آخرین پیام» (`#spw-jump`) وقتی focus داشت خودش را پنهان می‌کرد و focus به `<body>` می‌افتاد: بیرون از پنل و بیرون از trap حالت modal. این ریشهٔ شکست گذرای «Tab از full screen بیرون رفت» در T13 است: Tab پس از آخرین فیلد thread به دکمه می‌رسید، در حالی که scroll نرم thread هنوز به انتها نرسیده بود. با کلیک روی دکمه هم رخ می‌داد | اجرای دوبارهٔ matrix در ۲۰۲۶-۰۹-۱۸ (`20260918-t13-followup/matrix-rerun.txt`: `fa_IR main 1440 … name → email → <body>`)؛ probe قطعی: `activeAfter: "BODY"` | پیگیری T13. **رفع شد:** `syncJump()` پیش از `jump.hidden = true`، اگر دکمه focus داشته باشد، focus را با `preventScroll` به `#spw-input` می‌دهد. probe پس از رفع `spw-input` برگرداند. check تازه با ردیف‌های پرکنندهٔ موقت آن را در هر چهار ترکیب قطعی می‌سنجد، و render integration قرارداد کد را دارد |
 
@@ -225,7 +225,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 | baseline ویجت | 9 تصویر در هر locale | `test-artifacts/front-chat-widget/baseline/` |
 | لاگ capture | exit 0 در هر دو اجرا | `20260917-t07/capture-mockup.txt`، `capture-plugin.txt` |
 | اسکریپت‌ها | fixture و capture موقت، بیرون از repo | `20260917-t07/t07_widget_fixture.php`، `t07_capture.cjs` |
-| پاک‌سازی | «T07 widget fixture removed.» پس از هر locale و در `finally`؛ `aisaautopilot_settings` همچنان نبود، `WPLANG` همان رشتهٔ خالی و option snapshot حذف شد؛ preflight با WARNINGS 0 و BLOCKERS 0 | `20260917-t07/preflight-after-capture.txt` |
+| پاک‌سازی | «T07 widget fixture removed.» پس از هر locale و در `finally`؛ `wsaisa_settings` همچنان نبود، `WPLANG` همان رشتهٔ خالی و option snapshot حذف شد؛ preflight با WARNINGS 0 و BLOCKERS 0 | `20260917-t07/preflight-after-capture.txt` |
 | بدون تغییر کد | mtime و اندازهٔ 279 فایل `includes`، `assets`، `tests`، `languages`، `scripts` و دو فایل ریشه پیش و پس از task مقایسه شد | `20260917-t07/code-mtime-before.txt` و `code-mtime-after.txt` |
 
 ## ریزتسک‌ها و گیت‌ها
@@ -233,7 +233,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 | ID | رودمپ | کار | وضعیت | گیت پذیرش |
 |---|---|---|---|---|
 | S3.3.0 | T07 | ممیزی، نگاشت موکاپ به قرارداد، baseline تصویری و این برنامه | تکمیل (۲۰۲۶-۰۹-۱۷) | سند کامل، همهٔ کنترل‌های موکاپ نگاشت‌شده، D-02 مطرح، بدون تغییر کد |
-| S3.3.1 | T08 | launcher و panel: ابعاد و گوشهٔ موکاپ (F-02)، حذف نقطهٔ «آنلاین» (F-03)، hit target 44px (F-04)، پیش‌فرض‌های ترجمه‌پذیر (F-05)، `auto_open` طبق D-25 (F-01)، `prefers-reduced-motion` | تکمیل (۲۰۲۶-۰۹-۱۷): شواهد در بخش «شواهد T08» | `tests/wordpress_front_chat_widget_render_integration.php` با N/0 (دروازهٔ روشن و خاموش، `dir`، متغیرهای accent و ابعاد، config محلی‌شده، نبود secret در markup و `AISAAutoPilotWidget`، `data-spw-auto-open`)؛ `node --check`؛ PHPCS و PHPStan متمرکز؛ مقایسهٔ screenshot دسکتاپ با `mockup/widget-panel-ltr-1440.png` |
+| S3.3.1 | T08 | launcher و panel: ابعاد و گوشهٔ موکاپ (F-02)، حذف نقطهٔ «آنلاین» (F-03)، hit target 44px (F-04)، پیش‌فرض‌های ترجمه‌پذیر (F-05)، `auto_open` طبق D-25 (F-01)، `prefers-reduced-motion` | تکمیل (۲۰۲۶-۰۹-۱۷): شواهد در بخش «شواهد T08» | `tests/wordpress_front_chat_widget_render_integration.php` با N/0 (دروازهٔ روشن و خاموش، `dir`، متغیرهای accent و ابعاد، config محلی‌شده، نبود secret در markup و `WSAISAWidget`، `data-spw-auto-open`)؛ `node --check`؛ PHPCS و PHPStan متمرکز؛ مقایسهٔ screenshot دسکتاپ با `mockup/widget-panel-ltr-1440.png` |
 | S3.3.2 | T09 | full screen: breakpoint 768px، قفل scroll بدنه (F-08)، focus trap و بازگشت focus، هم‌ترازی آستانهٔ JS، و رفع F-18 | تکمیل (۲۰۲۶-۰۹-۱۷): شواهد در بخش «شواهد T09» | browser: expand، collapse با دکمه، scrim و Escape، بازگشت focus به opener، Tab داخل پنل می‌ماند؛ overflow افقی صفر در 390 و 768؛ screenshot دسکتاپ و موبایل در LTR و RTL |
 | S3.3.3 | T10 | گفت‌وگو: رفتار chip طبق D-24، `dir="auto"` (F-06)، Stop صادقانه و 429 بدون retry فوری (F-07)، `clarify_options` و Markdown امن (F-13)، F-14، درخواست settings فقط پس از باز شدن (F-15) | تکمیل (۲۰۲۶-۰۹-۱۷): شواهد در بخش «شواهد T10»؛ F-19 تازه هم رفع شد | browser با `page.route` برای پاسخ با source، بدون source، clarify، 500، 429 `rate_limited` و `usage_cap_reached`؛ صفر درخواست افزونه پیش از باز شدن پنل؛ integration اگر قرارداد PHP تغییر کند؛ به‌روزرسانی `ARCHITECTURE_FA.md` |
 | S3.3.4 | T11 | کارت handoff: پنهان شدن chipها (F-10)، حالت ready و not-ready، پیام تأیید صادقانه؛ F-20، F-21 و F-22 تازه هم رفع شدند | تکمیل (۲۰۲۶-۰۹-۱۷): شواهد در بخش «شواهد T11» | integration برای offer در حالت ready و not-ready (با `pre_wp_mail` و `pre_http_request` بسته)؛ browser با `/widget/handoff` mock و بدون دکمه در not-ready |
@@ -266,7 +266,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 ## شواهد T08
 
-روش: fixture و check موقت بیرون از repo (`20260917-t08/t08_widget_fixture.php` و `t08_capture.cjs`) روی صفحهٔ اول قالب فعال، با snapshot و بازگرداندن `aisaautopilot_settings` و `WPLANG`. fixture عمداً `auto_open`، `voice_auto` و ابعاد را تنظیم نمی‌کند تا پیش‌فرض‌های نسخهٔ 2 دیده شوند. `/widget/ask`، `/public/*` و `/widget/handoff` مسدود بودند.
+روش: fixture و check موقت بیرون از repo (`20260917-t08/t08_widget_fixture.php` و `t08_capture.cjs`) روی صفحهٔ اول قالب فعال، با snapshot و بازگرداندن `wsaisa_settings` و `WPLANG`. fixture عمداً `auto_open`، `voice_auto` و ابعاد را تنظیم نمی‌کند تا پیش‌فرض‌های نسخهٔ 2 دیده شوند. `/widget/ask`، `/public/*` و `/widget/handoff` مسدود بودند.
 
 | گیت | نتیجه | مسیر |
 |---|---|---|
@@ -297,7 +297,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 ## شواهد T09
 
-روش: fixture و check موقت بیرون از repo (`20260917-t09/t09_widget_fixture.php` و `t09_capture.cjs`)، با همان الگوی T08: snapshot و بازگرداندن دقیق `aisaautopilot_settings` و `WPLANG`، و restore بدون snapshot بی‌اثر. fixture سه پرسش پیشنهادی واقعی و کانال ایمیل آماده می‌گذارد تا ستون «پرسش‌های پرتکرار» و بخش انسانی آن داده داشته باشند. `/widget/ask`، `/public/*` و `/widget/handoff` مسدود بودند، پس هیچ provider یا کانالی تماس نگرفت. سه عرض: 1440×960 (قاب مرکزی)، 768×900 (مرز تصمیم breakpoint) و 390×844.
+روش: fixture و check موقت بیرون از repo (`20260917-t09/t09_widget_fixture.php` و `t09_capture.cjs`)، با همان الگوی T08: snapshot و بازگرداندن دقیق `wsaisa_settings` و `WPLANG`، و restore بدون snapshot بی‌اثر. fixture سه پرسش پیشنهادی واقعی و کانال ایمیل آماده می‌گذارد تا ستون «پرسش‌های پرتکرار» و بخش انسانی آن داده داشته باشند. `/widget/ask`، `/public/*` و `/widget/handoff` مسدود بودند، پس هیچ provider یا کانالی تماس نگرفت. سه عرض: 1440×960 (قاب مرکزی)، 768×900 (مرز تصمیم breakpoint) و 390×844.
 
 | گیت | نتیجه | مسیر |
 |---|---|---|
@@ -325,7 +325,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 ## شواهد T10
 
-روش: fixture و check موقت بیرون از repo (`20260917-t10/t10_widget_fixture.php` و `t10_capture.cjs`) با همان الگوی T08 و T09: snapshot و بازگرداندن دقیق `aisaautopilot_settings` و `WPLANG`، و restore بدون snapshot بی‌اثر. fixture دو پرسش پیشنهادی واقعی و voice روشن (`voice_auto` خاموش) می‌گذارد و همهٔ کانال‌های انتقال را خاموش نگه می‌دارد تا کارت انتقال (دامنهٔ T11) وسط check نیاید. هر پاسخ `/widget/ask` با `page.route` و شکل واقعی `ChatEngine::result()` mock شد؛ `/public/*` و `/widget/handoff` مسدود بودند، پس هیچ provider، کانال یا بودجه‌ای لمس نشد. دو عرض: 1440×960 و 390×844.
+روش: fixture و check موقت بیرون از repo (`20260917-t10/t10_widget_fixture.php` و `t10_capture.cjs`) با همان الگوی T08 و T09: snapshot و بازگرداندن دقیق `wsaisa_settings` و `WPLANG`، و restore بدون snapshot بی‌اثر. fixture دو پرسش پیشنهادی واقعی و voice روشن (`voice_auto` خاموش) می‌گذارد و همهٔ کانال‌های انتقال را خاموش نگه می‌دارد تا کارت انتقال (دامنهٔ T11) وسط check نیاید. هر پاسخ `/widget/ask` با `page.route` و شکل واقعی `ChatEngine::result()` mock شد؛ `/public/*` و `/widget/handoff` مسدود بودند، پس هیچ provider، کانال یا بودجه‌ای لمس نشد. دو عرض: 1440×960 و 390×844.
 
 | گیت | نتیجه | مسیر |
 |---|---|---|
@@ -339,7 +339,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 | سنجهٔ browser | en_US 1440 | en_US 390 | fa_IR 1440 | fa_IR 390 |
 |---|---|---|---|---|
 | درخواست افزونه پس از 3 ثانیه و پس از باز شدن پنل | 0 | 0 | 0 | 0 |
-| `AISAAutoPilotWidget.voiceEnabled` / `voiceAuto` | `"1"` / `""` | همان | همان | همان |
+| `WSAISAWidget.voiceEnabled` / `voiceAuto` | `"1"` / `""` | همان | همان | همان |
 | پاسخ Markdown: `strong`، `ul`، `li`، `code`، `p` | 1، 1، 2، 1، 3 | همان | همان | همان |
 | نشانهٔ خام (`**`، `](`، backtick) | 0 | 0 | 0 | 0 |
 | پیوند درون پاسخ | `https`، `_blank`، `noopener noreferrer nofollow` | همان | همان | همان |
@@ -360,7 +360,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 ## شواهد T11
 
-روش: fixture و check موقت بیرون از repo (`20260917-t11/t11_widget_fixture.php` و `t11_capture.cjs`) با همان الگوی T08 تا T10: snapshot و بازگرداندن دقیق `aisaautopilot_settings` و `WPLANG` پیش از هر تغییر، و restore بدون snapshot بی‌اثر. fixture دو حالت دارد: `ready` با یک کانال ایمیل کامل به نشانی `.invalid` و «نام اختیاری، ایمیل الزامی»، و `off` با همهٔ کانال‌ها خاموش. هر دو مسیر `/widget/ask` و `/widget/handoff` با `page.route` و شکل واقعی `ChatEngine::result()` و `ChatWidgetController::handoff()` پاسخ داده شدند و `/public/*` مسدود بود، پس هیچ provider، ایمیل، پیامک، پیام Telegram، ردیف صندوق یا بودجه‌ای لمس نشد. چهار ترکیب زبان و عرض در هر دو حالت: en_US و fa_IR × 1440×960 و 390×844.
+روش: fixture و check موقت بیرون از repo (`20260917-t11/t11_widget_fixture.php` و `t11_capture.cjs`) با همان الگوی T08 تا T10: snapshot و بازگرداندن دقیق `wsaisa_settings` و `WPLANG` پیش از هر تغییر، و restore بدون snapshot بی‌اثر. fixture دو حالت دارد: `ready` با یک کانال ایمیل کامل به نشانی `.invalid` و «نام اختیاری، ایمیل الزامی»، و `off` با همهٔ کانال‌ها خاموش. هر دو مسیر `/widget/ask` و `/widget/handoff` با `page.route` و شکل واقعی `ChatEngine::result()` و `ChatWidgetController::handoff()` پاسخ داده شدند و `/public/*` مسدود بود، پس هیچ provider، ایمیل، پیامک، پیام Telegram، ردیف صندوق یا بودجه‌ای لمس نشد. چهار ترکیب زبان و عرض در هر دو حالت: en_US و fa_IR × 1440×960 و 390×844.
 
 | گیت | نتیجه | مسیر |
 |---|---|---|
@@ -407,7 +407,7 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 ## شواهد T12
 
-روش: fixture و check موقت بیرون از repo (`20260918-t12/t12_widget_fixture.php` و `t12_capture.cjs`) با همان الگوی T08 تا T11: snapshot و بازگرداندن دقیق `aisaautopilot_settings` و `WPLANG`، و restore بدون snapshot بی‌اثر. fixture سه حالت دارد — `on` (voice روشن، خواندن خودکار خاموش، یعنی پیش‌فرض نسخهٔ 2)، `auto` (هر دو روشن، برای رانندگی F-19) و `off` (voice خاموش) — و در هر سه حالت همهٔ کانال‌های انتقال خاموش‌اند تا کارت T11 وسط جریان صوتی نیاید.
+روش: fixture و check موقت بیرون از repo (`20260918-t12/t12_widget_fixture.php` و `t12_capture.cjs`) با همان الگوی T08 تا T11: snapshot و بازگرداندن دقیق `wsaisa_settings` و `WPLANG`، و restore بدون snapshot بی‌اثر. fixture سه حالت دارد — `on` (voice روشن، خواندن خودکار خاموش، یعنی پیش‌فرض نسخهٔ 2)، `auto` (هر دو روشن، برای رانندگی F-19) و `off` (voice خاموش) — و در هر سه حالت همهٔ کانال‌های انتقال خاموش‌اند تا کارت T11 وسط جریان صوتی نیاید.
 
 میکروفن، ضبط‌کننده و موتور گفتار با `addInitScript` جایگزین شدند (`getUserMedia`، `MediaRecorder`، `SpeechSynthesisUtterance` و `speechSynthesis`)، و `/public/voice` و `/widget/ask` با `page.route` پاسخ داده شدند. پس **هیچ صدایی از مرورگر بیرون نرفت، هیچ provider فراخوانده نشد و هیچ بودجه‌ای خرج نشد.** تنها فراخوان واقعی شبکه یک `POST /public/voice` بدون صداست در حالت `off`، که دروازهٔ تازه پیش از rate limiter و پیش از هر جست‌وجوی کلید ردش می‌کند.
 
@@ -452,9 +452,9 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 روش: سه فایل **دائمی** در repo، جانشین fixture و check‌های موقت T07 تا T12:
 
-- `tests/local_front_chat_widget_browser_fixture.php`: حالت‌های `prepare` و `restore`؛ پیش از هر تغییر کل `aisaautopilot_settings` و `WPLANG` (و اینکه وجود داشتند یا نه) را در `aisaautopilot_front_chat_widget_browser_fixture` snapshot می‌کند؛ `restore` بدون snapshot کاری نمی‌کند؛ `prepare` نخست snapshot اجرای ناقص قبلی را برمی‌گرداند. زبان از `AISAAUTOPILOT_BROWSER_LOCALE` و سناریو از `AISAAUTOPILOT_FRONT_WIDGET_SCENARIO`: `main` (کانال ایمیل آماده با گیرندهٔ `.invalid`، نام اختیاری و ایمیل الزامی، voice روشن و خواندن خودکار خاموش، سه پرسش پیشنهادی به زبان سایت)، `auto` (همان با خواندن خودکار روشن) و `quiet` (بدون کانال و بدون voice). هیچ post، ردیف، کاربر یا کلیدی نمی‌سازد.
+- `tests/local_front_chat_widget_browser_fixture.php`: حالت‌های `prepare` و `restore`؛ پیش از هر تغییر کل `wsaisa_settings` و `WPLANG` (و اینکه وجود داشتند یا نه) را در `wsaisa_front_chat_widget_browser_fixture` snapshot می‌کند؛ `restore` بدون snapshot کاری نمی‌کند؛ `prepare` نخست snapshot اجرای ناقص قبلی را برمی‌گرداند. زبان از `WSAISA_BROWSER_LOCALE` و سناریو از `WSAISA_FRONT_WIDGET_SCENARIO`: `main` (کانال ایمیل آماده با گیرندهٔ `.invalid`، نام اختیاری و ایمیل الزامی، voice روشن و خواندن خودکار خاموش، سه پرسش پیشنهادی به زبان سایت)، `auto` (همان با خواندن خودکار روشن) و `quiet` (بدون کانال و بدون voice). هیچ post، ردیف، کاربر یا کلیدی نمی‌سازد.
 - `tests/front_chat_widget_browser_check.cjs`: بازدیدکنندهٔ خارج‌شده روی صفحهٔ اول قالب فعال؛ `/widget/ask`، `/widget/handoff` و `/public/voice` با `page.route` و شکل واقعی کنترلرها؛ میکروفن، ضبط‌کننده و موتور گفتار با `addInitScript`. تنها فراخوان واقعی `POST /public/voice` بدون صدا در سناریوی `quiet` است که دروازهٔ voice پیش از rate limiter ردش می‌کند.
-- `tests/front_chat_widget_browser_matrix.cjs`: `en_US,fa_IR` × `main,auto,quiet` (هر دو قابل تغییر با `AISAAUTOPILOT_FRONT_WIDGET_LOCALES` و `AISAAUTOPILOT_FRONT_WIDGET_SCENARIOS`)، restore پس از هر ترکیب و دوباره در `finally`. حساب QA نمی‌سازد، چون ویجت سطح بازدیدکننده است.
+- `tests/front_chat_widget_browser_matrix.cjs`: `en_US,fa_IR` × `main,auto,quiet` (هر دو قابل تغییر با `WSAISA_FRONT_WIDGET_LOCALES` و `WSAISA_FRONT_WIDGET_SCENARIOS`)، restore پس از هر ترکیب و دوباره در `finally`. حساب QA نمی‌سازد، چون ویجت سطح بازدیدکننده است.
 
 | گیت | نتیجه | شاهد |
 |---|---|---|
@@ -501,8 +501,8 @@ S3.3 renderer تازه نمی‌سازد و markup را از نو نمی‌نو�
 
 باز و عمدی:
 - پیام‌های خطای mockشدهٔ سرور در اجرای فارسی انگلیسی‌اند، چون شکل پاسخ است که mock می‌شود؛ ترجمهٔ پیام سرور را integrationهای PHP می‌سنجند.
-- رنگ‌های کم‌رنگ مشابه در CSS مدیر (`aisaautopilot-ui.css`: `#a9abc4`، `#9a9db8`، `#7e81a3`) دست نخوردند؛ دامنهٔ T17 است.
-- DG-01 راهنمای کاربر با همین fixture بسته شد: `docs-screenshot.cjs` پیش از `prepare` متغیر `AISAAUTOPILOT_BROWSER_LOCALE` را می‌گذارد و سناریوی پیش‌فرض `main` است.
+- رنگ‌های کم‌رنگ مشابه در CSS مدیر (`wsaisa-ui.css`: `#a9abc4`، `#9a9db8`، `#7e81a3`) دست نخوردند؛ دامنهٔ T17 است.
+- DG-01 راهنمای کاربر با همین fixture بسته شد: `docs-screenshot.cjs` پیش از `prepare` متغیر `WSAISA_BROWSER_LOCALE` را می‌گذارد و سناریوی پیش‌فرض `main` است.
 
 ## شواهد T14
 

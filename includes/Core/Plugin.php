@@ -1,21 +1,21 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Core;
+namespace WSAISA\Core;
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Api\RestRoutes;
-use AISAAutoPilot\Connectors\ConnectorRegistry;
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Connectors\NativeFormConnector;
-use AISAAutoPilot\Content\ContentHooks;
-use AISAAutoPilot\Efb\EfbBuilderButton;
-use AISAAutoPilot\Frontend\ChatWidget;
-use AISAAutoPilot\Frontend\FormShortcode;
-use AISAAutoPilot\Admin\LogExport;
-use AISAAutoPilot\Admin\ContentStudioHistoryExport;
-use AISAAutoPilot\Support\HandoffInbox;
-use AISAAutoPilot\Chat\VisitorConversationStore;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Api\RestRoutes;
+use WSAISA\Connectors\ConnectorRegistry;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Content\ContentHooks;
+use WSAISA\Efb\EfbBuilderButton;
+use WSAISA\Frontend\ChatWidget;
+use WSAISA\Frontend\FormShortcode;
+use WSAISA\Admin\LogExport;
+use WSAISA\Admin\ContentStudioHistoryExport;
+use WSAISA\Support\HandoffInbox;
+use WSAISA\Chat\VisitorConversationStore;
 
 final class Plugin {
 	private static ?Plugin $instance = null;
@@ -61,7 +61,7 @@ final class Plugin {
 		 * hooks unconditionally makes a later settings change take effect without
 		 * a plugin reload and prevents a second, incompatible public widget.
 		 */
-		add_shortcode( 'aisaautopilot_chat', array( ChatWidget::class, 'render_standalone' ) );
+		add_shortcode( 'wsaisa_chat', array( ChatWidget::class, 'render_standalone' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_widget_assets' ) );
 		add_action( 'wp_footer', array( $this, 'render_widget' ) );
 
@@ -89,15 +89,15 @@ final class Plugin {
 	 * Load the plugin's bundled translations.
 	 *
 	 * WordPress.org language packs load on their own since 4.6, so there is no
-	 * load_plugin_textdomain() call here. The explicit load_textdomain() below is
-	 * still needed for the Persian catalogue we ship ourselves, which WordPress
-	 * does not know about, and which also has to resolve when the plugin sits in
-	 * a versioned or test directory.
+	 * load_plugin_textdomain() call here. The release ZIP ships no catalogues;
+	 * the explicit load_textdomain() below only picks up a development copy in
+	 * languages/ (kept in the repository for local testing) and is a no-op when
+	 * that folder is absent.
 	 */
 	private function load_translations(): void {
-		$domain = 'ai-site-assistant-autopilot';
+		$domain = 'whitestudio-ai-site-assistant';
 		$locale = determine_locale();
-		$mofile = plugin_dir_path( AISAAUTOPILOT_FILE ) . 'languages/' . $domain . '-' . $locale . '.mo';
+		$mofile = plugin_dir_path( WSAISA_FILE ) . 'languages/' . $domain . '-' . $locale . '.mo';
 
 		if ( is_readable( $mofile ) ) {
 			load_textdomain( $domain, $mofile );
@@ -124,11 +124,11 @@ final class Plugin {
 
 		$settings = Settings::all();
 		$copy     = Settings::widget_copy( (array) $settings['widget'] );
-		wp_enqueue_style( 'aisaautopilot-widget', AISAAUTOPILOT_URL . 'assets/frontend/widget.css', array(), AISAAUTOPILOT_VERSION );
-		wp_enqueue_script( 'aisaautopilot-widget', AISAAUTOPILOT_URL . 'assets/frontend/widget.js', array(), AISAAUTOPILOT_VERSION, true );
+		wp_enqueue_style( 'wsaisa-widget', WSAISA_URL . 'assets/frontend/widget.css', array(), WSAISA_VERSION );
+		wp_enqueue_script( 'wsaisa-widget', WSAISA_URL . 'assets/frontend/widget.js', array(), WSAISA_VERSION, true );
 		wp_localize_script(
-			'aisaautopilot-widget',
-			'AISAAutoPilotWidget',
+			'wsaisa-widget',
+			'WSAISAWidget',
 			array(
 				'restUrl'      => rest_url( RestRoutes::NAMESPACE . '/' ),
 				'nonce'        => wp_create_nonce( 'wp_rest' ),
@@ -153,39 +153,39 @@ final class Plugin {
 	 */
 	private static function widget_strings(): array {
 		return array(
-			'sources'          => __( 'Sources', 'ai-site-assistant-autopilot' ),
-			'retry'            => __( 'Try again', 'ai-site-assistant-autopilot' ),
-			'send'             => __( 'Send', 'ai-site-assistant-autopilot' ),
+			'sources'          => __( 'Sources', 'whitestudio-ai-site-assistant' ),
+			'retry'            => __( 'Try again', 'whitestudio-ai-site-assistant' ),
+			'send'             => __( 'Send', 'whitestudio-ai-site-assistant' ),
 			// Honest about what the button does: the question has already reached the site.
-			'stopWaiting'      => __( 'Stop waiting for the reply', 'ai-site-assistant-autopilot' ),
-			'stoppedWaiting'   => __( 'You stopped waiting. The site may still finish this answer, but it will not appear here.', 'ai-site-assistant-autopilot' ),
-			'clarifyLabel'     => __( 'Choose what you mean', 'ai-site-assistant-autopilot' ),
-			'sending'          => __( 'Sending…', 'ai-site-assistant-autopilot' ),
-			'sent'             => __( 'Sent — we will be in touch.', 'ai-site-assistant-autopilot' ),
-			'sendFailed'       => __( 'Could not send. Please try again.', 'ai-site-assistant-autopilot' ),
-			'errorGeneric'     => __( 'Sorry, I could not answer that.', 'ai-site-assistant-autopilot' ),
-			'errorNetwork'     => __( 'Connection problem. Please try again.', 'ai-site-assistant-autopilot' ),
-			'fullScreen'       => __( 'Full screen', 'ai-site-assistant-autopilot' ),
-			'exitFullScreen'   => __( 'Exit full screen', 'ai-site-assistant-autopilot' ),
-			'voiceInput'       => __( 'Voice input', 'ai-site-assistant-autopilot' ),
-			'stopRecording'    => __( 'Stop recording', 'ai-site-assistant-autopilot' ),
-			'voiceUnsupported' => __( 'Voice recording is not supported in this browser.', 'ai-site-assistant-autopilot' ),
-			'micDenied'        => __( 'Microphone access was denied.', 'ai-site-assistant-autopilot' ),
-			'noAudio'          => __( 'No audio was captured. Please try again.', 'ai-site-assistant-autopilot' ),
-			'transcribeFailed' => __( 'Could not transcribe that. Please try again.', 'ai-site-assistant-autopilot' ),
+			'stopWaiting'      => __( 'Stop waiting for the reply', 'whitestudio-ai-site-assistant' ),
+			'stoppedWaiting'   => __( 'You stopped waiting. The site may still finish this answer, but it will not appear here.', 'whitestudio-ai-site-assistant' ),
+			'clarifyLabel'     => __( 'Choose what you mean', 'whitestudio-ai-site-assistant' ),
+			'sending'          => __( 'Sending…', 'whitestudio-ai-site-assistant' ),
+			'sent'             => __( 'Sent — we will be in touch.', 'whitestudio-ai-site-assistant' ),
+			'sendFailed'       => __( 'Could not send. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'errorGeneric'     => __( 'Sorry, I could not answer that.', 'whitestudio-ai-site-assistant' ),
+			'errorNetwork'     => __( 'Connection problem. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'fullScreen'       => __( 'Full screen', 'whitestudio-ai-site-assistant' ),
+			'exitFullScreen'   => __( 'Exit full screen', 'whitestudio-ai-site-assistant' ),
+			'voiceInput'       => __( 'Voice input', 'whitestudio-ai-site-assistant' ),
+			'stopRecording'    => __( 'Stop recording', 'whitestudio-ai-site-assistant' ),
+			'voiceUnsupported' => __( 'Voice recording is not supported in this browser.', 'whitestudio-ai-site-assistant' ),
+			'micDenied'        => __( 'Microphone access was denied.', 'whitestudio-ai-site-assistant' ),
+			'noAudio'          => __( 'No audio was captured. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'transcribeFailed' => __( 'Could not transcribe that. Please try again.', 'whitestudio-ai-site-assistant' ),
 			// Voice phases announced in the widget's status region: recording is the full
 			// sentence below, and these two cover the rest of the transcript-first flow.
-			'transcribing'     => __( 'Transcribing your recording…', 'ai-site-assistant-autopilot' ),
-			'transcriptReady'  => __( 'Your words are in the message box. Check them, then press Send. Nothing was sent yet.', 'ai-site-assistant-autopilot' ),
-			'from'             => __( 'From', 'ai-site-assistant-autopilot' ),
-			'typing'           => __( 'The assistant is writing a reply', 'ai-site-assistant-autopilot' ),
-			'recording'        => __( 'Listening… tap the mic again to stop', 'ai-site-assistant-autopilot' ),
+			'transcribing'     => __( 'Transcribing your recording…', 'whitestudio-ai-site-assistant' ),
+			'transcriptReady'  => __( 'Your words are in the message box. Check them, then press Send. Nothing was sent yet.', 'whitestudio-ai-site-assistant' ),
+			'from'             => __( 'From', 'whitestudio-ai-site-assistant' ),
+			'typing'           => __( 'The assistant is writing a reply', 'whitestudio-ai-site-assistant' ),
+			'recording'        => __( 'Listening… tap the mic again to stop', 'whitestudio-ai-site-assistant' ),
 			// The placeholder while recording stays one line on a phone; the mic shows a stop square.
-			'listening'        => __( 'Listening…', 'ai-site-assistant-autopilot' ),
-			'fieldRequired'    => __( 'Please fill this in.', 'ai-site-assistant-autopilot' ),
-			'emailInvalid'     => __( 'Please provide a valid email address.', 'ai-site-assistant-autopilot' ),
-			'phoneInvalid'     => __( 'Please enter a valid mobile number.', 'ai-site-assistant-autopilot' ),
-			'websiteInvalid'   => __( 'Please enter a valid website address.', 'ai-site-assistant-autopilot' ),
+			'listening'        => __( 'Listening…', 'whitestudio-ai-site-assistant' ),
+			'fieldRequired'    => __( 'Please fill this in.', 'whitestudio-ai-site-assistant' ),
+			'emailInvalid'     => __( 'Please provide a valid email address.', 'whitestudio-ai-site-assistant' ),
+			'phoneInvalid'     => __( 'Please enter a valid mobile number.', 'whitestudio-ai-site-assistant' ),
+			'websiteInvalid'   => __( 'Please enter a valid website address.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
@@ -195,6 +195,6 @@ final class Plugin {
 		if ( ! Settings::answer_desk_enabled() || ! $widget->should_render_widget() ) {
 			return;
 		}
-		echo $widget->render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderer escapes dynamic values.
+		echo wp_kses( $widget->render(), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() );
 	}
 }

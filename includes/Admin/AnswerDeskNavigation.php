@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
 /**
  * Shared sub-navigation for the Answer Desk surfaces.
@@ -17,7 +17,7 @@ final class AnswerDeskNavigation {
 	public static function render( string $current ): void {
 		$items = self::items();
 		?>
-		<nav class="sp-tabs sp-tabs--boxed sp-content-tabs" aria-label="<?php esc_attr_e( 'Answer Desk sections', 'ai-site-assistant-autopilot' ); ?>">
+		<nav class="sp-tabs sp-tabs--boxed sp-content-tabs" aria-label="<?php esc_attr_e( 'Answer Desk sections', 'whitestudio-ai-site-assistant' ); ?>">
 		<?php foreach ( $items as $key => $item ) : ?>
 				<a class="sp-tabs__btn<?php echo $current === $key ? ' is-on' : ''; ?>" href="<?php echo esc_url( (string) $item[1] ); ?>" <?php echo $current === $key ? 'aria-current="page"' : ''; ?>>
 			<?php echo esc_html( (string) $item[0] ); ?>
@@ -64,10 +64,10 @@ final class AnswerDeskNavigation {
 	 */
 	private static function items(): array {
 		return array(
-			self::TAB_CONVERSATIONS => array( __( 'Conversations', 'ai-site-assistant-autopilot' ), self::url( self::TAB_CONVERSATIONS ) ),
-			self::TAB_WIDGET        => array( __( 'Widget', 'ai-site-assistant-autopilot' ), self::url( self::TAB_WIDGET ) ),
-			self::TAB_HANDOFF       => array( __( 'Human handoff', 'ai-site-assistant-autopilot' ), self::url( self::TAB_HANDOFF ) ),
-			self::TAB_VOICE         => array( __( 'Real-time voice', 'ai-site-assistant-autopilot' ), self::url( self::TAB_VOICE ) ),
+			self::TAB_CONVERSATIONS => array( __( 'Conversations', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_CONVERSATIONS ) ),
+			self::TAB_WIDGET        => array( __( 'Widget', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_WIDGET ) ),
+			self::TAB_HANDOFF       => array( __( 'Human handoff', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_HANDOFF ) ),
+			self::TAB_VOICE         => array( __( 'Real-time voice', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_VOICE ) ),
 		);
 	}
 }

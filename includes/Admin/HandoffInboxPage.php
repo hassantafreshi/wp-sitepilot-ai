@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Api\HandoffInboxController;
-use AISAAutoPilot\Support\HandoffInbox;
+use WSAISA\Api\HandoffInboxController;
+use WSAISA\Support\HandoffInbox;
 
 /**
  * Administrator-only inbox for conversations a visitor explicitly handed to a person.
@@ -24,7 +24,7 @@ final class HandoffInboxPage {
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 		Ui::grad_defs();
 		?>
@@ -33,12 +33,12 @@ final class HandoffInboxPage {
 			<?php
 			// An Answer Desk sub-surface: same header and tabs as the Human handoff tab.
 			Ui::page_header(
-				__( 'Answer Desk', 'ai-site-assistant-autopilot' ),
-				__( 'The support chat on your site, and every conversation it handled.', 'ai-site-assistant-autopilot' ),
+				__( 'Answer Desk', 'whitestudio-ai-site-assistant' ),
+				__( 'The support chat on your site, and every conversation it handled.', 'whitestudio-ai-site-assistant' ),
 				array(
 					'chip'    => ConnectionChip::derive(),
 					'action'  => array(
-						'label' => __( 'Configure handoff channels', 'ai-site-assistant-autopilot' ),
+						'label' => __( 'Configure handoff channels', 'whitestudio-ai-site-assistant' ),
 						'url'   => AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_HANDOFF ),
 					),
 					'subtabs' => AnswerDeskNavigation::subtabs( AnswerDeskNavigation::TAB_HANDOFF ),
@@ -77,7 +77,7 @@ final class HandoffInboxPage {
 			++$counts['archived'];
 		}
 		$has_threads = array() !== $threads;
-		$filters     = array( 'all' => __( 'All', 'ai-site-assistant-autopilot' ) ) + $labels + array( 'archived' => __( 'Archived', 'ai-site-assistant-autopilot' ) );
+		$filters     = array( 'all' => __( 'All', 'whitestudio-ai-site-assistant' ) ) + $labels + array( 'archived' => __( 'Archived', 'whitestudio-ai-site-assistant' ) );
 		$close_icon  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 		?>
 		<div class="sp-hoi" data-sp-handoff-inbox-list>
@@ -85,22 +85,22 @@ final class HandoffInboxPage {
 				<div class="sp-hoi__head">
 					<div class="sp-hoi__intro">
 						<div class="sp-hoi__title-row">
-							<h2 class="sp-hoi__title" id="sp-hoi-title"><?php esc_html_e( 'Waiting for a person', 'ai-site-assistant-autopilot' ); ?></h2>
+							<h2 class="sp-hoi__title" id="sp-hoi-title"><?php esc_html_e( 'Waiting for a person', 'whitestudio-ai-site-assistant' ); ?></h2>
 							<span class="sp-hoi__badge" data-sp-handoff-new-badge<?php echo $counts['new'] > 0 ? '' : ' hidden'; ?>>
 							<?php
 							echo esc_html(
 								sprintf(
 									/* translators: %s: number of threads nobody has picked up yet. */
-									__( '%s new', 'ai-site-assistant-autopilot' ),
+									__( '%s new', 'whitestudio-ai-site-assistant' ),
 									number_format_i18n( $counts['new'] )
 								)
 							);
 							?>
 							</span>
 						</div>
-						<p class="sp-hoi__text"><?php esc_html_e( 'Visitors who asked for a person. The status is for your team only — visitors never see it.', 'ai-site-assistant-autopilot' ); ?></p>
+						<p class="sp-hoi__text"><?php esc_html_e( 'Visitors who asked for a person. The status is for your team only — visitors never see it.', 'whitestudio-ai-site-assistant' ); ?></p>
 					</div>
-					<div class="sp-hoi__filters" role="group" aria-label="<?php esc_attr_e( 'Filter threads by status', 'ai-site-assistant-autopilot' ); ?>"<?php echo $has_threads ? '' : ' hidden'; ?>>
+					<div class="sp-hoi__filters" role="group" aria-label="<?php esc_attr_e( 'Filter threads by status', 'whitestudio-ai-site-assistant' ); ?>"<?php echo $has_threads ? '' : ' hidden'; ?>>
 						<?php foreach ( $filters as $key => $label ) : ?>
 							<button type="button" class="sp-hoi__filter<?php echo 'all' === $key ? ' is-on' : ''; ?><?php echo 'archived' === $key ? ' sp-hoi__filter--archived' : ''; ?>" data-sp-handoff-filter="<?php echo esc_attr( $key ); ?>" aria-pressed="<?php echo 'all' === $key ? 'true' : 'false'; ?>">
 								<span><?php echo esc_html( $label ); ?></span>
@@ -111,9 +111,9 @@ final class HandoffInboxPage {
 				</div>
 
 				<div class="sp-hoi__empty" data-sp-handoff-empty<?php echo $counts['all'] > 0 ? ' hidden' : ''; ?>>
-					<span class="sp-hoi__empty-icon" aria-hidden="true"><?php echo Ui::icon( 'headset', 21, '#202a8d', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
-					<h3 class="sp-hoi__empty-title" data-sp-handoff-empty-title><?php echo esc_html( $has_threads ? __( 'Nothing waiting in the inbox', 'ai-site-assistant-autopilot' ) : __( 'No one has asked for a person yet', 'ai-site-assistant-autopilot' ) ); ?></h3>
-					<p class="sp-hoi__empty-text" data-sp-handoff-empty-text><?php echo esc_html( $has_threads ? __( 'Every thread is archived. Open Archived to see them or move one back.', 'ai-site-assistant-autopilot' ) : __( 'When a visitor asks for a person, the conversation lands here and in your ready channels.', 'ai-site-assistant-autopilot' ) ); ?></p>
+					<span class="sp-hoi__empty-icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'headset', 21, '#202a8d', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+					<h3 class="sp-hoi__empty-title" data-sp-handoff-empty-title><?php echo esc_html( $has_threads ? __( 'Nothing waiting in the inbox', 'whitestudio-ai-site-assistant' ) : __( 'No one has asked for a person yet', 'whitestudio-ai-site-assistant' ) ); ?></h3>
+					<p class="sp-hoi__empty-text" data-sp-handoff-empty-text><?php echo esc_html( $has_threads ? __( 'Every thread is archived. Open Archived to see them or move one back.', 'whitestudio-ai-site-assistant' ) : __( 'When a visitor asks for a person, the conversation lands here and in your ready channels.', 'whitestudio-ai-site-assistant' ) ); ?></p>
 				</div>
 
 				<?php if ( $has_threads ) : ?>
@@ -128,7 +128,7 @@ final class HandoffInboxPage {
 											<?php if ( '' !== $thread['contact'] ) : ?>
 												<span class="sp-hoi__contact" dir="ltr"><?php echo esc_html( $thread['contact'] ); ?></span>
 											<?php else : ?>
-												<span class="sp-hoi__contact"><?php esc_html_e( 'No contact details left', 'ai-site-assistant-autopilot' ); ?></span>
+												<span class="sp-hoi__contact"><?php esc_html_e( 'No contact details left', 'whitestudio-ai-site-assistant' ); ?></span>
 											<?php endif; ?>
 										</span>
 									</span>
@@ -143,11 +143,11 @@ final class HandoffInboxPage {
 
 				<div class="sp-hoi__foot">
 					<p class="sp-hoi__foot-text">
-						<?php echo Ui::icon( 'info', 14, 'currentColor', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?>
-						<span><?php esc_html_e( 'Each request is also sent to the channels that are ready. A thread shows the last 12 messages the visitor shared.', 'ai-site-assistant-autopilot' ); ?></span>
+						<?php echo wp_kses( Ui::icon( 'info', 14, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+						<span><?php esc_html_e( 'Each request is also sent to the channels that are ready. A thread shows the last 12 messages the visitor shared.', 'whitestudio-ai-site-assistant' ); ?></span>
 					</p>
 					<button type="button" class="sp-hoi__archive-all" data-sp-handoff-archive-resolved<?php echo $counts['resolved'] > 0 ? '' : ' hidden'; ?>>
-						<?php esc_html_e( 'Archive resolved', 'ai-site-assistant-autopilot' ); ?>
+						<?php esc_html_e( 'Archive resolved', 'whitestudio-ai-site-assistant' ); ?>
 						<span class="sp-hoi__count" data-sp-handoff-archive-resolved-count><?php echo esc_html( number_format_i18n( $counts['resolved'] ) ); ?></span>
 					</button>
 				</div>
@@ -155,7 +155,7 @@ final class HandoffInboxPage {
 
 			<section class="sp-hoi__channels" aria-labelledby="sp-hoi-channels-title">
 				<div class="sp-hoi__channels-body">
-					<h3 class="sp-hoi__channels-title" id="sp-hoi-channels-title"><?php esc_html_e( 'Where requests are sent', 'ai-site-assistant-autopilot' ); ?></h3>
+					<h3 class="sp-hoi__channels-title" id="sp-hoi-channels-title"><?php esc_html_e( 'Where requests are sent', 'whitestudio-ai-site-assistant' ); ?></h3>
 					<ul class="sp-hoi__chips">
 						<?php foreach ( AnswerDeskHandoffPage::channel_states() as $channel ) : ?>
 							<li class="sp-hoi__chip is-<?php echo esc_attr( $channel['state'] ); ?>" data-sp-handoff-channel-state="<?php echo esc_attr( $channel['id'] ); ?>">
@@ -165,7 +165,7 @@ final class HandoffInboxPage {
 						<?php endforeach; ?>
 					</ul>
 				</div>
-				<a class="sp-hoi__configure" href="<?php echo esc_url( AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_HANDOFF ) ); ?>"><?php esc_html_e( 'Configure channels', 'ai-site-assistant-autopilot' ); ?></a>
+				<a class="sp-hoi__configure" href="<?php echo esc_url( AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_HANDOFF ) ); ?>"><?php esc_html_e( 'Configure channels', 'whitestudio-ai-site-assistant' ); ?></a>
 			</section>
 
 			<div class="sp-hoi-drawer" data-sp-handoff-drawer hidden>
@@ -177,29 +177,29 @@ final class HandoffInboxPage {
 							<ul class="sp-hoi-drawer__contact" data-sp-handoff-d="contact"></ul>
 							<p class="sp-hoi-drawer__dates" data-sp-handoff-d="dates"></p>
 						</div>
-						<button type="button" class="sp-hoi-drawer__close" data-sp-handoff-close aria-label="<?php esc_attr_e( 'Close', 'ai-site-assistant-autopilot' ); ?>">
-							<?php echo $close_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?>
+						<button type="button" class="sp-hoi-drawer__close" data-sp-handoff-close aria-label="<?php esc_attr_e( 'Close', 'whitestudio-ai-site-assistant' ); ?>">
+							<?php echo wp_kses( $close_icon, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						</button>
 					</div>
 					<div class="sp-hoi-drawer__section">
-						<h3 class="sp-hoi-drawer__label" id="sp-hoi-status-label"><?php esc_html_e( 'Status', 'ai-site-assistant-autopilot' ); ?></h3>
+						<h3 class="sp-hoi-drawer__label" id="sp-hoi-status-label"><?php esc_html_e( 'Status', 'whitestudio-ai-site-assistant' ); ?></h3>
 						<div class="sp-hoi-drawer__options" role="group" aria-labelledby="sp-hoi-status-label">
 							<?php foreach ( $labels as $status => $label ) : ?>
 								<button type="button" class="sp-hoi-drawer__option" aria-pressed="false" data-sp-handoff-set="<?php echo esc_attr( $status ); ?>"><?php echo esc_html( $label ); ?></button>
 							<?php endforeach; ?>
 						</div>
-						<p class="sp-hoi-drawer__failed" data-sp-handoff-d="failed" hidden><?php esc_html_e( 'No channel accepted this request when it was sent. Reply to the visitor directly, then mark the thread.', 'ai-site-assistant-autopilot' ); ?></p>
+						<p class="sp-hoi-drawer__failed" data-sp-handoff-d="failed" hidden><?php esc_html_e( 'No channel accepted this request when it was sent. Reply to the visitor directly, then mark the thread.', 'whitestudio-ai-site-assistant' ); ?></p>
 						<p class="sp-hoi-drawer__archived" data-sp-handoff-d="archived" hidden></p>
 						<p class="sp-hoi-drawer__saving" data-sp-handoff-d="saving"></p>
 					</div>
 					<div class="sp-hoi-drawer__thread">
-						<h3 class="sp-hoi-drawer__label"><?php esc_html_e( 'Conversation', 'ai-site-assistant-autopilot' ); ?></h3>
+						<h3 class="sp-hoi-drawer__label"><?php esc_html_e( 'Conversation', 'whitestudio-ai-site-assistant' ); ?></h3>
 						<div class="sp-hoi-drawer__messages" data-sp-handoff-d="messages"></div>
 					</div>
 					<div class="sp-hoi-drawer__foot">
-						<a class="sp-btn sp-btn--r8" data-sp-handoff-d="reply" hidden><?php esc_html_e( 'Reply by email', 'ai-site-assistant-autopilot' ); ?></a>
-						<button type="button" class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-handoff-archive><?php esc_html_e( 'Archive', 'ai-site-assistant-autopilot' ); ?></button>
-						<button type="button" class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-handoff-close><?php esc_html_e( 'Close', 'ai-site-assistant-autopilot' ); ?></button>
+						<a class="sp-btn sp-btn--r8" data-sp-handoff-d="reply" hidden><?php esc_html_e( 'Reply by email', 'whitestudio-ai-site-assistant' ); ?></a>
+						<button type="button" class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-handoff-archive><?php esc_html_e( 'Archive', 'whitestudio-ai-site-assistant' ); ?></button>
+						<button type="button" class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-handoff-close><?php esc_html_e( 'Close', 'whitestudio-ai-site-assistant' ); ?></button>
 					</div>
 				</div>
 			</div>
@@ -220,10 +220,10 @@ final class HandoffInboxPage {
 	/** @return array<string,string> */
 	private function status_labels(): array {
 		return array(
-			'new'         => __( 'New', 'ai-site-assistant-autopilot' ),
-			'in_progress' => __( 'In progress', 'ai-site-assistant-autopilot' ),
-			'resolved'    => __( 'Resolved', 'ai-site-assistant-autopilot' ),
-			'failed'      => __( 'Delivery failed', 'ai-site-assistant-autopilot' ),
+			'new'         => __( 'New', 'whitestudio-ai-site-assistant' ),
+			'in_progress' => __( 'In progress', 'whitestudio-ai-site-assistant' ),
+			'resolved'    => __( 'Resolved', 'whitestudio-ai-site-assistant' ),
+			'failed'      => __( 'Delivery failed', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
@@ -272,7 +272,7 @@ final class HandoffInboxPage {
 			'status'      => $status,
 			'archived'    => null !== ( $item['archived_at'] ?? null ),
 			'archived_on' => HandoffInboxController::moment( (string) ( $item['archived_at'] ?? '' ) ),
-			'name'        => '' !== $name ? $name : __( 'Visitor', 'ai-site-assistant-autopilot' ),
+			'name'        => '' !== $name ? $name : __( 'Visitor', 'whitestudio-ai-site-assistant' ),
 			'email'       => $email,
 			'phone'       => $phone,
 			'website'     => $website,
@@ -292,7 +292,7 @@ final class HandoffInboxPage {
 		if ( abs( time() - $timestamp ) < DAY_IN_SECONDS ) {
 			return sprintf(
 				/* translators: %s: human-readable time difference, such as "8 mins". */
-				__( '%s ago', 'ai-site-assistant-autopilot' ),
+				__( '%s ago', 'whitestudio-ai-site-assistant' ),
 				human_time_diff( $timestamp )
 			);
 		}
@@ -314,50 +314,50 @@ final class HandoffInboxPage {
 	private function strings(): array {
 		return array(
 			/* translators: %s: number of threads nobody has picked up yet. */
-			'newBadge'             => __( '%s new', 'ai-site-assistant-autopilot' ),
-			'noContact'            => __( 'No contact details left — reply in your usual channel', 'ai-site-assistant-autopilot' ),
-			'email'                => __( 'Email', 'ai-site-assistant-autopilot' ),
-			'phone'                => __( 'Mobile', 'ai-site-assistant-autopilot' ),
-			'website'              => __( 'Website', 'ai-site-assistant-autopilot' ),
+			'newBadge'             => __( '%s new', 'whitestudio-ai-site-assistant' ),
+			'noContact'            => __( 'No contact details left — reply in your usual channel', 'whitestudio-ai-site-assistant' ),
+			'email'                => __( 'Email', 'whitestudio-ai-site-assistant' ),
+			'phone'                => __( 'Mobile', 'whitestudio-ai-site-assistant' ),
+			'website'              => __( 'Website', 'whitestudio-ai-site-assistant' ),
 			/* translators: 1: when the visitor asked, 2: when the thread last changed. */
-			'dates'                => __( 'Asked %1$s · updated %2$s', 'ai-site-assistant-autopilot' ),
-			'assistant'            => __( 'Assistant', 'ai-site-assistant-autopilot' ),
-			'noMessages'           => __( 'The visitor did not share any messages.', 'ai-site-assistant-autopilot' ),
-			'saving'               => __( 'Saving…', 'ai-site-assistant-autopilot' ),
+			'dates'                => __( 'Asked %1$s · updated %2$s', 'whitestudio-ai-site-assistant' ),
+			'assistant'            => __( 'Assistant', 'whitestudio-ai-site-assistant' ),
+			'noMessages'           => __( 'The visitor did not share any messages.', 'whitestudio-ai-site-assistant' ),
+			'saving'               => __( 'Saving…', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: thread status, such as "Resolved". */
-			'marked'               => __( 'Marked as %s. Visitors do not see this.', 'ai-site-assistant-autopilot' ),
-			'saveFailed'           => __( 'Could not update the status. Please try again.', 'ai-site-assistant-autopilot' ),
-			'emptyTitle'           => __( 'No one has asked for a person yet', 'ai-site-assistant-autopilot' ),
-			'emptyText'            => __( 'When a visitor asks for a person, the conversation lands here and in your ready channels.', 'ai-site-assistant-autopilot' ),
-			'allArchivedTitle'     => __( 'Nothing waiting in the inbox', 'ai-site-assistant-autopilot' ),
-			'allArchivedText'      => __( 'Every thread is archived. Open Archived to see them or move one back.', 'ai-site-assistant-autopilot' ),
-			'filteredTitle'        => __( 'No threads with this status', 'ai-site-assistant-autopilot' ),
-			'filteredText'         => __( 'Pick another filter to see the rest.', 'ai-site-assistant-autopilot' ),
-			'archivedEmptyTitle'   => __( 'No archived threads', 'ai-site-assistant-autopilot' ),
-			'archivedEmptyText'    => __( 'Archive a thread from its panel, or archive every resolved thread at once. Nothing is deleted, and any thread can be moved back.', 'ai-site-assistant-autopilot' ),
-			'archive'              => __( 'Archive', 'ai-site-assistant-autopilot' ),
-			'restore'              => __( 'Move back to inbox', 'ai-site-assistant-autopilot' ),
+			'marked'               => __( 'Marked as %s. Visitors do not see this.', 'whitestudio-ai-site-assistant' ),
+			'saveFailed'           => __( 'Could not update the status. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'emptyTitle'           => __( 'No one has asked for a person yet', 'whitestudio-ai-site-assistant' ),
+			'emptyText'            => __( 'When a visitor asks for a person, the conversation lands here and in your ready channels.', 'whitestudio-ai-site-assistant' ),
+			'allArchivedTitle'     => __( 'Nothing waiting in the inbox', 'whitestudio-ai-site-assistant' ),
+			'allArchivedText'      => __( 'Every thread is archived. Open Archived to see them or move one back.', 'whitestudio-ai-site-assistant' ),
+			'filteredTitle'        => __( 'No threads with this status', 'whitestudio-ai-site-assistant' ),
+			'filteredText'         => __( 'Pick another filter to see the rest.', 'whitestudio-ai-site-assistant' ),
+			'archivedEmptyTitle'   => __( 'No archived threads', 'whitestudio-ai-site-assistant' ),
+			'archivedEmptyText'    => __( 'Archive a thread from its panel, or archive every resolved thread at once. Nothing is deleted, and any thread can be moved back.', 'whitestudio-ai-site-assistant' ),
+			'archive'              => __( 'Archive', 'whitestudio-ai-site-assistant' ),
+			'restore'              => __( 'Move back to inbox', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: date and time the thread was archived. */
-			'archivedNote'         => __( 'Archived %s. It no longer counts as waiting and keeps its status.', 'ai-site-assistant-autopilot' ),
-			'archivedToast'        => __( 'Archived. It no longer counts as waiting.', 'ai-site-assistant-autopilot' ),
-			'restoredToast'        => __( 'Moved back to the inbox.', 'ai-site-assistant-autopilot' ),
-			'archiveFailed'        => __( 'Could not archive this thread. Please try again.', 'ai-site-assistant-autopilot' ),
-			'archiveResolvedTitle' => __( 'Archive every resolved thread?', 'ai-site-assistant-autopilot' ),
-			'archiveResolvedBody'  => __( 'Resolved threads leave the inbox list and stay under Archived, where any of them can be moved back. Nothing is deleted.', 'ai-site-assistant-autopilot' ),
-			'archiveResolvedCta'   => __( 'Archive resolved', 'ai-site-assistant-autopilot' ),
+			'archivedNote'         => __( 'Archived %s. It no longer counts as waiting and keeps its status.', 'whitestudio-ai-site-assistant' ),
+			'archivedToast'        => __( 'Archived. It no longer counts as waiting.', 'whitestudio-ai-site-assistant' ),
+			'restoredToast'        => __( 'Moved back to the inbox.', 'whitestudio-ai-site-assistant' ),
+			'archiveFailed'        => __( 'Could not archive this thread. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'archiveResolvedTitle' => __( 'Archive every resolved thread?', 'whitestudio-ai-site-assistant' ),
+			'archiveResolvedBody'  => __( 'Resolved threads leave the inbox list and stay under Archived, where any of them can be moved back. Nothing is deleted.', 'whitestudio-ai-site-assistant' ),
+			'archiveResolvedCta'   => __( 'Archive resolved', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: number of resolved threads that were archived. */
-			'archivedOne'          => _n( '%s resolved thread archived.', '%s resolved threads archived.', 1, 'ai-site-assistant-autopilot' ),
+			'archivedOne'          => _n( '%s resolved thread archived.', '%s resolved threads archived.', 1, 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: number of resolved threads that were archived. */
-			'archivedMany'         => _n( '%s resolved thread archived.', '%s resolved threads archived.', 2, 'ai-site-assistant-autopilot' ),
+			'archivedMany'         => _n( '%s resolved thread archived.', '%s resolved threads archived.', 2, 'whitestudio-ai-site-assistant' ),
 			'replySubject'         => sprintf(
 				/* translators: %s: site name. */
-				__( 'Your question on %s', 'ai-site-assistant-autopilot' ),
+				__( 'Your question on %s', 'whitestudio-ai-site-assistant' ),
 				wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES )
 			),
 			/* translators: %s: number of visitors whose handoff has not been picked up yet. */
-			'waitingOne'           => _n( '%s visitor waiting for a person', '%s visitors waiting for a person', 1, 'ai-site-assistant-autopilot' ),
+			'waitingOne'           => _n( '%s visitor waiting for a person', '%s visitors waiting for a person', 1, 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: number of visitors whose handoff has not been picked up yet. */
-			'waitingMany'          => _n( '%s visitor waiting for a person', '%s visitors waiting for a person', 2, 'ai-site-assistant-autopilot' ),
+			'waitingMany'          => _n( '%s visitor waiting for a person', '%s visitors waiting for a person', 2, 'whitestudio-ai-site-assistant' ),
 		);
 	}
 }

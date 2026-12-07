@@ -8,16 +8,16 @@
 declare(strict_types=1);
 
 // Define constants that the plugin expects.
-define( 'AISAAUTOPILOT_VERSION', '0.6.0' );
-define( 'AISAAUTOPILOT_FILE', dirname( __DIR__ ) . '/ai-site-assistant-autopilot.php' );
-define( 'AISAAUTOPILOT_DIR', dirname( __DIR__ ) . '/' );
-define( 'AISAAUTOPILOT_URL', 'http://example.com/wp-content/plugins/ai-site-assistant-autopilot/' );
-define( 'AISAAUTOPILOT_BASENAME', 'ai-site-assistant-autopilot/ai-site-assistant-autopilot.php' );
+define( 'WSAISA_VERSION', '0.6.0' );
+define( 'WSAISA_FILE', dirname( __DIR__ ) . '/whitestudio-ai-site-assistant.php' );
+define( 'WSAISA_DIR', dirname( __DIR__ ) . '/' );
+define( 'WSAISA_URL', 'http://example.com/wp-content/plugins/whitestudio-ai-site-assistant/' );
+define( 'WSAISA_BASENAME', 'whitestudio-ai-site-assistant/whitestudio-ai-site-assistant.php' );
 
 // Autoload plugin classes.
 spl_autoload_register( function ( string $class ): void {
-	$prefix   = 'AISAAutoPilot\\';
-	$base_dir = AISAAUTOPILOT_DIR . 'includes/';
+	$prefix   = 'WSAISA\\';
+	$base_dir = WSAISA_DIR . 'includes/';
 
 	if ( strncmp( $prefix, $class, strlen( $prefix ) ) !== 0 ) {
 		return;
@@ -40,6 +40,12 @@ if ( ! function_exists( '__' ) ) {
 
 if ( ! function_exists( 'esc_html' ) ) {
 	function esc_html( string $text ): string {
+		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
+	}
+}
+
+if ( ! function_exists( 'esc_html__' ) ) {
+	function esc_html__( string $text, string $domain = 'default' ): string {
 		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
 	}
 }
@@ -70,7 +76,7 @@ if ( ! function_exists( 'wp_parse_url' ) ) {
 
 if ( ! function_exists( 'wp_salt' ) ) {
 	function wp_salt( string $scheme = 'auth' ): string {
-		return 'aisaautopilot-test-salt-' . $scheme;
+		return 'wsaisa-test-salt-' . $scheme;
 	}
 }
 
@@ -157,36 +163,36 @@ if ( ! function_exists( 'get_option' ) ) {
 
 if ( ! function_exists( 'get_current_user_id' ) ) {
 	function get_current_user_id(): int {
-		return (int) ( $GLOBALS['aisaautopilot_test_user_id'] ?? 1 );
+		return (int) ( $GLOBALS['wsaisa_test_user_id'] ?? 1 );
 	}
 }
 
 if ( ! function_exists( 'set_transient' ) ) {
 	function set_transient( string $key, $value, int $expiration = 0 ): bool {
-		$GLOBALS['aisaautopilot_test_transients'][ $key ] = $value;
+		$GLOBALS['wsaisa_test_transients'][ $key ] = $value;
 		return true;
 	}
 }
 
 if ( ! function_exists( 'get_transient' ) ) {
 	function get_transient( string $key ) {
-		return $GLOBALS['aisaautopilot_test_transients'][ $key ] ?? false;
+		return $GLOBALS['wsaisa_test_transients'][ $key ] ?? false;
 	}
 }
 
 if ( ! function_exists( 'delete_transient' ) ) {
 	function delete_transient( string $key ): bool {
-		unset( $GLOBALS['aisaautopilot_test_transients'][ $key ] );
+		unset( $GLOBALS['wsaisa_test_transients'][ $key ] );
 		return true;
 	}
 }
 
 if ( ! function_exists( 'add_option' ) ) {
 	function add_option( string $option, $value = '', string $deprecated = '', $autoload = true ): bool {
-		if ( isset( $GLOBALS['aisaautopilot_test_added_options'][ $option ] ) ) {
+		if ( isset( $GLOBALS['wsaisa_test_added_options'][ $option ] ) ) {
 			return false;
 		}
-		$GLOBALS['aisaautopilot_test_added_options'][ $option ] = $value;
+		$GLOBALS['wsaisa_test_added_options'][ $option ] = $value;
 		return true;
 	}
 }

@@ -8,20 +8,20 @@
   "shots": [
     {
       "name": "inbox-list",
-      "url": "wp-admin/admin.php?page=aisaautopilot-handoffs",
+      "url": "wp-admin/admin.php?page=wsaisa-handoffs",
       "waitFor": "[data-sp-handoff-inbox-list]",
       "clip": ".sp-hoi__card",
       "mask": [".sp-hoi__name", ".sp-hoi__contact"]
     },
     {
       "name": "channels",
-      "url": "wp-admin/admin.php?page=aisaautopilot-handoffs",
+      "url": "wp-admin/admin.php?page=wsaisa-handoffs",
       "waitFor": "[data-sp-handoff-inbox-list]",
       "clip": ".sp-hoi__channels"
     },
     {
       "name": "thread-drawer",
-      "url": "wp-admin/admin.php?page=aisaautopilot-handoffs",
+      "url": "wp-admin/admin.php?page=wsaisa-handoffs",
       "waitFor": "[data-sp-handoff-inbox-list]",
       "steps": [
         { "click": "[data-sp-handoff-open]" },
@@ -32,7 +32,7 @@
     },
     {
       "name": "inbox-mobile",
-      "url": "wp-admin/admin.php?page=aisaautopilot-handoffs",
+      "url": "wp-admin/admin.php?page=wsaisa-handoffs",
       "waitFor": "[data-sp-handoff-inbox-list]",
       "viewport": { "width": 390, "height": 844 },
       "clip": ".sp-hoi__card",

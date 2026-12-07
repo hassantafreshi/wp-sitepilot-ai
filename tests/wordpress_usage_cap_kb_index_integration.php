@@ -11,31 +11,31 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\KnowledgeBaseController;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Api\KnowledgeBaseController;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
+use WSAISA\Usage\UsageTracker;
 
 $missing = new stdClass();
 $checks  = array();
 $options = array(
 	Settings::OPTION,
 	Settings::KEY_OPTION,
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_usage_period',
-	'aisaautopilot_usage_log',
-	'aisaautopilot_usage_period_contexts',
-	'aisaautopilot_usage_daily',
-	'aisaautopilot_usage_historical_totals',
-	'aisaautopilot_usage_historical_log',
-	'aisaautopilot_usage_period_archive',
-	'aisaautopilot_kb_version',
-	'aisaautopilot_kb_answer_cache',
-	'aisaautopilot_logs',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_totals',
+	'wsaisa_usage_period',
+	'wsaisa_usage_log',
+	'wsaisa_usage_period_contexts',
+	'wsaisa_usage_daily',
+	'wsaisa_usage_historical_totals',
+	'wsaisa_usage_historical_log',
+	'wsaisa_usage_period_archive',
+	'wsaisa_kb_version',
+	'wsaisa_kb_answer_cache',
+	'wsaisa_logs',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -133,10 +133,10 @@ try {
 		)
 	);
 	Settings::set_api_key( 'usage-cap-kb-index-contract-key' );
-	update_option( 'aisaautopilot_monthly_budget', 1, false );
-	update_option( 'aisaautopilot_usage_period', wp_date( 'Y-m' ), false );
+	update_option( 'wsaisa_monthly_budget', 1, false );
+	update_option( 'wsaisa_usage_period', wp_date( 'Y-m' ), false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 0,
 			'completion_tokens' => 0,
@@ -146,9 +146,9 @@ try {
 		),
 		false
 	);
-	update_option( 'aisaautopilot_usage_log', array(), false );
-	update_option( 'aisaautopilot_usage_period_contexts', array(), false );
-	update_option( 'aisaautopilot_usage_daily', array(), false );
+	update_option( 'wsaisa_usage_log', array(), false );
+	update_option( 'wsaisa_usage_period_contexts', array(), false );
+	update_option( 'wsaisa_usage_daily', array(), false );
 
 	foreach ( array( 'First', 'Second' ) as $label ) {
 		$post_id = wp_insert_post(
@@ -164,7 +164,7 @@ try {
 			throw new RuntimeException( 'Could not create the temporary KB cap fixture.' );
 		}
 		$post_ids[] = (int) $post_id;
-		wp_clear_scheduled_hook( 'aisaautopilot_index_post', array( (int) $post_id ) );
+		wp_clear_scheduled_hook( 'wsaisa_index_post', array( (int) $post_id ) );
 	}
 
 	$provider_filter = static function ( $preempt, array $args, string $url ) use ( &$provider_attempts, $provider_response ) {
@@ -178,7 +178,7 @@ try {
 	add_filter( 'pre_http_request', $provider_filter, 10, 3 );
 
 	$controller = new KnowledgeBaseController();
-	$first_call = new WP_REST_Request( 'POST', '/aisaautopilot/v1/kb/index/batch' );
+	$first_call = new WP_REST_Request( 'POST', '/wsaisa/v1/kb/index/batch' );
 	$first_call->set_param( 'offset', 0 );
 	$first_call->set_param( 'post_types', array( $fixture_type ) );
 	$first_response = $controller->index_batch( $first_call );
@@ -201,7 +201,7 @@ try {
 		'A mid-batch cap returns 429 with the unadvanced cursor and no skipped second post'
 	);
 
-	$truncate_response = $controller->truncate( new WP_REST_Request( 'POST', '/aisaautopilot/v1/kb/truncate' ) );
+	$truncate_response = $controller->truncate( new WP_REST_Request( 'POST', '/wsaisa/v1/kb/truncate' ) );
 	$truncate_data     = (array) $truncate_response->get_data();
 	$check(
 		429 === $truncate_response->get_status()
@@ -211,8 +211,8 @@ try {
 		'Full re-index refuses to clear existing knowledge while the cap is exhausted'
 	);
 
-	update_option( 'aisaautopilot_monthly_budget', 0, false );
-	$resume_call = new WP_REST_Request( 'POST', '/aisaautopilot/v1/kb/index/batch' );
+	update_option( 'wsaisa_monthly_budget', 0, false );
+	$resume_call = new WP_REST_Request( 'POST', '/wsaisa/v1/kb/index/batch' );
 	$resume_call->set_param( 'offset', (int) $first_data['offset'] );
 	$resume_call->set_param( 'post_types', array( $fixture_type ) );
 	$resume_response = $controller->index_batch( $resume_call );
@@ -234,7 +234,7 @@ try {
 		remove_filter( 'pre_http_request', $provider_filter, 10 );
 	}
 	foreach ( $post_ids as $post_id ) {
-		wp_clear_scheduled_hook( 'aisaautopilot_index_post', array( $post_id ) );
+		wp_clear_scheduled_hook( 'wsaisa_index_post', array( $post_id ) );
 		$kb->delete_by_post_id( $post_id );
 		wp_delete_post( $post_id, true );
 	}

@@ -1,4 +1,4 @@
-# Workstreamهای Backend برای تکمیل موکاپ — AutoPilot AI
+# Workstreamهای Backend برای تکمیل موکاپ — AI Site Assistant
 
 وضعیت: فعال  
 تاریخ: 2026-08-26  
@@ -29,7 +29,7 @@
 | BE-03 | Answer Desk: WhatsApp/Slack/Discord/Webhook | transportهای جدا، secret vault، test endpoint و SSRF policy برای webhook | Answer Desk → Human handoff | هر کانال فقط با test موفق «connected» است؛ email fallback حفظ می‌شود. |
 | BE-04 | Real-time voice | session/turn API، قابلیت provider و TTS/STT adapter با fallback transcript-first | Widget، Answer Desk، EFB | mic، transcript، پاسخ صوتی و خطاهای مرورگر/provider واقعی هستند؛ streaming فقط وقتی transport برقرار است. |
 | BE-05 | Site Knowledge: indexing queue | job store، batch worker، pause/resume/stop/retry/skip و failure reasons | Site Knowledge → Indexing Queue | progress پایدار پس از reload، retry/skip واقعی و عدم index هم‌زمان. |
-| BE-06 | Store Copilot: صفحات Products/Orders و proposal states | query/status endpoints و plan state mapping بر پایهٔ contract فعلی | Store Copilot | دادهٔ واقعی product/order/analytics؛ draft-only تا task جدا برای تغییر contract. |
+| BE-06 | Store Assistant: صفحات Products/Orders و proposal states | query/status endpoints و plan state mapping بر پایهٔ contract فعلی | Store Assistant | دادهٔ واقعی product/order/analytics؛ draft-only تا task جدا برای تغییر contract. |
 | BE-07 | Activity Log واحد | event read model که Logger و ActionStore را با filter/pagination واحد می‌خواند | Activity Log | Logs و approvals/history در یک timeline، بدون حذف route قدیمی. |
 | BE-08 | Setup: نتیجه‌های دقیق تست provider | normalized diagnostic code/status map برای 8 حالت موکاپ | Setup wizard | 401/402/404/429/timeout/empty-model/embedding-advisory با پیام واقعی نمایش داده شوند. |
 | BE-09 | EFB: selection-aware session | field-selection context، scoped customize/audit response و session validation | EFB Copilot | هر فرمان به field انتخاب‌شده محدود و قابل trace است. |
@@ -44,7 +44,7 @@ BE-06 عمداً contract فعلی را حفظ می‌کند: محصول فقط 
 2. BE-02 و BE-03: داده و انتقال انسانی Answer Desk.
 3. BE-05 و BE-08: وضعیت‌های واقعی Knowledge/Setup.
 4. BE-04 و BE-09: voice/EFB adapterها.
-5. BE-06: کامل‌سازی read-side Store Copilot و سپس اتصال همهٔ tabها.
+5. BE-06: کامل‌سازی read-side Store Assistant و سپس اتصال همهٔ tabها.
 
 هر task پس از اجرای تست‌ها به «done» تبدیل و همان لحظه از UI مقصد به‌صورت فعال نمایش داده می‌شود.
 
@@ -64,7 +64,7 @@ BE-06 عمداً contract فعلی را حفظ می‌کند: محصول فقط 
 | BE-03 | WhatsApp Business، Slack، Discord و custom signed webhook | test اتصال موفق، secret vault، SSRF policy، audit redacted و retry policy. |
 | BE-04 | گفت‌وگوی صوتی real-time واقعی در widget | session lifecycle، capability detection، browser/provider failure states و usage. |
 | BE-05 | صف پایدار Site Knowledge با pause/resume/stop/retry/skip | job store + worker + recovery after reload + per-item reasons. |
-| BE-06 | تب‌های کامل Store Copilot | داده واقعی products/orders/analytics و proposal states؛ هر mutation یک task امنیتی جدا. |
+| BE-06 | تب‌های کامل Store Assistant | داده واقعی products/orders/analytics و proposal states؛ هر mutation یک task امنیتی جدا. |
 | BE-09 | انتخاب‌شدن field در EFB و trace آن | selected-field contract، validate target و audit response. |
 
 ### gate نهایی این تغییر

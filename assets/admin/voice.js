@@ -1,8 +1,8 @@
-/* global AISAAutoPilotAI, AISAAutoPilotChat */
+/* global WSAISAAI, WSAISAChat */
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotChat || window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAChat || window.WSAISAAI || {};
 	var T = readJson( 'sp-chat-i18n' );
 	var recorder = null;
 	var stream = null;
@@ -96,7 +96,7 @@
 		updateMicButton();
 		setStatus( t( 'transcribing', 'Transcribing your question…' ), 'loading' );
 		var form = new FormData();
-		form.append( 'audio', blob, 'aisaautopilot-chat-command.webm' );
+		form.append( 'audio', blob, 'wsaisa-chat-command.webm' );
 		form.append( 'duration_ms', String( Math.min( maxDurationMs, Math.max( 0, durationMs ) ) ) );
 		form.append( 'language', document.documentElement.lang || '' );
 
@@ -194,7 +194,7 @@
 		var button = document.getElementById( 'sp-mic-btn' );
 		if ( button ) { button.addEventListener( 'click', toggleRecording ); }
 		if ( synth ) { synth.getVoices(); }
-		window.AISAAutoPilotVoice = {
+		window.WSAISAVoice = {
 			startRecording: startRecording,
 			stopRecording: stopRecording,
 			toggleRecording: toggleRecording,

@@ -1,7 +1,7 @@
 # ممیزی و برنامهٔ اجرای A2.8 — Usage & Cost
 
 تاریخ: 2026-09-05  
-مبنای بصری: `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html`، بخش Usage در خطوط 1275 تا 1329 و stateهای آن در 2536 تا 2569.
+مبنای بصری: `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html`، بخش Usage در خطوط 1275 تا 1329 و stateهای آن در 2536 تا 2569.
 
 ## حکم فنی
 

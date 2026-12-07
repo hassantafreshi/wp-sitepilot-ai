@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Skills;
+namespace WSAISA\Skills;
 
 /**
  * Schema definition for AI-generated product plans.

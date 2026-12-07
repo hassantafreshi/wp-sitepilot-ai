@@ -1,7 +1,7 @@
 # گزارش اجرای A2.8 — Usage & Cost
 
 تاریخ: 2026-09-05  
-مرجع بصری: `mockups/design_handoff_admin_redesign/AutoPilot Admin.dc.html`، بخش Usage در خطوط 1275 تا 1329.
+مرجع بصری: `mockups/design_handoff_admin_redesign/AI Site Assistant Admin.dc.html`، بخش Usage در خطوط 1275 تا 1329.
 
 ## نتیجه
 
@@ -19,8 +19,8 @@
 
 ## اصلاحات داده‌ای پیش از UI
 
-- `UsageTracker` اکنون `aisaautopilot_usage_period_contexts` را مستقل از ring buffer نگه می‌دارد؛ breakdown ماهانه پس از عبور از 500 رخداد کم‌شماری نمی‌کند.
-- `aisaautopilot_usage_daily` افزوده شد تا نمودار هفت‌روزه نیز پس از trim شدن event log کامل بماند. rollover ماه را حفظ می‌کند و Reset فقط روزهای دورهٔ جاری را پاک می‌کند.
+- `UsageTracker` اکنون `wsaisa_usage_period_contexts` را مستقل از ring buffer نگه می‌دارد؛ breakdown ماهانه پس از عبور از 500 رخداد کم‌شماری نمی‌کند.
+- `wsaisa_usage_daily` افزوده شد تا نمودار هفت‌روزه نیز پس از trim شدن event log کامل بماند. rollover ماه را حفظ می‌کند و Reset فقط روزهای دورهٔ جاری را پاک می‌کند.
 - migration قدیمی فقط از رخدادهای retained قابل استخراج است و برای رخدادهای حذف‌شده دادهٔ ساختگی تولید نمی‌کند.
 - مقدار cap خرابِ منفی در storage به unlimited نرمال می‌شود؛ period معتبر اما آینده نیز به‌صورت تاریخی حفظ و دورهٔ واقعی جاری از نو آغاز می‌شود.
 - مدل قدیمی `by_model`، `by_context` و recent log برای compatibility API حفظ شده‌اند، ولی UI جدید از `period_by_context` و daily aggregates استفاده می‌کند.
@@ -29,7 +29,7 @@
 
 - Site Knowledge هنگام توقف cap، `429 usage_cap_reached` با cursor همان batch برمی‌گرداند؛ مورد ناموفق skip نمی‌شود و reindex کامل نیز تا برداشتن cap، دادهٔ قبلی را پاک نمی‌کند.
 - دکمهٔ `Resume indexing` فقط پس از توقف ظاهر می‌شود و cursor را صرفاً در همان tab مرورگر نگه می‌دارد؛ queue یا retry پایدار و پنهانی ایجاد نشده است.
-- Store Copilot و EFB نیز کد `usage_cap_reached` را بدون تبدیل به خطای عمومی به HTTP 429 منتقل می‌کنند. تست‌های transport تأیید می‌کنند که در cap هیچ درخواست provider ساخته نمی‌شود.
+- Store Assistant و EFB نیز کد `usage_cap_reached` را بدون تبدیل به خطای عمومی به HTTP 429 منتقل می‌کنند. تست‌های transport تأیید می‌کنند که در cap هیچ درخواست provider ساخته نمی‌شود.
 
 ## تفاوت‌های عمدی با موکاپ
 
@@ -72,7 +72,7 @@
 | browser QA fixture | Usage در محیط واقعی `fa_IR`: desktop، keyboard/focus، قفل کامل controls/Escape هنگام Save، RTL بومی در shell وردپرس، 390px و console/pageerror سبز؛ Knowledge Base نیز در RTL/390px با resume پنهان پیش‌فرض سبز |
 | browser persistence fixture | Save cap و Reset با nonce واقعی، reload و cleanup سبز |
 
-اسکرین‌شات‌های بازبینی‌شده در `test-artifacts/aisaautopilot-usage-{desktop,rtl,mobile}.png` هستند. fixture optionها و حساب administrator موقت پس از هر اجرا حذف و مقادیر قبلی بازگردانده شده‌اند.
+اسکرین‌شات‌های بازبینی‌شده در `test-artifacts/wsaisa-usage-{desktop,rtl,mobile}.png` هستند. fixture optionها و حساب administrator موقت پس از هر اجرا حذف و مقادیر قبلی بازگردانده شده‌اند.
 
 ## محدودیت باقی‌ماندهٔ معتبر
 

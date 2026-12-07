@@ -1,4 +1,4 @@
-# AI Site Assistant AutoPilot — Manual Testing Checklist
+# WhiteStudio AI Site Assistant — Manual Testing Checklist
 
 نسخهٔ هدف: **0.0.1**. آخرین بازنویسی: ۲۰۲۶-۰۹-۲۰ (T21).
 
@@ -9,7 +9,7 @@
 ایمیل واقعی، میکروفن واقعی یا فروشگاه واقعی نیاز دارند با **(محیط واقعی)** نشانه‌گذاری شده‌اند؛
 این‌ها را فقط مالک سایت می‌تواند تأیید کند و هیچ آزمون خودکاری جایشان را نمی‌گیرد.
 
-- Plugin path (source): `apps/wordpress-plugin/ai-site-assistant-autopilot`
+- Plugin path (source): `apps/wordpress-plugin/whitestudio-ai-site-assistant`
 - Local WordPress: `C:\xampp\htdocs\wp` (پوشهٔ افزونه یک junction به همین source است)
 - نیازمندی: یک کلید API از یک سرویس سازگار با OpenAI (پیش‌فرض: **DeepSeek**). OpenAI، Anthropic،
   Gemini، Groq، OpenRouter و ده پریست دیگر هم پشتیبانی می‌شوند.
@@ -23,12 +23,12 @@
 
 - [ ] **0.1** XAMPP را بالا بیاورید (Apache + MySQL) و `http://127.0.0.1/wp/wp-admin` را باز کنید.
   **Expected:** داشبورد وردپرس بالا می‌آید.
-- [ ] **0.2** **Plugins → Installed Plugins** → **AI Site Assistant AutoPilot**.
+- [ ] **0.2** **Plugins → Installed Plugins** → **WhiteStudio AI Site Assistant**.
   **Expected:** نسخه **0.0.1** نمایش داده می‌شود.
 - [ ] **0.3** Activate.
-  **Expected:** بدون خطا فعال می‌شود و یک منوی **AI Site Assistant AutoPilot** با **دقیقاً هشت آیتم**
+  **Expected:** بدون خطا فعال می‌شود و یک منوی **WhiteStudio AI Site Assistant** با **دقیقاً هشت آیتم**
   ظاهر می‌شود: Overview، Setup & Connection، Integrations، Site Knowledge، Answer Desk،
-  Store Copilot، Content Studio، Form Studio.
+  Store Assistant، Content Studio، Form Studio.
 - [ ] **0.4** (فقط PHP < 8.1) اگر فعال‌سازی متوقف شد.
   **Expected:** پیام روشن «requires PHP 8.1 or higher»، نه صفحهٔ سفید.
 - [ ] **0.5** بلافاصله پس از فعال‌سازی، صفحهٔ اول سایت را در حالت خارج‌شده ببینید.
@@ -138,7 +138,7 @@
 - [ ] **6.2** گیرندهٔ تحویل را ببینید.
   **Expected:** ایمیل گیرنده **ماسک‌شده** نمایش داده می‌شود و از تنظیمات مدیر می‌آید، نه از prompt.
 - [ ] **6.3** **Approve & create form**.
-  **Expected:** کارت نتیجه با shortcode `[aisaautopilot_form id="N"]` و دکمهٔ کپی.
+  **Expected:** کارت نتیجه با shortcode `[wsaisa_form id="N"]` و دکمهٔ کپی.
 - [ ] **6.4** shortcode را در یک برگه بگذارید و برگه را ببینید.
   **Expected:** فرم با فیلدهای ساخته‌شده رندر می‌شود و فیلدهای اجباری علامت دارند.
 - [ ] **6.5** فرم را خالی بفرستید، سپس با مقدار نامعتبر (ایمیل بد).
@@ -191,7 +191,7 @@
 
 ---
 
-## Part 8 — Store Copilot (WooCommerce)
+## Part 8 — Store Assistant (WooCommerce)
 
 - [ ] **8.1** بدون WooCommerce.
   **Expected:** حالت واقعی «WooCommerce نصب نیست»، نه دادهٔ نمونه.
@@ -203,7 +203,7 @@
 
 ---
 
-## Part 9 — Easy Form Builder Copilot
+## Part 9 — Easy Form Builder Assistant
 
 > نیازمند افزونهٔ Easy Form Builder فعال و یک کلید AI.
 
@@ -230,7 +230,7 @@
   **Expected:** بنر روشن «هیچ provider متصل نیست» با پیوند به Setup & Connection؛ کنترل‌ها غیرفعال‌اند.
 - [ ] **10.4** یک پیش‌نمایش بسازید و **بیش از ۱۵ دقیقه** صبر کنید، سپس تأیید کنید.
   **Expected:** «This proposal has expired.» — و یک طرح تأییدشده دو بار اجرا نمی‌شود.
-- [ ] **10.5** با کاربری که `manage_options` ندارد، یک route مدیریتی `aisaautopilot/v1` را صدا بزنید.
+- [ ] **10.5** با کاربری که `manage_options` ندارد، یک route مدیریتی `wsaisa/v1` را صدا بزنید.
   **Expected:** 401/403. هیچ route مدیریتی بدون capability باز نیست.
 - [ ] **10.6** منبع صفحه و پاسخ‌های REST را بگردید.
   **Expected:** هیچ کلید API، توکن تلگرام یا اعتبار Twilio در DOM، در پاسخ REST یا در Activity Log نیست.
@@ -260,18 +260,18 @@
 
   | چه چیزی | جزئیات |
   |---|---|
-  | جدول‌ها | `{prefix}aisaautopilot_kb`، `{prefix}aisaautopilot_chats`، `{prefix}aisaautopilot_widget_chats`، `{prefix}aisaautopilot_handoffs` |
-  | optionها | ۲۷ option نام‌دار `aisaautopilot_*` (تنظیمات، کلیدهای رمزشده، اسرار انتقال، لاگ، مصرف و سقف، پرسش‌های بی‌پاسخ و پاسخ‌های ذخیره‌شده، مهر schema، نشان مهاجرت)، هر قفل `aisaautopilot_action_claim_*`، و در پایان جاروی هر ردیف باقی‌ماندهٔ `aisaautopilot_*` |
-  | transientها | شمارنده‌های محدودیت نرخ، پیش‌نمایش ۱۵ دقیقه‌ای، رکورد آزمون provider و فاصلهٔ آزمون تحویل، با پیشوند `_transient_aisaautopilot_*` |
-  | cron | `aisaautopilot_index_post` از زمان‌بندی درمی‌آید |
+  | جدول‌ها | `{prefix}wsaisa_kb`، `{prefix}wsaisa_chats`، `{prefix}wsaisa_widget_chats`، `{prefix}wsaisa_handoffs` |
+  | optionها | ۲۷ option نام‌دار `wsaisa_*` (تنظیمات، کلیدهای رمزشده، اسرار انتقال، لاگ، مصرف و سقف، پرسش‌های بی‌پاسخ و پاسخ‌های ذخیره‌شده، مهر schema، نشان مهاجرت)، هر قفل `wsaisa_action_claim_*`، و در پایان جاروی هر ردیف باقی‌ماندهٔ `wsaisa_*` |
+  | transientها | شمارنده‌های محدودیت نرخ، پیش‌نمایش ۱۵ دقیقه‌ای، رکورد آزمون provider و فاصلهٔ آزمون تحویل، با پیشوند `_transient_wsaisa_*` |
+  | cron | `wsaisa_index_post` از زمان‌بندی درمی‌آید |
 
   **باید عمداً مانده باشد:**
 
   | چه چیزی | چرا |
   |---|---|
-  | نوشته‌های `aisaautopilot_form` و meta `_aisaautopilot_form_plan` | فرم‌های خود شما |
-  | نوشته‌های قدیمی `aisaautopilot_entry` | دادهٔ نسخه‌های پیشین |
-  | نوشته، برگه و پیش‌نویس محصول ساخته‌شده با افزونه و metaهای `_aisaautopilot_generated`، `_aisaautopilot_meta_description` و `_aisaautopilot_source_gap` | محتوای خود شما |
+  | نوشته‌های `wsaisa_form` و meta `_wsaisa_form_plan` | فرم‌های خود شما |
+  | نوشته‌های قدیمی `wsaisa_entry` | دادهٔ نسخه‌های پیشین |
+  | نوشته، برگه و پیش‌نویس محصول ساخته‌شده با افزونه و metaهای `_wsaisa_generated`، `_wsaisa_meta_description` و `_wsaisa_source_gap` | محتوای خود شما |
   | فرم‌های Easy Form Builder | مال آن افزونه است |
 
 - [ ] **12.3** جدول `usermeta` و optionهای شبکه را بگردید.
@@ -294,7 +294,7 @@
 | 5 Content Studio |  |  |
 | 6 Form Studio + forms |  |  |
 | 7 Answer Desk |  |  |
-| 8 Store Copilot |  |  |
+| 8 Store Assistant |  |  |
 | 9 EFB Copilot |  |  |
 | 10 Safety |  |  |
 | 11 fa_IR / RTL / 390px |  |  |

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Usage;
+namespace WSAISA\Usage;
 
 /**
  * Tracks AI token usage locally and provides credit-threshold reporting.
@@ -17,15 +17,15 @@ final class UsageTracker {
 	/** Largest token cap accepted by the local budget control. */
 	public const MAX_BUDGET = 1000000000;
 
-	private const OPTION_LOG             = 'aisaautopilot_usage_log';
-	private const OPTION_TOTALS          = 'aisaautopilot_usage_totals';
-	private const OPTION_BUDGET          = 'aisaautopilot_monthly_budget';
-	private const OPTION_PERIOD          = 'aisaautopilot_usage_period';
-	private const OPTION_PERIOD_CONTEXTS = 'aisaautopilot_usage_period_contexts';
-	private const OPTION_DAILY           = 'aisaautopilot_usage_daily';
-	private const OPTION_LEGACY_TOTALS   = 'aisaautopilot_usage_historical_totals';
-	private const OPTION_LEGACY_LOG      = 'aisaautopilot_usage_historical_log';
-	private const OPTION_ARCHIVE         = 'aisaautopilot_usage_period_archive';
+	private const OPTION_LOG             = 'wsaisa_usage_log';
+	private const OPTION_TOTALS          = 'wsaisa_usage_totals';
+	private const OPTION_BUDGET          = 'wsaisa_monthly_budget';
+	private const OPTION_PERIOD          = 'wsaisa_usage_period';
+	private const OPTION_PERIOD_CONTEXTS = 'wsaisa_usage_period_contexts';
+	private const OPTION_DAILY           = 'wsaisa_usage_daily';
+	private const OPTION_LEGACY_TOTALS   = 'wsaisa_usage_historical_totals';
+	private const OPTION_LEGACY_LOG      = 'wsaisa_usage_historical_log';
+	private const OPTION_ARCHIVE         = 'wsaisa_usage_period_archive';
 	private const MAX_LOG                = 500;
 	private const MAX_ARCHIVE            = 12;
 
@@ -211,7 +211,7 @@ final class UsageTracker {
 			'remaining' => $remaining,
 			'message'   => sprintf(
 				/* translators: 1: remaining percentage, 2: remaining tokens. */
-				__( 'AI credit alert: Only %1$d%% remaining (%2$s tokens left).', 'ai-site-assistant-autopilot' ),
+				__( 'AI credit alert: Only %1$d%% remaining (%2$s tokens left).', 'whitestudio-ai-site-assistant' ),
 				(int) round( $remaining_percent ),
 				number_format_i18n( $remaining )
 			),

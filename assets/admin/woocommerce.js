@@ -1,8 +1,8 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotAI || {};
+	var cfg = window.WSAISAAI || {};
 	var root = document.querySelector( '[data-sp-store-copilot]' );
 	if ( ! root ) { return; }
 
@@ -266,10 +266,10 @@
 		request( 'woocommerce/admin-settings', settings ).then( function ( data ) {
 			if ( ! data.ok || ! data.settings ) { throw new Error( errorMessage( data ) ); }
 			applySettings( data.settings );
-			if ( status ) { status.textContent = t( 'settings_saved', 'Store Copilot settings saved.' ); status.className = 'sp-status-text is-ok'; }
+			if ( status ) { status.textContent = t( 'settings_saved', 'Store Assistant settings saved.' ); status.className = 'sp-status-text is-ok'; }
 		} ).catch( function () {
 			applySettings( previous );
-			if ( status ) { status.textContent = t( 'settings_failed', 'The Store Copilot settings could not be saved.' ); status.className = 'sp-status-text is-err'; }
+			if ( status ) { status.textContent = t( 'settings_failed', 'The Store Assistant settings could not be saved.' ); status.className = 'sp-status-text is-err'; }
 		} ).finally( function () { setSettingsBusy( false ); } );
 	}
 

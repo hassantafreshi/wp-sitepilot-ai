@@ -26,7 +26,7 @@ S3.3 بسته شد. هیچ گیتی نسبت به خط مبنا افت نکرد�
 - **متن پیش‌فرض ترجمه‌پذیر** (`Settings::widget_copy()`، T08، F-05): وقتی عنوان، زیرعنوان، greeting یا متن اطلاع‌رسانی دقیقاً همان پیش‌فرض دست‌نخورده است، رشتهٔ ترجمه‌شدهٔ زبان جاری نشان داده می‌شود. renderer، دادهٔ localize، `GET /widget/settings`، customiser و هر دو پیش‌نمایش مدیر از همین یک منبع می‌خوانند.
 - **دروازهٔ صدا پیش از سهمیه** (`includes/Api/PublicChatController.php`، T12، F-09): `is_voice_enabled()` تازه در `transcribe()` و 403 `voice_disabled`، **پیش از `RateLimiter::allow`**. قاعدهٔ «ترتیب دروازه‌ها» از همین‌جا وارد `docs/technical/SECURITY_FA.md` شد: بررسی «این قابلیت اصلاً روشن است؟» نباید سهمیهٔ بازدیدکننده را بسوزاند.
 - **تغییر قرارداد REST** (`includes/Api/ChatWidgetController.php`، T10، F-14): پاسخ 400 `empty` دیگر کلید `answer` ندارد و `message` می‌فرستد؛ سمت کلاینت فقط `ok && answer` نوبت دستیار شمرده می‌شود. ثبت در `REST_API_FA.md`.
-- **صفر درخواست پیش از باز شدن پنل** (`assets/frontend/widget.js`، `includes/Core/Plugin.php`، T10، F-15): `getSettings()` حذف شد و `voiceEnabled`، `voiceAuto` و `voiceName` از شیء محلی `AISAAutoPilotWidget` می‌آیند. route `GET /widget/settings` برای سازگاری حفظ شد ولی ویجت آن را صدا نمی‌زند.
+- **صفر درخواست پیش از باز شدن پنل** (`assets/frontend/widget.js`، `includes/Core/Plugin.php`، T10، F-15): `getSettings()` حذف شد و `voiceEnabled`، `voiceAuto` و `voiceName` از شیء محلی `WSAISAWidget` می‌آیند. route `GET /widget/settings` برای سازگاری حفظ شد ولی ویجت آن را صدا نمی‌زند.
 - **پاک‌سازی دادهٔ localize** (`includes/Core/Plugin.php`، T11، F-22): چهار کلید handoff حذف شدند — دو تا را JS هرگز نمی‌خواند (در markup رندر می‌شوند) و دو تا تکرار `i18n.sending` و `i18n.sent` بودند. یعنی متن نوشتهٔ مدیر دیگر روی هر بارگذاری هر صفحه بی‌دلیل به بازدیدکننده فرستاده نمی‌شود.
 - **Markdown امن با DOM** (`widget.js`، T10، F-13): `renderAnswer()` پاراگراف، فهرست، عنوان، bold، italic، کد درون‌خطی و پیوند را فقط با DOM API می‌سازد؛ هیچ `innerHTML` با دادهٔ مدل نیست و پیوند از `safeLink()` (فقط `http`/`https`، با `noopener noreferrer nofollow`) می‌گذرد.
 - **قفل scroll قابل بازگردانی** (`widget.js`، T09، F-08): `lockPageScroll()` مقدار inline `overflow` روی `html` و `body` را **پیش از** قفل snapshot می‌کند و در هر سه راه خروج (Escape، کلیک scrim، بستن پنل) دقیقاً همان را برمی‌گرداند؛ بدون snapshot، باز کردن قفل بی‌اثر است.
@@ -73,11 +73,11 @@ S3.3 بسته شد. هیچ گیتی نسبت به خط مبنا افت نکرد�
 
 ## قابلیت‌های افزونه که موکاپ برایشان UI ندارد
 
-- کد کوتاه `[aisaautopilot_chat]` از `ChatWidget::render_standalone()`.
+- کد کوتاه `[wsaisa_chat]` از `ChatWidget::render_standalone()`.
 - notice ثبت گفت‌وگو زیر composer، فقط با opt-in مدیر.
 - برجسته‌سازی کلمه هنگام خواندن پاسخ با صدای مرورگر (`onboundary`) و کنترل `voice_auto`.
 - Stop و Try again، سقف واقعی ۲۰ پرسش و ۵ انتقال در ساعت با پیام سرور.
-- دکمهٔ «پرش به آخرین پیام»، nudge یک‌بار در هر session، باز شدن با `#aisaautopilot-chat` و `auto_open` قابل تنظیم.
+- دکمهٔ «پرش به آخرین پیام»، nudge یک‌بار در هر session، باز شدن با `#wsaisa-chat` و `auto_open` قابل تنظیم.
 - تنظیمات عمیق ظاهر: تم تیره، دوازده رنگ بخش، چهار آیکون، چهار جایگاه، گوشه‌ها، `prefers-contrast: more` و `@media print`.
 - `aria-modal`، focus trap، Escape دومرحله‌ای (اول از full screen، بعد از پنل) و ناحیهٔ `role="log"` برای پیام‌ها.
 
@@ -95,7 +95,7 @@ S3.3 بسته شد. هیچ گیتی نسبت به خط مبنا افت نکرد�
 - **`/chat/voice/transcribe`، `/forms/voice/transcribe` و `/efb/voice/transcribe`** دروازهٔ `voice_enabled` ویجت را نگرفتند: مسیر مدیرند و به تنظیم ویجت بازدیدکننده ربطی ندارند.
 - **پیام‌های خطای mockشده در اجرای فارسی انگلیسی‌اند**، چون در مرورگر شکل پاسخ mock می‌شود؛ ترجمهٔ پیام سرور را integrationهای PHP می‌سنجند.
 - ~~**یک شکست گذرای بازتولیدنشده**~~ — **ریشه پیدا و رفع شد (F-26، پیگیری T13، ۲۰۲۶-۰۹-۱۸).** در یکی از اجراهای T13 (en_US، 1440، full screen) یک بار Tab از پنل بیرون رفت. در اجرای دوبارهٔ matrix پس از پیگیری، همین شکست در fa_IR 1440 تکرار شد و مسیر focus آن را نشان داد: `… → name → email → <body>`. پس از آخرین فیلد thread، Tab به دکمهٔ «آخرین پیام» (`#spw-jump`) می‌رسید. scroll نرم thread که هنوز در جریان بود به انتها می‌رسید، `syncJump()` دکمه را در حالی که focus داشت پنهان می‌کرد، و focus به `<body>` می‌افتاد: بیرون از پنل و بیرون از trap حالت modal. این نقص محصول بود، نه آزمون، و با کلیک روی همان دکمه هم رخ می‌داد. اکنون `syncJump()` پیش از پنهان کردن، focus را به composer می‌دهد، که کنترل بعدی در ترتیب Tab است. probe قطعی پیش از رفع `BODY` و پس از آن `spw-input` برگرداند، و matrix این را در هر چهار ترکیب زبان و عرض می‌سنجد. render integration هم قرارداد آن را دارد.
-- **رنگ‌های کم‌رنگ مشابه در CSS مدیر** (`assets/admin/aisaautopilot-ui.css`: `#a9abc4`، `#9a9db8`، `#7e81a3`) در این بسته لمس نشدند و کنتراست‌شان سنجیده نشده است؛ دامنهٔ T17.
+- **رنگ‌های کم‌رنگ مشابه در CSS مدیر** (`assets/admin/wsaisa-ui.css`: `#a9abc4`، `#9a9db8`، `#7e81a3`) در این بسته لمس نشدند و کنتراست‌شان سنجیده نشده است؛ دامنهٔ T17.
 
 ## شواهد تست
 

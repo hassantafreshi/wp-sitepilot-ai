@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
-use AISAAutoPilot\Providers\ProviderInterface;
-use AISAAutoPilot\Providers\ProviderException;
+use WSAISA\Providers\ProviderInterface;
+use WSAISA\Providers\ProviderException;
 
 /**
  * Sends raw post content to the AI provider and receives a structured

@@ -7,7 +7,7 @@ metadata:
 
 When a task needs the real ZIP installed where the junction normally points, rename the junction and assert your way in and out. Never delete recursively through a junction.
 
-**Why:** `C:\xampp\htdocs\wp\wp-content\plugins\ai-site-assistant-autopilot` is a junction to the plugin source, which holds hundreds of uncommitted changes. One `Remove-Item -Recurse` against the wrong path destroys the project. Renaming a link never touches its target, so rename is the only safe swap.
+**Why:** `C:\xampp\htdocs\wp\wp-content\plugins\whitestudio-ai-site-assistant` is a junction to the plugin source, which holds hundreds of uncommitted changes. One `Remove-Item -Recurse` against the wrong path destroys the project. Renaming a link never touches its target, so rename is the only safe swap.
 
 **How to apply:**
 

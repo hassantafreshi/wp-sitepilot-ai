@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Chat;
+namespace WSAISA\Chat;
 
-use AISAAutoPilot\Content\KbCache;
-use AISAAutoPilot\Content\KbGaps;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Content\SavedAnswers;
-use AISAAutoPilot\Content\VectorSearch;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Content\KbCache;
+use WSAISA\Content\KbGaps;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Content\SavedAnswers;
+use WSAISA\Content\VectorSearch;
+use WSAISA\Core\Settings;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
 
 /**
  * RAG (Retrieval-Augmented Generation) engine.
@@ -76,7 +76,7 @@ final class ChatEngine {
 		$manager = new ProviderManager();
 		if ( ! $manager->is_configured() ) {
 			return $this->result(
-				__( 'AI provider is not configured. Please add your API key in Settings.', 'ai-site-assistant-autopilot' ),
+				__( 'AI provider is not configured. Please add your API key in Settings.', 'whitestudio-ai-site-assistant' ),
 				array(),
 				'not_configured'
 			);
@@ -141,7 +141,7 @@ final class ChatEngine {
 			}
 
 			return $this->result(
-				__( 'An error occurred while processing your question. Please try again.', 'ai-site-assistant-autopilot' ),
+				__( 'An error occurred while processing your question. Please try again.', 'whitestudio-ai-site-assistant' ),
 				array(),
 				'error'
 			);
@@ -149,7 +149,7 @@ final class ChatEngine {
 			$this->logger->error( 'chat_rag', $e->getMessage() );
 
 			return $this->result(
-				__( 'An error occurred while processing your question. Please try again.', 'ai-site-assistant-autopilot' ),
+				__( 'An error occurred while processing your question. Please try again.', 'whitestudio-ai-site-assistant' ),
 				array(),
 				'error'
 			);
@@ -204,7 +204,7 @@ final class ChatEngine {
 			$options = array_slice( array_values( array_unique( $options ) ), 0, 5 );
 
 			if ( '' === $answer ) {
-				$answer = __( 'I found a few different things that could match. Which one did you mean?', 'ai-site-assistant-autopilot' );
+				$answer = __( 'I found a few different things that could match. Which one did you mean?', 'whitestudio-ai-site-assistant' );
 			}
 
 			return $this->result( $answer, $this->map_sources( $decision, $map ), 'clarify', $options );
@@ -344,7 +344,7 @@ final class ChatEngine {
 	}
 
 	private function build_system_prompt( string $context ): string {
-		return 'You are AISAAutoPilot, a warm, knowledgeable support specialist for this website. '
+		return 'You are AI Site Assistant, a warm, knowledgeable support specialist for this website. '
 			. "You speak like a helpful human expert — friendly, clear and genuinely useful — never robotic.\n\n"
 			. "You are given numbered KNOWLEDGE entries drawn from the site's own content. "
 			. "Decide how to respond and reply with a JSON object using EXACTLY these keys:\n"
@@ -370,7 +370,7 @@ final class ChatEngine {
 	 * Plain-text prompt used only if the provider fails JSON mode.
 	 */
 	private function build_plain_prompt( string $context ): string {
-		return "You are AISAAutoPilot, a warm, knowledgeable human-like support specialist for this website.\n"
+		return "You are AI Site Assistant, a warm, knowledgeable human-like support specialist for this website.\n"
 			. "Answer using ONLY the numbered KNOWLEDGE below, in the SAME language as the user.\n"
 			. "Be friendly and clear; for how-to questions give concrete numbered steps. Use light Markdown.\n"
 			. "If nothing is relevant, say so honestly. Never write \"I used post X\".\n"
@@ -394,16 +394,16 @@ final class ChatEngine {
 	}
 
 	private function not_found_message( bool $handoff ): string {
-		$base = __( "I looked through the site's content but couldn't find a clear answer to that yet.", 'ai-site-assistant-autopilot' );
+		$base = __( "I looked through the site's content but couldn't find a clear answer to that yet.", 'whitestudio-ai-site-assistant' );
 		if ( $handoff ) {
 			return $base . "\n\n" . $this->handoff_line();
 		}
 
-		return $base . ' ' . __( 'Could you try rephrasing, or asking about something else?', 'ai-site-assistant-autopilot' );
+		return $base . ' ' . __( 'Could you try rephrasing, or asking about something else?', 'whitestudio-ai-site-assistant' );
 	}
 
 	private function handoff_line(): string {
-		return __( 'Would you like me to connect you with a member of our team?', 'ai-site-assistant-autopilot' );
+		return __( 'Would you like me to connect you with a member of our team?', 'whitestudio-ai-site-assistant' );
 	}
 
 	/**

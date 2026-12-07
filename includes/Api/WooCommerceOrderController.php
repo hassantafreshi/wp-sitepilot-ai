@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Connectors\WooCommerceOrderSkill;
-use AISAAutoPilot\Connectors\WooCommerceConnector;
+use WSAISA\Connectors\WooCommerceOrderSkill;
+use WSAISA\Connectors\WooCommerceConnector;
 /**
  * Legacy WooCommerce order handlers retained for future Phase 2 work.
  *
@@ -67,7 +67,7 @@ class WooCommerceOrderController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid_id',
-					'error' => __( 'Invalid order ID.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Invalid order ID.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -90,7 +90,7 @@ class WooCommerceOrderController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid',
-					'error' => __( 'order_id and status are required.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'order_id and status are required.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -114,7 +114,7 @@ class WooCommerceOrderController {
 				array(
 					'ok'    => false,
 					'code'  => 'invalid',
-					'error' => __( 'order_id and positive amount are required.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'order_id and positive amount are required.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -144,7 +144,7 @@ class WooCommerceOrderController {
 				array(
 					'ok'    => false,
 					'code'  => 'wc_inactive',
-					'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Security;
+namespace WSAISA\Security;
 
 /**
  * Encrypts/decrypts the local BYOK provider key at rest.

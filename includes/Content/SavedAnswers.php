@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
-use AISAAutoPilot\Support\HandoffContact;
-use AISAAutoPilot\Support\OptionLock;
+use WSAISA\Support\HandoffContact;
+use WSAISA\Support\OptionLock;
 
 /**
  * Answers the site owner wrote for questions visitors ask.
@@ -17,7 +17,7 @@ use AISAAutoPilot\Support\OptionLock;
  */
 final class SavedAnswers {
 
-	private const OPTION      = 'aisaautopilot_kb_saved_answers';
+	private const OPTION      = 'wsaisa_kb_saved_answers';
 	public const MAX_KEEP     = 200;
 	public const QUESTION_MAX = 300;
 	public const ANSWER_MAX   = 2000;

@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Core\Settings;
 /**
- * Registers the plugin REST routes under aisaautopilot/v1.
+ * Registers the plugin REST routes under wsaisa/v1.
  */
 final class RestRoutes {
-	public const NAMESPACE = 'aisaautopilot/v1';
+	public const NAMESPACE = 'wsaisa/v1';
 
 	public function register(): void {
 		$copilot = new CopilotController();

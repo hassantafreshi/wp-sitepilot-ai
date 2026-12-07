@@ -3,11 +3,11 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\CopilotPage;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Admin\CopilotPage;
+use WSAISA\Core\Settings;
 
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
@@ -34,7 +34,7 @@ $render = static function (): string {
 
 try {
 	wp_set_current_user( 1 );
-	$_GET = array( 'page' => 'aisaautopilot-form-builder', 'mode' => 'forms' );
+	$_GET = array( 'page' => 'wsaisa-form-builder', 'mode' => 'forms' );
 	Settings::update(
 		array(
 			'form_composer_enabled' => true,
@@ -59,9 +59,9 @@ try {
 		6 === substr_count( $html, 'data-example=' )
 		&& 6 === substr_count( $html, '<button type="button" class="sp-chip" data-example=' )
 		&& 1 === substr_count( $html, 'data-sp-fc-suggestions' )
-		&& false !== strpos( $html, 'id="aisaautopilot-prompt"' )
-		&& false !== strpos( $html, 'id="aisaautopilot-generate"' )
-		&& false !== strpos( $html, 'id="aisaautopilot-voice-toggle"' )
+		&& false !== strpos( $html, 'id="wsaisa-prompt"' )
+		&& false !== strpos( $html, 'id="wsaisa-generate"' )
+		&& false !== strpos( $html, 'id="wsaisa-voice-toggle"' )
 		&& false !== strpos( $html, 'data-sp-form-delivery' ),
 		'Compose keeps examples, text, voice, explicit send and the administrator-owned delivery destination'
 	);
@@ -76,8 +76,8 @@ try {
 	Settings::update( array( 'form_composer_enabled' => false ) );
 	$disabled = $render();
 	$check(
-		1 === preg_match( '/id="aisaautopilot-prompt"[^>]*disabled/', $disabled )
-		&& 1 === preg_match( '/id="aisaautopilot-generate"[^>]*disabled/', $disabled )
+		1 === preg_match( '/id="wsaisa-prompt"[^>]*disabled/', $disabled )
+		&& 1 === preg_match( '/id="wsaisa-generate"[^>]*disabled/', $disabled )
 		&& false !== strpos( $disabled, 'Form Studio is turned off' )
 		&& false !== strpos( $disabled, 'Open Integrations' ),
 		'Disabled integration preserves the mockup shell but prevents plan requests and offers the real recovery route'

@@ -1,22 +1,22 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Content\ContentStudioReadModel;
+use WSAISA\Content\ContentStudioReadModel;
 
 /**
  * Canonical Content Studio History surface.
  *
  * This is intentionally separate from Activity Log. It shows only durable
  * WordPress output actually created by Content Studio, never proposals or
- * operational events from other AutoPilot products.
+ * operational events from other AI Site Assistant products.
  */
 final class HistoryPage {
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$rows = ( new ContentStudioReadModel() )->history( 50 );
@@ -27,12 +27,12 @@ final class HistoryPage {
 			<section class="sp-screen" data-sp-history>
 				<?php
 				Ui::page_header(
-					__( 'Content Studio', 'ai-site-assistant-autopilot' ),
-					__( 'Drafts written in the voice it learned from your site.', 'ai-site-assistant-autopilot' ),
+					__( 'Content Studio', 'whitestudio-ai-site-assistant' ),
+					__( 'Drafts written in the voice it learned from your site.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'    => ConnectionChip::derive(),
 						'action'  => array(
-							'label' => __( 'New draft', 'ai-site-assistant-autopilot' ),
+							'label' => __( 'New draft', 'whitestudio-ai-site-assistant' ),
 							'url'   => ContentStudioNavigation::url( ContentStudioNavigation::TAB_WRITE ),
 						),
 						'subtabs' => ContentStudioNavigation::subtabs( ContentStudioNavigation::TAB_HISTORY ),
@@ -40,21 +40,21 @@ final class HistoryPage {
 				);
 				?>
 				<div class="sp-pagebody">
-					<section class="sp-card sp-content-history" data-content-history aria-labelledby="aisaautopilot-content-history-title">
+					<section class="sp-card sp-content-history" data-content-history aria-labelledby="wsaisa-content-history-title">
 						<div class="sp-content-history__head">
 							<div class="sp-content-history__heading">
-								<h2 id="aisaautopilot-content-history-title"><?php esc_html_e( 'History', 'ai-site-assistant-autopilot' ); ?></h2>
-								<p><?php esc_html_e( 'Recent saved output, usage when recorded, and its WordPress destination', 'ai-site-assistant-autopilot' ); ?></p>
+								<h2 id="wsaisa-content-history-title"><?php esc_html_e( 'History', 'whitestudio-ai-site-assistant' ); ?></h2>
+								<p><?php esc_html_e( 'Recent saved output, usage when recorded, and its WordPress destination', 'whitestudio-ai-site-assistant' ); ?></p>
 							</div>
 							<a class="sp-btn sp-btn--plain sp-content-history__export" href="<?php echo esc_url( ContentStudioHistoryExport::url() ); ?>">
-								<?php esc_html_e( 'Export CSV', 'ai-site-assistant-autopilot' ); ?>
+								<?php esc_html_e( 'Export CSV', 'whitestudio-ai-site-assistant' ); ?>
 							</a>
 						</div>
 						<div class="sp-content-history__rows">
 							<?php if ( array() === $rows ) : ?>
 								<div class="sp-content-history__empty" data-content-history-empty>
-									<strong><?php esc_html_e( 'Nothing written yet', 'ai-site-assistant-autopilot' ); ?></strong>
-									<p><?php esc_html_e( 'Content Studio drafts appear here after you explicitly create them.', 'ai-site-assistant-autopilot' ); ?></p>
+									<strong><?php esc_html_e( 'Nothing written yet', 'whitestudio-ai-site-assistant' ); ?></strong>
+									<p><?php esc_html_e( 'Content Studio drafts appear here after you explicitly create them.', 'whitestudio-ai-site-assistant' ); ?></p>
 								</div>
 							<?php else : ?>
 								<?php foreach ( $rows as $row ) : ?>
@@ -62,7 +62,7 @@ final class HistoryPage {
 									$edit_url          = (string) $row['edit_url'];
 									$destination_label = sprintf(
 										/* translators: %s: WordPress content type. */
-										__( 'Open %s in WordPress', 'ai-site-assistant-autopilot' ),
+										__( 'Open %s in WordPress', 'whitestudio-ai-site-assistant' ),
 										(string) $row['kind']
 									);
 									?>
@@ -84,7 +84,7 @@ final class HistoryPage {
 										</div>
 										<div class="sp-content-history__state">
 											<span class="sp-content-history__destination"><?php echo esc_html( (string) $row['kind'] ); ?></span>
-											<?php echo Ui::pill( (string) $row['state'], (string) $row['tone'], false, 'sp-pill--sm' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Ui::pill() escapes its own text. ?>
+											<?php echo wp_kses( Ui::pill( (string) $row['state'], (string) $row['tone'], false, 'sp-pill--sm' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 										</div>
 									</article>
 								<?php endforeach; ?>

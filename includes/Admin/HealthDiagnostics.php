@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Content\ContentHooks;
-use AISAAutoPilot\Content\ContentIndexer;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Content\ContentHooks;
+use WSAISA\Content\ContentIndexer;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
+use WSAISA\Providers\ProviderManager;
 
 /**
  * Truthful read model for the eight Health checks in the redesign mockup.
@@ -20,7 +20,7 @@ use AISAAutoPilot\Providers\ProviderManager;
  */
 final class HealthDiagnostics {
 
-	public const OPTION = 'aisaautopilot_health_diagnostics';
+	public const OPTION = 'wsaisa_health_diagnostics';
 
 	private const SNAPSHOT_VERSION = 1;
 
@@ -107,9 +107,9 @@ final class HealthDiagnostics {
 		if ( ! $this->provider_is_configured( $config ) ) {
 			return $this->row(
 				'provider',
-				__( 'Provider reachable', 'ai-site-assistant-autopilot' ),
-				__( 'Add a provider, API key and model in Settings before it can be checked.', 'ai-site-assistant-autopilot' ),
-				__( 'Failing', 'ai-site-assistant-autopilot' ),
+				__( 'Provider reachable', 'whitestudio-ai-site-assistant' ),
+				__( 'Add a provider, API key and model in Settings before it can be checked.', 'whitestudio-ai-site-assistant' ),
+				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
 		}
@@ -117,9 +117,9 @@ final class HealthDiagnostics {
 		if ( null === $snapshot ) {
 			return $this->row(
 				'provider',
-				__( 'Provider reachable', 'ai-site-assistant-autopilot' ),
-				__( 'Configured, but not checked yet. Run all checks to test the saved provider.', 'ai-site-assistant-autopilot' ),
-				__( 'Not checked', 'ai-site-assistant-autopilot' ),
+				__( 'Provider reachable', 'whitestudio-ai-site-assistant' ),
+				__( 'Configured, but not checked yet. Run all checks to test the saved provider.', 'whitestudio-ai-site-assistant' ),
+				__( 'Not checked', 'whitestudio-ai-site-assistant' ),
 				'idle'
 			);
 		}
@@ -127,23 +127,23 @@ final class HealthDiagnostics {
 		if ( $snapshot['ok'] ) {
 			return $this->row(
 				'provider',
-				__( 'Provider reachable', 'ai-site-assistant-autopilot' ),
+				__( 'Provider reachable', 'whitestudio-ai-site-assistant' ),
 				sprintf(
 					/* translators: 1: measured health-check latency in milliseconds, 2: local check timestamp. */
-					__( 'The saved provider responded in %1$d ms on %2$s.', 'ai-site-assistant-autopilot' ),
+					__( 'The saved provider responded in %1$d ms on %2$s.', 'whitestudio-ai-site-assistant' ),
 					$snapshot['latency_ms'],
 					$this->checked_label( $snapshot['checked_at'] )
 				),
-				__( 'Good', 'ai-site-assistant-autopilot' ),
+				__( 'Good', 'whitestudio-ai-site-assistant' ),
 				'ok'
 			);
 		}
 
 		return $this->row(
 			'provider',
-			__( 'Provider reachable', 'ai-site-assistant-autopilot' ),
+			__( 'Provider reachable', 'whitestudio-ai-site-assistant' ),
 			$this->provider_failure_detail( $snapshot['code'] ),
-			__( 'Failing', 'ai-site-assistant-autopilot' ),
+			__( 'Failing', 'whitestudio-ai-site-assistant' ),
 			'bad'
 		);
 	}
@@ -157,9 +157,9 @@ final class HealthDiagnostics {
 		if ( '' === $config['api_key'] ) {
 			return $this->row(
 				'api_key',
-				__( 'API key', 'ai-site-assistant-autopilot' ),
-				__( 'No effective API key is configured.', 'ai-site-assistant-autopilot' ),
-				__( 'Failing', 'ai-site-assistant-autopilot' ),
+				__( 'API key', 'whitestudio-ai-site-assistant' ),
+				__( 'No effective API key is configured.', 'whitestudio-ai-site-assistant' ),
+				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
 		}
@@ -167,9 +167,9 @@ final class HealthDiagnostics {
 		if ( null === $snapshot ) {
 			return $this->row(
 				'api_key',
-				__( 'API key', 'ai-site-assistant-autopilot' ),
-				__( 'A key is configured but has not been verified by the saved provider check.', 'ai-site-assistant-autopilot' ),
-				__( 'Unknown', 'ai-site-assistant-autopilot' ),
+				__( 'API key', 'whitestudio-ai-site-assistant' ),
+				__( 'A key is configured but has not been verified by the saved provider check.', 'whitestudio-ai-site-assistant' ),
+				__( 'Unknown', 'whitestudio-ai-site-assistant' ),
 				'idle'
 			);
 		}
@@ -177,9 +177,9 @@ final class HealthDiagnostics {
 		if ( $snapshot['ok'] ) {
 			return $this->row(
 				'api_key',
-				__( 'API key', 'ai-site-assistant-autopilot' ),
-				__( 'Accepted during the saved provider check.', 'ai-site-assistant-autopilot' ),
-				__( 'Good', 'ai-site-assistant-autopilot' ),
+				__( 'API key', 'whitestudio-ai-site-assistant' ),
+				__( 'Accepted during the saved provider check.', 'whitestudio-ai-site-assistant' ),
+				__( 'Good', 'whitestudio-ai-site-assistant' ),
 				'ok'
 			);
 		}
@@ -187,18 +187,18 @@ final class HealthDiagnostics {
 		if ( in_array( $snapshot['code'], array( 'no_api_key', 'provider_unauthorized' ), true ) ) {
 			return $this->row(
 				'api_key',
-				__( 'API key', 'ai-site-assistant-autopilot' ),
-				__( 'The saved provider rejected the configured credential. Add or replace the key in Settings.', 'ai-site-assistant-autopilot' ),
-				__( 'Failing', 'ai-site-assistant-autopilot' ),
+				__( 'API key', 'whitestudio-ai-site-assistant' ),
+				__( 'The saved provider rejected the configured credential. Add or replace the key in Settings.', 'whitestudio-ai-site-assistant' ),
+				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
 		}
 
 		return $this->row(
 			'api_key',
-			__( 'API key', 'ai-site-assistant-autopilot' ),
-			__( 'A key is configured, but the last provider check could not verify it.', 'ai-site-assistant-autopilot' ),
-			__( 'Unknown', 'ai-site-assistant-autopilot' ),
+			__( 'API key', 'whitestudio-ai-site-assistant' ),
+			__( 'A key is configured, but the last provider check could not verify it.', 'whitestudio-ai-site-assistant' ),
+			__( 'Unknown', 'whitestudio-ai-site-assistant' ),
 			'warn'
 		);
 	}
@@ -214,9 +214,9 @@ final class HealthDiagnostics {
 		if ( 'none' === $mode || '' === $config['api_key'] ) {
 			return $this->row(
 				'key_storage',
-				__( 'Key storage', 'ai-site-assistant-autopilot' ),
-				__( 'No readable effective key is available to the saved provider.', 'ai-site-assistant-autopilot' ),
-				__( 'Failing', 'ai-site-assistant-autopilot' ),
+				__( 'Key storage', 'whitestudio-ai-site-assistant' ),
+				__( 'No readable effective key is available to the saved provider.', 'whitestudio-ai-site-assistant' ),
+				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
 		}
@@ -224,24 +224,24 @@ final class HealthDiagnostics {
 		if ( 'keyvault' === $mode && 'keyvault' === $source ) {
 			return $this->row(
 				'key_storage',
-				__( 'Key storage', 'ai-site-assistant-autopilot' ),
-				__( 'Encrypted in the AISAAutoPilot vault on this site.', 'ai-site-assistant-autopilot' ),
-				__( 'Good', 'ai-site-assistant-autopilot' ),
+				__( 'Key storage', 'whitestudio-ai-site-assistant' ),
+				__( 'Encrypted in the AI Site Assistant vault on this site.', 'whitestudio-ai-site-assistant' ),
+				__( 'Good', 'whitestudio-ai-site-assistant' ),
 				'ok'
 			);
 		}
 
 		$detail = match ( $source ) {
-			'environment' => __( 'Supplied by the AISAAUTOPILOT_API_KEY environment variable; the plugin does not store it.', 'ai-site-assistant-autopilot' ),
-			'constant'    => __( 'Supplied by the AISAAUTOPILOT_API_KEY PHP constant; the plugin does not store it.', 'ai-site-assistant-autopilot' ),
-			default       => __( 'Managed by WordPress Connectors; this plugin does not assert its storage encryption.', 'ai-site-assistant-autopilot' ),
+			'environment' => __( 'Supplied by the WSAISA_API_KEY environment variable; the plugin does not store it.', 'whitestudio-ai-site-assistant' ),
+			'constant'    => __( 'Supplied by the WSAISA_API_KEY PHP constant; the plugin does not store it.', 'whitestudio-ai-site-assistant' ),
+			default       => __( 'Managed by WordPress Connectors; this plugin does not assert its storage encryption.', 'whitestudio-ai-site-assistant' ),
 		};
 
 		return $this->row(
 			'key_storage',
-			__( 'Key storage', 'ai-site-assistant-autopilot' ),
+			__( 'Key storage', 'whitestudio-ai-site-assistant' ),
 			$detail,
-			__( 'Good', 'ai-site-assistant-autopilot' ),
+			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
 		);
 	}
@@ -255,9 +255,9 @@ final class HealthDiagnostics {
 		if ( ! $manager->is_configured() ) {
 			return $this->row(
 				'embeddings',
-				__( 'Embeddings', 'ai-site-assistant-autopilot' ),
-				__( 'Configure the AI provider before embedding status can be checked.', 'ai-site-assistant-autopilot' ),
-				__( 'Limited', 'ai-site-assistant-autopilot' ),
+				__( 'Embeddings', 'whitestudio-ai-site-assistant' ),
+				__( 'Configure the AI provider before embedding status can be checked.', 'whitestudio-ai-site-assistant' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
 		}
@@ -265,9 +265,9 @@ final class HealthDiagnostics {
 		if ( ! $manager->embeddings_enabled() ) {
 			return $this->row(
 				'embeddings',
-				__( 'Embeddings', 'ai-site-assistant-autopilot' ),
-				__( 'Off. Knowledge search falls back to keyword ranking.', 'ai-site-assistant-autopilot' ),
-				__( 'Limited', 'ai-site-assistant-autopilot' ),
+				__( 'Embeddings', 'whitestudio-ai-site-assistant' ),
+				__( 'Off. Knowledge search falls back to keyword ranking.', 'whitestudio-ai-site-assistant' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
 		}
@@ -277,9 +277,9 @@ final class HealthDiagnostics {
 		if ( ! $kb->table_exists() ) {
 			return $this->row(
 				'embeddings',
-				__( 'Embeddings', 'ai-site-assistant-autopilot' ),
-				__( 'No Knowledge Base entries have been indexed yet.', 'ai-site-assistant-autopilot' ),
-				__( 'Limited', 'ai-site-assistant-autopilot' ),
+				__( 'Embeddings', 'whitestudio-ai-site-assistant' ),
+				__( 'No Knowledge Base entries have been indexed yet.', 'whitestudio-ai-site-assistant' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
 		}
@@ -290,9 +290,9 @@ final class HealthDiagnostics {
 		if ( 0 === $total ) {
 			return $this->row(
 				'embeddings',
-				__( 'Embeddings', 'ai-site-assistant-autopilot' ),
-				__( 'No Knowledge Base entries have been indexed yet.', 'ai-site-assistant-autopilot' ),
-				__( 'Limited', 'ai-site-assistant-autopilot' ),
+				__( 'Embeddings', 'whitestudio-ai-site-assistant' ),
+				__( 'No Knowledge Base entries have been indexed yet.', 'whitestudio-ai-site-assistant' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
 		}
@@ -300,29 +300,29 @@ final class HealthDiagnostics {
 		if ( $embedded < $total ) {
 			return $this->row(
 				'embeddings',
-				__( 'Embeddings', 'ai-site-assistant-autopilot' ),
+				__( 'Embeddings', 'whitestudio-ai-site-assistant' ),
 				sprintf(
 					/* translators: 1: vector count, 2: indexed-entry count, 3: embedding model identifier. */
-					__( '%1$s of %2$s indexed entries have vectors for %3$s.', 'ai-site-assistant-autopilot' ),
+					__( '%1$s of %2$s indexed entries have vectors for %3$s.', 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( $embedded ),
 					number_format_i18n( $total ),
 					$model
 				),
-				__( 'Limited', 'ai-site-assistant-autopilot' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
 		}
 
 		return $this->row(
 			'embeddings',
-			__( 'Embeddings', 'ai-site-assistant-autopilot' ),
+			__( 'Embeddings', 'whitestudio-ai-site-assistant' ),
 			sprintf(
 				/* translators: 1: indexed-entry count, 2: embedding model identifier. */
-				__( '%1$s indexed entries have vectors for %2$s.', 'ai-site-assistant-autopilot' ),
+				__( '%1$s indexed entries have vectors for %2$s.', 'whitestudio-ai-site-assistant' ),
 				number_format_i18n( $embedded ),
 				$model
 			),
-			__( 'Good', 'ai-site-assistant-autopilot' ),
+			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
 		);
 	}
@@ -334,9 +334,9 @@ final class HealthDiagnostics {
 		if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
 			return $this->row(
 				'cron',
-				__( 'Background jobs (WP-Cron)', 'ai-site-assistant-autopilot' ),
-				__( 'DISABLE_WP_CRON is enabled. AutoPilot cannot run deferred indexing on a WordPress schedule.', 'ai-site-assistant-autopilot' ),
-				__( 'Failing', 'ai-site-assistant-autopilot' ),
+				__( 'Background jobs (WP-Cron)', 'whitestudio-ai-site-assistant' ),
+				__( 'DISABLE_WP_CRON is enabled. AI Site Assistant cannot run deferred indexing on a WordPress schedule.', 'whitestudio-ai-site-assistant' ),
+				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
 		}
@@ -344,9 +344,9 @@ final class HealthDiagnostics {
 		if ( ! (bool) Settings::get( 'kb_auto_index', true ) ) {
 			return $this->row(
 				'cron',
-				__( 'Background jobs (WP-Cron)', 'ai-site-assistant-autopilot' ),
-				__( 'WP-Cron is available, but automatic Knowledge Base indexing is switched off.', 'ai-site-assistant-autopilot' ),
-				__( 'Limited', 'ai-site-assistant-autopilot' ),
+				__( 'Background jobs (WP-Cron)', 'whitestudio-ai-site-assistant' ),
+				__( 'WP-Cron is available, but automatic Knowledge Base indexing is switched off.', 'whitestudio-ai-site-assistant' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
 		}
@@ -355,22 +355,22 @@ final class HealthDiagnostics {
 		if ( false !== $next ) {
 			return $this->row(
 				'cron',
-				__( 'Background jobs (WP-Cron)', 'ai-site-assistant-autopilot' ),
+				__( 'Background jobs (WP-Cron)', 'whitestudio-ai-site-assistant' ),
 				sprintf(
-					/* translators: %s: local timestamp for the next deferred AutoPilot index job. */
-					__( 'WP-Cron is enabled; an AutoPilot index job is queued for %s.', 'ai-site-assistant-autopilot' ),
+					/* translators: %s: local timestamp for the next deferred AI Site Assistant index job. */
+					__( 'WP-Cron is enabled; an AI Site Assistant index job is queued for %s.', 'whitestudio-ai-site-assistant' ),
 					$this->checked_label( (int) $next )
 				),
-				__( 'Good', 'ai-site-assistant-autopilot' ),
+				__( 'Good', 'whitestudio-ai-site-assistant' ),
 				'ok'
 			);
 		}
 
 		return $this->row(
 			'cron',
-			__( 'Background jobs (WP-Cron)', 'ai-site-assistant-autopilot' ),
-			__( 'WP-Cron is enabled. No AutoPilot index job is currently queued.', 'ai-site-assistant-autopilot' ),
-			__( 'Good', 'ai-site-assistant-autopilot' ),
+			__( 'Background jobs (WP-Cron)', 'whitestudio-ai-site-assistant' ),
+			__( 'WP-Cron is enabled. No AI Site Assistant index job is currently queued.', 'whitestudio-ai-site-assistant' ),
+			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
 		);
 	}
@@ -395,9 +395,9 @@ final class HealthDiagnostics {
 		if ( 0 === $total ) {
 			return $this->row(
 				'index_freshness',
-				__( 'Index freshness', 'ai-site-assistant-autopilot' ),
-				__( 'There are no published posts or pages in the current index scope.', 'ai-site-assistant-autopilot' ),
-				__( 'Good', 'ai-site-assistant-autopilot' ),
+				__( 'Index freshness', 'whitestudio-ai-site-assistant' ),
+				__( 'There are no published posts or pages in the current index scope.', 'whitestudio-ai-site-assistant' ),
+				__( 'Good', 'whitestudio-ai-site-assistant' ),
 				'ok'
 			);
 		}
@@ -407,15 +407,15 @@ final class HealthDiagnostics {
 		if ( $behind > 0 ) {
 			return $this->row(
 				'index_freshness',
-				__( 'Index freshness', 'ai-site-assistant-autopilot' ),
+				__( 'Index freshness', 'whitestudio-ai-site-assistant' ),
 				sprintf(
 					/* translators: 1: indexed current-scope count, 2: total current-scope count, 3: remaining/pending count. */
-					__( '%1$s of %2$s current sources are indexed; %3$s still need attention.', 'ai-site-assistant-autopilot' ),
+					__( '%1$s of %2$s current sources are indexed; %3$s still need attention.', 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( $covered ),
 					number_format_i18n( $total ),
 					number_format_i18n( $behind )
 				),
-				__( 'Catching up', 'ai-site-assistant-autopilot' ),
+				__( 'Catching up', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
 		}
@@ -425,23 +425,23 @@ final class HealthDiagnostics {
 			: '';
 		$detail = sprintf(
 			/* translators: 1: indexed current-scope count, 2: total current-scope count. */
-			__( '%1$s of %2$s current sources have index entries.', 'ai-site-assistant-autopilot' ),
+			__( '%1$s of %2$s current sources have index entries.', 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $covered ),
 			number_format_i18n( $total )
 		);
 		if ( '' !== $last ) {
 			$detail .= ' ' . sprintf(
 				/* translators: %s: stored Knowledge Base index timestamp. */
-				__( 'Last index update: %s.', 'ai-site-assistant-autopilot' ),
+				__( 'Last index update: %s.', 'whitestudio-ai-site-assistant' ),
 				$last
 			);
 		}
 
 		return $this->row(
 			'index_freshness',
-			__( 'Index freshness', 'ai-site-assistant-autopilot' ),
+			__( 'Index freshness', 'whitestudio-ai-site-assistant' ),
 			$detail,
-			__( 'Good', 'ai-site-assistant-autopilot' ),
+			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
 		);
 	}
@@ -452,9 +452,9 @@ final class HealthDiagnostics {
 	private function rate_limit_row(): array {
 		return $this->row(
 			'rate_limit',
-			__( 'Rate limit headroom', 'ai-site-assistant-autopilot' ),
-			__( 'Provider quota telemetry is not available in this plugin, so headroom is not measured.', 'ai-site-assistant-autopilot' ),
-			__( 'Not measured', 'ai-site-assistant-autopilot' ),
+			__( 'Rate limit headroom', 'whitestudio-ai-site-assistant' ),
+			__( 'Provider quota telemetry is not available in this plugin, so headroom is not measured.', 'whitestudio-ai-site-assistant' ),
+			__( 'Not measured', 'whitestudio-ai-site-assistant' ),
 			'idle'
 		);
 	}
@@ -469,14 +469,14 @@ final class HealthDiagnostics {
 
 		return $this->row(
 			'runtime',
-			__( 'PHP and WordPress', 'ai-site-assistant-autopilot' ),
+			__( 'PHP and WordPress', 'whitestudio-ai-site-assistant' ),
 			sprintf(
 				/* translators: 1: PHP version, 2: WordPress version. */
-				__( 'PHP %1$s · WordPress %2$s.', 'ai-site-assistant-autopilot' ),
+				__( 'PHP %1$s · WordPress %2$s.', 'whitestudio-ai-site-assistant' ),
 				PHP_VERSION,
 				$wordpress
 			),
-			__( 'Good', 'ai-site-assistant-autopilot' ),
+			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
 		);
 	}
@@ -526,6 +526,10 @@ final class HealthDiagnostics {
 	 * @param array{provider:string,base_url:string,model:string,api_key:string} $config
 	 */
 	private function provider_is_configured( array $config ): bool {
+		if ( '' !== trim( $config['provider'] ) && ! Settings::preset_needs_key( $config['provider'] ) ) {
+			return '' !== trim( $config['model'] ) && \WSAISA\Providers\WordPressAiClientProvider::is_available();
+		}
+
 		return '' !== trim( $config['provider'] )
 			&& '' !== trim( $config['base_url'] )
 			&& '' !== trim( $config['model'] )
@@ -558,14 +562,14 @@ final class HealthDiagnostics {
 
 	private function provider_failure_detail( string $code ): string {
 		return match ( $code ) {
-			'no_api_key'               => __( 'No API key is configured for the saved provider.', 'ai-site-assistant-autopilot' ),
-			'invalid_config'           => __( 'The saved provider configuration is incomplete.', 'ai-site-assistant-autopilot' ),
-			'provider_unreachable'     => __( 'The saved provider did not respond during the last Health check.', 'ai-site-assistant-autopilot' ),
-			'provider_unauthorized'    => __( 'The saved provider rejected the configured credential.', 'ai-site-assistant-autopilot' ),
-			'model_not_found'          => __( 'The saved provider could not use the selected model.', 'ai-site-assistant-autopilot' ),
-			'provider_payment_required' => __( 'The saved provider requires billing or available credit.', 'ai-site-assistant-autopilot' ),
-			'provider_rate_limited'    => __( 'The saved provider rate-limited the last Health check.', 'ai-site-assistant-autopilot' ),
-			default                    => __( 'The saved provider check did not complete. Review Settings and run all checks again.', 'ai-site-assistant-autopilot' ),
+			'no_api_key'               => __( 'No API key is configured for the saved provider.', 'whitestudio-ai-site-assistant' ),
+			'invalid_config'           => __( 'The saved provider configuration is incomplete.', 'whitestudio-ai-site-assistant' ),
+			'provider_unreachable'     => __( 'The saved provider did not respond during the last Health check.', 'whitestudio-ai-site-assistant' ),
+			'provider_unauthorized'    => __( 'The saved provider rejected the configured credential.', 'whitestudio-ai-site-assistant' ),
+			'model_not_found'          => __( 'The saved provider could not use the selected model.', 'whitestudio-ai-site-assistant' ),
+			'provider_payment_required' => __( 'The saved provider requires billing or available credit.', 'whitestudio-ai-site-assistant' ),
+			'provider_rate_limited'    => __( 'The saved provider rate-limited the last Health check.', 'whitestudio-ai-site-assistant' ),
+			default                    => __( 'The saved provider check did not complete. Review Settings and run all checks again.', 'whitestudio-ai-site-assistant' ),
 		};
 	}
 

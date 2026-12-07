@@ -1,4 +1,4 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 /**
  * Immediate, non-destructive updates for the compact Answer Desk Widget tab.
  */
@@ -8,7 +8,7 @@
 	var root = document.querySelector( '[data-sp-widget-appearance]' );
 	if ( ! root ) { return; }
 
-	var config = window.AISAAutoPilotAI || {};
+	var config = window.WSAISAAI || {};
 	var status = root.querySelector( '[data-sp-widget-save-status]' );
 	var enabledControl = root.querySelector( '[data-sp-widget-enabled]' );
 	var preview = root.querySelector( '[data-sp-widget-preview]' );

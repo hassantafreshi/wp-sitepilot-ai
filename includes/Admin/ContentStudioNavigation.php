@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
 /**
  * Shared sub-navigation for Content Studio.
@@ -80,8 +80,8 @@ final class ContentStudioNavigation {
 	 * validation before contacting a provider.
 	 */
 	public static function write_brief(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only draft prefill. Sanitised immediately below with wp_check_invalid_utf8 + wp_strip_all_tags, which keep the line breaks a brief needs; sanitize_text_field would collapse them.
-		$raw = isset( $_GET['brief'] ) ? wp_unslash( $_GET['brief'] ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only draft prefill; nothing is stored or changed.
+		$raw = isset( $_GET['brief'] ) ? sanitize_textarea_field( wp_unslash( $_GET['brief'] ) ) : '';
 		if ( ! is_string( $raw ) ) {
 			return '';
 		}
@@ -99,7 +99,7 @@ final class ContentStudioNavigation {
 	/**
 	 * Form Studio (D-23, 2026-09-17; formerly "Form Composer") is its own
 	 * top-level page, not a fourth Content Studio tab. The old deep link
-	 * (`page=aisaautopilot-form-builder&mode=forms`) still renders the same
+	 * (`page=wsaisa-form-builder&mode=forms`) still renders the same
 	 * content via `CopilotPage::render()`'s fallback, so bookmarks and any
 	 * link built before this change keep resolving; every link generated from
 	 * now on points at the canonical Form Studio slug instead.
@@ -111,7 +111,7 @@ final class ContentStudioNavigation {
 	public static function render( string $current ): void {
 		$items = self::items();
 		?>
-		<nav class="sp-tabs sp-tabs--boxed sp-content-tabs" aria-label="<?php esc_attr_e( 'Content Studio sections', 'ai-site-assistant-autopilot' ); ?>">
+		<nav class="sp-tabs sp-tabs--boxed sp-content-tabs" aria-label="<?php esc_attr_e( 'Content Studio sections', 'whitestudio-ai-site-assistant' ); ?>">
 		<?php foreach ( $items as $key => $item ) : ?>
 				<a class="sp-tabs__btn<?php echo $current === $key ? ' is-on' : ''; ?>" href="<?php echo esc_url( (string) $item[1] ); ?>" <?php echo $current === $key ? 'aria-current="page"' : ''; ?>>
 			<?php echo esc_html( (string) $item[0] ); ?>
@@ -144,9 +144,9 @@ final class ContentStudioNavigation {
 	 */
 	private static function items(): array {
 		return array(
-			self::TAB_WRITE     => array( __( 'Write', 'ai-site-assistant-autopilot' ), self::url( self::TAB_WRITE ) ),
-			self::TAB_TEMPLATES => array( __( 'Templates', 'ai-site-assistant-autopilot' ), self::url( self::TAB_TEMPLATES ) ),
-			self::TAB_HISTORY   => array( __( 'History', 'ai-site-assistant-autopilot' ), self::url( self::TAB_HISTORY ) ),
+			self::TAB_WRITE     => array( __( 'Write', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_WRITE ) ),
+			self::TAB_TEMPLATES => array( __( 'Templates', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_TEMPLATES ) ),
+			self::TAB_HISTORY   => array( __( 'History', 'whitestudio-ai-site-assistant' ), self::url( self::TAB_HISTORY ) ),
 		);
 	}
 }

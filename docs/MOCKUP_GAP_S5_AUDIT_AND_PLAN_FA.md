@@ -25,13 +25,13 @@
 - کنترل بدون backend واقعی قفل و صادقانه است. عدد، وضعیت، هزینه یا «connected» ساختگی ممنوع است.
 - ووکامرس draft-only می‌ماند مگر D-17.
 - secret هرگز به DOM، پاسخ REST، لاگ، خروجی تست یا پیام نمی‌رسد؛ secretهای کانال با `Settings::set_handoff_secret` رمز می‌شوند.
-- شناسه‌های منجمد عوض نمی‌شوند: namespace، پیشوند `aisaautopilot_*`، REST `aisaautopilot/v1`، slugهای admin، نام option و جدول‌های موجود، text domain و `KeyVault::KEY_DERIVATION_SALT`. option یا جدول تازه با پیشوند `aisaautopilot_` ساخته می‌شود.
+- شناسه‌های منجمد عوض نمی‌شوند: namespace، پیشوند `wsaisa_*`، REST `wsaisa/v1`، slugهای admin، نام option و جدول‌های موجود، text domain و `KeyVault::KEY_DERIVATION_SALT`. option یا جدول تازه با پیشوند `wsaisa_` ساخته می‌شود.
 - منوی visible دقیقاً ۸ آیتم اصلی می‌ماند (D-23، ۲۰۲۶-۰۹-۱۷، جای‌گزین قاعدهٔ پیشین ۱۰ آیتم تخت؛ Overview چهار تب داخلی دارد و Form Composer با نام Form Studio صفحهٔ اصلی مستقل است). T29 این تغییر را داده‌شده بداند؛ هیچ task دیگری آیتم/تب تازه‌ای فراتر از D-23 اضافه نمی‌کند. جزئیات: T54/T55 و `docs/OVERVIEW_FORM_STUDIO_S6_AUDIT_AND_PLAN_FA.md`. T40 (Form Composer مکالمه‌ای) اکنون روی صفحهٔ Form Studio اجرا می‌شود، نه یک deep link زیر Content Studio.
 
 ### ۲.۲ الگوی کد
 
-- UI admin با `includes/Admin/Ui.php` و tokenهای `assets/admin/aisaautopilot-ui.css`؛ CSS با logical properties؛ هر رشتهٔ نمایشی با text domain و ترجمهٔ فارسی در PO و کامپایل MO با `scripts/compile-mo.php`.
-- REST تازه زیر `aisaautopilot/v1` با `permission_callback` واقعی: مسیر admin با `manage_options` (یا capability دقیق‌تر ووکامرس) و nonce `wp_rest`؛ مسیر عمومی فقط با `RateLimiter` و محدودیت عمدی داده.
+- UI admin با `includes/Admin/Ui.php` و tokenهای `assets/admin/wsaisa-ui.css`؛ CSS با logical properties؛ هر رشتهٔ نمایشی با text domain و ترجمهٔ فارسی در PO و کامپایل MO با `scripts/compile-mo.php`.
+- REST تازه زیر `wsaisa/v1` با `permission_callback` واقعی: مسیر admin با `manage_options` (یا capability دقیق‌تر ووکامرس) و nonce `wp_rest`؛ مسیر عمومی فقط با `RateLimiter` و محدودیت عمدی داده.
 - ورودی با sanitize و اعتبارسنجی enum یا طول؛ خروجی با escaping؛ SQL با `$wpdb->prepare`؛ درخواست HTTP بیرونی فقط از `SafeHttp` یا الگوی موجود `HandoffTelegram` با timeout مشخص.
 - option که از درخواست‌های هم‌زمان نوشته می‌شود با الگوی T28 (`GET_LOCK` و خواندن مستقیم ردیف) نوشته می‌شود تا lost update رخ ندهد.
 - هیچ `innerHTML` با دادهٔ غیرقابل‌اعتماد؛ JS از آرایهٔ محلی‌شدهٔ PHP رشته می‌گیرد.
@@ -41,7 +41,7 @@
 - `php -l`، PHPCS متمرکز بدون error و warning، PHPStan صفر، PHPUnit کامل و نه کمتر از خط مبنا، `node --check` برای JS تغییرکرده.
 - منطق خالص با PHPUnit در `tests/*Test.php`.
 - قرارداد WordPress با suite تازهٔ `tests/wordpress_<surface>_integration.php` که snapshot و restore همهٔ optionها را در `finally` انجام می‌دهد، فقط رکوردهای نشانه‌دار خودش را حذف می‌کند و درخواست بیرونی را با `pre_http_request` و ایمیل را با `pre_wp_mail` می‌بندد.
-- UI با browser check در `en_US` و `fa_IR`، عرض 1440 و 390، keyboard و focus، صفر console error و pageerror، صفر پاسخ ناموفق `aisaautopilot/v1` بدون شمارش صریح، و جفت screenshot با قاب موکاپ. پیش از کار browser، skill `aisa-browser-qa` بارگذاری شود.
+- UI با browser check در `en_US` و `fa_IR`، عرض 1440 و 390، keyboard و focus، صفر console error و pageerror، صفر پاسخ ناموفق `wsaisa/v1` بدون شمارش صریح، و جفت screenshot با قاب موکاپ. پیش از کار browser، skill `aisa-browser-qa` بارگذاری شود.
 - پس از هر fixture یا browser run، preflight بدون باقی‌مانده.
 - `render smoke`، `assets smoke` و `menu smoke` برای هر تغییر admin.
 - گزارش شکاف، این plan، ردیف رودمپ و ژورنال با شمارهای یکسان به‌روز می‌شوند.
@@ -86,16 +86,16 @@
 - **کار:**
   1. D-13 را بررسی کن. اگر مالک هنوز پاسخ نداده، task را `نیازمند تصمیم` کن و با پرسش D-13 متوقف شو.
   2. برای هر ردیف A، W، C و E: خط موکاپ را با `sed -n` ببین و متن دقیق کنترل را ثبت کن؛ مرجع کد را با Grep تأیید کن؛ اگر شماره خط عوض شده، این plan را اصلاح کن.
-  3. inventory REST از `rest_get_server()->get_routes()` برای namespace `aisaautopilot/v1` بگیر تا routeهای تازهٔ این بسته با route موجود برخورد نکنند.
+  3. inventory REST از `rest_get_server()->get_routes()` برای namespace `wsaisa/v1` بگیر تا routeهای تازهٔ این بسته با route موجود برخورد نکنند.
   4. قاب‌های موکاپ مرتبط را از `test-artifacts/mockup-parity/mockup/` فهرست کن و قاب‌های ناموجود را با Playwright از `file://` بگیر (`admin-knowledge-*`، `admin-answers-*`، `admin-store-*`، `admin-studio-*`، `admin-logs-*`، `admin-integrations-conflict`، `admin-setup-3-ok-advanced`، `composer-*`، `widget-handoff-*`).
   5. فهرست افزونه‌های فعال سایت محلی را برای T31 ثبت کن (نوار کناری افزونه‌ای به نام Social Chat Buttons نشان می‌دهد؛ ممکن است مثبت واقعی باشد).
 - **گیت:** همهٔ ردیف‌های جدول نگاشت با مرجع تأییدشده؛ خط ژورنال با فهرست اصلاح‌ها؛ هیچ تغییر کد.
 
 ### T30 — S5.1 پرسش‌های بی‌پاسخ: دلیل، شمار و «Write it» (A-05)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:691` («Last 7 days»)، `:2364` (نشان «Asked N times»)، `:2366` (CTA «Write it» و پس از ساخت «Open draft»)؛ هر ردیف پرسش، یک خط دلیل و نشان تعداد دارد.
+- **موکاپ:** `AI Site Assistant Admin.dc.html:691` («Last 7 days»)، `:2364` (نشان «Asked N times»)، `:2366` (CTA «Write it» و پس از ساخت «Open draft»)؛ هر ردیف پرسش، یک خط دلیل و نشان تعداد دارد.
 - **کد فعلی:**
-  - option `aisaautopilot_kb_gaps` در `includes/Content/KbGaps.php` (`record` خط 21، `open_list` 76، `open_count` 104، `dismiss` 118، سقف 200 مورد).
+  - option `wsaisa_kb_gaps` در `includes/Content/KbGaps.php` (`record` خط 21، `open_list` 76، `open_count` 104، `dismiss` 118، سقف 200 مورد).
   - ثبت در `includes/Chat/ChatEngine.php` خطوط 92 (بدون context)، 201 (پاسخ not_found مدل)، 243 (پاسخ خالی) و 249 (پاسخ بدون citation).
   - REST `GET /kb/gaps` و `POST /kb/gaps/dismiss` در `includes/Api/KnowledgeBaseController.php:176`؛ UI در `KnowledgeBasePage.php:192` و `assets/admin/knowledge-base.js:496`.
   - مسیر پیش‌نویس: `POST /content/plan` و `/content/execute` در `includes/Api/ContentController.php:30` و `:91` با `ContentDraftSkill` و `includes/Execution/ActionStore.php`؛ پیوند Write با brief از `ContentStudioNavigation::write_url()`.
@@ -110,22 +110,22 @@
   - «Write it» فقط به Content Studio › Write می‌رود با brief «یک مقالهٔ راهنما بنویس که به این پرسش پاسخ دهد: …» و `source_gap`؛ هیچ request خودکاری فرستاده نمی‌شود و مسیر plan، پیش‌نمایش و تأیید همان مسیر فعلی است.
   - پس از پیوند، دکمه «Open draft» می‌شود و به ویرایش همان پیش‌نویس می‌رود؛ gap تا Dismiss دستی باز می‌ماند و متن UI همین را می‌گوید.
   - در Write، وقتی `source_gap` هست، یک خط اطلاع «Drafting an answer to: …» نمایش داده شود.
-- **امنیت:** `source_gap` فقط hash معتبر؛ link فقط از context سرور؛ Open draft فقط وقتی `current_user_can( 'edit_post', $id )` و marker `_aisaautopilot_generated` برقرار است.
+- **امنیت:** `source_gap` فقط hash معتبر؛ link فقط از context سرور؛ Open draft فقط وقتی `current_user_can( 'edit_post', $id )` و marker `_wsaisa_generated` برقرار است.
 - **آزمون و گیت:**
   - PHPUnit: نگاشت دلیل به برچسب و فیلتر پنجرهٔ زمانی (منطق را در متد خالص جدا کن).
-  - `tests/wordpress_kb_gaps_write_it_integration.php`: record با چهار دلیل، شکل `open_list`، سازگاری ورودی قدیمی، `source_gap` در context proposal، پیوند پس از execute با provider canned، رد hash نامعتبر، ثبت هم‌زمان دو پرسش بدون گم شدن. snapshot و restore برای `aisaautopilot_kb_gaps` و optionهای proposal؛ پیش‌نویس ساخته‌شده حذف شود.
+  - `tests/wordpress_kb_gaps_write_it_integration.php`: record با چهار دلیل، شکل `open_list`، سازگاری ورودی قدیمی، `source_gap` در context proposal، پیوند پس از execute با provider canned، رد hash نامعتبر، ثبت هم‌زمان دو پرسش بدون گم شدن. snapshot و restore برای `wsaisa_kb_gaps` و optionهای proposal؛ پیش‌نویس ساخته‌شده حذف شود.
   - browser: fixture gapها (snapshot option)، «Write it» به Write با brief و صفر request خودکار، نمایش «Open draft» پس از پیوند fixture، en/fa، 1440/390.
 - **ریسک:** رشد option (سقف 200 حفظ شود)؛ ترجمهٔ پرسش فارسی در brief (متن پرسش بدون ترجمه قرار گیرد).
 
 ### T31 — S5.2 تشخیص افزونهٔ هم‌پوشان (A-18)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:1543` (سناریوی `conflict`) و `:1998`: بنر هشدار با عنوان «Another AI plugin is active»، متن «“WP AI Chatbot” also puts a chat widget on your site. Two widgets will overlap in the same corner.» و CTA «Open Plugins».
+- **موکاپ:** `AI Site Assistant Admin.dc.html:1543` (سناریوی `conflict`) و `:1998`: بنر هشدار با عنوان «Another AI plugin is active»، متن «“WP AI Chatbot” also puts a chat widget on your site. Two widgets will overlap in the same corner.» و CTA «Open Plugins».
 - **کد فعلی:** ناموجود. `Ui::banner()` در `includes/Admin/Ui.php:404` آماده است؛ صفحه `includes/Admin/IntegrationsPage.php`.
 - **backend:**
-  1. کلاس `includes/Core/ConflictDetector.php` (final) با فهرست شناخته‌شدهٔ `plugin_basename => kind`، که `kind` یکی از `chat_widget` یا `ai_assistant` است. فهرست از افزونه‌های واقعی مخزن WordPress.org با slug تأییدشده ساخته می‌شود، نه حدس؛ T31 هر slug را با صفحهٔ افزونه یا فایل اصلی آن تأیید و منبع را در این plan ثبت کند. قابل‌گسترش با filter `aisaautopilot_conflicting_plugins`.
+  1. کلاس `includes/Core/ConflictDetector.php` (final) با فهرست شناخته‌شدهٔ `plugin_basename => kind`، که `kind` یکی از `chat_widget` یا `ai_assistant` است. فهرست از افزونه‌های واقعی مخزن WordPress.org با slug تأییدشده ساخته می‌شود، نه حدس؛ T31 هر slug را با صفحهٔ افزونه یا فایل اصلی آن تأیید و منبع را در این plan ثبت کند. قابل‌گسترش با filter `wsaisa_conflicting_plugins`.
   2. ورودی: `get_option( 'active_plugins' )` و در multisite `get_site_option( 'active_sitewide_plugins' )`؛ نام نمایشی از header `get_plugins()`.
   3. نوع `chat_widget` فقط وقتی هشدار «هم‌پوشانی» می‌دهد که ویجت Answer Desk فعال باشد (`Settings::answer_desk_enabled()`)؛ نوع `ai_assistant` متن متفاوت «دو دستیار AI ممکن است به یک پرسش پاسخ متفاوت دهند» دارد.
-  4. رد بنر برای هر کاربر در user meta `aisaautopilot_dismissed_conflicts` (فهرست basename) با `POST /integrations/conflicts/dismiss` (nonce، `manage_options`)؛ افزونهٔ تازهٔ شناسایی‌شده دوباره بنر می‌سازد.
+  4. رد بنر برای هر کاربر در user meta `wsaisa_dismissed_conflicts` (فهرست basename) با `POST /integrations/conflicts/dismiss` (nonce، `manage_options`)؛ افزونهٔ تازهٔ شناسایی‌شده دوباره بنر می‌سازد.
 - **UI:** بنر بالای بدنهٔ Integrations مطابق موکاپ، با نام افزونهٔ واقعی، CTA «Open Plugins» به `plugins.php` و دکمهٔ Dismiss قابل‌دسترسی با keyboard. ادعای «overlap» فقط برای `chat_widget` و با واژهٔ «may».
 - **آزمون و گیت:** PHPUnit برای matcher با فهرست تزریقی (single و sitewide)؛ integration با `pre_option_active_plugins` درون‌پردازشی برای رندر بنر، متن هر نوع، dismiss و بازگشت با افزونهٔ تازه؛ browser برای حالت بدون تداخل (یا مثبت واقعی سایت محلی، طبق inventory T29) و dismiss با keyboard.
 - **ریسک:** مثبت کاذب؛ فهرست کوتاه و فقط slugهای تأییدشده.
@@ -138,27 +138,27 @@
   1. پارامتر `tone` با enum `site|formal|plain` (پیش‌فرض `site`) در `/content/plan`؛ مقدار نامعتبر 400 با کد `invalid_tone`.
   2. `ContentDraftSkill::plan( $prompt, $tone )` یک بند دستور لحن به system prompt اضافه کند: `formal` ثبت رسمی و بدون محاوره؛ `plain` جمله‌های کوتاه و واژهٔ ساده؛ `site` همان رفتار فعلی (بدون تغییر prompt برای جلوگیری از regression).
   3. `tone` در context تغییرناپذیر proposal ثبت شود و پیش‌نمایش و History آن را نشان دهند؛ `execute` مقدار client را نپذیرد.
-  4. آخرین انتخاب هر کاربر در user meta `aisaautopilot_content_tone`.
+  4. آخرین انتخاب هر کاربر در user meta `wsaisa_content_tone`.
 - **UI:** چیپ‌ها به radiogroup با `role="radiogroup"`، `aria-checked`، کلیدهای جهت و focus قابل‌مشاهده؛ برچسب لحن در کارت پیش‌نمایش.
 - **آزمون و گیت:** integration با `pre_http_request` canned که body را می‌خواند و وجود بند لحن را برای `formal` و `plain` و نبود تغییر برای `site` assert می‌کند؛ 400 برای مقدار نامعتبر؛ freeze در context؛ restore user meta. browser: keyboard روی چیپ‌ها و وجود `tone` در payload با `page.route`.
 
 ### T33 — S5.4 شمار استفادهٔ الگو (A-15)
 
-- **موکاپ:** کارت‌های Templates با «Used 38 times» (`AutoPilot Admin.dc.html:1699`) و «Edit template» (`:1254`؛ ویرایشگر در T34).
+- **موکاپ:** کارت‌های Templates با «Used 38 times» (`AI Site Assistant Admin.dc.html:1699`) و «Edit template» (`:1254`؛ ویرایشگر در T34).
 - **کد فعلی:** چهار الگوی ثابت در `includes/Admin/CopilotPage.php:344` تا `:368` بدون شناسه؛ History متن «Template not recorded» دارد (`includes/Content/ContentStudioReadModel.php` و `includes/Admin/HistoryPage.php`).
 - **backend:**
   1. رجیستری `includes/Content/ContentTemplates.php` با شناسه‌های پایدار `product_description`، `blog_outline`، `meta_description` و `support_answer`؛ CopilotPage از آن بخواند.
-  2. پیوند «Use template» پارامتر `template` بفرستد؛ `/content/plan` پارامتر `template_id` را با رجیستری اعتبارسنجی و در context ثبت کند؛ `execute` پس از موفقیت post meta `_aisaautopilot_template_id` بنویسد.
-  3. شمار = تعداد postهای دارای marker `_aisaautopilot_generated` و همان `_aisaautopilot_template_id` (بدون trash)، با transient ده‌دقیقه‌ای که پس از execute پاک می‌شود.
+  2. پیوند «Use template» پارامتر `template` بفرستد؛ `/content/plan` پارامتر `template_id` را با رجیستری اعتبارسنجی و در context ثبت کند؛ `execute` پس از موفقیت post meta `_wsaisa_template_id` بنویسد.
+  3. شمار = تعداد postهای دارای marker `_wsaisa_generated` و همان `_wsaisa_template_id` (بدون trash)، با transient ده‌دقیقه‌ای که پس از execute پاک می‌شود.
   4. History برای پیش‌نویس‌های تازه نام الگو را نشان دهد؛ قدیمی‌ها همان «Template not recorded» صادقانه بمانند.
 - **UI:** «Used N times» با `_n()` و برای صفر «Not used yet».
 - **آزمون و گیت:** integration برای شمار پس از execute canned، رد `template_id` ناشناخته، برچسب History؛ browser شمارها روی postهای fixture نشانه‌دار که پس از اجرا حذف می‌شوند.
 
 ### T34 — S5.5 ویرایشگر الگوی سفارشی (A-15)
 
-- **موکاپ:** «Edit template» در `AutoPilot Admin.dc.html:1254`.
+- **موکاپ:** «Edit template» در `AI Site Assistant Admin.dc.html:1254`.
 - **backend:**
-  1. option `aisaautopilot_content_templates`: حداکثر 20 الگو؛ فیلدها `id` (slug یکتا، پیشوند `custom_`)، `name` (حداکثر 80 نویسه)، `body` (حداکثر 1000 نویسه، متن ساده)، `updated_at`.
+  1. option `wsaisa_content_templates`: حداکثر 20 الگو؛ فیلدها `id` (slug یکتا، پیشوند `custom_`)، `name` (حداکثر 80 نویسه)، `body` (حداکثر 1000 نویسه، متن ساده)، `updated_at`.
   2. REST `GET /content/templates`، `POST /content/templates` (ساخت یا ویرایش) و `DELETE /content/templates/(?P<id>[a-z0-9_-]+)` با `manage_options` و nonce. الگوهای داخلی ویرایش نمی‌شوند؛ «Duplicate to edit» نسخهٔ سفارشی می‌سازد.
   3. placeholderها با الگوی `\{[a-z_]{1,32}\}` استخراج و نمایش داده شوند؛ متن با `sanitize_textarea_field`.
   4. شمار استفاده (T33) برای شناسه‌های سفارشی هم کار کند.
@@ -167,7 +167,7 @@
 
 ### T35 — S5.6 Reply length و timeout (A-01)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:331` («Temperature, reply length, timeout, semantic search») و `:347` (کنترل Reply length با گزینه‌های `lengthOptions` و متن «Caps tokens per reply so a runaway answer cannot drain your credit.»). T29 برچسب دقیق گزینه‌ها و جای کنترل timeout را از `lengthOptions` و خطوط اطراف ثبت کند.
+- **موکاپ:** `AI Site Assistant Admin.dc.html:331` («Temperature, reply length, timeout, semantic search») و `:347` (کنترل Reply length با گزینه‌های `lengthOptions` و متن «Caps tokens per reply so a runaway answer cannot drain your credit.»). T29 برچسب دقیق گزینه‌ها و جای کنترل timeout را از `lengthOptions` و خطوط اطراف ثبت کند.
 - **کد فعلی:** کنترل قفل در `includes/Admin/SettingsPage.php:908`؛ timeout در `includes/Providers/ProviderManager.php:68` فقط از config با پیش‌فرض 45 خوانده می‌شود و کلید تنظیمات ندارد؛ سقف توکن خروجی در providerها ثابت است (مثلاً `AnthropicProvider::MAX_TOKENS`).
 - **backend:**
   1. کلیدهای `reply_length` (enum مطابق برچسب‌های موکاپ، پیش‌فرض همان رفتار فعلی) و `request_timeout` (عدد صحیح 10 تا 120، پیش‌فرض 45) در `Settings::defaults()`.
@@ -180,7 +180,7 @@
 
 ### T36 — S5.7 Collections: وضعیت، Priority و افزودن (A-02)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:711` تا `:727` (هر ردیف: toggle، نام، «items · read»، «Priority …»، برچسب وضعیت) و `:716` («Add a collection»)؛ نمونهٔ ردیف‌ها در `:1614`.
+- **موکاپ:** `AI Site Assistant Admin.dc.html:711` تا `:727` (هر ردیف: toggle، نام، «items · read»، «Priority …»، برچسب وضعیت) و `:716` («Add a collection»)؛ نمونهٔ ردیف‌ها در `:1614`.
 - **کد فعلی:** ردیف‌های فقط‌خواندنی با «Managed by index scope» در `KnowledgeBasePage.php:242`؛ scope از `ContentIndexer::get_indexable_types()` (`includes/Content/ContentIndexer.php:446`) و کلید `kb_post_types` (`includes/Core/Settings.php:330`)؛ بازیابی در `KnowledgeBase::search` (`includes/Content/KnowledgeBase.php:314`) و `VectorSearch::search` (`includes/Content/VectorSearch.php:45`).
 - **backend:**
   1. کلید `kb_collections` به شکل `post_type => { enabled: bool, priority: low|normal|high }`؛ پیش‌فرض همه روشن و `normal`.
@@ -192,7 +192,7 @@
 
 ### T37 — S5.8 تحویل ترتیبی handoff (A-08)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:1721` (Email: «Always on as the fallback») و `:2405` («They’re tried top to bottom until one accepts. Email stays on as the fallback.»).
+- **موکاپ:** `AI Site Assistant Admin.dc.html:1721` (Email: «Always on as the fallback») و `:2405` («They’re tried top to bottom until one accepts. Email stays on as the fallback.»).
 - **کد فعلی:** `HandoffService::handoff()` در `includes/Support/HandoffService.php:15` تا `:58` هر سه کانال Email، Telegram و Twilio را مستقل اجرا می‌کند (fan-out)؛ متن صریح در `includes/Admin/AnswerDeskHandoffPage.php:57`؛ تنظیم partial در `POST /handoff/admin-settings`.
 - **backend:**
   1. کلیدهای widget: `handoff_delivery` با `all|ordered` (پیش‌فرض `all` برای حفظ رفتار فعلی) و `handoff_order` (فهرست `telegram`، `twilio` و کانال‌های آینده).
@@ -217,7 +217,7 @@
 
 ### T39 — S5.10 کارت محصول در پاسخ ویجت (A-12)
 
-- **موکاپ:** Store › Settings «Smart product search» با متن «Lets a visitor find products by describing them instead of matching the exact name» (`AutoPilot Admin.dc.html:1143` و `:1144`). ویجت موکاپ UI محصول ندارد؛ کارت محصول با زبان طراحی ویجت ساخته و در Claude Design ثبت می‌شود (بخش ۶).
+- **موکاپ:** Store › Settings «Smart product search» با متن «Lets a visitor find products by describing them instead of matching the exact name» (`AI Site Assistant Admin.dc.html:1143` و `:1144`). ویجت موکاپ UI محصول ندارد؛ کارت محصول با زبان طراحی ویجت ساخته و در Claude Design ثبت می‌شود (بخش ۶).
 - **کد فعلی:** `WooCommerceController::smart_search` (`includes/Api/WooCommerceController.php:84`) فقط برای admin و کلیدواژه‌ای است؛ متن صادقانهٔ فعلی در `StoreCopilotPage.php:298`.
 - **backend:**
   1. وقتی ووکامرس فعال، `enable_search` روشن و collection محصول (T36) فعال است، `ChatEngine` برای منابع بازیابی‌شده از نوع `product` دادهٔ کارت عمومی بسازد: عنوان، قیمت قالب‌بندی‌شده با `wc_price` از `WC_Product`، تصویر شاخص کوچک، permalink و موجودی.
@@ -246,19 +246,19 @@
 
 ### T41 — S5.12 تأیید و Undo در Activity Log (A-17)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:1363` («Approve all waiting»)، `:1578` تا `:1587` (سناریوهای `waiting` و `automatic`) و `:2605` (اقدام‌های ردیف: Open draft، Approve، Restore، Undo).
+- **موکاپ:** `AI Site Assistant Admin.dc.html:1363` («Approve all waiting»)، `:1578` تا `:1587` (سناریوهای `waiting` و `automatic`) و `:2605` (اقدام‌های ردیف: Open draft، Approve، Restore، Undo).
 - **کد فعلی:** read model `includes/Activity/ActivityTimeline.php:24` که فقط اقدام «باز کردن منبع ساخته‌شده» دارد؛ `LogsPage` فقط‌خواندنی با CSV (`includes/Admin/LogsPage.php:44`)؛ proposalها در `includes/Execution/ActionStore.php`.
 - **backend:**
   1. read model `PendingApprovals`: proposalهای معتبر و منقضی‌نشدهٔ فرم، محتوا و محصول از `ActionStore` با پیوند به صفحهٔ بازبینی همان proposal. «Approve» فقط به پیش‌نمایش می‌رود و از لاگ مستقیم اجرا نمی‌شود.
   2. «Approve all waiting» ساخته نمی‌شود، چون تأیید یک‌جا پیش‌نمایش هر مورد را دور می‌زند. اختلاف عمدی ثبت شود.
-  3. Undo فقط برای منابع قابل‌بازگشت: پیش‌نویس post، page، محصول یا فرم بومی با marker `_aisaautopilot_generated` که هنوز `draft` یا `pending` است، با `wp_trash_post`. Restore با `wp_untrash_post`. هرگز Undo برای محتوای منتشرشده، تحویل پیام یا عمل بیرونی.
+  3. Undo فقط برای منابع قابل‌بازگشت: پیش‌نویس post، page، محصول یا فرم بومی با marker `_wsaisa_generated` که هنوز `draft` یا `pending` است، با `wp_trash_post`. Restore با `wp_untrash_post`. هرگز Undo برای محتوای منتشرشده، تحویل پیام یا عمل بیرونی.
   4. REST `POST /activity/undo` و `POST /activity/restore` با `post_id`، nonce و `current_user_can( 'delete_post' )` یا `edit_post`؛ رویدادهای `activity.undo` و `activity.restore` با شناسهٔ کاربر ثبت شوند.
 - **UI:** ردیف‌های «Waiting for you» بالای لاگ با شمار واقعی؛ اقدام هر ردیف مطابق وضعیت؛ dialog تأیید Undo با توضیح «پیش‌نویس به زباله‌دان می‌رود و قابل بازگرداندن است»؛ toast نتیجه؛ keyboard.
 - **آزمون و گیت:** integration با پیش‌نویس fixture نشانه‌دار برای undo و restore، رد post بدون marker یا منتشرشده، capability و ثبت لاگ؛ browser با fixture در en/fa و 390.
 
 ### T42 — S5.13 آمار «answered without you» (A-06، بخش آمار)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:794` («94% answered without you») در header کارت «Today’s conversations».
+- **موکاپ:** `AI Site Assistant Admin.dc.html:794` («94% answered without you») در header کارت «Today’s conversations».
 - **کد فعلی:** جدول `VisitorConversationStore` (`includes/Chat/VisitorConversationStore.php:30`) نتیجهٔ هر نوبت را ندارد؛ `append_turn` در `:48`؛ ChatEngine وضعیت `answered`، `not_found` و `clarify` را برمی‌گرداند.
 - **backend:**
   1. `append_turn` فیلد `outcome` را روی پیام assistant ذخیره کند (`answered`، `not_found`، `clarify`، `error`) و درخواست handoff در همان رشته علامت `handoff: true` بگذارد.
@@ -280,16 +280,16 @@
 
 ### T44 — S5.20 صف پایدار ایندکس (A-03)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:640` تا `:760` («Indexing stopped at item 312 of 500»، «Resume from 312»، «Skip the three»، «Retry the 3 failed»)؛ job bar سراسری.
+- **موکاپ:** `AI Site Assistant Admin.dc.html:640` تا `:760` («Indexing stopped at item 312 of 500»، «Resume from 312»، «Skip the three»، «Retry the 3 failed»)؛ job bar سراسری.
 - **کد فعلی:** batch در همان صفحه با `/kb/index/batch` (`includes/Api/RestRoutes.php:387`) و متن صریح «صف پایدار ندارد» در `KnowledgeBasePage.php:266`؛ `Ui::jobbar()` در `Ui.php:428`.
-- **backend:** جدول `aisaautopilot_kb_queue` (id، post_id، post_type، state با `queued|processing|done|failed|skipped`، attempts، last_error_code، updated_at) با dbDelta و `SCHEMA_VERSION`؛ پردازش با WP-Cron رویداد `aisaautopilot_kb_queue_tick` در دسته‌های 10تایی زیر `GET_LOCK`؛ توقف خودکار روی `usage_cap_reached`؛ REST `GET /kb/queue`، `POST /kb/queue/pause`، `/resume`، `/retry` (همه یا یک مورد) و `/skip`، همه با `manage_options` و nonce؛ دلیل خطا فقط کد و متن ترجمه‌شده، بدون پاسخ خام provider.
+- **backend:** جدول `wsaisa_kb_queue` (id، post_id، post_type، state با `queued|processing|done|failed|skipped`، attempts، last_error_code، updated_at) با dbDelta و `SCHEMA_VERSION`؛ پردازش با WP-Cron رویداد `wsaisa_kb_queue_tick` در دسته‌های 10تایی زیر `GET_LOCK`؛ توقف خودکار روی `usage_cap_reached`؛ REST `GET /kb/queue`، `POST /kb/queue/pause`، `/resume`، `/retry` (همه یا یک مورد) و `/skip`، همه با `manage_options` و nonce؛ دلیل خطا فقط کد و متن ترجمه‌شده، بدون پاسخ خام provider.
 - **UI:** تب Indexing Queue مطابق موکاپ؛ job bar با پیشرفت واقعی؛ Resume از cursor واقعی.
 - **آزمون و گیت:** integration با cron اجراشده به‌صورت دستی و provider canned برای خطا و retry؛ هم‌زمانی دو tick؛ پاک‌سازی جدول در uninstall (T21).
 - **تصمیم:** D-07.
 
 ### T45 — S5.21 منبع PDF و External URL (A-04)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:1614` و `:2373` تا `:2374` («Uploaded PDFs … 14 files, 620 chunks»، «External URL … Not configured»).
+- **موکاپ:** `AI Site Assistant Admin.dc.html:1614` و `:2373` تا `:2374` («Uploaded PDFs … 14 files, 620 chunks»، «External URL … Not configured»).
 - **کد فعلی:** فقط post typeهای وردپرس (`KnowledgeBasePage.php:309`).
 - **backend:**
   - PDF از Media Library انتخاب می‌شود (بدون upload مسیر تازه) و متن با parser استخراج می‌شود. D-16 تعیین می‌کند parser وابستگی composer (پیشنهاد `smalot/pdfparser`، که مالک نصب می‌کند) باشد یا ابزار سیستمی. سقف حجم و صفحه، و chunk با شناسهٔ منبع.
@@ -300,7 +300,7 @@
 
 ### T46 — S5.22 transportهای Phase 2 (A-07)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:1729` تا `:1732` (Slack، Discord، Webhook با «Send a test post»)؛ WhatsApp در کارت اصلی.
+- **موکاپ:** `AI Site Assistant Admin.dc.html:1729` تا `:1732` (Slack، Discord، Webhook با «Send a test post»)؛ WhatsApp در کارت اصلی.
 - **کد فعلی:** قفل در `includes/Admin/AnswerDeskHandoffPage.php:206` تا `:230`؛ الگوی transport در `includes/Support/HandoffTelegram.php` و `HandoffTwilio.php`.
 - **backend:** کلاس‌های `HandoffSlack` (incoming webhook روی `hooks.slack.com`)، `HandoffDiscord` (webhook روی `discord.com/api/webhooks`)، `HandoffWebhook` (فقط https عمومی، بدنهٔ JSON با امضای HMAC-SHA256 در هدر `X-AISA-Signature` و timestamp ضد replay) و `HandoffWhatsApp` (WhatsApp Cloud API با phone number id و token). secretها رمزشده؛ «Send a test post» فقط admin با پیام آزمایشی بدون دادهٔ بازدیدکننده؛ حضور در fan-out و ترتیب T37.
 - **آزمون و گیت:** integration برای هر transport با `pre_http_request` (موفق، 4xx، timeout)، رد میزبان نامجاز و نبود secret در پاسخ REST و لاگ.
@@ -308,7 +308,7 @@
 
 ### T47 — S5.23 voice realtime (A-09، W-01، E-01)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:1754` و `:2420` (realtime، barge-in، صداهای Aria، Verse، Sol و Nova، تشخیص زبان خودکار)؛ `Front Chat Widget.dc.html:267`، `:348` تا `:352` (orb با فازهای Connecting، Listening، Thinking و Speaking و «Tap the mic to interrupt any time»)؛ `EFB Builder Chat.dc.html:390` و `:221` تا `:224` (صفحهٔ تماس با Mute، End و Chat).
+- **موکاپ:** `AI Site Assistant Admin.dc.html:1754` و `:2420` (realtime، barge-in، صداهای Aria، Verse، Sol و Nova، تشخیص زبان خودکار)؛ `Front Chat Widget.dc.html:267`، `:348` تا `:352` (orb با فازهای Connecting، Listening، Thinking و Speaking و «Tap the mic to interrupt any time»)؛ `EFB Builder Chat.dc.html:390` و `:221` تا `:224` (صفحهٔ تماس با Mute، End و Chat).
 - **کد فعلی:** قفل در `includes/Admin/AnswerDeskVoicePage.php:57` تا `:75` و `:102` تا `:104`؛ transcript-first در `assets/frontend/widget.js:452` و `assets/admin/efb-copilot.js:533`.
 - **backend:** مسیر `POST /voice/realtime/session` که session کوتاه‌عمر provider را سمت سرور می‌سازد و فقط token موقت برمی‌گرداند (کلید API هرگز به مرورگر نمی‌رسد)؛ rate limit و سقف مصرف صوتی؛ نگاشت نام صداها به صداهای provider؛ رضایت صریح میکروفون؛ ثبت مصرف؛ fallback به transcript-first در نبود پشتیبانی provider.
 - **UI:** overlay ویجت، صفحهٔ تماس EFB و بازکردن تب Real-time voice؛ کنترل‌های Mute و End؛ `prefers-reduced-motion` برای orb.
@@ -323,28 +323,28 @@
 
 ### T49 — S5.25 وضعیت سفارش برای بازدیدکننده (A-11)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:2436` (منبع «Store Copilot · order lookup» برای «My order 4821 has not shipped yet»).
+- **موکاپ:** `AI Site Assistant Admin.dc.html:2436` (منبع «Store Assistant · order lookup» برای «My order 4821 has not shipped yet»).
 - **کد فعلی:** فقط `GET /woocommerce/orders/recent` برای مدیر (`RestRoutes.php:264`)؛ متن `StoreCopilotPage.php:267`.
 - **طرح:** مشتری واردشده فقط سفارش‌های خودش را با `wc_get_orders( array( 'customer_id' => get_current_user_id() ) )` می‌بیند؛ مهمان فقط طبق D-18 با شمارهٔ سفارش و ایمیل billing (مقایسهٔ زمان‌ثابت و rate limit سخت). خروجی فقط وضعیت، تاریخ و کد رهگیری در صورت وجود؛ بدون آدرس، مبلغ یا روش پرداخت؛ لاگ بدون PII.
 - **تصمیم:** D-18.
 
 ### T50 — S5.26 price map و ایمیل سقف (A-16)
 
-- **موکاپ:** مبالغ دلاری Usage & Cost و «At the cap, AutoPilot pauses every AI feature and emails you» (`AutoPilot Admin.dc.html:1295`).
+- **موکاپ:** مبالغ دلاری Usage & Cost و «At the cap, AI Site Assistant pauses every AI feature and emails you» (`AI Site Assistant Admin.dc.html:1295`).
 - **کد فعلی:** توکن‌محور (`includes/Admin/UsagePage.php:9`)؛ `UsageTracker::get_report()` گروه‌بندی `by_model` دارد (`includes/Usage/UsageTracker.php:235`).
-- **طرح:** جدول قیمت قابل‌ویرایش توسط مدیر (قیمت ورودی و خروجی برای هر یک میلیون توکن در هر model) در option `aisaautopilot_price_map`؛ بدون قیمت پیش‌فرض بسته‌بندی‌شده که کهنه شود؛ هزینه فقط برای مدل‌های قیمت‌دار و با برچسب «برآورد از قیمت‌هایی که شما وارد کرده‌اید»؛ سقف همچنان توکن‌محور. ایمیل هنگام رسیدن به سقف: یک‌بار در هر دوره به `admin_email` با رویداد لاگ.
+- **طرح:** جدول قیمت قابل‌ویرایش توسط مدیر (قیمت ورودی و خروجی برای هر یک میلیون توکن در هر model) در option `wsaisa_price_map`؛ بدون قیمت پیش‌فرض بسته‌بندی‌شده که کهنه شود؛ هزینه فقط برای مدل‌های قیمت‌دار و با برچسب «برآورد از قیمت‌هایی که شما وارد کرده‌اید»؛ سقف همچنان توکن‌محور. ایمیل هنگام رسیدن به سقف: یک‌بار در هر دوره به `admin_email` با رویداد لاگ.
 - **آزمون:** PHPUnit محاسبه؛ integration با `pre_wp_mail` برای ایمیل یک‌باره.
 - **تصمیم:** D-19.
 
 ### T51 — S5.27 مکان بازدیدکننده (A-06، بخش مکان)
 
-- **موکاپ:** `AutoPilot Admin.dc.html:2436` («Visitor · Berlin»).
+- **موکاپ:** `AI Site Assistant Admin.dc.html:2436` («Visitor · Berlin»).
 - **پیشنهاد:** ساخته نشود. اگر D-15 تأیید شد: فقط کشور از هدر اعتمادشدهٔ CDN (مثلاً `CF-IPCountry`) با تنظیم opt-in، بدون ذخیرهٔ IP، و متن حریم خصوصی.
 - **تصمیم:** D-15.
 
 ### T52 — S5.28 Publish on approval (A-13)
 
-- **موکاپ:** وضعیت «Published automatically» (`AutoPilot Admin.dc.html:2527`).
+- **موکاپ:** وضعیت «Published automatically» (`AI Site Assistant Admin.dc.html:2527`).
 - **پیشنهاد:** انتشار خودکار ساخته نشود. اگر D-14 تأیید شد: گزینهٔ صریح «Publish on approval» در همان پیش‌نمایش، که انتشار را به تأیید انسانی گره می‌زند؛ برچسب UI «Published on approval» به‌جای «automatically».
 - **تصمیم:** D-14.
 

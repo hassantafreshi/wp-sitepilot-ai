@@ -1,4 +1,4 @@
-# AI Site Assistant AutoPilot 0.0.1
+# WhiteStudio AI Site Assistant 0.0.1
 
 First release. The plugin has never been published before, so the numbering
 starts at `0.0.1` (owner decision D-03, 2026-09-20). Until the product actually
@@ -7,7 +7,7 @@ next release is `0.0.2`.
 
 `0.0.1` is lower than the `1.0.4` that internal development builds carried. No
 site has an upgrade path from those builds — they were never released — and no
-code compares versions: `AISAAUTOPILOT_VERSION` is used only for asset
+code compares versions: `WSAISA_VERSION` is used only for asset
 cache-busting and one informational field in the native form connector.
 
 - Tested up to: WordPress 7.1
@@ -36,7 +36,7 @@ cache-busting and one informational field in the native form connector.
 
 **Admin information architecture** — eight top-level screens: Overview (with
 Usage & Cost, Health and Activity Log as tabs), Setup & Connection,
-Integrations, Site Knowledge, Answer Desk, Store Copilot, Content Studio and
+Integrations, Site Knowledge, Answer Desk, Store Assistant, Content Studio and
 Form Studio. Every slug that existed before stays registered as a hidden alias,
 so old bookmarks and deep links keep working.
 
@@ -57,14 +57,14 @@ questions and the pages it appears on, conversation logging with a privacy
 notice, a human-handoff card with configurable contact details, and a handoff
 inbox in wp-admin with optional email, Telegram or Twilio delivery.
 
-**Store Copilot** — read-only WooCommerce insight and a single reviewed
+**Store Assistant** — read-only WooCommerce insight and a single reviewed
 simple-product draft.
 
 **Content Studio and Form Studio** — AI-drafted posts and pages with templates,
 history and CSV export; and forms described in text or voice, previewed field
 by field with a masked recipient, approved, then placed by shortcode.
 
-**Easy Form Builder Copilot** — a "Build with AI" button inside Easy Form
+**Easy Form Builder Assistant** — a "Build with AI" button inside Easy Form
 Builder that creates and edits real EFB forms. Saving stays with EFB's own
 button, and the interface says so.
 
@@ -80,16 +80,16 @@ Deactivating changes nothing. Deleting runs `uninstall.php`.
 
 | Removed | Detail |
 |---|---|
-| Tables | `{prefix}aisaautopilot_kb`, `{prefix}aisaautopilot_chats`, `{prefix}aisaautopilot_widget_chats`, `{prefix}aisaautopilot_handoffs` |
-| Options | 27 named `aisaautopilot_*` options (settings, encrypted keys, handoff secrets, logs, usage and budget, knowledge gaps and saved answers, schema stamps, the rebrand marker), every `aisaautopilot_action_claim_*` replay lock, and a final sweep of any remaining `aisaautopilot_*` row |
-| Transients | Rate-limit counters, the 15-minute action preview, the provider-test record and the delivery-test cooldown, by `_transient_aisaautopilot_*` prefix |
-| Cron | `aisaautopilot_index_post` is unscheduled |
+| Tables | `{prefix}wsaisa_kb`, `{prefix}wsaisa_chats`, `{prefix}wsaisa_widget_chats`, `{prefix}wsaisa_handoffs` |
+| Options | 27 named `wsaisa_*` options (settings, encrypted keys, handoff secrets, logs, usage and budget, knowledge gaps and saved answers, schema stamps, the rebrand marker), every `wsaisa_action_claim_*` replay lock, and a final sweep of any remaining `wsaisa_*` row |
+| Transients | Rate-limit counters, the 15-minute action preview, the provider-test record and the delivery-test cooldown, by `_transient_wsaisa_*` prefix |
+| Cron | `wsaisa_index_post` is unscheduled |
 
 | Kept on purpose | Why |
 |---|---|
-| `aisaautopilot_form` posts and their `_aisaautopilot_form_plan` meta | Your forms |
-| Legacy `aisaautopilot_entry` posts | Data an older version created |
-| Posts, pages and product drafts written through the plugin, with their `_aisaautopilot_generated`, `_aisaautopilot_meta_description` and `_aisaautopilot_source_gap` meta | Your content |
+| `wsaisa_form` posts and their `_wsaisa_form_plan` meta | Your forms |
+| Legacy `wsaisa_entry` posts | Data an older version created |
+| Posts, pages and product drafts written through the plugin, with their `_wsaisa_generated`, `_wsaisa_meta_description` and `_wsaisa_source_gap` meta | Your content |
 | Easy Form Builder forms | They belong to that plugin |
 
 The plugin stores no user meta and no network-wide options. Under a persistent

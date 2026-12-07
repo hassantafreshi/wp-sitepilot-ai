@@ -19,8 +19,8 @@
 | تحویل | fan-out هم‌زمان به ایمیل، Telegram و Twilio؛ هر کانال مستقل، «یکی پذیرفت» = موفق | `includes/Support/HandoffService.php:22` تا `:66` |
 | دروازه | `handoff_enabled` + دست‌کم یک کانال کامل پیکربندی‌شده | `includes/Core/Settings.php:553` |
 | کلیدهای تنظیم | `handoff_email_enabled`، `handoff_telegram_enabled`، `handoff_twilio_enabled` و آدرس‌ها، درون آرایهٔ `widget` | `includes/Core/Settings.php:456` تا `:464` |
-| اسرار | رمزشده در option جدا (`aisaautopilot_handoff_secrets`)، هرگز در REST یا DOM | `includes/Core/Settings.php:10` و `:714` |
-| صندوق | جدول `aisaautopilot_handoffs` نسخهٔ ۲، چهار وضعیت `new/in_progress/resolved/failed` + بایگانی | `includes/Support/HandoffInbox.php:16` تا `:21` |
+| اسرار | رمزشده در option جدا (`wsaisa_handoff_secrets`)، هرگز در REST یا DOM | `includes/Core/Settings.php:10` و `:714` |
+| صندوق | جدول `wsaisa_handoffs` نسخهٔ ۲، چهار وضعیت `new/in_progress/resolved/failed` + بایگانی | `includes/Support/HandoffInbox.php:16` تا `:21` |
 | وضعیت برای بازدیدکننده | `GET /widget/handoff/status` فقط `enabled` برمی‌گرداند — هیچ وضعیتی از خود درخواست | `includes/Api/ChatWidgetController.php:247` |
 | کارت ویجت | یک دکمهٔ ارسال + «Not now»، پس از ارسال کارت سبز و پایان کار | `assets/frontend/widget.js:775` و `:854` |
 | Telegram | فقط `sendMessage`؛ نه `setWebhook`، نه `getUpdates`، نه inline keyboard | `includes/Support/HandoffTelegram.php:76` |
@@ -209,8 +209,8 @@ interface SupportChannelInterface {
 
 ### ۷.۱ دسترسی
 
-- capability تازه: `aisaautopilot_answer_support`.
-- نقش تازه: `aisaautopilot_support_agent` («Support agent») با `read` + همان capability. ادمین می‌تواند به‌جای نقش تازه، همین capability را به کاربر موجود (مثلاً Editor) بدهد.
+- capability تازه: `wsaisa_answer_support`.
+- نقش تازه: `wsaisa_support_agent` («Support agent») با `read` + همان capability. ادمین می‌تواند به‌جای نقش تازه، همین capability را به کاربر موجود (مثلاً Editor) بدهد.
 - **IA:** ادمین پنل را به‌صورت تب تازهٔ «پشتیبانی زنده» زیر Answer Desk می‌بیند (منوی هشت‌آیتمی D-23 دست‌نخورده می‌ماند). کاربری که فقط capability پشتیبانی دارد، **یک آیتم منوی مستقل «پشتیبانی»** می‌بیند و هیچ صفحهٔ دیگری از افزونه برایش وجود ندارد.
 - نیرو هیچ‌وقت تنظیمات، کلیدها، logها یا صفحه‌های محتوایی را نمی‌بیند. این هم در منو و هم در `permission_callback` هر route سنجیده می‌شود.
 
@@ -273,7 +273,7 @@ interface SupportChannelInterface {
 
 ## ۹. مدل داده
 
-**هیچ جدول موجودی حذف یا بازنویسی نمی‌شود.** جدول `aisaautopilot_handoffs` به schema نسخهٔ ۳ می‌رود و فقط ستون nullable می‌گیرد:
+**هیچ جدول موجودی حذف یا بازنویسی نمی‌شود.** جدول `wsaisa_handoffs` به schema نسخهٔ ۳ می‌رود و فقط ستون nullable می‌گیرد:
 
 `ref`, `channel`, `department`, `claimed_by`, `claimed_at`, `first_response_at`, `participants` (JSON), `external_ref` (JSON: `chat_id`، `message_id`، `thread_ts`، `topic_id`)، `thread_token_hash`, `rating`, `rating_note`, `last_visitor_seen`, `closed_at`.
 
@@ -284,16 +284,16 @@ interface SupportChannelInterface {
 
 | جدول | ستون‌های کلیدی |
 |---|---|
-| `aisaautopilot_support_messages` | `thread_id`, `author_type` (`visitor`/`agent`/`system`/`note`/`ai`), `author_id`, `author_label`, `body`, `channel`, `external_id`, `created_at`, `read_at` |
-| `aisaautopilot_support_agents` | `wp_user_id`, `display_name`, `departments`, `identities` (JSON), `max_concurrent`, `status` |
-| `aisaautopilot_support_shifts` | `agent_id`, `department`, `weekday`, `start_min`, `end_min` |
-| `aisaautopilot_support_exceptions` | `agent_id`, `date_from`, `date_to`, `kind` (`off`/`extra`) |
+| `wsaisa_support_messages` | `thread_id`, `author_type` (`visitor`/`agent`/`system`/`note`/`ai`), `author_id`, `author_label`, `body`, `channel`, `external_id`, `created_at`, `read_at` |
+| `wsaisa_support_agents` | `wp_user_id`, `display_name`, `departments`, `identities` (JSON), `max_concurrent`, `status` |
+| `wsaisa_support_shifts` | `agent_id`, `department`, `weekday`, `start_min`, `end_min` |
+| `wsaisa_support_exceptions` | `agent_id`, `date_from`, `date_to`, `kind` (`off`/`extra`) |
 
-optionها: `support` (حالت، مسیریابی، اعلان، متن‌ها، نگهداشت)، `aisaautopilot_support_departments`. اسرار تازه به همان `aisaautopilot_handoff_secrets` رمزشده اضافه می‌شوند.
+optionها: `support` (حالت، مسیریابی، اعلان، متن‌ها، نگهداشت)، `wsaisa_support_departments`. اسرار تازه به همان `wsaisa_handoff_secrets` رمزشده اضافه می‌شوند.
 
 قرارداد متن ساده (ذخیرهٔ خام، escape در هر خروجی) دقیقاً مثل امروز برای پیام‌های تازه هم اجرا می‌شود.
 
-## ۱۰. قرارداد REST (`aisaautopilot/v1`)
+## ۱۰. قرارداد REST (`wsaisa/v1`)
 
 **بازدیدکننده** (`__return_true` + nonce + rate limit + `thread_token`):
 
@@ -306,7 +306,7 @@ optionها: `support` (حالت، مسیریابی، اعلان، متن‌ها�
 | `POST /widget/handoff/rate` | امتیاز اختیاری |
 | `GET /widget/handoff/status` | موجود؛ علاوه بر `enabled`، وضعیت شیفت و قابلیت‌های بستر |
 
-**نیرو** (`aisaautopilot_answer_support`): `GET /support/threads`، `GET /support/threads/{id}`، `POST /support/threads/{id}/claim|release|assign|invite|message|note|status`، `POST /support/presence`، `GET /support/queue`.
+**نیرو** (`wsaisa_answer_support`): `GET /support/threads`، `GET /support/threads/{id}`، `POST /support/threads/{id}/claim|release|assign|invite|message|note|status`، `POST /support/presence`، `GET /support/queue`.
 
 **ادمین** (`manage_options`): `GET|POST /support/settings`، `/support/agents`، `/support/shifts`، `/support/departments`، `POST /support/channel/test`، `POST /support/channel/webhook-install`، `GET /support/diagnostics`.
 
@@ -400,7 +400,7 @@ Telegram، Slack، Discord و WhatsApp همگی یک **نشانی HTTPS عموم
 |---|---|---|
 | D-26 | S7 پیش از انتشار ۱.۱.۰ اجرا شود یا بعد از آن؟ | هستهٔ T57–T64 در ۱.۱.۰؛ کانال‌های بیرونی T65–T69 در ۱.۲.۰ |
 | D-27 | T37، T38 و T46 در S7 ادغام شوند؟ | بله؛ محتوایشان عیناً در T62، T61 و T65–T69 است |
-| D-28 | نقش تازه ساخته شود یا فقط capability؟ | هر دو: نقش `aisaautopilot_support_agent` + امکان دادن capability به کاربر موجود |
+| D-28 | نقش تازه ساخته شود یا فقط capability؟ | هر دو: نقش `wsaisa_support_agent` + امکان دادن capability به کاربر موجود |
 | D-29 | سایت بدون آدرس عمومی چه کند؟ | دو لایه: (۱) برای سایت مالکان بدون HTTPS عمومی، Telegram با `getUpdates` روی cron کار کند و Slack/Discord/WhatsApp صادقانه قفل بمانند؛ (۲) برای QA خودمان، محیط آزمایشی بخش ۱۱.۱ (ZIP اپ Node.js روی Hostinger برای ساخت دامنهٔ موقت، سپس به‌روزرسانی با SSH) — **تأیید مالک ۲۰۲۶-۰۹-۱۸** |
 | D-30 | WhatsApp در نسخهٔ اول فقط click-to-chat رایگان باشد؟ | بله؛ Cloud API پشت هشدار صریح هزینه |
 | D-31 | سرویس‌های سازگار با Telegram (بله و…) پشتیبانی شوند؟ | بله، با «آدرس پایهٔ API» قابل تنظیم؛ تا وارسی واقعی فقط `notify` |

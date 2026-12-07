@@ -1,10 +1,10 @@
 # REST API
 
-همهٔ مسیرها در [`includes/Api/RestRoutes.php`](../../includes/Api/RestRoutes.php) زیر فضای `aisaautopilot/v1` ثبت می‌شوند. این نسخه 60 جفت مسیر و متد دارد که 7 تای آن عمومی است. فهرست زیر از ثبت واقعی مسیرها در یک وردپرس بارگذاری‌شده استخراج شده است.
+همهٔ مسیرها در [`includes/Api/RestRoutes.php`](../../includes/Api/RestRoutes.php) زیر فضای `wsaisa/v1` ثبت می‌شوند. این نسخه 60 جفت مسیر و متد دارد که 7 تای آن عمومی است. فهرست زیر از ثبت واقعی مسیرها در یک وردپرس بارگذاری‌شده استخراج شده است.
 
 ## قراردادهای مشترک
 
-- **احراز هویت مدیریت:** cookie وردپرس به‌علاوهٔ سربرگ `X-WP-Nonce` با nonce `wp_rest`. اسکریپت‌های مدیریت nonce را از شیء محلی (`AISAAutoPilotAI`، `AISAAutoPilotChat`، `AISAAutoPilotKB`) می‌گیرند.
+- **احراز هویت مدیریت:** cookie وردپرس به‌علاوهٔ سربرگ `X-WP-Nonce` با nonce `wp_rest`. اسکریپت‌های مدیریت nonce را از شیء محلی (`WSAISAAI`، `WSAISAChat`، `WSAISAKB`) می‌گیرند.
 - **قالب پاسخ:** شیء JSON با `ok` (بولی). در خطا `code` پایدار و `message` ترجمه‌شده برای نمایش می‌آید. دادهٔ موفق کنار همان کلیدها قرار می‌گیرد، مثلاً `conversations`، `items`، `answer` و `sources`.
 - **کدهای وضعیت رایج:**
 
@@ -29,7 +29,7 @@
 
 ## محدودیت نرخ
 
-`Security\RateLimiter::allow( $scope, $limit, $window )` محدودکنندهٔ پنجرهٔ ثابت با transientهای `aisaautopilot_rate_*` است.
+`Security\RateLimiter::allow( $scope, $limit, $window )` محدودکنندهٔ پنجرهٔ ثابت با transientهای `wsaisa_rate_*` است.
 
 | scope | سقف |
 |---|---|
@@ -78,7 +78,7 @@
 
 | مسیر | متد | مجوز | کاربرد |
 |---|---|---|---|
-| `/widget/settings` | GET | عمومی | تنظیمات زمان اجرای ویجت، بدون اسرار. از T10 خود `widget.js` آن را صدا نمی‌زند (همین داده‌ها در `AISAAutoPilotWidget` هستند)؛ route برای سازگاری حفظ شده است. |
+| `/widget/settings` | GET | عمومی | تنظیمات زمان اجرای ویجت، بدون اسرار. از T10 خود `widget.js` آن را صدا نمی‌زند (همین داده‌ها در `WSAISAWidget` هستند)؛ route برای سازگاری حفظ شده است. |
 | `/widget/ask` | POST | عمومی | پرسش بازدیدکننده. rate limit دارد و از `ChatEngine` عبور می‌کند. موفقیت: `ok: true` به‌اضافهٔ `answer`، `sources`، `status`، `clarify_options`، `handoff_offer` و در صورت logging `conversation_id`. هر رد (403 `widget_disabled`، 400 `empty` و `question_too_long`، 429 `rate_limited` و `usage_cap_reached`، 503 `assistant_unavailable`) `ok: false`، `code` و `message` دارد و هرگز `answer` ندارد؛ 400 `empty` تا T10 کلید `answer` داشت. |
 | `/widget/conversation` | POST | عمومی | افزودن نوبت به گفت‌وگوی ثبت‌شده، فقط وقتی ثبت گفت‌وگو روشن است |
 | `/widget/handoff` | POST | عمومی | درخواست انتقال به انسان. به کانال‌های آماده fan-out می‌شود و در صندوق با وضعیت `new` یا `failed` ثبت می‌شود. `name`، `email`، `phone` و `website` فقط وقتی خوانده می‌شوند که در `handoff_fields` روشن باشند. خطاها: `missing_contact` و `invalid_name`، `invalid_email`، `invalid_phone` یا `invalid_website` (400، با `fields`). |
@@ -116,13 +116,13 @@
 | `/efb/log` | POST | `can_manage_efb_copilot` | ثبت رویداد پاک‌سازی‌شدهٔ کلاینت |
 | `/efb/voice/transcribe` | POST | `can_manage_efb_copilot` | تبدیل گفتار Copilot |
 
-### Content Studio و Store Copilot
+### Content Studio و Store Assistant
 
 | مسیر | متد | مجوز | کاربرد |
 |---|---|---|---|
 | `/content/plan` | POST | `can_manage_content_studio` | plan پیش‌نویس نوشته یا برگه. `source_gap` اختیاری باید hash پرسش بی‌پاسخِ باز باشد، وگرنه پیش از تماس با AI خطای 400 `invalid_source_gap` برمی‌گردد. |
 | `/content/execute` | POST | `can_manage_content_studio` | ساخت فقط پیش‌نویس وردپرس از plan تأییدشده |
-| `/woocommerce/admin-settings` | POST | `can_manage` | دو ترجیح غیرمخرب Store Copilot |
+| `/woocommerce/admin-settings` | POST | `can_manage` | دو ترجیح غیرمخرب Store Assistant |
 | `/woocommerce/check` | GET | `can_manage_woocommerce` | سلامت و قابلیت‌ها |
 | `/woocommerce/plan` | POST | `can_manage_woocommerce` | plan محصول |
 | `/woocommerce/execute` | POST | `can_manage_woocommerce` | ساخت فقط پیش‌نویس محصول از plan تأییدشده |

@@ -8,22 +8,22 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Providers\ProviderException;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Providers\UsageCappedProvider;
+use WSAISA\Core\Settings;
+use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Providers\UsageCappedProvider;
 
 $missing = new stdClass();
 $checks  = array();
 $options = array(
 	Settings::OPTION,
 	Settings::KEY_OPTION,
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_usage_period',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_totals',
+	'wsaisa_usage_period',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -70,10 +70,10 @@ try {
 		)
 	);
 	Settings::set_api_key( 'usage-cap-provider-test-key' );
-	update_option( 'aisaautopilot_monthly_budget', 1, false );
-	update_option( 'aisaautopilot_usage_period', wp_date( 'Y-m' ), false );
+	update_option( 'wsaisa_monthly_budget', 1, false );
+	update_option( 'wsaisa_usage_period', wp_date( 'Y-m' ), false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 1,
 			'completion_tokens' => 0,
@@ -109,7 +109,7 @@ try {
 		'Central cap guard blocks structured, text and embedding requests before transport'
 	);
 
-	update_option( 'aisaautopilot_monthly_budget', 0, false );
+	update_option( 'wsaisa_monthly_budget', 0, false );
 	$uncapped_code = $call_code(
 		static function () use ( $capped ): void {
 			$capped->generate_text( 'System', 'User' );

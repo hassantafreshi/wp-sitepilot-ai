@@ -10,17 +10,17 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Core\Settings;
 
-const AISAAUTOPILOT_EFB_FIXTURE_OPTION = 'aisaautopilot_efb_copilot_browser_fixture';
-const AISAAUTOPILOT_EFB_FIXTURE_NAME   = 'AISAAutoPilot EFB Copilot browser QA';
+const WSAISA_EFB_FIXTURE_OPTION = 'wsaisa_efb_copilot_browser_fixture';
+const WSAISA_EFB_FIXTURE_NAME   = 'AI Site Assistant EFB Copilot browser QA';
 
 $restore = static function (): void {
-	$record = get_option( AISAAUTOPILOT_EFB_FIXTURE_OPTION, null );
+	$record = get_option( WSAISA_EFB_FIXTURE_OPTION, null );
 	// No snapshot means no fixture to restore. Never touch live settings here:
 	// before T15 a missing snapshot fell through to delete_option( Settings::OPTION ).
 	if ( null === $record ) {
@@ -37,7 +37,7 @@ $restore = static function (): void {
 		// Delete only the exact row created by this helper.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$name = $wpdb->get_var( $wpdb->prepare( "SELECT form_name FROM {$table} WHERE form_id = %d", $form_id ) );
-		if ( AISAAUTOPILOT_EFB_FIXTURE_NAME === $name ) {
+		if ( WSAISA_EFB_FIXTURE_NAME === $name ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->delete( $table, array( 'form_id' => $form_id ), array( '%d' ) );
 		}
@@ -48,7 +48,7 @@ $restore = static function (): void {
 	} else {
 		delete_option( Settings::OPTION );
 	}
-	delete_option( AISAAUTOPILOT_EFB_FIXTURE_OPTION );
+	delete_option( WSAISA_EFB_FIXTURE_OPTION );
 };
 
 if ( 'restore' === $mode ) {
@@ -67,7 +67,7 @@ try {
 	Settings::update( array( 'efb_copilot_enabled' => true ) );
 	$result  = ( new EasyFormBuilderConnector() )->execute_action(
 		array(
-			'title'                => AISAAUTOPILOT_EFB_FIXTURE_NAME,
+			'title'                => WSAISA_EFB_FIXTURE_NAME,
 			'confirmation_message' => 'Thank you.',
 			'fields'               => array(
 				array( 'type' => 'text', 'label' => 'Full name', 'required' => true ),
@@ -82,7 +82,7 @@ try {
 	}
 
 	update_option(
-		AISAAUTOPILOT_EFB_FIXTURE_OPTION,
+		WSAISA_EFB_FIXTURE_OPTION,
 		array(
 			'had_settings' => $original_settings !== $missing,
 			'settings'     => $original_settings !== $missing ? $original_settings : array(),
@@ -109,7 +109,7 @@ try {
 	} else {
 		update_option( Settings::OPTION, $original_settings, false );
 	}
-	delete_option( AISAAUTOPILOT_EFB_FIXTURE_OPTION );
+	delete_option( WSAISA_EFB_FIXTURE_OPTION );
 	fwrite( STDERR, $error->getMessage() . PHP_EOL );
 	exit( 1 );
 }

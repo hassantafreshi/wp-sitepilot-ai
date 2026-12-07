@@ -8,12 +8,12 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\ContentStudioHistoryExport;
-use AISAAutoPilot\Admin\HistoryPage;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\ContentStudioHistoryExport;
+use WSAISA\Admin\HistoryPage;
 
 $original_get     = $_GET;
 $original_user_id = get_current_user_id();
@@ -48,7 +48,7 @@ $render = static function (): string {
 
 try {
 	wp_set_current_user( 1 );
-	$prefix      = 'AISAAutoPilot Content Studio History page ' . wp_generate_password( 8, false, false );
+	$prefix      = 'AI Site Assistant Content Studio History page ' . wp_generate_password( 8, false, false );
 	$owned_id    = $create(
 		array(
 			'post_type'   => 'post',
@@ -64,7 +64,7 @@ try {
 		)
 	);
 	if ( $owned_id > 0 ) {
-		update_post_meta( $owned_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $owned_id, '_wsaisa_generated', '1' );
 	}
 
 	$fixture_ids  = array_filter( array( $owned_id, $unmarked_id ) );
@@ -73,7 +73,7 @@ try {
 		$content_types = (array) $query->get( 'post_type' );
 		$owns_query    = in_array( 'post', $content_types, true )
 			&& in_array( 'page', $content_types, true )
-			&& '_aisaautopilot_generated' === ( $meta_query[0]['key'] ?? '' );
+			&& '_wsaisa_generated' === ( $meta_query[0]['key'] ?? '' );
 		if ( $owns_query ) {
 			$query->set( 'post__in', $force_empty ? array( PHP_INT_MAX ) : $fixture_ids );
 			$query->set( 'cache_results', false );
@@ -104,7 +104,7 @@ try {
 		false === strpos( $html, 'sp-history-search' )
 		&& false === strpos( $html, 'sp-history-status' )
 		&& false === strpos( $html, 'sp-tr--head' )
-		&& false === strpos( $html, 'AISAAutoPilot Forms' )
+		&& false === strpos( $html, 'AI Site Assistant Forms' )
 		&& false === strpos( $html, '$0.004' ),
 		'Content Studio History removes unrelated Activity Log controls and fake dollar costs'
 	);

@@ -14,13 +14,13 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Chat\VisitorConversationStore;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Chat\VisitorConversationStore;
+use WSAISA\Core\Settings;
 
-const FIXTURE_OPTION = 'aisaautopilot_answer_conversations_browser_fixture';
+const FIXTURE_OPTION = 'wsaisa_answer_conversations_browser_fixture';
 
 /**
  * Restore a previous fixture, if any. This keeps repeated local QA invocations
@@ -75,7 +75,7 @@ try {
 		array(
 			'post_type'    => 'post',
 			'post_status'  => 'publish',
-			'post_title'   => 'AISAAutoPilot browser QA source',
+			'post_title'   => 'AI Site Assistant browser QA source',
 			'post_content' => 'Temporary local source for the Answer Desk browser check.',
 		),
 		true
@@ -99,7 +99,7 @@ try {
 			'custom_colors'                => false,
 			'colors'                       => array(),
 			'conversation_logging_enabled' => true,
-			'title'                        => 'AutoPilot support',
+			'title'                        => 'AI Site Assistant support',
 			'subtitle'                     => 'Usually replies instantly',
 			'greeting'                     => 'How can we help?',
 			'suggestions'                  => array( 'What are your support hours?' ),
@@ -130,7 +130,7 @@ try {
 		'Our local browser QA source has the support-hours answer.',
 		array(
 			array(
-				'title' => 'AISAAutoPilot browser QA source',
+				'title' => 'AI Site Assistant browser QA source',
 				'url'   => $source_url,
 			),
 		)

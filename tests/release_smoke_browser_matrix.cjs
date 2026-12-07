@@ -22,8 +22,8 @@
 'use strict';
 const { execFileSync, spawnSync } = require( 'node:child_process' );
 const path = require( 'node:path' );
-const php = process.env.AISAAUTOPILOT_PHP || 'C:\\xampp\\php\\php.exe';
-const screenshotRoot = process.env.AISAAUTOPILOT_SCREENSHOT_DIR || path.resolve( __dirname, '../../../../test-artifacts/release-smoke' );
+const php = process.env.WSAISA_PHP || 'C:\\xampp\\php\\php.exe';
+const screenshotRoot = process.env.WSAISA_SCREENSHOT_DIR || path.resolve( __dirname, '../../../../test-artifacts/release-smoke' );
 const passOneFixtures = [
 	'local_store_copilot_browser_fixture.php',
 	'local_answer_conversations_browser_fixture.php',
@@ -51,11 +51,11 @@ function runCheck( env, account, locale, extra ) {
 		windowsHide: true,
 		stdio: 'inherit',
 		env: { ...env,
-			AISAAUTOPILOT_BROWSER_USER: account.username,
-			AISAAUTOPILOT_BROWSER_PASSWORD: account.password,
-			AISAAUTOPILOT_BROWSER_CAPTURE: '1',
-			AISAAUTOPILOT_BROWSER_EXPECT_RTL: locale === 'fa_IR' ? '1' : '0',
-			AISAAUTOPILOT_SCREENSHOT_DIR: path.join( screenshotRoot, locale ),
+			WSAISA_BROWSER_USER: account.username,
+			WSAISA_BROWSER_PASSWORD: account.password,
+			WSAISA_BROWSER_CAPTURE: '1',
+			WSAISA_BROWSER_EXPECT_RTL: locale === 'fa_IR' ? '1' : '0',
+			WSAISA_SCREENSHOT_DIR: path.join( screenshotRoot, locale ),
 			...extra,
 		},
 	} );
@@ -63,15 +63,15 @@ function runCheck( env, account, locale, extra ) {
 }
 let failed = false;
 try {
-	for ( const locale of ( process.env.AISAAUTOPILOT_RELEASE_SMOKE_LOCALES || 'en_US,fa_IR' ).split( ',' ) ) {
-		const env = { ...process.env, AISAAUTOPILOT_BROWSER_LOCALE: locale };
+	for ( const locale of ( process.env.WSAISA_RELEASE_SMOKE_LOCALES || 'en_US,fa_IR' ).split( ',' ) ) {
+		const env = { ...process.env, WSAISA_BROWSER_LOCALE: locale };
 		const account = JSON.parse( helper( 'local_browser_user.php', 'create', env ) );
 		try {
 			for ( const name of passOneFixtures ) {
 				helper( name, 'prepare', env );
 			}
 			console.log( 'RELEASE_SMOKE_MATRIX ' + locale + ' routes' );
-			if ( !runCheck( env, account, locale, { AISAAUTOPILOT_BROWSER_EXCLUDE_SLUGS: 'aisaautopilot-logs' } ) ) {
+			if ( !runCheck( env, account, locale, { WSAISA_BROWSER_EXCLUDE_SLUGS: 'wsaisa-logs' } ) ) {
 				failed = true;
 			}
 		} finally {
@@ -81,10 +81,10 @@ try {
 			const activity = JSON.parse( helper( activityFixture, 'prepare', env ) );
 			console.log( 'RELEASE_SMOKE_MATRIX ' + locale + ' activity-log' );
 			if ( !runCheck( env, account, locale, {
-				AISAAUTOPILOT_BROWSER_SLUGS: 'aisaautopilot-logs',
-				AISAAUTOPILOT_BROWSER_SKIP_SPECIALIST: '1',
-				AISAAUTOPILOT_BROWSER_ACTIVITY_LOG_DRAFT: activity.draft_message || '',
-				AISAAUTOPILOT_BROWSER_ACTIVITY_LOG_ERROR: activity.error_message || '',
+				WSAISA_BROWSER_SLUGS: 'wsaisa-logs',
+				WSAISA_BROWSER_SKIP_SPECIALIST: '1',
+				WSAISA_BROWSER_ACTIVITY_LOG_DRAFT: activity.draft_message || '',
+				WSAISA_BROWSER_ACTIVITY_LOG_ERROR: activity.error_message || '',
 			} ) ) {
 				failed = true;
 			}

@@ -7,7 +7,7 @@
 
 - `Answer Desk` در منوی اصلی روی Conversations باز می‌شود و تب‌های واقعی `Conversations / Widget / Human handoff / Real-time voice` دارد.
 - `Site Knowledge` تب‌های `Overview / Collections / Indexing Queue / Sync Sources / Ask your KB` دارد و داده‌ها از index/list/stats/batch/gaps واقعی خوانده می‌شوند.
-- `Store Copilot` تب‌های `New product / What it can do / Products / Orders` دارد. جریان `New product` به route واقعی WooCommerce plan/execute وصل است و فقط draft می‌سازد.
+- `Store Assistant` تب‌های `New product / What it can do / Products / Orders` دارد. جریان `New product` به route واقعی WooCommerce plan/execute وصل است و فقط draft می‌سازد.
 - `Content Studio` حالا با `Write` شروع می‌شود؛ نوشتن post/page draft به backend واقعی content plan/execute وصل است و Templates نیز به عنوان سطح جدا اضافه شده است.
 - تغییرات روی نصب محلی WordPress در `C:\xampp\htdocs\wp\wp-content\plugins\sitepilot-ai` کپی شد. افزونه همان‌جا فعال بود.
 - runtime smoke با `tests/local_admin_render_smoke.php` پاس شد.

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
 /**
  * Restricted updates for the real browser-mediated voice controls.
@@ -18,7 +18,7 @@ final class AdminVoiceSettingsController {
 		if ( ! $request->has_param( 'voice_enabled' ) || ! $request->has_param( 'voice_auto' ) ) {
 			return $this->error(
 				'voice_settings_incomplete',
-				__( 'Both voice input and reply playback settings are required.', 'ai-site-assistant-autopilot' )
+				__( 'Both voice input and reply playback settings are required.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 

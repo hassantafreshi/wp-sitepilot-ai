@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace AISAAutoPilot\Connectors;
+namespace WSAISA\Connectors;
 
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ProviderManager;
 
 /**
  * WooCommerce Order Intelligence Skill.
@@ -41,7 +41,7 @@ class WooCommerceOrderSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -128,7 +128,7 @@ class WooCommerceOrderSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -137,7 +137,7 @@ class WooCommerceOrderSkill {
 			if ( ! $order ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Order not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Order not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -198,7 +198,7 @@ class WooCommerceOrderSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -207,7 +207,7 @@ class WooCommerceOrderSkill {
 			if ( ! $order ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Order not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Order not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -216,13 +216,13 @@ class WooCommerceOrderSkill {
 			if ( ! isset( $valid_statuses[ $status_key ] ) ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Invalid status.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Invalid status.', 'whitestudio-ai-site-assistant' ),
 					'valid' => array_keys( $valid_statuses ),
 				);
 			}
 
 			$old_status = $order->get_status();
-			$order->update_status( $new_status, $note ? $note : __( 'Status updated via AI Site Assistant AutoPilot.', 'ai-site-assistant-autopilot' ) );
+			$order->update_status( $new_status, $note ? $note : __( 'Status updated via WhiteStudio AI Site Assistant.', 'whitestudio-ai-site-assistant' ) );
 
 			$this->logger->info( 'wc_order_status', "Order #{$order_id}: {$old_status} → {$new_status}" );
 
@@ -249,7 +249,7 @@ class WooCommerceOrderSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -258,7 +258,7 @@ class WooCommerceOrderSkill {
 			if ( ! $order ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Order not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Order not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -266,7 +266,7 @@ class WooCommerceOrderSkill {
 			if ( $amount > $max_refund ) {
 				return array(
 					'ok'         => false,
-					'error'      => __( 'Refund amount exceeds maximum.', 'ai-site-assistant-autopilot' ),
+					'error'      => __( 'Refund amount exceeds maximum.', 'whitestudio-ai-site-assistant' ),
 					'max_refund' => $max_refund,
 				);
 			}
@@ -274,7 +274,7 @@ class WooCommerceOrderSkill {
 			if ( $amount <= 0 ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Refund amount must be positive.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Refund amount must be positive.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 
@@ -282,7 +282,7 @@ class WooCommerceOrderSkill {
 				array(
 					'order_id' => $order_id,
 					'amount'   => $amount,
-					'reason'   => $reason ? $reason : __( 'Refund via AI Site Assistant AutoPilot.', 'ai-site-assistant-autopilot' ),
+					'reason'   => $reason ? $reason : __( 'Refund via WhiteStudio AI Site Assistant.', 'whitestudio-ai-site-assistant' ),
 				)
 			);
 
@@ -319,7 +319,7 @@ class WooCommerceOrderSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -393,7 +393,7 @@ class WooCommerceOrderSkill {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'ai-site-assistant-autopilot' ),
+				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -402,7 +402,7 @@ class WooCommerceOrderSkill {
 			if ( ! $order ) {
 				return array(
 					'ok'    => false,
-					'error' => __( 'Order not found.', 'ai-site-assistant-autopilot' ),
+					'error' => __( 'Order not found.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
 

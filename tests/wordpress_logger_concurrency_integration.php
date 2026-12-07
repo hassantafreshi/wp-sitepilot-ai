@@ -18,7 +18,7 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 
 // Worker mode is started by the parent run below; it is never run by hand.
 if ( 'worker' === ( $argv[1] ?? '' ) ) {
@@ -37,7 +37,7 @@ if ( 'worker' === ( $argv[1] ?? '' ) ) {
 		usleep( 2000 );
 	}
 
-	$logger = new \AISAAutoPilot\Logging\Logger();
+	$logger = new \WSAISA\Logging\Logger();
 	for ( $i = 0; $i < $count; $i++ ) {
 		$logger->info( $event, sprintf( 'Worker %d entry %d', $worker, $i ) );
 	}
@@ -46,9 +46,9 @@ if ( 'worker' === ( $argv[1] ?? '' ) ) {
 
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Logging\Logger;
+use WSAISA\Logging\Logger;
 
-const AISA_D09_OPTION  = 'aisaautopilot_logs';
+const AISA_D09_OPTION  = 'wsaisa_logs';
 const AISA_D09_WORKERS = 6;
 const AISA_D09_ENTRIES = 15;
 
@@ -126,7 +126,7 @@ try {
 			),
 			$pipes,
 			null,
-			array( 'AISAAUTOPILOT_WP_ROOT' => $wp_root ) + getenv()
+			array( 'WSAISA_WP_ROOT' => $wp_root ) + getenv()
 		);
 		if ( ! is_resource( $process ) ) {
 			$check( false, 'worker ' . $worker . ' starts' );

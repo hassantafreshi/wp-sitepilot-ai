@@ -10,15 +10,15 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Admin\ChatPage;
-use AISAAutoPilot\Chat\ConversationManager;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Admin\ChatPage;
+use WSAISA\Chat\ConversationManager;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
+use WSAISA\Providers\ProviderManager;
 
 $original_user = get_current_user_id();
 $checks        = array();
@@ -39,7 +39,8 @@ $render = static function (): string {
 };
 
 $json_script = static function ( string $html, string $id ): array {
-	if ( 1 !== preg_match( '/<script type="application\/json" id="' . preg_quote( $id, '/' ) . '">(.*?)<\/script>/s', $html, $match ) ) {
+	// wp_print_inline_script_tag() decides the attribute order, so match either.
+	if ( 1 !== preg_match( '/<script (?=[^>]*\btype="application\/json")(?=[^>]*\bid="' . preg_quote( $id, '/' ) . '")[^>]*>(.*?)<\/script>/s', $html, $match ) ) {
 		return array();
 	}
 	$data = json_decode( $match[1], true );

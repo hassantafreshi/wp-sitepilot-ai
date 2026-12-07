@@ -10,12 +10,12 @@
 declare(strict_types=1);
 
 $is_child = isset( $argv[1] ) && '--verify-auto-index-off' === $argv[1];
-$wp_root  = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root  = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Content\ContentHooks;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Content\ContentHooks;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
 
 /**
  * Restore the raw settings option exactly as it existed before the parent test.
@@ -164,18 +164,18 @@ try {
 		'Plugin registers ContentHooks lifecycle cleanup hooks even when auto-indexing is off'
 	);
 
-	$unpublish_post_id = $create_published_post( 'AISAAutoPilot lifecycle unpublish fixture' );
+	$unpublish_post_id = $create_published_post( 'AI Site Assistant lifecycle unpublish fixture' );
 	if ( is_wp_error( $unpublish_post_id ) ) {
 		throw new RuntimeException( $unpublish_post_id->get_error_message() );
 	}
 	$unpublish_post_id = (int) $unpublish_post_id;
-	wp_clear_scheduled_hook( 'aisaautopilot_index_post', array( $unpublish_post_id ) );
+	wp_clear_scheduled_hook( 'wsaisa_index_post', array( $unpublish_post_id ) );
 	$check(
-		false === wp_next_scheduled( 'aisaautopilot_index_post', array( $unpublish_post_id ) ),
+		false === wp_next_scheduled( 'wsaisa_index_post', array( $unpublish_post_id ) ),
 		'Publishing while auto-indexing is off schedules no deferred provider work'
 	);
 	$check(
-		$seed_entry( $knowledge_base, $unpublish_post_id, 'AISAAutoPilot lifecycle unpublish fixture' )
+		$seed_entry( $knowledge_base, $unpublish_post_id, 'AI Site Assistant lifecycle unpublish fixture' )
 		&& null !== $knowledge_base->get_by_post_id( $unpublish_post_id ),
 		'The unpublish fixture is seeded directly in the Knowledge Base without an external provider'
 	);
@@ -191,13 +191,13 @@ try {
 		'An auto-index-disabled published item is removed from Site Knowledge when unpublished'
 	);
 
-	$trash_post_id = $create_published_post( 'AISAAutoPilot lifecycle trash fixture' );
+	$trash_post_id = $create_published_post( 'AI Site Assistant lifecycle trash fixture' );
 	if ( is_wp_error( $trash_post_id ) ) {
 		throw new RuntimeException( $trash_post_id->get_error_message() );
 	}
 	$trash_post_id = (int) $trash_post_id;
 	$check(
-		$seed_entry( $knowledge_base, $trash_post_id, 'AISAAutoPilot lifecycle trash fixture' )
+		$seed_entry( $knowledge_base, $trash_post_id, 'AI Site Assistant lifecycle trash fixture' )
 		&& null !== $knowledge_base->get_by_post_id( $trash_post_id ),
 		'The trash fixture is seeded directly in the Knowledge Base without an external provider'
 	);
@@ -211,7 +211,7 @@ try {
 		if ( $post_id <= 0 ) {
 			continue;
 		}
-		wp_clear_scheduled_hook( 'aisaautopilot_index_post', array( $post_id ) );
+		wp_clear_scheduled_hook( 'wsaisa_index_post', array( $post_id ) );
 		$knowledge_base->delete_by_post_id( $post_id );
 		wp_delete_post( $post_id, true );
 	}

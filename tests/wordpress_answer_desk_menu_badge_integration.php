@@ -8,17 +8,17 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
-use AISAAutoPilot\Support\HandoffInbox;
+use WSAISA\Admin\AdminMenu;
+use WSAISA\Support\HandoffInbox;
 
 $checks           = array();
 $original_user_id = get_current_user_id();
 $inbox            = new HandoffInbox();
-$marker           = 'aisaautopilot-menu-badge-qa';
+$marker           = 'wsaisa-menu-badge-qa';
 $inserted         = 0;
 
 $check = static function ( bool $ok, string $name ) use ( &$checks ): void {

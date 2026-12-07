@@ -1,12 +1,12 @@
 (() => {
 	'use strict';
-	const root = document.querySelector('[data-aisaautopilot-content]');
-	if (!root || !window.AISAAutoPilotAI) return;
+	const root = document.querySelector('[data-wsaisa-content]');
+	if (!root || !window.WSAISAAI) return;
 
-	const api = window.AISAAutoPilotAI;
-	const prompt = root.querySelector('#aisaautopilot-content-prompt');
-	const planButton = root.querySelector('#aisaautopilot-content-plan');
-	const status = root.querySelector('#aisaautopilot-content-status');
+	const api = window.WSAISAAI;
+	const prompt = root.querySelector('#wsaisa-content-prompt');
+	const planButton = root.querySelector('#wsaisa-content-plan');
+	const status = root.querySelector('#wsaisa-content-status');
 	const compose = root.querySelector('[data-content-compose]');
 	const preview = root.querySelector('[data-content-preview]');
 	const result = root.querySelector('[data-content-result]');

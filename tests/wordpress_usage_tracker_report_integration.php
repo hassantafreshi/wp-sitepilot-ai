@@ -9,23 +9,23 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Usage\UsageTracker;
 
 $missing = new stdClass();
 $checks  = array();
 $options = array(
-	'aisaautopilot_usage_log',
-	'aisaautopilot_usage_totals',
-	'aisaautopilot_monthly_budget',
-	'aisaautopilot_usage_period',
-	'aisaautopilot_usage_period_contexts',
-	'aisaautopilot_usage_daily',
-	'aisaautopilot_usage_historical_totals',
-	'aisaautopilot_usage_historical_log',
-	'aisaautopilot_usage_period_archive',
+	'wsaisa_usage_log',
+	'wsaisa_usage_totals',
+	'wsaisa_monthly_budget',
+	'wsaisa_usage_period',
+	'wsaisa_usage_period_contexts',
+	'wsaisa_usage_daily',
+	'wsaisa_usage_historical_totals',
+	'wsaisa_usage_historical_log',
+	'wsaisa_usage_period_archive',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -60,7 +60,7 @@ try {
 	$legacy_now = new DateTimeImmutable( '2032-03-11 10:00:00', $timezone );
 
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 50,
 			'completion_tokens' => 20,
@@ -71,7 +71,7 @@ try {
 		false
 	);
 	update_option(
-		'aisaautopilot_usage_log',
+		'wsaisa_usage_log',
 		array(
 			array(
 				'time'       => '2031-12-31T20:00:00+00:00',
@@ -94,11 +94,11 @@ try {
 		&& 70 === (int) $legacy_report['historical_totals']['total_tokens']
 		&& 100 === (int) $legacy_report['budget']
 		&& '2032-03' === (string) $legacy_report['period']
-		&& 0 === count( (array) get_option( 'aisaautopilot_usage_log', array() ) ),
+		&& 0 === count( (array) get_option( 'wsaisa_usage_log', array() ) ),
 		'Legacy cumulative usage is preserved separately and is not fabricated as this month'
 	);
 	$check(
-		1 === count( (array) get_option( 'aisaautopilot_usage_historical_log', array() ) )
+		1 === count( (array) get_option( 'wsaisa_usage_historical_log', array() ) )
 		&& ! $legacy_tracker->is_exhausted(),
 		'Legacy events and the configured cap survive migration without pausing a new month'
 	);
@@ -119,7 +119,7 @@ try {
 
 	$report      = ( new UsageTracker( $july_second ) )->get_report();
 	$day_totals  = array_map( static fn( array $day ): int => (int) $day['tokens'], (array) $report['last_7_days'] );
-	$archive     = (array) get_option( 'aisaautopilot_usage_period_archive', array() );
+	$archive     = (array) get_option( 'wsaisa_usage_period_archive', array() );
 	$last_archive = $archive[ count( $archive ) - 1 ] ?? array();
 	$check(
 		array( 1, 2, 3, 4, 5, 6, 7 ) === $day_totals
@@ -136,15 +136,15 @@ try {
 		'Additive current-period breakdown stays distinct from the retained-log API breakdown'
 	);
 
-	$retained_log = get_option( 'aisaautopilot_usage_log', array() );
-	update_option( 'aisaautopilot_usage_log', array(), false );
+	$retained_log = get_option( 'wsaisa_usage_log', array() );
+	update_option( 'wsaisa_usage_log', array(), false );
 	$trimmed_report = ( new UsageTracker( $july_second ) )->get_report();
 	$check(
 		13 === (int) ( $trimmed_report['period_by_context']['structured_output']['tokens'] ?? 0 )
 		&& 2 === (int) ( $trimmed_report['period_by_context']['structured_output']['requests'] ?? 0 ),
 		'Current-period operation totals survive retained-event ring-buffer trimming'
 	);
-	update_option( 'aisaautopilot_usage_log', $retained_log, false );
+	update_option( 'wsaisa_usage_log', $retained_log, false );
 
 	( new UsageTracker( $july_second ) )->reset();
 	$after_reset = ( new UsageTracker( $july_second ) )->get_report();
@@ -156,8 +156,8 @@ try {
 		'Resetting current-period usage keeps the cap and prior seven-day evidence intact'
 	);
 
-	update_option( 'aisaautopilot_usage_totals', array( 'total_tokens' => -9, 'request_count' => -2 ), false );
-	update_option( 'aisaautopilot_usage_log', array( 'not-an-entry' ), false );
+	update_option( 'wsaisa_usage_totals', array( 'total_tokens' => -9, 'request_count' => -2 ), false );
+	update_option( 'wsaisa_usage_log', array( 'not-an-entry' ), false );
 	$malformed = ( new UsageTracker( $july_second ) )->get_report();
 	$check(
 		0 === (int) $malformed['totals']['total_tokens']
@@ -166,7 +166,7 @@ try {
 		&& 7 === count( (array) $malformed['last_7_days'] ),
 		'Malformed or negative stored data is normalised without breaking the report'
 	);
-	update_option( 'aisaautopilot_monthly_budget', -5000, false );
+	update_option( 'wsaisa_monthly_budget', -5000, false );
 	$negative_budget_tracker = new UsageTracker( $july_second );
 	$check(
 		0 === $negative_budget_tracker->get_budget()
@@ -176,9 +176,9 @@ try {
 
 	$clear_options( $options );
 	$future_now = new DateTimeImmutable( '2032-09-14 10:00:00', $timezone );
-	update_option( 'aisaautopilot_usage_period', '2099-01', false );
+	update_option( 'wsaisa_usage_period', '2099-01', false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 77,
 			'completion_tokens' => 0,
@@ -189,7 +189,7 @@ try {
 		false
 	);
 	update_option(
-		'aisaautopilot_usage_log',
+		'wsaisa_usage_log',
 		array(
 			array(
 				'time'       => '2099-01-04T09:00:00+00:00',
@@ -205,7 +205,7 @@ try {
 		false
 	);
 	$future_report  = ( new UsageTracker( $future_now ) )->get_report();
-	$future_archive = (array) get_option( 'aisaautopilot_usage_period_archive', array() );
+	$future_archive = (array) get_option( 'wsaisa_usage_period_archive', array() );
 	$has_future_archive = false;
 	foreach ( $future_archive as $archive_entry ) {
 		if ( is_array( $archive_entry ) && '2099-01' === (string) ( $archive_entry['period'] ?? '' ) ) {
@@ -217,15 +217,15 @@ try {
 		&& 0 === (int) $future_report['totals']['total_tokens']
 		&& 77 === (int) $future_report['historical_totals']['total_tokens']
 		&& ! $has_future_archive
-		&& array() === (array) get_option( 'aisaautopilot_usage_log', array() ),
+		&& array() === (array) get_option( 'wsaisa_usage_log', array() ),
 		'A corrupt future period is preserved as history and never fabricated as a closed archive'
 	);
 
 	$clear_options( $options );
 	$migration_now = new DateTimeImmutable( '2032-11-12 10:00:00', $timezone );
-	update_option( 'aisaautopilot_usage_period', '2032-11', false );
+	update_option( 'wsaisa_usage_period', '2032-11', false );
 	update_option(
-		'aisaautopilot_usage_totals',
+		'wsaisa_usage_totals',
 		array(
 			'prompt_tokens'     => 10,
 			'completion_tokens' => 0,
@@ -236,7 +236,7 @@ try {
 		false
 	);
 	update_option(
-		'aisaautopilot_usage_log',
+		'wsaisa_usage_log',
 		array(
 			array(
 				'time'       => '2032-11-11T09:00:00+00:00',
@@ -270,7 +270,7 @@ try {
 		&& 9 === (int) ( $migrated_report['period_by_context']['embedding']['tokens'] ?? 0 )
 		&& 2 === (int) ( $migrated_report['period_by_context']['embedding']['requests'] ?? 0 )
 		&& 3 === (int) ( $migrated_report['period_by_context']['text_generation']['tokens'] ?? 0 )
-		&& is_array( get_option( 'aisaautopilot_usage_daily', null ) ),
+		&& is_array( get_option( 'wsaisa_usage_daily', null ) ),
 		'Missing period-context and daily options derive once, then record without double-counting'
 	);
 
@@ -284,7 +284,7 @@ try {
 	}
 	$busy_report = $busy_tracker->get_report();
 	$busy_days   = array_map( static fn( array $day ): int => (int) $day['tokens'], (array) $busy_report['last_7_days'] );
-	$busy_log    = (array) get_option( 'aisaautopilot_usage_log', array() );
+	$busy_log    = (array) get_option( 'wsaisa_usage_log', array() );
 	$check(
 		500 === count( $busy_log )
 		&& array( 23, 0, 0, 0, 0, 0, 500 ) === $busy_days

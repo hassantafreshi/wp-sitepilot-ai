@@ -7,16 +7,16 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\IntegrationsPage;
-use AISAAutoPilot\Admin\CopilotPage;
-use AISAAutoPilot\Api\ContentController;
-use AISAAutoPilot\Api\CopilotController;
-use AISAAutoPilot\Api\RestRoutes;
-use AISAAutoPilot\Content\ContentHooks;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Admin\IntegrationsPage;
+use WSAISA\Admin\CopilotPage;
+use WSAISA\Api\ContentController;
+use WSAISA\Api\CopilotController;
+use WSAISA\Api\RestRoutes;
+use WSAISA\Content\ContentHooks;
+use WSAISA\Core\Settings;
 
 wp_set_current_user( 1 );
 
@@ -55,7 +55,7 @@ $submit_hub = static function ( array $fields ) use ( $render_hub ): string {
 	$_SERVER['REQUEST_METHOD'] = 'POST';
 	$_POST                     = array_merge(
 		array(
-			'aisaautopilot_integrations_nonce' => wp_create_nonce( 'aisaautopilot_integrations' ),
+			'wsaisa_integrations_nonce' => wp_create_nonce( 'wsaisa_integrations' ),
 		),
 		$fields
 	);
@@ -146,10 +146,10 @@ try {
 
 	$invalid = $submit_hub(
 		array(
-			'aisaautopilot_integrations_nonce' => 'invalid',
-			'aisaautopilot_integration_action' => 'toggle',
-			'aisaautopilot_integration'        => 'answer-desk',
-			'aisaautopilot_enabled'            => '1',
+			'wsaisa_integrations_nonce' => 'invalid',
+			'wsaisa_integration_action' => 'toggle',
+			'wsaisa_integration'        => 'answer-desk',
+			'wsaisa_enabled'            => '1',
 		)
 	);
 	$check(
@@ -159,9 +159,9 @@ try {
 
 	$answer_saved = $submit_hub(
 		array(
-			'aisaautopilot_integration_action' => 'toggle',
-			'aisaautopilot_integration'        => 'answer-desk',
-			'aisaautopilot_enabled'            => '1',
+			'wsaisa_integration_action' => 'toggle',
+			'wsaisa_integration'        => 'answer-desk',
+			'wsaisa_enabled'            => '1',
 		)
 	);
 	$check(
@@ -171,8 +171,8 @@ try {
 
 	$knowledge_saved = $submit_hub(
 		array(
-			'aisaautopilot_integration_action' => 'configure',
-			'aisaautopilot_integration'        => 'site-knowledge',
+			'wsaisa_integration_action' => 'configure',
+			'wsaisa_integration'        => 'site-knowledge',
 		)
 	);
 	$check(
@@ -183,8 +183,8 @@ try {
 	$widget_before = Settings::get( 'widget', array() );
 	$form_saved    = $submit_hub(
 		array(
-			'aisaautopilot_integration_action' => 'configure',
-			'aisaautopilot_integration'        => 'form-composer',
+			'wsaisa_integration_action' => 'configure',
+			'wsaisa_integration'        => 'form-composer',
 			'form_composer_enabled'            => '1',
 		)
 	);
@@ -197,7 +197,7 @@ try {
 
 	$temporary_post = wp_insert_post(
 		array(
-			'post_title'   => 'AISAAutoPilot integration-gate temporary post',
+			'post_title'   => 'AI Site Assistant integration-gate temporary post',
 			'post_content' => 'Temporary test content.',
 			'post_status'  => 'draft',
 			'post_type'    => 'post',
@@ -213,23 +213,23 @@ try {
 		throw new RuntimeException( 'Could not load the temporary post.' );
 	}
 	$cron_args = array( $temporary_post );
-	wp_clear_scheduled_hook( 'aisaautopilot_index_post', $cron_args );
+	wp_clear_scheduled_hook( 'wsaisa_index_post', $cron_args );
 	$hooks = new ContentHooks();
 	$hooks->on_status_change( 'publish', 'draft', $post );
 	$check(
-		false === wp_next_scheduled( 'aisaautopilot_index_post', $cron_args ),
+		false === wp_next_scheduled( 'wsaisa_index_post', $cron_args ),
 		'Site Knowledge does not schedule an auto-index job when auto-index is off'
 	);
 
 	Settings::update( array( 'kb_auto_index' => true ) );
 	$hooks->on_status_change( 'publish', 'draft', $post );
 	$check(
-		false !== wp_next_scheduled( 'aisaautopilot_index_post', $cron_args ),
+		false !== wp_next_scheduled( 'wsaisa_index_post', $cron_args ),
 		'Site Knowledge schedules a deferred index job when auto-index is on'
 	);
 } finally {
 	if ( $temporary_post > 0 ) {
-		wp_clear_scheduled_hook( 'aisaautopilot_index_post', array( $temporary_post ) );
+		wp_clear_scheduled_hook( 'wsaisa_index_post', array( $temporary_post ) );
 		wp_delete_post( $temporary_post, true );
 	}
 	if ( $original_option === $missing ) {

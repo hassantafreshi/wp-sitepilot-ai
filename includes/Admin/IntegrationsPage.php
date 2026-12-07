@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Core\Settings;
 
 /**
  * A truthful, server-rendered hub for the plugin's six visible capabilities.
@@ -15,12 +15,12 @@ use AISAAutoPilot\Core\Settings;
  */
 final class IntegrationsPage {
 
-	private const NONCE_ACTION = 'aisaautopilot_integrations';
-	private const NONCE_NAME   = 'aisaautopilot_integrations_nonce';
+	private const NONCE_ACTION = 'wsaisa_integrations';
+	private const NONCE_NAME   = 'wsaisa_integrations_nonce';
 
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to access this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$saved         = $this->maybe_save();
@@ -46,101 +46,101 @@ final class IntegrationsPage {
 			array(
 				'id'           => 'site-knowledge',
 				'icon'         => 'book-open',
-				'title'        => __( 'Site Knowledge', 'ai-site-assistant-autopilot' ),
-				'description'  => __( 'Keeps answers grounded in your published site content and its cited sources.', 'ai-site-assistant-autopilot' ),
-				'status'       => __( 'Always on', 'ai-site-assistant-autopilot' ),
+				'title'        => __( 'Site Knowledge', 'whitestudio-ai-site-assistant' ),
+				'description'  => __( 'Keeps answers grounded in your published site content and its cited sources.', 'whitestudio-ai-site-assistant' ),
+				'status'       => __( 'Always on', 'whitestudio-ai-site-assistant' ),
 				'status_key'   => 'always-on',
 				'tone'         => 'info',
 				'available'    => true,
 				'enabled'      => true,
 				'toggle'       => false,
 				'action'       => 'dialog',
-				'action_label' => __( 'Configure', 'ai-site-assistant-autopilot' ),
+				'action_label' => __( 'Configure', 'whitestudio-ai-site-assistant' ),
 			),
 		);
 		$visitors   = array(
 			array(
 				'id'           => 'answer-desk',
 				'icon'         => 'bubble',
-				'title'        => __( 'Answer Desk', 'ai-site-assistant-autopilot' ),
-				'description'  => __( 'Lets visitors ask grounded questions through the read-only public assistant.', 'ai-site-assistant-autopilot' ),
-				'status'       => $answer_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'title'        => __( 'Answer Desk', 'whitestudio-ai-site-assistant' ),
+				'description'  => __( 'Lets visitors ask grounded questions through the read-only public assistant.', 'whitestudio-ai-site-assistant' ),
+				'status'       => $answer_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'status_key'   => $answer_on ? 'on' : 'off',
 				'tone'         => $answer_on ? 'ok' : 'off',
 				'available'    => true,
 				'enabled'      => $answer_on,
 				'toggle'       => true,
 				'action'       => 'dialog',
-				'action_label' => __( 'Configure', 'ai-site-assistant-autopilot' ),
+				'action_label' => __( 'Configure', 'whitestudio-ai-site-assistant' ),
 			),
 		);
 		$making     = array(
 			array(
 				'id'           => 'form-composer',
 				'icon'         => 'form-lines',
-				'title'        => __( 'Form Studio', 'ai-site-assistant-autopilot' ),
-				'description'  => __( 'Creates reviewable native forms with email-only delivery and server-side validation.', 'ai-site-assistant-autopilot' ),
-				'status'       => $form_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'title'        => __( 'Form Studio', 'whitestudio-ai-site-assistant' ),
+				'description'  => __( 'Creates reviewable native forms with email-only delivery and server-side validation.', 'whitestudio-ai-site-assistant' ),
+				'status'       => $form_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'status_key'   => $form_on ? 'on' : 'off',
 				'tone'         => $form_on ? 'ok' : 'off',
 				'available'    => true,
 				'enabled'      => $form_on,
 				'toggle'       => true,
 				'action'       => 'dialog',
-				'action_label' => __( 'Configure', 'ai-site-assistant-autopilot' ),
+				'action_label' => __( 'Configure', 'whitestudio-ai-site-assistant' ),
 			),
 			array(
 				'id'           => 'efb-copilot',
 				'icon'         => 'layers',
-				'title'        => __( 'Easy Form Builder Copilot', 'ai-site-assistant-autopilot' ),
+				'title'        => __( 'Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' ),
 				'description'  => $efb_available
-					? __( 'Adds an approved AI helper to a compatible Easy Form Builder editor.', 'ai-site-assistant-autopilot' )
-					: __( 'A compatible Easy Form Builder installation is required before this helper can run.', 'ai-site-assistant-autopilot' ),
+					? __( 'Adds an approved AI helper to a compatible Easy Form Builder editor.', 'whitestudio-ai-site-assistant' )
+					: __( 'A compatible Easy Form Builder installation is required before this helper can run.', 'whitestudio-ai-site-assistant' ),
 				'status'       => $efb_available
-					? ( $efb_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ) )
-					: __( 'Needs Easy Form Builder', 'ai-site-assistant-autopilot' ),
+					? ( $efb_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ) )
+					: __( 'Needs Easy Form Builder', 'whitestudio-ai-site-assistant' ),
 				'status_key'   => $efb_available ? ( $efb_on ? 'on' : 'off' ) : 'needs-efb',
 				'tone'         => $efb_available ? ( $efb_on ? 'ok' : 'off' ) : 'warn',
 				'available'    => $efb_available,
 				'enabled'      => $efb_on,
 				'toggle'       => $efb_available,
 				'action'       => $efb_available ? 'dialog' : 'link',
-				'action_label' => $efb_available ? __( 'Configure', 'ai-site-assistant-autopilot' ) : __( 'Install Easy Form Builder', 'ai-site-assistant-autopilot' ),
+				'action_label' => $efb_available ? __( 'Configure', 'whitestudio-ai-site-assistant' ) : __( 'Install Easy Form Builder', 'whitestudio-ai-site-assistant' ),
 				'action_url'   => $install_efb_url,
 			),
 			array(
 				'id'           => 'content-studio',
 				'icon'         => 'pencil',
-				'title'        => __( 'Content Studio', 'ai-site-assistant-autopilot' ),
-				'description'  => __( 'Creates reviewable WordPress page and post drafts; publishing always stays with you.', 'ai-site-assistant-autopilot' ),
-				'status'       => $content_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ),
+				'title'        => __( 'Content Studio', 'whitestudio-ai-site-assistant' ),
+				'description'  => __( 'Creates reviewable WordPress page and post drafts; publishing always stays with you.', 'whitestudio-ai-site-assistant' ),
+				'status'       => $content_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ),
 				'status_key'   => $content_on ? 'on' : 'off',
 				'tone'         => $content_on ? 'ok' : 'off',
 				'available'    => true,
 				'enabled'      => $content_on,
 				'toggle'       => true,
 				'action'       => 'dialog',
-				'action_label' => __( 'Configure', 'ai-site-assistant-autopilot' ),
+				'action_label' => __( 'Configure', 'whitestudio-ai-site-assistant' ),
 			),
 		);
 		$store      = array(
 			array(
 				'id'           => 'store-copilot',
 				'icon'         => 'cart-mock',
-				'title'        => __( 'Store Copilot', 'ai-site-assistant-autopilot' ),
+				'title'        => __( 'Store Assistant', 'whitestudio-ai-site-assistant' ),
 				'description'  => $woo_available
-					? __( 'Creates reviewed simple-product drafts and presents safe store insights.', 'ai-site-assistant-autopilot' )
-					: __( 'WooCommerce must be installed and active before Store Copilot can be used.', 'ai-site-assistant-autopilot' ),
+					? __( 'Creates reviewed simple-product drafts and presents safe store insights.', 'whitestudio-ai-site-assistant' )
+					: __( 'WooCommerce must be installed and active before Store Assistant can be used.', 'whitestudio-ai-site-assistant' ),
 				'status'       => $woo_available
-					? ( $store_on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' ) )
-					: __( 'Needs WooCommerce', 'ai-site-assistant-autopilot' ),
+					? ( $store_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ) )
+					: __( 'Needs WooCommerce', 'whitestudio-ai-site-assistant' ),
 				'status_key'   => $woo_available ? ( $store_on ? 'on' : 'off' ) : 'needs-woocommerce',
 				'tone'         => $woo_available ? ( $store_on ? 'ok' : 'off' ) : 'warn',
 				'available'    => $woo_available,
 				'enabled'      => $store_on,
 				'toggle'       => $woo_available,
 				'action'       => 'link',
-				'action_label' => $woo_available ? __( 'Open settings', 'ai-site-assistant-autopilot' ) : __( 'Install WooCommerce', 'ai-site-assistant-autopilot' ),
+				'action_label' => $woo_available ? __( 'Open settings', 'whitestudio-ai-site-assistant' ) : __( 'Install WooCommerce', 'whitestudio-ai-site-assistant' ),
 				'action_url'   => $woo_available
 					? admin_url( 'admin.php?page=' . AdminMenu::SLUG_WC_DASHBOARD . '&tab=capabilities' )
 					: $install_woo_url,
@@ -152,14 +152,14 @@ final class IntegrationsPage {
 			<div class="sp-screen">
 				<?php
 				Ui::page_header(
-					__( 'Integrations', 'ai-site-assistant-autopilot' ),
-					__( 'Each one is a job AutoPilot can do. Turn on only what you need.', 'ai-site-assistant-autopilot' ),
+					__( 'Integrations', 'whitestudio-ai-site-assistant' ),
+					__( 'Each one is a job AI Site Assistant can do. Turn on only what you need.', 'whitestudio-ai-site-assistant' ),
 					array( 'chip' => ConnectionChip::derive() )
 				);
 				?>
 				<div class="sp-pagebody sp-integrations__body">
 					<?php if ( $saved ) : ?>
-						<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'Integration settings saved.', 'ai-site-assistant-autopilot' ) ); ?>
+						<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'Integration settings saved.', 'whitestudio-ai-site-assistant' ) ); ?>
 					<?php endif; ?>
 
 					<?php if ( $all_off ) : ?>
@@ -167,10 +167,10 @@ final class IntegrationsPage {
 					<?php endif; ?>
 
 					<div class="sp-integrations__groups">
-						<?php $this->render_group( 'foundation', __( 'Foundation', 'ai-site-assistant-autopilot' ), $foundation ); ?>
-						<?php $this->render_group( 'visitors', __( 'Talking to visitors', 'ai-site-assistant-autopilot' ), $visitors ); ?>
-						<?php $this->render_group( 'making', __( 'Making things', 'ai-site-assistant-autopilot' ), $making ); ?>
-						<?php $this->render_group( 'store', __( 'Your store', 'ai-site-assistant-autopilot' ), $store ); ?>
+						<?php $this->render_group( 'foundation', __( 'Foundation', 'whitestudio-ai-site-assistant' ), $foundation ); ?>
+						<?php $this->render_group( 'visitors', __( 'Talking to visitors', 'whitestudio-ai-site-assistant' ), $visitors ); ?>
+						<?php $this->render_group( 'making', __( 'Making things', 'whitestudio-ai-site-assistant' ), $making ); ?>
+						<?php $this->render_group( 'store', __( 'Your store', 'whitestudio-ai-site-assistant' ), $store ); ?>
 					</div>
 
 					<?php $this->render_dialogs( $settings, $efb_available ); ?>
@@ -209,7 +209,7 @@ final class IntegrationsPage {
 		?>
 		<article class="sp-card sp-card--flat sp-integration<?php echo $enabled ? ' sp-integration--on' : ''; ?>" data-sp-integration-card="<?php echo esc_attr( $id ); ?>">
 			<div class="sp-integration__head">
-				<span class="sp-integration__icon"><?php echo Ui::icon( (string) $card['icon'], 18, 'currentColor', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
+				<span class="sp-integration__icon"><?php echo wp_kses( Ui::icon( (string) $card['icon'], 18, 'currentColor', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 				<div class="sp-integration__headcopy">
 					<h3 class="sp-h3 sp-integration__title"><?php echo esc_html( $title ); ?></h3>
 					<span class="sp-integration__status sp-integration__status--<?php echo esc_attr( (string) $card['tone'] ); ?>" data-sp-integration-status="<?php echo esc_attr( (string) $card['status_key'] ); ?>"><?php echo esc_html( (string) $card['status'] ); ?></span>
@@ -223,12 +223,12 @@ final class IntegrationsPage {
 				<?php if ( 'dialog' === $action ) : ?>
 					<button class="sp-integration__action" type="button" data-sp-integration-open="<?php echo esc_attr( $id ); ?>" aria-controls="sp-integration-dialog-<?php echo esc_attr( $id ); ?>">
 						<?php echo esc_html( $action_label ); ?>
-						<?php echo Ui::icon( 'chevron', 13, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?>
+						<?php echo wp_kses( Ui::icon( 'chevron', 13, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 					</button>
 				<?php else : ?>
 					<a class="sp-integration__action" href="<?php echo esc_url( (string) $card['action_url'] ); ?>">
 						<?php echo esc_html( $action_label ); ?>
-						<?php echo Ui::icon( 'chevron', 13, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?>
+						<?php echo wp_kses( Ui::icon( 'chevron', 13, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 					</a>
 				<?php endif; ?>
 			</div>
@@ -240,20 +240,20 @@ final class IntegrationsPage {
 		$label = $enabled
 			? sprintf(
 				/* translators: %s: integration name. */
-				__( 'Turn %s off', 'ai-site-assistant-autopilot' ),
+				__( 'Turn %s off', 'whitestudio-ai-site-assistant' ),
 				$title
 			)
 			: sprintf(
 				/* translators: %s: integration name. */
-				__( 'Turn %s on', 'ai-site-assistant-autopilot' ),
+				__( 'Turn %s on', 'whitestudio-ai-site-assistant' ),
 				$title
 			);
 		?>
 		<form class="sp-integration__toggle-form" method="post">
 			<?php wp_nonce_field( self::NONCE_ACTION, self::NONCE_NAME ); ?>
-			<input type="hidden" name="aisaautopilot_integration_action" value="toggle" />
-			<input type="hidden" name="aisaautopilot_integration" value="<?php echo esc_attr( $id ); ?>" />
-			<input type="hidden" name="aisaautopilot_enabled" value="<?php echo $enabled ? '0' : '1'; ?>" />
+			<input type="hidden" name="wsaisa_integration_action" value="toggle" />
+			<input type="hidden" name="wsaisa_integration" value="<?php echo esc_attr( $id ); ?>" />
+			<input type="hidden" name="wsaisa_enabled" value="<?php echo $enabled ? '0' : '1'; ?>" />
 			<button class="sp-integration__toggle" type="submit" role="switch" aria-checked="<?php echo $enabled ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $label ); ?>" data-sp-integration-toggle="<?php echo esc_attr( $id ); ?>">
 				<span aria-hidden="true"></span>
 			</button>
@@ -264,17 +264,17 @@ final class IntegrationsPage {
 	private function render_all_off_banner(): void {
 		?>
 		<section class="sp-integration-banner" data-sp-integrations-all-off>
-			<span class="sp-integration-banner__icon"><?php echo Ui::icon( 'info', 20, 'currentColor', 1.8 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static icon markup. ?></span>
+			<span class="sp-integration-banner__icon"><?php echo wp_kses( Ui::icon( 'info', 20, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<div>
-				<h2 class="sp-h3 sp-mb0"><?php esc_html_e( 'Everything is switched off', 'ai-site-assistant-autopilot' ); ?></h2>
-				<p class="sp-help sp-help--12"><?php esc_html_e( 'Turn on the public assistant or one of the creation tools when you are ready to use it.', 'ai-site-assistant-autopilot' ); ?></p>
+				<h2 class="sp-h3 sp-mb0"><?php esc_html_e( 'Everything is switched off', 'whitestudio-ai-site-assistant' ); ?></h2>
+				<p class="sp-help sp-help--12"><?php esc_html_e( 'Turn on the public assistant or one of the creation tools when you are ready to use it.', 'whitestudio-ai-site-assistant' ); ?></p>
 			</div>
 			<form method="post">
 				<?php wp_nonce_field( self::NONCE_ACTION, self::NONCE_NAME ); ?>
-				<input type="hidden" name="aisaautopilot_integration_action" value="toggle" />
-				<input type="hidden" name="aisaautopilot_integration" value="answer-desk" />
-				<input type="hidden" name="aisaautopilot_enabled" value="1" />
-				<button class="sp-btn sp-btn--xs" type="submit"><?php esc_html_e( 'Turn on Answer Desk', 'ai-site-assistant-autopilot' ); ?></button>
+				<input type="hidden" name="wsaisa_integration_action" value="toggle" />
+				<input type="hidden" name="wsaisa_integration" value="answer-desk" />
+				<input type="hidden" name="wsaisa_enabled" value="1" />
+				<button class="sp-btn sp-btn--xs" type="submit"><?php esc_html_e( 'Turn on Answer Desk', 'whitestudio-ai-site-assistant' ); ?></button>
 			</form>
 		</section>
 		<?php
@@ -287,58 +287,58 @@ final class IntegrationsPage {
 		$widget_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_WIDGET );
 		?>
 		<dialog class="sp-integration-dialog" id="sp-integration-dialog-site-knowledge" data-sp-integration-dialog="site-knowledge" aria-labelledby="sp-integration-title-site-knowledge">
-			<?php $this->dialog_heading( 'site-knowledge', __( 'Site Knowledge', 'ai-site-assistant-autopilot' ), __( 'The core knowledge layer stays available. These controls only change how new content is indexed.', 'ai-site-assistant-autopilot' ) ); ?>
+			<?php $this->dialog_heading( 'site-knowledge', __( 'Site Knowledge', 'whitestudio-ai-site-assistant' ), __( 'The core knowledge layer stays available. These controls only change how new content is indexed.', 'whitestudio-ai-site-assistant' ) ); ?>
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'site-knowledge' ); ?>
-				<?php $this->render_config_checkbox( 'kb_auto_index', __( 'Automatically index new published content', 'ai-site-assistant-autopilot' ), __( 'Schedules safe indexing only after a post is published.', 'ai-site-assistant-autopilot' ), ! empty( $settings['kb_auto_index'] ) ); ?>
-				<?php $this->render_locked_row( __( 'Content scope', 'ai-site-assistant-autopilot' ), __( 'Published site content only', 'ai-site-assistant-autopilot' ) ); ?>
-				<?php $this->render_locked_row( __( 'Bulk crawling', 'ai-site-assistant-autopilot' ), __( 'Not available in this release', 'ai-site-assistant-autopilot' ) ); ?>
+				<?php $this->render_config_checkbox( 'kb_auto_index', __( 'Automatically index new published content', 'whitestudio-ai-site-assistant' ), __( 'Schedules safe indexing only after a post is published.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['kb_auto_index'] ) ); ?>
+				<?php $this->render_locked_row( __( 'Content scope', 'whitestudio-ai-site-assistant' ), __( 'Published site content only', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_locked_row( __( 'Bulk crawling', 'whitestudio-ai-site-assistant' ), __( 'Not available in this release', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php $this->dialog_actions(); ?>
 			</form>
 		</dialog>
 
 		<dialog class="sp-integration-dialog" id="sp-integration-dialog-answer-desk" data-sp-integration-dialog="answer-desk" aria-labelledby="sp-integration-title-answer-desk">
-			<?php $this->dialog_heading( 'answer-desk', __( 'Answer Desk', 'ai-site-assistant-autopilot' ), __( 'Control the read-only public assistant separately from its visual widget settings.', 'ai-site-assistant-autopilot' ) ); ?>
+			<?php $this->dialog_heading( 'answer-desk', __( 'Answer Desk', 'whitestudio-ai-site-assistant' ), __( 'Control the read-only public assistant separately from its visual widget settings.', 'whitestudio-ai-site-assistant' ) ); ?>
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'answer-desk' ); ?>
-				<?php $this->render_config_checkbox( 'public_assistant_enabled', __( 'Enable the public assistant', 'ai-site-assistant-autopilot' ), __( 'Allows visitors to ask grounded questions; it never edits site content.', 'ai-site-assistant-autopilot' ), ! empty( $settings['public_assistant_enabled'] ) ); ?>
-				<?php $this->render_config_checkbox( 'voice_responses_enabled', __( 'Enable voice responses', 'ai-site-assistant-autopilot' ), __( 'Uses the configured voice response capability when it is available.', 'ai-site-assistant-autopilot' ), ! empty( $settings['voice_responses_enabled'] ) ); ?>
-				<a class="sp-integration-dialog__link" href="<?php echo esc_url( $widget_url ); ?>"><?php esc_html_e( 'Customize the visitor widget', 'ai-site-assistant-autopilot' ); ?> <span aria-hidden="true">&rarr;</span></a>
+				<?php $this->render_config_checkbox( 'public_assistant_enabled', __( 'Enable the public assistant', 'whitestudio-ai-site-assistant' ), __( 'Allows visitors to ask grounded questions; it never edits site content.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['public_assistant_enabled'] ) ); ?>
+				<?php $this->render_config_checkbox( 'voice_responses_enabled', __( 'Enable voice responses', 'whitestudio-ai-site-assistant' ), __( 'Uses the configured voice response capability when it is available.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['voice_responses_enabled'] ) ); ?>
+				<a class="sp-integration-dialog__link" href="<?php echo esc_url( $widget_url ); ?>"><?php esc_html_e( 'Customize the visitor widget', 'whitestudio-ai-site-assistant' ); ?> <span aria-hidden="true">&rarr;</span></a>
 				<?php $this->dialog_actions(); ?>
 			</form>
 		</dialog>
 
 		<dialog class="sp-integration-dialog" id="sp-integration-dialog-form-composer" data-sp-integration-dialog="form-composer" aria-labelledby="sp-integration-title-form-composer">
-			<?php $this->dialog_heading( 'form-composer', __( 'Form Studio', 'ai-site-assistant-autopilot' ), __( 'The form workflow creates proposals for review and keeps visitor submissions out of WordPress.', 'ai-site-assistant-autopilot' ) ); ?>
+			<?php $this->dialog_heading( 'form-composer', __( 'Form Studio', 'whitestudio-ai-site-assistant' ), __( 'The form workflow creates proposals for review and keeps visitor submissions out of WordPress.', 'whitestudio-ai-site-assistant' ) ); ?>
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'form-composer' ); ?>
-				<?php $this->render_config_checkbox( 'form_composer_enabled', __( 'Enable Form Studio', 'ai-site-assistant-autopilot' ), __( 'Makes the native-form planning and execution endpoints available to administrators.', 'ai-site-assistant-autopilot' ), ! empty( $settings['form_composer_enabled'] ) ); ?>
-				<?php $this->render_locked_row( __( 'Submission storage', 'ai-site-assistant-autopilot' ), __( 'Email delivery only; personal data is not stored here', 'ai-site-assistant-autopilot' ) ); ?>
-				<?php $this->render_locked_row( __( 'Validation', 'ai-site-assistant-autopilot' ), __( 'Server-side validation is always required', 'ai-site-assistant-autopilot' ) ); ?>
+				<?php $this->render_config_checkbox( 'form_composer_enabled', __( 'Enable Form Studio', 'whitestudio-ai-site-assistant' ), __( 'Makes the native-form planning and execution endpoints available to administrators.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['form_composer_enabled'] ) ); ?>
+				<?php $this->render_locked_row( __( 'Submission storage', 'whitestudio-ai-site-assistant' ), __( 'Email delivery only; personal data is not stored here', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_locked_row( __( 'Validation', 'whitestudio-ai-site-assistant' ), __( 'Server-side validation is always required', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php $this->dialog_actions(); ?>
 			</form>
 		</dialog>
 
 		<?php if ( $efb_available ) : ?>
 			<dialog class="sp-integration-dialog" id="sp-integration-dialog-efb-copilot" data-sp-integration-dialog="efb-copilot" aria-labelledby="sp-integration-title-efb-copilot">
-				<?php $this->dialog_heading( 'efb-copilot', __( 'Easy Form Builder Copilot', 'ai-site-assistant-autopilot' ), __( 'The helper appears only in a compatible Easy Form Builder editor.', 'ai-site-assistant-autopilot' ) ); ?>
+				<?php $this->dialog_heading( 'efb-copilot', __( 'Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' ), __( 'The helper appears only in a compatible Easy Form Builder editor.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<form method="post" class="sp-integration-dialog__form">
 					<?php $this->dialog_fields( 'efb-copilot' ); ?>
-					<?php $this->render_config_checkbox( 'efb_copilot_enabled', __( 'Enable Easy Form Builder Copilot', 'ai-site-assistant-autopilot' ), __( 'Allows the approved helper panel and its protected administrator routes.', 'ai-site-assistant-autopilot' ), ! empty( $settings['efb_copilot_enabled'] ) ); ?>
-					<?php $this->render_locked_row( __( 'Theme matching', 'ai-site-assistant-autopilot' ), __( 'Owned by Easy Form Builder', 'ai-site-assistant-autopilot' ) ); ?>
-					<?php $this->render_locked_row( __( 'Calendar behavior', 'ai-site-assistant-autopilot' ), __( 'Owned by Easy Form Builder', 'ai-site-assistant-autopilot' ) ); ?>
+					<?php $this->render_config_checkbox( 'efb_copilot_enabled', __( 'Enable Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' ), __( 'Allows the approved helper panel and its protected administrator routes.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['efb_copilot_enabled'] ) ); ?>
+					<?php $this->render_locked_row( __( 'Theme matching', 'whitestudio-ai-site-assistant' ), __( 'Owned by Easy Form Builder', 'whitestudio-ai-site-assistant' ) ); ?>
+					<?php $this->render_locked_row( __( 'Calendar behavior', 'whitestudio-ai-site-assistant' ), __( 'Owned by Easy Form Builder', 'whitestudio-ai-site-assistant' ) ); ?>
 					<?php $this->dialog_actions(); ?>
 				</form>
 			</dialog>
 		<?php endif; ?>
 
 		<dialog class="sp-integration-dialog" id="sp-integration-dialog-content-studio" data-sp-integration-dialog="content-studio" aria-labelledby="sp-integration-title-content-studio">
-			<?php $this->dialog_heading( 'content-studio', __( 'Content Studio', 'ai-site-assistant-autopilot' ), __( 'Keep the reviewed draft workflow available only when you need it.', 'ai-site-assistant-autopilot' ) ); ?>
+			<?php $this->dialog_heading( 'content-studio', __( 'Content Studio', 'whitestudio-ai-site-assistant' ), __( 'Keep the reviewed draft workflow available only when you need it.', 'whitestudio-ai-site-assistant' ) ); ?>
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'content-studio' ); ?>
-				<?php $this->render_config_checkbox( 'content_studio_enabled', __( 'Enable Content Studio', 'ai-site-assistant-autopilot' ), __( 'Makes content planning and approved draft creation available to administrators.', 'ai-site-assistant-autopilot' ), ! empty( $settings['content_studio_enabled'] ) ); ?>
-				<?php $this->render_locked_row( __( 'Publishing', 'ai-site-assistant-autopilot' ), __( 'Draft only; an administrator always approves publishing', 'ai-site-assistant-autopilot' ) ); ?>
-				<?php $this->render_locked_row( __( 'Source of truth', 'ai-site-assistant-autopilot' ), __( 'Your reviewed brief and WordPress draft', 'ai-site-assistant-autopilot' ) ); ?>
+				<?php $this->render_config_checkbox( 'content_studio_enabled', __( 'Enable Content Studio', 'whitestudio-ai-site-assistant' ), __( 'Makes content planning and approved draft creation available to administrators.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['content_studio_enabled'] ) ); ?>
+				<?php $this->render_locked_row( __( 'Publishing', 'whitestudio-ai-site-assistant' ), __( 'Draft only; an administrator always approves publishing', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_locked_row( __( 'Source of truth', 'whitestudio-ai-site-assistant' ), __( 'Your reviewed brief and WordPress draft', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php $this->dialog_actions(); ?>
 			</form>
 		</dialog>
@@ -352,7 +352,7 @@ final class IntegrationsPage {
 				<h2 class="sp-h2 sp-mb0" id="sp-integration-title-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $title ); ?></h2>
 				<p class="sp-help sp-help--12"><?php echo esc_html( $description ); ?></p>
 			</div>
-			<button class="sp-integration-dialog__close" type="button" data-sp-integration-close aria-label="<?php esc_attr_e( 'Close dialog', 'ai-site-assistant-autopilot' ); ?>">&times;</button>
+			<button class="sp-integration-dialog__close" type="button" data-sp-integration-close aria-label="<?php esc_attr_e( 'Close dialog', 'whitestudio-ai-site-assistant' ); ?>">&times;</button>
 		</div>
 		<?php
 	}
@@ -360,8 +360,8 @@ final class IntegrationsPage {
 	private function dialog_fields( string $id ): void {
 		?>
 		<?php wp_nonce_field( self::NONCE_ACTION, self::NONCE_NAME ); ?>
-		<input type="hidden" name="aisaautopilot_integration_action" value="configure" />
-		<input type="hidden" name="aisaautopilot_integration" value="<?php echo esc_attr( $id ); ?>" />
+		<input type="hidden" name="wsaisa_integration_action" value="configure" />
+		<input type="hidden" name="wsaisa_integration" value="<?php echo esc_attr( $id ); ?>" />
 		<?php
 	}
 
@@ -384,7 +384,7 @@ final class IntegrationsPage {
 				<strong><?php echo esc_html( $label ); ?></strong>
 				<small><?php echo esc_html( $value ); ?></small>
 			</span>
-			<span class="sp-integration-config__locked"><?php esc_html_e( 'Locked', 'ai-site-assistant-autopilot' ); ?></span>
+			<span class="sp-integration-config__locked"><?php esc_html_e( 'Locked', 'whitestudio-ai-site-assistant' ); ?></span>
 		</div>
 		<?php
 	}
@@ -392,15 +392,15 @@ final class IntegrationsPage {
 	private function dialog_actions(): void {
 		?>
 		<div class="sp-integration-dialog__actions">
-			<button class="sp-btn sp-btn--ghost" type="button" data-sp-integration-close><?php esc_html_e( 'Close', 'ai-site-assistant-autopilot' ); ?></button>
-			<button class="sp-btn" type="submit"><?php esc_html_e( 'Done', 'ai-site-assistant-autopilot' ); ?></button>
+			<button class="sp-btn sp-btn--ghost" type="button" data-sp-integration-close><?php esc_html_e( 'Close', 'whitestudio-ai-site-assistant' ); ?></button>
+			<button class="sp-btn" type="submit"><?php esc_html_e( 'Done', 'whitestudio-ai-site-assistant' ); ?></button>
 		</div>
 		<?php
 	}
 
 	private function maybe_save(): bool {
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-		if ( 'POST' !== $method || ! isset( $_POST['aisaautopilot_integration'] ) ) {
+		if ( 'POST' !== $method || ! isset( $_POST['wsaisa_integration'] ) ) {
 			return false;
 		}
 
@@ -409,10 +409,10 @@ final class IntegrationsPage {
 			return false;
 		}
 
-		$id     = sanitize_key( $this->post_value( 'aisaautopilot_integration' ) );
-		$action = sanitize_key( $this->post_value( 'aisaautopilot_integration_action' ) );
+		$id     = sanitize_key( $this->post_value( 'wsaisa_integration' ) );
+		$action = sanitize_key( $this->post_value( 'wsaisa_integration_action' ) );
 		if ( 'toggle' === $action ) {
-			return $this->save_toggle( $id, $this->posted_enabled( 'aisaautopilot_enabled' ) );
+			return $this->save_toggle( $id, $this->posted_enabled( 'wsaisa_enabled' ) );
 		}
 		if ( 'configure' === $action ) {
 			return $this->save_configuration( $id );

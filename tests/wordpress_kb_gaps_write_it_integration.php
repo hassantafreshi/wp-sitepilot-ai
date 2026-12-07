@@ -12,20 +12,20 @@
 
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Api\ContentController;
-use AISAAutoPilot\Chat\ChatEngine;
-use AISAAutoPilot\Content\KbGaps;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Content\SavedAnswers;
-use AISAAutoPilot\Execution\ActionStore;
-use AISAAutoPilot\Execution\ContentDraftExecutor;
-use AISAAutoPilot\Skills\ContentPlanValidator;
+use WSAISA\Api\ContentController;
+use WSAISA\Chat\ChatEngine;
+use WSAISA\Content\KbGaps;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Content\SavedAnswers;
+use WSAISA\Execution\ActionStore;
+use WSAISA\Execution\ContentDraftExecutor;
+use WSAISA\Skills\ContentPlanValidator;
 
 $missing       = new stdClass();
-$option_names  = array( 'aisaautopilot_kb_gaps', 'aisaautopilot_kb_saved_answers', 'aisaautopilot_logs', 'aisaautopilot_settings' );
+$option_names  = array( 'wsaisa_kb_gaps', 'wsaisa_kb_saved_answers', 'wsaisa_logs', 'wsaisa_settings' );
 $snapshots     = array();
 foreach ( $option_names as $option_name ) {
 	$snapshots[ $option_name ] = get_option( $option_name, $missing );
@@ -45,11 +45,11 @@ $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 
 $block_http = static function () use ( &$http_calls ) {
 	++$http_calls;
-	return new WP_Error( 'aisaautopilot_test_blocked', 'Outbound HTTP is blocked in this test.' );
+	return new WP_Error( 'wsaisa_test_blocked', 'Outbound HTTP is blocked in this test.' );
 };
 
 $rest = static function ( string $method, string $route, array $params = array() ): WP_REST_Response {
-	$request = new WP_REST_Request( $method, '/aisaautopilot/v1/' . $route );
+	$request = new WP_REST_Request( $method, '/wsaisa/v1/' . $route );
 	foreach ( $params as $key => $value ) {
 		$request->set_param( $key, $value );
 	}
@@ -59,14 +59,14 @@ $rest = static function ( string $method, string $route, array $params = array()
 try {
 	add_filter( 'pre_http_request', $block_http, PHP_INT_MAX );
 	wp_set_current_user( 1 );
-	delete_option( 'aisaautopilot_kb_gaps' );
-	delete_option( 'aisaautopilot_kb_saved_answers' );
+	delete_option( 'wsaisa_kb_gaps' );
+	delete_option( 'wsaisa_kb_saved_answers' );
 	$gaps = new KbGaps();
 
 	// 1. Reasons, counts and older entries.
 	$legacy_question = 'Do you still sell the old catalogue?';
 	update_option(
-		'aisaautopilot_kb_gaps',
+		'wsaisa_kb_gaps',
 		array(
 			KbGaps::key( $legacy_question ) => array(
 				'question' => $legacy_question,
@@ -128,7 +128,7 @@ try {
 	);
 	$write_url = (string) ( $first_item['write_url'] ?? '' );
 	$check(
-		false !== strpos( $write_url, 'page=aisaautopilot-form-builder' ) && false !== strpos( $write_url, 'tab=write' )
+		false !== strpos( $write_url, 'page=wsaisa-form-builder' ) && false !== strpos( $write_url, 'tab=write' )
 		&& false !== strpos( $write_url, 'source_gap=' . ( $first_item['hash'] ?? 'x' ) ) && false !== strpos( urldecode( $write_url ), (string) ( $first_item['question'] ?? 'x' ) ),
 		'Write it opens Content Studio Write with the question in an editable brief and the gap reference'
 	);
@@ -136,15 +136,15 @@ try {
 	// 3. A write made stale by another request does not lose that request's question.
 	$gaps->open_list();
 	global $wpdb;
-	$stored                                        = maybe_unserialize( $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'aisaautopilot_kb_gaps' ) ) );
+	$stored                                        = maybe_unserialize( $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'wsaisa_kb_gaps' ) ) );
 	$stored[ KbGaps::key( 'Other request question' ) ] = array(
 		'question' => 'Other request question',
 		'count'    => 1,
 		'status'   => 'open',
 	);
-	$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( $stored ) ), array( 'option_name' => 'aisaautopilot_kb_gaps' ) ); // phpcs:ignore WordPress.DB -- simulates a concurrent writer behind this request's cache.
+	$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( $stored ) ), array( 'option_name' => 'wsaisa_kb_gaps' ) ); // phpcs:ignore WordPress.DB -- simulates a concurrent writer behind this request's cache.
 	$gaps->record( 'This request question', '', 'no_context' );
-	wp_cache_delete( 'aisaautopilot_kb_gaps', 'options' );
+	wp_cache_delete( 'wsaisa_kb_gaps', 'options' );
 	$after_race = $gaps->all();
 	$check(
 		isset( $after_race[ KbGaps::key( 'Other request question' ) ], $after_race[ KbGaps::key( 'This request question' ) ] ),
@@ -154,7 +154,7 @@ try {
 	// 4. Content Studio: source_gap is checked before any AI request, kept in the proposal and linked after approval.
 	$canada_hash = KbGaps::key( $questions['no_context'] );
 	$plan_call   = static function ( string $source_gap ): WP_REST_Response {
-		$request = new WP_REST_Request( 'POST', '/aisaautopilot/v1/content/plan' );
+		$request = new WP_REST_Request( 'POST', '/wsaisa/v1/content/plan' );
 		$request->set_param( 'prompt', 'Write a help article about shipping to Canada.' );
 		$request->set_param( 'source_gap', $source_gap );
 		return ( new ContentController() )->plan( $request );
@@ -173,7 +173,7 @@ try {
 		array(
 			'content' => array(
 				'post_type'        => 'post',
-				'title'            => 'AutoPilot QA gap draft ' . wp_generate_password( 6, false, false ),
+				'title'            => 'AI Site Assistant QA gap draft ' . wp_generate_password( 6, false, false ),
 				'body'             => '<p>We ship to Canada within ten working days.</p>',
 				'meta_description' => 'Shipping to Canada.',
 			),
@@ -202,7 +202,7 @@ try {
 		'success' === ( $executed['status'] ?? '' ) && $post_id > 0 && 'draft' === get_post_status( $post_id )
 		&& $post_id === ( $linked['draft_post_id'] ?? 0 ) && $post_id === ( $linked['draft']['id'] ?? 0 )
 		&& false !== strpos( (string) ( $linked['draft']['url'] ?? '' ), 'post=' . $post_id )
-		&& $canada_hash === get_post_meta( $post_id, '_aisaautopilot_source_gap', true ),
+		&& $canada_hash === get_post_meta( $post_id, '_wsaisa_source_gap', true ),
 		'Approving the draft links it to the question, which stays open and now offers Open draft'
 	);
 	wp_set_current_user( 0 );
@@ -213,7 +213,7 @@ try {
 	);
 	wp_set_current_user( 1 );
 	// The unapproved proposal made only to check the stored context is removed; ActionStore keeps proposals in transients.
-	delete_transient( 'aisaautopilot_action_' . $bogus_id );
+	delete_transient( 'wsaisa_action_' . $bogus_id );
 
 	// 5. Saved answers through REST, matched in ChatEngine without an AI request.
 	$gift_hash = KbGaps::key( $questions['no_citation'] );
@@ -314,7 +314,7 @@ try {
 
 	$subscriber_id = wp_insert_user(
 		array(
-			'user_login' => 'aisaautopilot_answers_' . wp_generate_password( 10, false, false ),
+			'user_login' => 'wsaisa_answers_' . wp_generate_password( 10, false, false ),
 			'user_pass'  => wp_generate_password( 24, true, true ),
 			'user_email' => 'answers-' . wp_generate_password( 10, false, false ) . '@example.test',
 			'role'       => 'subscriber',
@@ -332,9 +332,9 @@ try {
 	$check( $subscriber_id > 0 && array() === array_diff( $denied, array( 401, 403 ) ), 'Every saved-answer and gap route requires manage_options' );
 
 	// 6. The Site Knowledge overview carries the window filter and the saved answers card.
-	$_GET['page'] = 'aisaautopilot-kb';
+	$_GET['page'] = 'wsaisa-kb';
 	ob_start();
-	( new \AISAAutoPilot\Admin\KnowledgeBasePage() )->render();
+	( new \WSAISA\Admin\KnowledgeBasePage() )->render();
 	$page = (string) ob_get_clean();
 	unset( $_GET['page'] );
 	$check(

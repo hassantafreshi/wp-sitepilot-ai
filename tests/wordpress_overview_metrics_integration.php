@@ -6,11 +6,11 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\xampp\htdocs\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\HomePage;
-use AISAAutoPilot\Chat\VisitorConversationStore;
+use WSAISA\Admin\HomePage;
+use WSAISA\Chat\VisitorConversationStore;
 
 wp_set_current_user( 1 );
 
@@ -41,7 +41,7 @@ try {
 		array(
 			'post_type'    => 'post',
 			'post_status'  => 'draft',
-			'post_title'   => 'AISAAutoPilot Overview generated-metric test',
+			'post_title'   => 'AI Site Assistant Overview generated-metric test',
 			'post_content' => 'Temporary generated metric test record.',
 		),
 		true
@@ -50,14 +50,14 @@ try {
 		$generated_draft_id = 0;
 	}
 	if ( $generated_draft_id > 0 ) {
-		update_post_meta( $generated_draft_id, '_aisaautopilot_generated', '1' );
+		update_post_meta( $generated_draft_id, '_wsaisa_generated', '1' );
 	}
 
 	$unrelated_draft_id = wp_insert_post(
 		array(
 			'post_type'    => 'post',
 			'post_status'  => 'draft',
-			'post_title'   => 'AISAAutoPilot Overview unrelated-metric test',
+			'post_title'   => 'AI Site Assistant Overview unrelated-metric test',
 			'post_content' => 'Temporary unrelated metric test record.',
 		),
 		true

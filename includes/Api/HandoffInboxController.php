@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Api;
+namespace WSAISA\Api;
 
-use AISAAutoPilot\Support\HandoffInbox;
+use WSAISA\Support\HandoffInbox;
 
 /** Protected endpoints for the visitor-initiated handoff inbox. */
 final class HandoffInboxController {
@@ -25,7 +25,7 @@ final class HandoffInboxController {
 				array(
 					'ok'      => false,
 					'code'    => 'not_found',
-					'message' => __( 'Handoff request not found.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Handoff request not found.', 'whitestudio-ai-site-assistant' ),
 				),
 				404
 			);
@@ -48,7 +48,7 @@ final class HandoffInboxController {
 				array(
 					'ok'      => false,
 					'code'    => 'invalid_status',
-					'message' => __( 'Choose New, In progress, Resolved or Delivery failed.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Choose New, In progress, Resolved or Delivery failed.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -59,7 +59,7 @@ final class HandoffInboxController {
 				array(
 					'ok'      => false,
 					'code'    => 'update_failed',
-					'message' => __( 'Could not update the handoff status.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Could not update the handoff status.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);
@@ -82,7 +82,7 @@ final class HandoffInboxController {
 				array(
 					'ok'      => false,
 					'code'    => 'update_failed',
-					'message' => __( 'Could not archive this thread. Please try again.', 'ai-site-assistant-autopilot' ),
+					'message' => __( 'Could not archive this thread. Please try again.', 'whitestudio-ai-site-assistant' ),
 				),
 				400
 			);

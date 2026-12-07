@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Connectors\NativeFormConnector;
-use AISAAutoPilot\Core\RebrandMigrator;
+use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Core\RebrandMigrator;
 
 /**
- * Guards the pure mapping logic behind the sitepilot-ai → ai-site-assistant-autopilot
+ * Guards the pure mapping logic behind the sitepilot-ai → whitestudio-ai-site-assistant
  * data migration.
  *
  * A mistake here is silent and destructive: the migration deletes the legacy
@@ -43,11 +43,11 @@ final class RebrandMigratorTest extends TestCase {
 	 */
 	public static function provide_ai_prefixed_keys(): array {
 		return array(
-			'settings'      => array( 'sitepilot_ai_settings', 'aisaautopilot_settings' ),
-			'provider key'  => array( 'sitepilot_ai_provider_key', 'aisaautopilot_provider_key' ),
-			'usage totals'  => array( 'sitepilot_ai_usage_totals', 'aisaautopilot_usage_totals' ),
-			'handoff'       => array( 'sitepilot_ai_handoff_secrets', 'aisaautopilot_handoff_secrets' ),
-			'connector key' => array( 'sitepilot_ai_wp_connector_key', 'aisaautopilot_wp_connector_key' ),
+			'settings'      => array( 'sitepilot_ai_settings', 'wsaisa_settings' ),
+			'provider key'  => array( 'sitepilot_ai_provider_key', 'wsaisa_provider_key' ),
+			'usage totals'  => array( 'sitepilot_ai_usage_totals', 'wsaisa_usage_totals' ),
+			'handoff'       => array( 'sitepilot_ai_handoff_secrets', 'wsaisa_handoff_secrets' ),
+			'connector key' => array( 'sitepilot_ai_wp_connector_key', 'wsaisa_wp_connector_key' ),
 		);
 	}
 
@@ -65,9 +65,9 @@ final class RebrandMigratorTest extends TestCase {
 	 */
 	public static function provide_plain_prefixed_keys(): array {
 		return array(
-			'kb gaps'    => array( 'sitepilot_kb_gaps', 'aisaautopilot_kb_gaps' ),
-			'kb version' => array( 'sitepilot_kb_version', 'aisaautopilot_kb_version' ),
-			'kb cache'   => array( 'sitepilot_kb_answer_cache', 'aisaautopilot_kb_answer_cache' ),
+			'kb gaps'    => array( 'sitepilot_kb_gaps', 'wsaisa_kb_gaps' ),
+			'kb version' => array( 'sitepilot_kb_version', 'wsaisa_kb_version' ),
+			'kb cache'   => array( 'sitepilot_kb_answer_cache', 'wsaisa_kb_answer_cache' ),
 		);
 	}
 
@@ -88,7 +88,7 @@ final class RebrandMigratorTest extends TestCase {
 		return array(
 			'other plugin'   => array( 'woocommerce_settings' ),
 			'no underscore'  => array( 'sitepilot-ai-settings' ),
-			'already new'    => array( 'aisaautopilot_settings' ),
+			'already new'    => array( 'wsaisa_settings' ),
 			'core option'    => array( 'siteurl' ),
 			'similar prefix' => array( 'sitepilotx_settings' ),
 		);

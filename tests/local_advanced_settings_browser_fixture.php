@@ -16,12 +16,12 @@ if ( ! in_array( $mode, array( 'prepare', 'restore' ), true ) ) {
 	exit( 64 );
 }
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Core\Settings;
+use WSAISA\Core\Settings;
 
-const FIXTURE_OPTION = 'aisaautopilot_advanced_settings_browser_fixture';
+const FIXTURE_OPTION = 'wsaisa_advanced_settings_browser_fixture';
 
 $restore = static function (): void {
 	$record = get_option( FIXTURE_OPTION, null );

@@ -1,7 +1,7 @@
 # گزارش آمادگی انتشار — `0.0.1`
 
 تاریخ: ۲۰۲۶-۰۹-۲۱
-افزونه: **AI Site Assistant AutoPilot**، نسخهٔ `0.0.1`، `Tested up to: 7.1`
+افزونه: **WhiteStudio AI Site Assistant**، نسخهٔ `0.0.1`، `Tested up to: 7.1`
 وضعیت: **آمادهٔ امضای مالک.** هر ۱۰ task فاز ۴ و انتشار (T15 تا T24) با گیت و شواهد بسته شده‌اند. تنها کار باقی‌مانده، checklist پذیرش محیطی بخش ۵ است که فقط مالک می‌تواند انجام دهد.
 
 ---
@@ -10,7 +10,7 @@
 
 | مورد | مقدار |
 |---|---|
-| فایل | `ai-site-assistant-autopilot-0.0.1.zip` |
+| فایل | `whitestudio-ai-site-assistant-0.0.1.zip` |
 | اندازه | **۷۶۰٬۴۳۲ بایت** |
 | SHA-256 | **`68FA68A56CFDBB7C11608B7794B42D375DE3F1596F14954AD29C45EB527F3B47`** |
 | تعداد entry | ۱۷۰ (۱۳۴ PHP، ۲۴ JS، ۵ CSS) |
@@ -24,9 +24,9 @@
 
 | مسیر | نقش |
 |---|---|
-| `apps/wordpress-plugin/ai-site-assistant-autopilot/dist/ai-site-assistant-autopilot-0.0.1.zip` | **خروجی معتبر فعلی** |
-| `test-artifacts/release-zip/20260921-t22-rebuild/ai-site-assistant-autopilot-0.0.1.zip` | **کپی پشتیبان بایت‌به‌بایت** (تأییدشده `68FA68A5…`)، با `FROZEN-ARTIFACT-README.md` و `zip-verification.txt` |
-| `test-artifacts/release-zip/20260920-t22/SUPERSEDED-ai-site-assistant-autopilot-0.0.1.zip` | ساخت اول، **منسوخ**، فقط برای سابقه — عرضه نمی‌شود |
+| `apps/wordpress-plugin/whitestudio-ai-site-assistant/dist/whitestudio-ai-site-assistant-0.0.1.zip` | **خروجی معتبر فعلی** |
+| `test-artifacts/release-zip/20260921-t22-rebuild/whitestudio-ai-site-assistant-0.0.1.zip` | **کپی پشتیبان بایت‌به‌بایت** (تأییدشده `68FA68A5…`)، با `FROZEN-ARTIFACT-README.md` و `zip-verification.txt` |
+| `test-artifacts/release-zip/20260920-t22/SUPERSEDED-whitestudio-ai-site-assistant-0.0.1.zip` | ساخت اول، **منسوخ**، فقط برای سابقه — عرضه نمی‌شود |
 
 **نکتهٔ مهم برای commit انتشار:** پوشهٔ `dist/` در `.gitignore` افزونه است (خط ۶، `/dist/`). پس ZIP **در commit انتشار روی `master` نخواهد بود** و در commit پشتیبان `snapshot/pre-release-0.0.1-20260921` (`39c2ae3`) هم نبود. مرجع دائمی‌اش کپی پشتیبان بالاست. برابری دو نسخه در ۲۰۲۶-۰۹-۲۱ با SHA-256 و اندازه تأیید شد.
 
@@ -79,7 +79,7 @@
 | نصب | پوشهٔ واقعی (`LinkType` خالی)، **۱۷۰ فایل**، بدون `tests/`، `docs/` و `.git/` |
 | فعال‌سازی | `activate_plugin()` برابر `NULL` (بدون `WP_Error`)، **صفر PHP notice، صفر بایت خروجی**، و `debug.log` همچنان ساخته نشد |
 | ویجت عمومی | **پیش‌فرض خاموش**: `public_assistant_enabled` falsy، `should_render_widget()` برابر false، و `do_action( 'wp_footer' )` **صفر بایت** markup ویجت داد |
-| منوی مدیر | **۸ آیتم D-23** با ترتیب و slug دقیق؛ Content Studio روی slug قدیمی `aisaautopilot-form-builder` |
+| منوی مدیر | **۸ آیتم D-23** با ترتیب و slug دقیق؛ Content Studio روی slug قدیمی `wsaisa-form-builder` |
 | aliasهای قدیمی | هر **۱۱** ثبت‌شده ولی نامرئی |
 | REST | **۶۵ route، ۱۳۲ handler، همگی با `permission_callback`** — برابر inventory T19 |
 | جدول‌ها | هر ۴ جدول ساخته شد |
@@ -135,10 +135,10 @@ Plugin Check **2.0.0** در حالت `new` روی ZIP معتبر: **۲۷ از ۲
 
 | # | مورد | چگونه | معیار قبولی | وضعیت |
 |---|---|---|---|---|
-| **E-1** | کلید واقعی provider | کلید واقعی را در Setup & Connection ذخیره کنید و «Test connection» بزنید؛ سپس `AISAAUTOPILOT_WP_ROOT=<wp-root> php tests/ai_runtime_check.php` | اتصال سبز؛ اسکریپت فقط **یک پیشنهاد** می‌سازد و هیچ فرمی تأیید یا ایجاد نمی‌کند، و action و log موقت را پیش از خروج پاک می‌کند | ☐ |
+| **E-1** | کلید واقعی provider | کلید واقعی را در Setup & Connection ذخیره کنید و «Test connection» بزنید؛ سپس `WSAISA_WP_ROOT=<wp-root> php tests/ai_runtime_check.php` | اتصال سبز؛ اسکریپت فقط **یک پیشنهاد** می‌سازد و هیچ فرمی تأیید یا ایجاد نمی‌کند، و action و log موقت را پیش از خروج پاک می‌کند | ☐ |
 | **E-2** | تحویل واقعی SMTP | handoff ایمیلی را روی یک آدرس واقعی تنظیم کنید و یک انتقال واقعی بسازید | ایمیل **واقعاً** می‌رسد؛ محتوا بدون داده یا اسرار بازدیدکننده | ☐ |
 | **E-3** | میکروفون مرورگر واقعی | در ویجت عمومی و در کنسول مدیر یک پیام صوتی ضبط کنید | متن پیاده‌شده **فقط composer را پر می‌کند** و چیزی به‌طور خودکار ارسال نمی‌شود | ☐ |
-| **E-4** | draft واقعی ووکامرس | از Store Copilot یک پیشنهاد محصول بسازید و تأیید کنید | یک **draft** ساخته می‌شود؛ هیچ محصولی منتشر نمی‌شود و هیچ سفارش یا قیمتی تغییر نمی‌کند | ☐ |
+| **E-4** | draft واقعی ووکامرس | از Store Assistant یک پیشنهاد محصول بسازید و تأیید کنید | یک **draft** ساخته می‌شود؛ هیچ محصولی منتشر نمی‌شود و هیچ سفارش یا قیمتی تغییر نمی‌کند | ☐ |
 
 مورد E-1 تنها موردی است که هزینهٔ توکن واقعی دارد.
 

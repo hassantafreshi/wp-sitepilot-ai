@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
-use AISAAutoPilot\Logging\Logger;
-use AISAAutoPilot\Providers\ProviderManager;
+use WSAISA\Logging\Logger;
+use WSAISA\Providers\ProviderManager;
 
 /**
  * Semantic (embeddings) retrieval over the Knowledge Base.

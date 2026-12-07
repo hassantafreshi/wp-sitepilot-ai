@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
-use AISAAutoPilot\Connectors\EasyFormBuilderConnector;
-use AISAAutoPilot\Connectors\WooCommerceConnector;
-use AISAAutoPilot\Content\KnowledgeBase;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
-use AISAAutoPilot\Providers\ProviderManager;
-use AISAAutoPilot\Usage\UsageTracker;
+use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Content\KnowledgeBase;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Usage\UsageTracker;
 
 /**
  * Setup & Settings — one screen.
@@ -24,10 +24,10 @@ use AISAAutoPilot\Usage\UsageTracker;
 final class SettingsPage {
 
 	/** Set once a connection test has actually succeeded. */
-	public const VERIFIED_OPTION = 'aisaautopilot_provider_verified';
+	public const VERIFIED_OPTION = 'wsaisa_provider_verified';
 
 	/** A successful, not-yet-saved provider test is bound to its administrator. */
-	private const PROVIDER_TEST_TRANSIENT_PREFIX = 'aisaautopilot_provider_test_';
+	private const PROVIDER_TEST_TRANSIENT_PREFIX = 'wsaisa_provider_test_';
 
 	/** A pending test is only useful while the setup form is still being completed. */
 	private const PROVIDER_TEST_TTL = 15 * MINUTE_IN_SECONDS;
@@ -146,7 +146,10 @@ final class SettingsPage {
 		$model    = sanitize_text_field( (string) ( $config['model'] ?? '' ) );
 		$api_key  = trim( (string) ( $config['api_key'] ?? '' ) );
 
-		if ( '' === $provider || '' === $base_url || '' === $model || '' === $api_key ) {
+		if ( '' === $provider || '' === $model ) {
+			return '';
+		}
+		if ( Settings::preset_needs_key( $provider ) && ( '' === $base_url || '' === $api_key ) ) {
 			return '';
 		}
 
@@ -170,7 +173,7 @@ final class SettingsPage {
 	 */
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		if ( $this->is_advanced_route() ) {
@@ -189,7 +192,7 @@ final class SettingsPage {
 
 	private function render_advanced(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'ai-site-assistant-autopilot' ) );
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$saved       = $this->maybe_save();
@@ -211,11 +214,11 @@ final class SettingsPage {
 		$setup_url   = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
 		$kb_url      = admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB );
 		$sections    = array(
-			'sp-adv-connection' => __( 'Connection', 'ai-site-assistant-autopilot' ),
-			'sp-adv-search'     => __( 'Semantic search', 'ai-site-assistant-autopilot' ),
-			'sp-adv-voice'      => __( 'Voice', 'ai-site-assistant-autopilot' ),
-			'sp-adv-forms'      => __( 'Forms and delivery', 'ai-site-assistant-autopilot' ),
-			'sp-adv-public'     => __( 'Public site assistant', 'ai-site-assistant-autopilot' ),
+			'sp-adv-connection' => __( 'Connection', 'whitestudio-ai-site-assistant' ),
+			'sp-adv-search'     => __( 'Semantic search', 'whitestudio-ai-site-assistant' ),
+			'sp-adv-voice'      => __( 'Voice', 'whitestudio-ai-site-assistant' ),
+			'sp-adv-forms'      => __( 'Forms and delivery', 'whitestudio-ai-site-assistant' ),
+			'sp-adv-public'     => __( 'Public site assistant', 'whitestudio-ai-site-assistant' ),
 		);
 
 		Ui::grad_defs();
@@ -224,12 +227,12 @@ final class SettingsPage {
 			<section class="sp-screen">
 				<?php
 				Ui::page_header(
-					__( 'Advanced settings', 'ai-site-assistant-autopilot' ),
-					__( 'Search, voice, forms and the public assistant. The AI service itself is set up in Setup & Connection.', 'ai-site-assistant-autopilot' ),
+					__( 'Advanced settings', 'whitestudio-ai-site-assistant' ),
+					__( 'Search, voice, forms and the public assistant. The AI service itself is set up in Setup & Connection.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'   => ConnectionChip::derive(),
 						'action' => array(
-							'label' => __( 'Back to Setup', 'ai-site-assistant-autopilot' ),
+							'label' => __( 'Back to Setup', 'whitestudio-ai-site-assistant' ),
 							'url'   => $setup_url,
 						),
 					)
@@ -238,50 +241,50 @@ final class SettingsPage {
 				<div class="sp-pagebody">
 
 				<?php if ( $saved ) : ?>
-					<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'Settings saved.', 'ai-site-assistant-autopilot' ) ); ?>
+					<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'Settings saved.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
 
 				<div class="sp-adv">
 					<nav class="sp-adv__nav" aria-labelledby="sp-adv-nav-title">
-						<span class="sp-adv__nav-title" id="sp-adv-nav-title"><?php esc_html_e( 'On this page', 'ai-site-assistant-autopilot' ); ?></span>
+						<span class="sp-adv__nav-title" id="sp-adv-nav-title"><?php esc_html_e( 'On this page', 'whitestudio-ai-site-assistant' ); ?></span>
 						<?php foreach ( $sections as $section_id => $section_label ) : ?>
 							<a href="#<?php echo esc_attr( $section_id ); ?>"><?php echo esc_html( $section_label ); ?></a>
 						<?php endforeach; ?>
 					</nav>
 
 					<form method="post" class="sp-adv__main" data-sp-advanced-form>
-						<?php wp_nonce_field( 'aisaautopilot_settings_save', 'aisaautopilot_settings_nonce' ); ?>
+						<?php wp_nonce_field( 'wsaisa_settings_save', 'wsaisa_settings_nonce' ); ?>
 						<input type="hidden" name="advanced_settings" value="1" />
 
 						<section class="sp-wz-card" id="sp-adv-connection" aria-labelledby="sp-adv-connection-title">
 							<div class="sp-wz-card__head sp-adv-connection__head">
-								<h2 class="sp-wz-card__title" id="sp-adv-connection-title"><?php esc_html_e( 'Connection', 'ai-site-assistant-autopilot' ); ?></h2>
-								<span class="sp-adv-readonly" data-sp-adv-readonly><?php esc_html_e( 'Read-only', 'ai-site-assistant-autopilot' ); ?></span>
-								<a class="sp-adv-button" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open the setup wizard', 'ai-site-assistant-autopilot' ); ?></a>
+								<h2 class="sp-wz-card__title" id="sp-adv-connection-title"><?php esc_html_e( 'Connection', 'whitestudio-ai-site-assistant' ); ?></h2>
+								<span class="sp-adv-readonly" data-sp-adv-readonly><?php esc_html_e( 'Read-only', 'whitestudio-ai-site-assistant' ); ?></span>
+								<a class="sp-adv-button" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open the setup wizard', 'whitestudio-ai-site-assistant' ); ?></a>
 							</div>
-							<p class="sp-adv-lead"><?php esc_html_e( 'Your service, model and key are set in the setup wizard, where the connection is checked before it can be saved. They cannot be edited here.', 'ai-site-assistant-autopilot' ); ?></p>
+							<p class="sp-adv-lead"><?php esc_html_e( 'Your service, model and key are set in the setup wizard, where the connection is checked before it can be saved. They cannot be edited here.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<?php if ( ! $configured ) : ?>
-								<p class="sp-adv-notice"><?php esc_html_e( 'No AI service is connected yet. Search, voice and form drafting need one, so connect it in Setup first.', 'ai-site-assistant-autopilot' ); ?></p>
+								<p class="sp-adv-notice"><?php esc_html_e( 'No AI service is connected yet. Search, voice and form drafting need one, so connect it in Setup first.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<?php endif; ?>
 							<dl class="sp-adv-facts">
 								<div>
-									<dt><?php esc_html_e( 'Service', 'ai-site-assistant-autopilot' ); ?></dt>
+									<dt><?php esc_html_e( 'Service', 'whitestudio-ai-site-assistant' ); ?></dt>
 									<dd><?php echo esc_html( (string) ( $preset['label'] ?? $provider ) ); ?></dd>
 								</div>
 								<div>
-									<dt><?php esc_html_e( 'Model', 'ai-site-assistant-autopilot' ); ?></dt>
+									<dt><?php esc_html_e( 'Model', 'whitestudio-ai-site-assistant' ); ?></dt>
 									<dd dir="ltr"><?php echo esc_html( '' !== (string) $s['model'] ? (string) $s['model'] : '—' ); ?></dd>
 								</div>
 								<div>
-									<dt><?php esc_html_e( 'Endpoint', 'ai-site-assistant-autopilot' ); ?></dt>
+									<dt><?php esc_html_e( 'Endpoint', 'whitestudio-ai-site-assistant' ); ?></dt>
 									<dd dir="ltr"><?php echo esc_html( '' !== $endpoint ? $endpoint : '—' ); ?></dd>
 								</div>
 								<div>
-									<dt><?php esc_html_e( 'Key stored in', 'ai-site-assistant-autopilot' ); ?></dt>
+									<dt><?php esc_html_e( 'Key stored in', 'whitestudio-ai-site-assistant' ); ?></dt>
 									<dd><?php echo esc_html( WpConnectors::get_key_source_label() ); ?></dd>
 								</div>
 								<div>
-									<dt><?php esc_html_e( 'Temperature', 'ai-site-assistant-autopilot' ); ?></dt>
+									<dt><?php esc_html_e( 'Temperature', 'whitestudio-ai-site-assistant' ); ?></dt>
 									<dd dir="ltr"><?php echo esc_html( number_format_i18n( (float) $s['temperature'], 1 ) ); ?></dd>
 								</div>
 							</dl>
@@ -292,8 +295,8 @@ final class SettingsPage {
 								<input type="hidden" name="embeddings_enabled" value="0" />
 								<input type="checkbox" class="sp-wz-switch" id="sp-adv-embeddings" role="switch" name="embeddings_enabled" value="1" aria-describedby="sp-adv-search-text" data-sp-adv-toggle="search" <?php checked( $emb_on ); ?> />
 								<div class="sp-wz-switch-row__body">
-									<h2 class="sp-wz-card__title" id="sp-adv-search-title"><label for="sp-adv-embeddings"><?php esc_html_e( 'Semantic search', 'ai-site-assistant-autopilot' ); ?></label></h2>
-									<p class="sp-wz-switch-row__note" id="sp-adv-search-text"><?php esc_html_e( 'Finds answers by meaning, so a question in one language can match a page written in another. It needs a service with an embeddings endpoint.', 'ai-site-assistant-autopilot' ); ?></p>
+									<h2 class="sp-wz-card__title" id="sp-adv-search-title"><label for="sp-adv-embeddings"><?php esc_html_e( 'Semantic search', 'whitestudio-ai-site-assistant' ); ?></label></h2>
+									<p class="sp-wz-switch-row__note" id="sp-adv-search-text"><?php esc_html_e( 'Finds answers by meaning, so a question in one language can match a page written in another. It needs a service with an embeddings endpoint.', 'whitestudio-ai-site-assistant' ); ?></p>
 								</div>
 							</div>
 							<?php if ( $no_embeds ) : ?>
@@ -302,7 +305,7 @@ final class SettingsPage {
 								echo esc_html(
 									sprintf(
 										/* translators: %s: AI service name, such as DeepSeek. */
-										__( '%s has no embeddings endpoint. Add a separate endpoint and key below (for example OpenAI), or keep this off to match on keywords.', 'ai-site-assistant-autopilot' ),
+										__( '%s has no embeddings endpoint. Add a separate endpoint and key below (for example OpenAI), or keep this off to match on keywords.', 'whitestudio-ai-site-assistant' ),
 										(string) ( $preset['label'] ?? $provider )
 									)
 								);
@@ -311,7 +314,7 @@ final class SettingsPage {
 							<?php endif; ?>
 							<div class="sp-wz-card__grid<?php echo $emb_on ? '' : ' is-muted'; ?>" data-sp-adv-fields="search">
 								<label class="sp-wz-field">
-									<span class="sp-wz-field__label"><?php esc_html_e( 'Embedding model', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__label"><?php esc_html_e( 'Embedding model', 'whitestudio-ai-site-assistant' ); ?></span>
 									<input type="text" id="sp-embedding-model" name="embedding_model" class="sp-input sp-input--sm sp-mono" dir="ltr" maxlength="100" value="<?php echo esc_attr( (string) ( $s['embedding_model'] ?? '' ) ); ?>" placeholder="text-embedding-3-small" list="sp-embedding-models" />
 									<datalist id="sp-embedding-models">
 										<?php foreach ( $embeddings as $embedding_id => $embedding_label ) : ?>
@@ -320,17 +323,17 @@ final class SettingsPage {
 									</datalist>
 								</label>
 								<label class="sp-wz-field">
-									<span class="sp-wz-field__label"><?php esc_html_e( 'Endpoint (optional)', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__label"><?php esc_html_e( 'Endpoint (optional)', 'whitestudio-ai-site-assistant' ); ?></span>
 									<input type="url" name="embedding_base_url" class="sp-input sp-input--sm sp-mono" dir="ltr" value="<?php echo esc_attr( (string) ( $s['embedding_base_url'] ?? '' ) ); ?>" placeholder="https://api.openai.com/v1" />
-									<span class="sp-wz-field__help"><?php esc_html_e( 'Leave blank to use the same endpoint as your AI service.', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__help"><?php esc_html_e( 'Leave blank to use the same endpoint as your AI service.', 'whitestudio-ai-site-assistant' ); ?></span>
 								</label>
 								<div class="sp-wz-field">
-									<label class="sp-wz-field__label" for="sp-adv-embedding-key"><?php esc_html_e( 'Key (optional)', 'ai-site-assistant-autopilot' ); ?></label>
-									<input type="password" id="sp-adv-embedding-key" name="embedding_api_key" class="sp-input sp-input--sm" autocomplete="new-password" dir="ltr" placeholder="<?php echo $has_emb_key ? esc_attr__( 'Saved securely — enter a new key to replace it', 'ai-site-assistant-autopilot' ) : esc_attr__( 'Leave blank to reuse your key', 'ai-site-assistant-autopilot' ); ?>" />
+									<label class="sp-wz-field__label" for="sp-adv-embedding-key"><?php esc_html_e( 'Key (optional)', 'whitestudio-ai-site-assistant' ); ?></label>
+									<input type="password" id="sp-adv-embedding-key" name="embedding_api_key" class="sp-input sp-input--sm" autocomplete="new-password" dir="ltr" placeholder="<?php echo $has_emb_key ? esc_attr__( 'Saved securely — enter a new key to replace it', 'whitestudio-ai-site-assistant' ) : esc_attr__( 'Leave blank to reuse your key', 'whitestudio-ai-site-assistant' ); ?>" />
 									<?php if ( $has_emb_key ) : ?>
 										<label class="sp-adv-check">
 											<input type="checkbox" name="clear_embedding_key" value="1" />
-											<span><?php esc_html_e( 'Remove the saved embedding key', 'ai-site-assistant-autopilot' ); ?></span>
+											<span><?php esc_html_e( 'Remove the saved embedding key', 'whitestudio-ai-site-assistant' ); ?></span>
 										</label>
 									<?php endif; ?>
 								</div>
@@ -339,49 +342,49 @@ final class SettingsPage {
 								<?php
 								printf(
 									/* translators: 1: indexed items that have vectors, 2: all indexed items. */
-									esc_html( _n( '%1$s of %2$s indexed item has vectors.', '%1$s of %2$s indexed items have vectors.', $kb_total, 'ai-site-assistant-autopilot' ) ),
+									esc_html( _n( '%1$s of %2$s indexed item has vectors.', '%1$s of %2$s indexed items have vectors.', $kb_total, 'whitestudio-ai-site-assistant' ) ),
 									esc_html( number_format_i18n( $embedded ) ),
 									esc_html( number_format_i18n( $kb_total ) )
 								);
 								?>
-								<?php esc_html_e( 'Re-index after turning this on to build the rest.', 'ai-site-assistant-autopilot' ); ?>
-								<a href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'ai-site-assistant-autopilot' ); ?></a>
+								<?php esc_html_e( 'Re-index after turning this on to build the rest.', 'whitestudio-ai-site-assistant' ); ?>
+								<a href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'whitestudio-ai-site-assistant' ); ?></a>
 							</p>
 						</section>
 
 						<section class="sp-wz-card" id="sp-adv-voice" aria-labelledby="sp-adv-voice-title">
-							<h2 class="sp-wz-card__title" id="sp-adv-voice-title"><?php esc_html_e( 'Voice', 'ai-site-assistant-autopilot' ); ?></h2>
+							<h2 class="sp-wz-card__title" id="sp-adv-voice-title"><?php esc_html_e( 'Voice', 'whitestudio-ai-site-assistant' ); ?></h2>
 							<div class="sp-wz-card__grid">
 								<label class="sp-wz-field">
-									<span class="sp-wz-field__label"><?php esc_html_e( 'Speech-to-text model', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__label"><?php esc_html_e( 'Speech-to-text model', 'whitestudio-ai-site-assistant' ); ?></span>
 									<input type="text" name="voice_model" class="sp-input sp-input--sm sp-mono" dir="ltr" maxlength="100" value="<?php echo esc_attr( (string) $s['voice_model'] ); ?>" placeholder="whisper-1" />
-									<span class="sp-wz-field__help"><?php esc_html_e( 'Audio is sent to your AI service only to transcribe it. AutoPilot does not store it.', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__help"><?php esc_html_e( 'Audio is sent to your AI service only to transcribe it. AI Site Assistant does not store it.', 'whitestudio-ai-site-assistant' ); ?></span>
 								</label>
 								<div class="sp-wz-switch-row">
 									<input type="hidden" name="voice_responses_enabled" value="0" />
 									<input type="checkbox" class="sp-wz-switch" id="sp-adv-voice-aloud" role="switch" name="voice_responses_enabled" value="1" aria-describedby="sp-adv-voice-aloud-note" <?php checked( ! empty( $s['voice_responses_enabled'] ) ); ?> />
 									<div class="sp-wz-switch-row__body">
-										<label class="sp-wz-switch-row__title" for="sp-adv-voice-aloud"><?php esc_html_e( 'Read replies aloud', 'ai-site-assistant-autopilot' ); ?></label>
-										<p class="sp-wz-switch-row__note" id="sp-adv-voice-aloud-note"><?php esc_html_e( 'Uses the browser’s own voice in the site assistant and the Easy Form Builder copilot, where the browser supports it.', 'ai-site-assistant-autopilot' ); ?></p>
+										<label class="sp-wz-switch-row__title" for="sp-adv-voice-aloud"><?php esc_html_e( 'Read replies aloud', 'whitestudio-ai-site-assistant' ); ?></label>
+										<p class="sp-wz-switch-row__note" id="sp-adv-voice-aloud-note"><?php esc_html_e( 'Uses the browser’s own voice in the site assistant and the Easy Form Builder assistant, where the browser supports it.', 'whitestudio-ai-site-assistant' ); ?></p>
 									</div>
 								</div>
 							</div>
 						</section>
 
 						<section class="sp-wz-card" id="sp-adv-forms" aria-labelledby="sp-adv-forms-title">
-							<h2 class="sp-wz-card__title" id="sp-adv-forms-title"><?php esc_html_e( 'Forms and delivery', 'ai-site-assistant-autopilot' ); ?></h2>
+							<h2 class="sp-wz-card__title" id="sp-adv-forms-title"><?php esc_html_e( 'Forms and delivery', 'whitestudio-ai-site-assistant' ); ?></h2>
 							<div class="sp-adv-connectors">
 								<div class="sp-adv-connector is-info">
 									<div class="sp-adv-connector__head">
-										<strong><?php esc_html_e( 'AutoPilot Forms', 'ai-site-assistant-autopilot' ); ?></strong>
-										<span><?php esc_html_e( 'Active', 'ai-site-assistant-autopilot' ); ?></span>
+										<strong><?php esc_html_e( 'AI Site Assistant Forms', 'whitestudio-ai-site-assistant' ); ?></strong>
+										<span><?php esc_html_e( 'Active', 'whitestudio-ai-site-assistant' ); ?></span>
 									</div>
-									<p><?php esc_html_e( 'Built in. Simple forms whose submissions are emailed to you.', 'ai-site-assistant-autopilot' ); ?></p>
+									<p><?php esc_html_e( 'Built in. Simple forms whose submissions are emailed to you.', 'whitestudio-ai-site-assistant' ); ?></p>
 								</div>
 								<div class="sp-adv-connector <?php echo $efb_ready ? 'is-ok' : 'is-warn'; ?>" data-sp-adv-efb="<?php echo $efb_ready ? 'active' : 'inactive'; ?>">
 									<div class="sp-adv-connector__head">
 										<strong>Easy Form Builder</strong>
-										<span><?php echo esc_html( $efb_ready ? __( 'Active', 'ai-site-assistant-autopilot' ) : __( 'Not active', 'ai-site-assistant-autopilot' ) ); ?></span>
+										<span><?php echo esc_html( $efb_ready ? __( 'Active', 'whitestudio-ai-site-assistant' ) : __( 'Not active', 'whitestudio-ai-site-assistant' ) ); ?></span>
 									</div>
 									<p>
 									<?php
@@ -389,10 +392,10 @@ final class SettingsPage {
 										$efb_ready
 											? sprintf(
 												/* translators: %s: Easy Form Builder version. */
-												__( 'Version %s. Its forms open in its own editor.', 'ai-site-assistant-autopilot' ),
+												__( 'Version %s. Its forms open in its own editor.', 'whitestudio-ai-site-assistant' ),
 												(string) ( $efb_health['version'] ?? '' )
 											)
-											: __( 'Install or activate Easy Form Builder 4.1 or newer for advanced fields, logic and multi-step forms.', 'ai-site-assistant-autopilot' )
+											: __( 'Install or activate Easy Form Builder 4.1 or newer for advanced fields, logic and multi-step forms.', 'whitestudio-ai-site-assistant' )
 									);
 									?>
 									</p>
@@ -402,30 +405,30 @@ final class SettingsPage {
 								<input type="hidden" name="prefer_efb" value="0" />
 								<input type="checkbox" class="sp-wz-switch" id="sp-adv-prefer-efb" role="switch" name="prefer_efb" value="1" aria-describedby="sp-adv-prefer-efb-note" <?php checked( ! empty( $s['prefer_efb'] ) ); ?> />
 								<div class="sp-wz-switch-row__body">
-									<label class="sp-wz-switch-row__title" for="sp-adv-prefer-efb"><?php esc_html_e( 'Prefer Easy Form Builder when it is available', 'ai-site-assistant-autopilot' ); ?></label>
-									<p class="sp-wz-switch-row__note" id="sp-adv-prefer-efb-note"><?php esc_html_e( 'New forms are created in Easy Form Builder while it is active. Simple native forms stay available.', 'ai-site-assistant-autopilot' ); ?></p>
+									<label class="sp-wz-switch-row__title" for="sp-adv-prefer-efb"><?php esc_html_e( 'Prefer Easy Form Builder when it is available', 'whitestudio-ai-site-assistant' ); ?></label>
+									<p class="sp-wz-switch-row__note" id="sp-adv-prefer-efb-note"><?php esc_html_e( 'New forms are created in Easy Form Builder while it is active. Simple native forms stay available.', 'whitestudio-ai-site-assistant' ); ?></p>
 								</div>
 							</div>
 							<div class="sp-wz-card__grid">
 								<label class="sp-wz-field">
-									<span class="sp-wz-field__label"><?php esc_html_e( 'New forms start as', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__label"><?php esc_html_e( 'New forms start as', 'whitestudio-ai-site-assistant' ); ?></span>
 									<select name="default_form_status" class="sp-select">
-										<option value="draft" <?php selected( (string) $s['default_form_status'], 'draft' ); ?>><?php esc_html_e( 'Draft (recommended)', 'ai-site-assistant-autopilot' ); ?></option>
-										<option value="publish" <?php selected( (string) $s['default_form_status'], 'publish' ); ?>><?php esc_html_e( 'Publish immediately', 'ai-site-assistant-autopilot' ); ?></option>
+										<option value="draft" <?php selected( (string) $s['default_form_status'], 'draft' ); ?>><?php esc_html_e( 'Draft (recommended)', 'whitestudio-ai-site-assistant' ); ?></option>
+										<option value="publish" <?php selected( (string) $s['default_form_status'], 'publish' ); ?>><?php esc_html_e( 'Publish immediately', 'whitestudio-ai-site-assistant' ); ?></option>
 									</select>
-									<span class="sp-wz-field__help"><?php esc_html_e( 'Publishing is a higher-risk action and always asks again.', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__help"><?php esc_html_e( 'Publishing is a higher-risk action and always asks again.', 'whitestudio-ai-site-assistant' ); ?></span>
 								</label>
 								<label class="sp-wz-field">
-									<span class="sp-wz-field__label"><?php esc_html_e( 'Send submissions to', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__label"><?php esc_html_e( 'Send submissions to', 'whitestudio-ai-site-assistant' ); ?></span>
 									<input type="email" id="sp-form-notification-email" name="form_notification_email" class="sp-input sp-input--sm" dir="ltr" value="<?php echo esc_attr( Settings::form_notification_email() ); ?>" />
-									<span class="sp-wz-field__help"><?php esc_html_e( 'Submissions are delivered only to this address and are not saved in WordPress. Leave blank to use the site administration email.', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wz-field__help"><?php esc_html_e( 'Submissions are delivered only to this address and are not saved in WordPress. Leave blank to use the site administration email.', 'whitestudio-ai-site-assistant' ); ?></span>
 								</label>
 							</div>
 							<div class="sp-adv-delivery">
-								<button type="button" id="sp-test-form-delivery" class="sp-btn sp-btn--ghost sp-btn--r8"><?php esc_html_e( 'Send a delivery test', 'ai-site-assistant-autopilot' ); ?></button>
+								<button type="button" id="sp-test-form-delivery" class="sp-btn sp-btn--ghost sp-btn--r8"><?php esc_html_e( 'Send a delivery test', 'whitestudio-ai-site-assistant' ); ?></button>
 								<span id="sp-form-delivery-test-result" class="sp-status-text" role="status" aria-live="polite"></span>
 							</div>
-							<p class="sp-wz-card__note"><?php esc_html_e( 'The test goes to the saved address. Save first if you changed it.', 'ai-site-assistant-autopilot' ); ?></p>
+							<p class="sp-wz-card__note"><?php esc_html_e( 'The test goes to the saved address. Save first if you changed it.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</section>
 
 						<section class="sp-wz-card" id="sp-adv-public" aria-labelledby="sp-adv-public-title">
@@ -433,22 +436,22 @@ final class SettingsPage {
 								<input type="hidden" name="public_assistant_enabled" value="0" />
 								<input type="checkbox" class="sp-wz-switch" id="sp-adv-public-toggle" role="switch" name="public_assistant_enabled" value="1" aria-describedby="sp-adv-public-note" <?php checked( ! empty( $s['public_assistant_enabled'] ) ); ?> />
 								<div class="sp-wz-switch-row__body">
-									<h2 class="sp-wz-card__title" id="sp-adv-public-title"><label for="sp-adv-public-toggle"><?php esc_html_e( 'Public site assistant', 'ai-site-assistant-autopilot' ); ?></label></h2>
-									<p class="sp-wz-switch-row__note" id="sp-adv-public-note"><?php esc_html_e( 'The same switch as Answer Desk in Integrations. Visitors can only ask; the assistant never edits your site, and requests are rate-limited.', 'ai-site-assistant-autopilot' ); ?></p>
+									<h2 class="sp-wz-card__title" id="sp-adv-public-title"><label for="sp-adv-public-toggle"><?php esc_html_e( 'Public site assistant', 'whitestudio-ai-site-assistant' ); ?></label></h2>
+									<p class="sp-wz-switch-row__note" id="sp-adv-public-note"><?php esc_html_e( 'The same switch as Answer Desk in Integrations. Visitors can only ask; the assistant never edits your site, and requests are rate-limited.', 'whitestudio-ai-site-assistant' ); ?></p>
 								</div>
 							</div>
 						</section>
 
 						<div class="sp-wz-actions">
-							<button type="submit" class="sp-btn sp-btn--r8"><?php esc_html_e( 'Save changes', 'ai-site-assistant-autopilot' ); ?></button>
+							<button type="submit" class="sp-btn sp-btn--r8"><?php esc_html_e( 'Save changes', 'whitestudio-ai-site-assistant' ); ?></button>
 						</div>
 
 						<div class="sp-wz-savebar" data-sp-savebar hidden>
-							<div class="sp-wz-savebar__inner" role="region" aria-label="<?php esc_attr_e( 'Unsaved changes', 'ai-site-assistant-autopilot' ); ?>">
+							<div class="sp-wz-savebar__inner" role="region" aria-label="<?php esc_attr_e( 'Unsaved changes', 'whitestudio-ai-site-assistant' ); ?>">
 								<span class="sp-wz-savebar__dot" aria-hidden="true"></span>
-								<span class="sp-wz-savebar__text"><?php esc_html_e( 'Unsaved changes on this page', 'ai-site-assistant-autopilot' ); ?></span>
-								<button type="button" class="sp-wz-savebar__discard" data-sp-discard><?php esc_html_e( 'Discard', 'ai-site-assistant-autopilot' ); ?></button>
-								<button type="submit" class="sp-wz-savebar__save"><?php esc_html_e( 'Save changes', 'ai-site-assistant-autopilot' ); ?></button>
+								<span class="sp-wz-savebar__text"><?php esc_html_e( 'Unsaved changes on this page', 'whitestudio-ai-site-assistant' ); ?></span>
+								<button type="button" class="sp-wz-savebar__discard" data-sp-discard><?php esc_html_e( 'Discard', 'whitestudio-ai-site-assistant' ); ?></button>
+								<button type="submit" class="sp-wz-savebar__save"><?php esc_html_e( 'Save changes', 'whitestudio-ai-site-assistant' ); ?></button>
 							</div>
 						</div>
 					</form>
@@ -461,9 +464,9 @@ final class SettingsPage {
 		Ui::json_script(
 			'sp-adv-i18n',
 			array(
-				'discardTitle' => __( 'Discard your changes?', 'ai-site-assistant-autopilot' ),
-				'discardBody'  => __( 'Advanced settings go back to their last saved values.', 'ai-site-assistant-autopilot' ),
-				'discardCta'   => __( 'Discard changes', 'ai-site-assistant-autopilot' ),
+				'discardTitle' => __( 'Discard your changes?', 'whitestudio-ai-site-assistant' ),
+				'discardBody'  => __( 'Advanced settings go back to their last saved values.', 'whitestudio-ai-site-assistant' ),
+				'discardCta'   => __( 'Discard changes', 'whitestudio-ai-site-assistant' ),
 			)
 		);
 	}
@@ -504,10 +507,10 @@ final class SettingsPage {
 			}
 		}
 		$step_labels = array(
-			__( 'Connection', 'ai-site-assistant-autopilot' ),
-			__( 'AI service', 'ai-site-assistant-autopilot' ),
-			__( 'Key & model', 'ai-site-assistant-autopilot' ),
-			__( 'Integrations', 'ai-site-assistant-autopilot' ),
+			__( 'Connection', 'whitestudio-ai-site-assistant' ),
+			__( 'AI service', 'whitestudio-ai-site-assistant' ),
+			__( 'Key & model', 'whitestudio-ai-site-assistant' ),
+			__( 'Integrations', 'whitestudio-ai-site-assistant' ),
 		);
 		$temperature = (float) $settings['temperature'];
 
@@ -524,15 +527,15 @@ final class SettingsPage {
 			<hr class="wp-header-end" />
 			<section class="sp-screen sp-wizard__frame">
 				<header class="sp-wizard__head">
-					<span class="sp-wizard__mark" aria-hidden="true"><?php echo Ui::icon( 'shield-check', 21, '#fff', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+					<span class="sp-wizard__mark" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'shield-check', 21, '#fff', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 					<div class="sp-wizard__titles">
-						<h1 class="sp-wizard__title"><?php esc_html_e( 'Set up AutoPilot AI', 'ai-site-assistant-autopilot' ); ?></h1>
-						<p class="sp-wizard__sub"><?php esc_html_e( 'Four short steps. Everything after this is optional.', 'ai-site-assistant-autopilot' ); ?></p>
+						<h1 class="sp-wizard__title"><?php esc_html_e( 'Set up AI Site Assistant', 'whitestudio-ai-site-assistant' ); ?></h1>
+						<p class="sp-wizard__sub"><?php esc_html_e( 'Four short steps. Everything after this is optional.', 'whitestudio-ai-site-assistant' ); ?></p>
 					</div>
 					<div class="sp-wizard__counter" data-sp-setup-counter aria-live="polite">
 						<?php
 						/* translators: 1: current setup step, 2: number of setup steps. */
-						echo esc_html( sprintf( __( 'Step %1$s of %2$s', 'ai-site-assistant-autopilot' ), number_format_i18n( 1 ), number_format_i18n( 4 ) ) );
+						echo esc_html( sprintf( __( 'Step %1$s of %2$s', 'whitestudio-ai-site-assistant' ), number_format_i18n( 1 ), number_format_i18n( 4 ) ) );
 						?>
 					</div>
 				</header>
@@ -542,15 +545,15 @@ final class SettingsPage {
 				<?php endif; ?>
 
 				<form method="post" data-sp-setup-form novalidate>
-					<?php wp_nonce_field( 'aisaautopilot_settings_save', 'aisaautopilot_settings_nonce' ); ?>
+					<?php wp_nonce_field( 'wsaisa_settings_save', 'wsaisa_settings_nonce' ); ?>
 					<input type="hidden" name="setup_wizard" value="1" />
 
-					<ol class="sp-wizard-steps" aria-label="<?php esc_attr_e( 'Setup progress', 'ai-site-assistant-autopilot' ); ?>" data-sp-setup-progress>
+					<ol class="sp-wizard-steps" aria-label="<?php esc_attr_e( 'Setup progress', 'whitestudio-ai-site-assistant' ); ?>" data-sp-setup-progress>
 						<?php foreach ( $step_labels as $index => $label ) : ?>
 							<li class="sp-wizard-steps__item<?php echo 0 === $index ? ' is-current' : ''; ?>" data-sp-setup-progress-step="<?php echo esc_attr( (string) ( $index + 1 ) ); ?>">
 								<span class="sp-wizard-steps__dot" aria-hidden="true">
 									<span class="sp-wizard-steps__num"><?php echo esc_html( number_format_i18n( $index + 1 ) ); ?></span>
-									<?php echo Ui::icon( 'tick', 13, 'currentColor', 3 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+									<?php echo wp_kses( Ui::icon( 'tick', 13, 'currentColor', 3 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								</span>
 								<span class="sp-wizard-steps__label"><?php echo esc_html( $label ); ?></span>
 								<?php if ( $index < 3 ) : ?>
@@ -561,24 +564,24 @@ final class SettingsPage {
 					</ol>
 
 					<section class="sp-wizard__panel" data-sp-setup-step="1" aria-labelledby="sp-setup-h1">
-						<h2 class="sp-wizard__h2" id="sp-setup-h1"><?php esc_html_e( 'Where should your API key live?', 'ai-site-assistant-autopilot' ); ?></h2>
-						<p class="sp-wizard__lead"><?php esc_html_e( 'Both options keep the key on your own server. Pick the first one if you are not sure.', 'ai-site-assistant-autopilot' ); ?></p>
+						<h2 class="sp-wizard__h2" id="sp-setup-h1"><?php esc_html_e( 'Where should your API key live?', 'whitestudio-ai-site-assistant' ); ?></h2>
+						<p class="sp-wizard__lead"><?php esc_html_e( 'Both options keep the key on your own server. Pick the first one if you are not sure.', 'whitestudio-ai-site-assistant' ); ?></p>
 
 						<div class="sp-wizard-choices" role="radiogroup" aria-labelledby="sp-setup-h1">
 							<label class="sp-wizard-choice<?php echo 'keyvault' === $key_mode ? ' is-selected' : ''; ?>" data-sp-key-mode="keyvault">
 								<input class="sp-sr" type="radio" name="key_management" value="keyvault" <?php checked( 'keyvault', $key_mode ); ?> />
-								<span class="sp-wizard-choice__icon" aria-hidden="true"><?php echo Ui::icon( 'shield-key', 19, 'currentColor', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+								<span class="sp-wizard-choice__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'shield-key', 19, 'currentColor', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 								<span class="sp-wizard-choice__body">
 									<span class="sp-wizard-choice__title-row">
-										<span class="sp-wizard-choice__title"><?php esc_html_e( 'Managed by AutoPilot', 'ai-site-assistant-autopilot' ); ?></span>
-										<span class="sp-wizard-tag sp-wizard-tag--brand"><?php esc_html_e( 'Recommended', 'ai-site-assistant-autopilot' ); ?></span>
+										<span class="sp-wizard-choice__title"><?php esc_html_e( 'Managed by AI Site Assistant', 'whitestudio-ai-site-assistant' ); ?></span>
+										<span class="sp-wizard-tag sp-wizard-tag--brand"><?php esc_html_e( 'Recommended', 'whitestudio-ai-site-assistant' ); ?></span>
 									</span>
-									<span class="sp-wizard-choice__desc"><?php esc_html_e( 'You paste an API key once. We encrypt it in your database and only this plugin can read it.', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wizard-choice__desc"><?php esc_html_e( 'You paste an API key once. We encrypt it in your database and only this plugin can read it.', 'whitestudio-ai-site-assistant' ); ?></span>
 									<span class="sp-wizard-choice__req is-ok">
-										<?php echo Ui::icon( 'tick', 13, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+										<?php echo wp_kses( Ui::icon( 'tick', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 										<?php
 										/* translators: %s: minimum WordPress version. */
-										echo esc_html( sprintf( __( 'Works on WordPress %s and up', 'ai-site-assistant-autopilot' ), '6.2' ) );
+										echo esc_html( sprintf( __( 'Works on WordPress %s and up', 'whitestudio-ai-site-assistant' ), '6.2' ) );
 										?>
 									</span>
 								</span>
@@ -587,34 +590,34 @@ final class SettingsPage {
 
 							<label class="sp-wizard-choice<?php echo 'wp_connectors' === $key_mode ? ' is-selected' : ''; ?><?php echo $wp_connectors ? '' : ' is-disabled'; ?>" data-sp-key-mode="wp_connectors">
 								<input class="sp-sr" type="radio" name="key_management" value="wp_connectors" <?php checked( 'wp_connectors', $key_mode ); ?> <?php disabled( ! $wp_connectors ); ?> />
-								<span class="sp-wizard-choice__icon" aria-hidden="true"><?php echo Ui::icon( 'connector', 19, 'currentColor', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+								<span class="sp-wizard-choice__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'connector', 19, 'currentColor', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 								<span class="sp-wizard-choice__body">
 									<span class="sp-wizard-choice__title-row">
-										<span class="sp-wizard-choice__title"><?php esc_html_e( 'WordPress Connector', 'ai-site-assistant-autopilot' ); ?></span>
+										<span class="sp-wizard-choice__title"><?php esc_html_e( 'WordPress Connector', 'whitestudio-ai-site-assistant' ); ?></span>
 										<?php if ( $wp_connectors ) : ?>
-											<span class="sp-wizard-tag"><?php esc_html_e( 'WP 7.0+', 'ai-site-assistant-autopilot' ); ?></span>
+											<span class="sp-wizard-tag"><?php esc_html_e( 'WP 7.0+', 'whitestudio-ai-site-assistant' ); ?></span>
 										<?php endif; ?>
 									</span>
-									<span class="sp-wizard-choice__desc"><?php esc_html_e( 'The key lives in Settings → Connectors, where WordPress shares it with any plugin you allow.', 'ai-site-assistant-autopilot' ); ?></span>
+									<span class="sp-wizard-choice__desc"><?php esc_html_e( 'The key lives in Settings → Connectors, where WordPress shares it with any plugin you allow.', 'whitestudio-ai-site-assistant' ); ?></span>
 									<?php if ( ! $wp_connectors ) : ?>
 										<span class="sp-wizard-choice__req is-warn">
-											<?php echo Ui::icon( 'triangle', 13, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+											<?php echo wp_kses( Ui::icon( 'triangle', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 											<?php
 											/* translators: %s: the WordPress version this site runs. */
-											echo esc_html( sprintf( __( 'Needs WordPress 7.0 — this site runs %s', 'ai-site-assistant-autopilot' ), $wp_version ) );
+											echo esc_html( sprintf( __( 'Needs WordPress 7.0 — this site runs %s', 'whitestudio-ai-site-assistant' ), $wp_version ) );
 											?>
 										</span>
 									<?php elseif ( WpConnectors::has_api_key() ) : ?>
 										<span class="sp-wizard-choice__req is-ok">
-											<?php echo Ui::icon( 'tick', 13, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
-											<?php esc_html_e( 'A key is already saved in Settings → Connectors', 'ai-site-assistant-autopilot' ); ?>
+											<?php echo wp_kses( Ui::icon( 'tick', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+											<?php esc_html_e( 'A key is already saved in Settings → Connectors', 'whitestudio-ai-site-assistant' ); ?>
 										</span>
 									<?php else : ?>
 										<span class="sp-wizard-choice__req is-ok">
-											<?php echo Ui::icon( 'tick', 13, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+											<?php echo wp_kses( Ui::icon( 'tick', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 											<?php
 											/* translators: %s: the WordPress version this site runs. */
-											echo esc_html( sprintf( __( 'Detected WordPress %s on this site', 'ai-site-assistant-autopilot' ), $wp_version ) );
+											echo esc_html( sprintf( __( 'Detected WordPress %s on this site', 'whitestudio-ai-site-assistant' ), $wp_version ) );
 											?>
 										</span>
 									<?php endif; ?>
@@ -624,28 +627,28 @@ final class SettingsPage {
 						</div>
 						<?php if ( $wp_connectors ) : ?>
 							<p class="sp-wizard__foot-note" data-sp-connector-note <?php echo 'wp_connectors' === $key_mode ? '' : 'hidden'; ?>>
-								<?php esc_html_e( 'Save the provider key in Settings → Connectors first, then come back and check it here.', 'ai-site-assistant-autopilot' ); ?>
-								<a href="<?php echo esc_url( admin_url( 'options-connectors.php' ) ); ?>"><?php esc_html_e( 'Open Connectors', 'ai-site-assistant-autopilot' ); ?></a>
+								<?php esc_html_e( 'Save the provider key in Settings → Connectors first, then come back and check it here.', 'whitestudio-ai-site-assistant' ); ?>
+								<a href="<?php echo esc_url( admin_url( 'options-connectors.php' ) ); ?>"><?php esc_html_e( 'Open Connectors', 'whitestudio-ai-site-assistant' ); ?></a>
 							</p>
 						<?php endif; ?>
 					</section>
 
 					<section class="sp-wizard__panel" data-sp-setup-step="2" aria-labelledby="sp-setup-h2" hidden>
-						<h2 class="sp-wizard__h2" id="sp-setup-h2"><?php esc_html_e( 'Which AI service will you use?', 'ai-site-assistant-autopilot' ); ?></h2>
-						<p class="sp-wizard__lead"><?php esc_html_e( 'You need an account with one of them. Search by name, or pick a popular one below.', 'ai-site-assistant-autopilot' ); ?></p>
+						<h2 class="sp-wizard__h2" id="sp-setup-h2"><?php esc_html_e( 'Which AI service will you use?', 'whitestudio-ai-site-assistant' ); ?></h2>
+						<p class="sp-wizard__lead"><?php esc_html_e( 'You need an account with one of them. Search by name, or pick a popular one below.', 'whitestudio-ai-site-assistant' ); ?></p>
 
 						<label class="sp-wizard-search">
-							<span class="sp-sr"><?php esc_html_e( 'Search AI services', 'ai-site-assistant-autopilot' ); ?></span>
-							<?php echo Ui::icon( 'magnify', 17, 'currentColor', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+							<span class="sp-sr"><?php esc_html_e( 'Search AI services', 'whitestudio-ai-site-assistant' ); ?></span>
+							<?php echo wp_kses( Ui::icon( 'magnify', 17, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							<input
 								type="search"
 								id="sp-setup-provider-search"
 								autocomplete="off"
-								placeholder="<?php echo esc_attr( sprintf( /* translators: %s: number of AI services. */ __( 'Search %s services — OpenAI, Claude, Gemini, DeepSeek…', 'ai-site-assistant-autopilot' ), number_format_i18n( count( $presets ) ) ) ); ?>"
+								placeholder="<?php echo esc_attr( sprintf( /* translators: %s: number of AI services. */ __( 'Search %s services — OpenAI, Claude, Gemini, DeepSeek…', 'whitestudio-ai-site-assistant' ), number_format_i18n( count( $presets ) ) ) ); ?>"
 							/>
 						</label>
 
-						<div class="sp-wizard-eyebrow" data-sp-provider-results aria-live="polite"><?php esc_html_e( 'Popular with WordPress sites', 'ai-site-assistant-autopilot' ); ?></div>
+						<div class="sp-wizard-eyebrow" data-sp-provider-results aria-live="polite"><?php esc_html_e( 'Popular with WordPress sites', 'whitestudio-ai-site-assistant' ); ?></div>
 						<input type="hidden" id="sp-provider" name="provider" value="<?php echo esc_attr( $provider ); ?>" />
 						<div class="sp-wizard-providers" data-sp-provider-grid>
 							<?php foreach ( $presets as $key => $entry ) : ?>
@@ -663,12 +666,12 @@ final class SettingsPage {
 									aria-pressed="<?php echo $provider === $key ? 'true' : 'false'; ?>"
 								>
 									<span class="sp-wizard-provider__row">
-										<span class="sp-wizard-provider__mark" aria-hidden="true"><?php echo BrandMarks::svg( $key, 17 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG path data. ?></span>
+										<span class="sp-wizard-provider__mark" aria-hidden="true"><?php echo wp_kses( BrandMarks::svg( $key, 17 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 										<span class="sp-wizard-provider__copy">
 											<span class="sp-wizard-provider__name"><?php echo esc_html( (string) $entry['label'] ); ?></span>
 											<span class="sp-wizard-provider__trait"><?php echo esc_html( $this->provider_trait( $key, $entry ) ); ?></span>
 										</span>
-										<span class="sp-wizard-provider__check" aria-hidden="true"><?php echo Ui::icon( 'tick', 17, 'currentColor', 2.6 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+										<span class="sp-wizard-provider__check" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'tick', 17, 'currentColor', 2.6 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 									</span>
 									<?php if ( '' !== $badge ) : ?>
 										<span class="sp-wizard-tag<?php echo 'openai' === $key ? ' sp-wizard-tag--ok' : ' sp-wizard-tag--brand'; ?>"><?php echo esc_html( $badge ); ?></span>
@@ -679,67 +682,67 @@ final class SettingsPage {
 
 						<div class="sp-wizard-empty" data-sp-provider-empty hidden>
 							<div class="sp-wizard-empty__title" data-sp-provider-empty-title></div>
-							<p class="sp-wizard-empty__text"><?php esc_html_e( 'If it speaks the OpenAI API, add it as a custom endpoint.', 'ai-site-assistant-autopilot' ); ?></p>
-							<button type="button" class="sp-wizard-btn sp-wizard-btn--primary" data-sp-provider-custom><?php esc_html_e( 'Use a custom endpoint', 'ai-site-assistant-autopilot' ); ?></button>
+							<p class="sp-wizard-empty__text"><?php esc_html_e( 'If it speaks the OpenAI API, add it as a custom endpoint.', 'whitestudio-ai-site-assistant' ); ?></p>
+							<button type="button" class="sp-wizard-btn sp-wizard-btn--primary" data-sp-provider-custom><?php esc_html_e( 'Use a custom endpoint', 'whitestudio-ai-site-assistant' ); ?></button>
 						</div>
 
 						<button type="button" class="sp-wizard-link sp-wizard-expand" data-sp-provider-filter="all" aria-expanded="false">
-							<?php echo Ui::icon( 'chev-down', 15, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+							<?php echo wp_kses( Ui::icon( 'chev-down', 15, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							<span data-sp-provider-toggle-label>
 								<?php
 								/* translators: %s: number of AI services. */
-								echo esc_html( sprintf( __( 'See all %s services', 'ai-site-assistant-autopilot' ), number_format_i18n( count( $presets ) ) ) );
+								echo esc_html( sprintf( __( 'See all %s services', 'whitestudio-ai-site-assistant' ), number_format_i18n( count( $presets ) ) ) );
 								?>
 							</span>
 						</button>
 					</section>
 
 					<section class="sp-wizard__panel" data-sp-setup-step="3" aria-labelledby="sp-setup-h3" hidden>
-						<h2 class="sp-wizard__h2" id="sp-setup-h3" data-sp-setup-key-heading><?php esc_html_e( 'Connect your key', 'ai-site-assistant-autopilot' ); ?></h2>
+						<h2 class="sp-wizard__h2" id="sp-setup-h3" data-sp-setup-key-heading><?php esc_html_e( 'Connect your key', 'whitestudio-ai-site-assistant' ); ?></h2>
 						<p class="sp-wizard__lead" data-sp-setup-key-lead></p>
 
 						<div class="sp-wizard-card sp-wizard-key">
-							<div class="sp-wizard-key__label-row">
-								<label class="sp-wizard-label" for="sp-api-key"><?php esc_html_e( 'API key', 'ai-site-assistant-autopilot' ); ?></label>
+							<div class="sp-wizard-key__label-row" data-sp-setup-key-field>
+								<label class="sp-wizard-label" for="sp-api-key"><?php esc_html_e( 'API key', 'whitestudio-ai-site-assistant' ); ?></label>
 								<a class="sp-wizard-key__get" id="sp-key-link" href="<?php echo esc_url( (string) $preset['key_url'] ); ?>" target="_blank" rel="noopener noreferrer" <?php echo '' === (string) $preset['key_url'] ? 'hidden' : ''; ?>>
-									<?php esc_html_e( 'Get a key', 'ai-site-assistant-autopilot' ); ?>
-									<?php echo Ui::icon( 'external', 12, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
-									<span class="sp-sr"><?php esc_html_e( '(opens in a new tab)', 'ai-site-assistant-autopilot' ); ?></span>
+									<?php esc_html_e( 'Get a key', 'whitestudio-ai-site-assistant' ); ?>
+									<?php echo wp_kses( Ui::icon( 'external', 12, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+									<span class="sp-sr"><?php esc_html_e( '(opens in a new tab)', 'whitestudio-ai-site-assistant' ); ?></span>
 								</a>
 							</div>
 							<div class="sp-wizard-key__row">
-								<input type="password" id="sp-api-key" name="api_key" class="sp-wizard-input sp-mono" autocomplete="off" spellcheck="false" dir="ltr" aria-describedby="sp-setup-key-hint" />
+								<input type="password" id="sp-api-key" data-sp-setup-key-field name="api_key" class="sp-wizard-input sp-mono" autocomplete="off" spellcheck="false" dir="ltr" aria-describedby="sp-setup-key-hint" />
 								<button type="button" class="sp-wizard-btn sp-wizard-btn--primary sp-wizard-check" id="sp-test" data-sp-setup-test>
 									<span class="sp-wizard-check__spin" aria-hidden="true"></span>
-									<span data-sp-setup-test-label><?php esc_html_e( 'Check connection', 'ai-site-assistant-autopilot' ); ?></span>
+									<span data-sp-setup-test-label><?php esc_html_e( 'Check connection', 'whitestudio-ai-site-assistant' ); ?></span>
 								</button>
 							</div>
-							<p class="sp-wizard-hint" id="sp-setup-key-hint" data-sp-setup-key-source><?php esc_html_e( 'Nothing is saved until the check passes.', 'ai-site-assistant-autopilot' ); ?></p>
+							<p class="sp-wizard-hint" id="sp-setup-key-hint" data-sp-setup-key-source><?php esc_html_e( 'Nothing is saved until the check passes.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<?php if ( $has_vault_key ) : ?>
-								<label class="sp-wizard-inline-check"><input type="checkbox" name="clear_api_key" value="1" /> <span><?php esc_html_e( 'Remove the saved vault key', 'ai-site-assistant-autopilot' ); ?></span></label>
+								<label class="sp-wizard-inline-check"><input type="checkbox" name="clear_api_key" value="1" /> <span><?php esc_html_e( 'Remove the saved vault key', 'whitestudio-ai-site-assistant' ); ?></span></label>
 							<?php endif; ?>
 
 							<div class="sp-wizard-endpoint" data-sp-setup-endpoint>
-								<label class="sp-wizard-label" for="sp-base-url"><?php esc_html_e( 'API base URL', 'ai-site-assistant-autopilot' ); ?></label>
+								<label class="sp-wizard-label" for="sp-base-url"><?php esc_html_e( 'API base URL', 'whitestudio-ai-site-assistant' ); ?></label>
 								<input type="url" id="sp-base-url" name="base_url" class="sp-wizard-input sp-mono" dir="ltr" value="<?php echo esc_attr( (string) $settings['base_url'] ); ?>" placeholder="https://api.example.com/v1" />
-								<p class="sp-wizard-hint"><?php esc_html_e( 'Paste the base URL only, up to /v1 — not the full path and not a trailing slash.', 'ai-site-assistant-autopilot' ); ?></p>
+								<p class="sp-wizard-hint"><?php esc_html_e( 'Paste the base URL only, up to /v1 — not the full path and not a trailing slash.', 'whitestudio-ai-site-assistant' ); ?></p>
 							</div>
-							<button type="button" class="sp-wizard-link" data-sp-setup-endpoint-toggle aria-expanded="false"><?php esc_html_e( 'Change the endpoint', 'ai-site-assistant-autopilot' ); ?></button>
+							<button type="button" class="sp-wizard-link" data-sp-setup-endpoint-toggle aria-expanded="false"><?php esc_html_e( 'Change the endpoint', 'whitestudio-ai-site-assistant' ); ?></button>
 						</div>
 
 						<div class="sp-wizard-result sp-testbox" id="sp-setup-testbox" data-sp-setup-testbox <?php echo $is_verified ? '' : 'hidden'; ?>>
-							<span class="sp-wizard-result__icon" id="sp-setup-testmark" aria-hidden="true"><?php echo Ui::icon( 'tick', 17, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+							<span class="sp-wizard-result__icon" id="sp-setup-testmark" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'tick', 17, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 							<div class="sp-wizard-result__body">
-								<div class="sp-wizard-result__title" id="sp-setup-testtitle"><?php echo $is_verified ? esc_html__( 'Previously verified', 'ai-site-assistant-autopilot' ) : ''; ?></div>
-								<p class="sp-wizard-result__text" id="sp-setup-testbody"><?php echo $is_verified ? esc_html__( 'The saved provider passed a previous connection check. Changing these values requires another test.', 'ai-site-assistant-autopilot' ) : ''; ?></p>
+								<div class="sp-wizard-result__title" id="sp-setup-testtitle"><?php echo $is_verified ? esc_html__( 'Previously verified', 'whitestudio-ai-site-assistant' ) : ''; ?></div>
+								<p class="sp-wizard-result__text" id="sp-setup-testbody"><?php echo $is_verified ? esc_html__( 'The saved provider passed a previous connection check. Changing these values requires another test.', 'whitestudio-ai-site-assistant' ) : ''; ?></p>
 								<ul class="sp-wizard-checklist" data-sp-setup-checklist hidden>
-									<li data-stage="reach"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Reaching the provider', 'ai-site-assistant-autopilot' ); ?></span></li>
-									<li data-stage="key"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Checking the key', 'ai-site-assistant-autopilot' ); ?></span></li>
-									<li data-stage="test"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Sending a one-word test', 'ai-site-assistant-autopilot' ); ?></span></li>
-									<li data-stage="models"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Listing available models', 'ai-site-assistant-autopilot' ); ?></span></li>
+									<li data-stage="reach"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Reaching the provider', 'whitestudio-ai-site-assistant' ); ?></span></li>
+									<li data-stage="key"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Checking the key', 'whitestudio-ai-site-assistant' ); ?></span></li>
+									<li data-stage="test"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Sending a one-word test', 'whitestudio-ai-site-assistant' ); ?></span></li>
+									<li data-stage="models"><span class="sp-wizard-checklist__icon" aria-hidden="true"></span><span data-stage-label><?php esc_html_e( 'Listing available models', 'whitestudio-ai-site-assistant' ); ?></span></li>
 								</ul>
 								<div class="sp-wizard-fix" data-sp-setup-fix hidden>
-									<div class="sp-wizard-fix__label"><?php esc_html_e( 'How to fix it', 'ai-site-assistant-autopilot' ); ?></div>
+									<div class="sp-wizard-fix__label"><?php esc_html_e( 'How to fix it', 'whitestudio-ai-site-assistant' ); ?></div>
 									<div class="sp-wizard-fix__text" data-sp-setup-fix-text></div>
 								</div>
 								<div class="sp-wizard-result__actions" data-sp-setup-actions></div>
@@ -751,48 +754,48 @@ final class SettingsPage {
 						<div class="sp-wizard-card sp-wizard-models" data-sp-setup-models>
 							<div class="sp-wizard-models__head">
 								<div>
-									<div class="sp-wizard-models__title"><?php esc_html_e( 'Model', 'ai-site-assistant-autopilot' ); ?></div>
+									<div class="sp-wizard-models__title"><?php esc_html_e( 'Model', 'whitestudio-ai-site-assistant' ); ?></div>
 									<div class="sp-wizard-models__sub" id="sp-models-status" aria-live="polite"></div>
 								</div>
-								<span class="sp-wizard-pill" data-sp-model-chosen hidden><?php esc_html_e( 'Chosen for you', 'ai-site-assistant-autopilot' ); ?></span>
+								<span class="sp-wizard-pill" data-sp-model-chosen hidden><?php esc_html_e( 'Chosen for you', 'whitestudio-ai-site-assistant' ); ?></span>
 							</div>
-							<div class="sp-wizard-models__list" id="sp-model-select" data-sp-model-list role="radiogroup" aria-label="<?php esc_attr_e( 'Model', 'ai-site-assistant-autopilot' ); ?>"></div>
+							<div class="sp-wizard-models__list" id="sp-model-select" data-sp-model-list role="radiogroup" aria-label="<?php esc_attr_e( 'Model', 'whitestudio-ai-site-assistant' ); ?>"></div>
 							<button type="button" class="sp-wizard-models__more" data-sp-model-more hidden></button>
 							<div class="sp-wizard-models__custom">
-								<label class="sp-wizard-label" for="sp-model"><?php esc_html_e( 'Model name', 'ai-site-assistant-autopilot' ); ?></label>
+								<label class="sp-wizard-label" for="sp-model"><?php esc_html_e( 'Model name', 'whitestudio-ai-site-assistant' ); ?></label>
 								<div class="sp-wizard-key__row">
 									<input type="text" id="sp-model" name="model" class="sp-wizard-input sp-mono" dir="ltr" spellcheck="false" value="<?php echo esc_attr( $saved_model ); ?>" />
-									<button type="button" id="sp-refresh-models" class="sp-wizard-btn sp-wizard-btn--ghost"><?php echo Ui::icon( 'refresh', 14, 'currentColor', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?><span><?php esc_html_e( 'Refresh from provider', 'ai-site-assistant-autopilot' ); ?></span></button>
+									<button type="button" id="sp-refresh-models" class="sp-wizard-btn sp-wizard-btn--ghost"><?php echo wp_kses( Ui::icon( 'refresh', 14, 'currentColor', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span><?php esc_html_e( 'Refresh from provider', 'whitestudio-ai-site-assistant' ); ?></span></button>
 								</div>
 							</div>
 						</div>
 
 						<div class="sp-wizard-card sp-wizard-accordion">
 							<button type="button" class="sp-wizard-accordion__toggle" data-sp-accordion aria-expanded="false" aria-controls="sp-setup-advanced-3">
-								<?php echo Ui::icon( 'sliders', 16, '#5b5e7d', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
-								<span class="sp-wizard-accordion__title"><?php esc_html_e( 'Advanced', 'ai-site-assistant-autopilot' ); ?></span>
-								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Temperature, reply length, semantic search', 'ai-site-assistant-autopilot' ); ?></span>
-								<span class="sp-wizard-accordion__chev" aria-hidden="true"><?php echo Ui::icon( 'chev-down', 16, '#5b5e7d', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+								<?php echo wp_kses( Ui::icon( 'sliders', 16, '#5b5e7d', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+								<span class="sp-wizard-accordion__title"><?php esc_html_e( 'Advanced', 'whitestudio-ai-site-assistant' ); ?></span>
+								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Temperature, reply length, semantic search', 'whitestudio-ai-site-assistant' ); ?></span>
+								<span class="sp-wizard-accordion__chev" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'chev-down', 16, '#5b5e7d', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 							</button>
 							<div class="sp-wizard-accordion__body" id="sp-setup-advanced-3" hidden>
 								<div class="sp-wizard-adv-grid">
 									<div>
 										<div class="sp-wizard-adv-label">
-											<label for="sp-temperature"><?php esc_html_e( 'Temperature', 'ai-site-assistant-autopilot' ); ?></label>
+											<label for="sp-temperature"><?php esc_html_e( 'Temperature', 'whitestudio-ai-site-assistant' ); ?></label>
 											<output class="sp-mono" for="sp-temperature" data-sp-temperature-value><?php echo esc_html( number_format_i18n( $temperature, 2 ) ); ?></output>
 										</div>
 										<input type="range" id="sp-temperature" name="temperature" min="0" max="1" step="0.05" value="<?php echo esc_attr( (string) $temperature ); ?>" class="sp-wizard-range" />
-										<div class="sp-wizard-range__ends"><span><?php esc_html_e( 'Predictable', 'ai-site-assistant-autopilot' ); ?></span><span><?php esc_html_e( 'Creative', 'ai-site-assistant-autopilot' ); ?></span></div>
+										<div class="sp-wizard-range__ends"><span><?php esc_html_e( 'Predictable', 'whitestudio-ai-site-assistant' ); ?></span><span><?php esc_html_e( 'Creative', 'whitestudio-ai-site-assistant' ); ?></span></div>
 										<p class="sp-wizard-hint" data-sp-temperature-note></p>
 									</div>
 									<div>
-										<div class="sp-wizard-adv-label"><span><?php esc_html_e( 'Reply length', 'ai-site-assistant-autopilot' ); ?></span><span class="sp-wizard-tag"><?php esc_html_e( 'Not available yet', 'ai-site-assistant-autopilot' ); ?></span></div>
+										<div class="sp-wizard-adv-label"><span><?php esc_html_e( 'Reply length', 'whitestudio-ai-site-assistant' ); ?></span><span class="sp-wizard-tag"><?php esc_html_e( 'Not available yet', 'whitestudio-ai-site-assistant' ); ?></span></div>
 										<div class="sp-wizard-segmented" aria-disabled="true">
-											<button type="button" disabled><?php esc_html_e( 'Short', 'ai-site-assistant-autopilot' ); ?></button>
-											<button type="button" disabled class="is-on"><?php esc_html_e( 'Standard', 'ai-site-assistant-autopilot' ); ?></button>
-											<button type="button" disabled><?php esc_html_e( 'Long', 'ai-site-assistant-autopilot' ); ?></button>
+											<button type="button" disabled><?php esc_html_e( 'Short', 'whitestudio-ai-site-assistant' ); ?></button>
+											<button type="button" disabled class="is-on"><?php esc_html_e( 'Standard', 'whitestudio-ai-site-assistant' ); ?></button>
+											<button type="button" disabled><?php esc_html_e( 'Long', 'whitestudio-ai-site-assistant' ); ?></button>
 										</div>
-										<p class="sp-wizard-hint"><?php esc_html_e( 'Replies use the provider’s own length today. A per-reply cap needs a change to the provider requests, so this stays locked.', 'ai-site-assistant-autopilot' ); ?></p>
+										<p class="sp-wizard-hint"><?php esc_html_e( 'Replies use the provider’s own length today. A per-reply cap needs a change to the provider requests, so this stays locked.', 'whitestudio-ai-site-assistant' ); ?></p>
 									</div>
 								</div>
 								<div class="sp-wizard-adv-row">
@@ -801,23 +804,23 @@ final class SettingsPage {
 										<input type="checkbox" role="switch" name="embeddings_enabled" value="1" data-sp-embeddings <?php checked( ! empty( $settings['embeddings_enabled'] ) ); ?> />
 										<span class="sp-wizard-switch__track" aria-hidden="true"></span>
 										<span class="sp-wizard-switch__copy">
-											<span class="sp-wizard-switch__title"><?php esc_html_e( 'Semantic search', 'ai-site-assistant-autopilot' ); ?></span>
-											<span class="sp-wizard-switch__desc"><?php esc_html_e( 'Ranks your content by meaning instead of matching words. Needs a provider with an embeddings endpoint.', 'ai-site-assistant-autopilot' ); ?></span>
+											<span class="sp-wizard-switch__title"><?php esc_html_e( 'Semantic search', 'whitestudio-ai-site-assistant' ); ?></span>
+											<span class="sp-wizard-switch__desc"><?php esc_html_e( 'Ranks your content by meaning instead of matching words. Needs a provider with an embeddings endpoint.', 'whitestudio-ai-site-assistant' ); ?></span>
 										</span>
 									</label>
 									<div class="sp-wizard-warn" data-sp-embeddings-warning hidden></div>
 								</div>
 								<p class="sp-wizard-hint sp-wizard-adv-more">
-									<?php esc_html_e( 'Embedding provider, voice model and form delivery live in the full settings.', 'ai-site-assistant-autopilot' ); ?>
-									<a href="<?php echo esc_url( $advanced_url ); ?>"><?php esc_html_e( 'Open advanced settings', 'ai-site-assistant-autopilot' ); ?></a>
+									<?php esc_html_e( 'Embedding provider, voice model and form delivery live in the full settings.', 'whitestudio-ai-site-assistant' ); ?>
+									<a href="<?php echo esc_url( $advanced_url ); ?>"><?php esc_html_e( 'Open advanced settings', 'whitestudio-ai-site-assistant' ); ?></a>
 								</p>
 							</div>
 						</div>
 					</section>
 
 					<section class="sp-wizard__panel" data-sp-setup-step="4" aria-labelledby="sp-setup-h4" hidden>
-						<h2 class="sp-wizard__h2" id="sp-setup-h4"><?php esc_html_e( 'Turn on what you need', 'ai-site-assistant-autopilot' ); ?></h2>
-						<p class="sp-wizard__lead"><?php esc_html_e( 'We checked your site and pre-selected what fits. Change any of it later.', 'ai-site-assistant-autopilot' ); ?></p>
+						<h2 class="sp-wizard__h2" id="sp-setup-h4"><?php esc_html_e( 'Turn on what you need', 'whitestudio-ai-site-assistant' ); ?></h2>
+						<p class="sp-wizard__lead"><?php esc_html_e( 'We checked your site and pre-selected what fits. Change any of it later.', 'whitestudio-ai-site-assistant' ); ?></p>
 
 						<div class="sp-wizard-integrations" data-sp-setup-integrations>
 							<?php foreach ( $cards as $card ) : ?>
@@ -827,33 +830,33 @@ final class SettingsPage {
 
 						<div class="sp-wizard-card sp-wizard-accordion">
 							<button type="button" class="sp-wizard-accordion__toggle" data-sp-accordion aria-expanded="false" aria-controls="sp-setup-advanced-4">
-								<?php echo Ui::icon( 'cog', 16, '#5b5e7d', 2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
-								<span class="sp-wizard-accordion__title"><?php esc_html_e( 'Advanced', 'ai-site-assistant-autopilot' ); ?></span>
-								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Approval before publishing, spend cap', 'ai-site-assistant-autopilot' ); ?></span>
-								<span class="sp-wizard-accordion__chev" aria-hidden="true"><?php echo Ui::icon( 'chev-down', 16, '#5b5e7d', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+								<?php echo wp_kses( Ui::icon( 'cog', 16, '#5b5e7d', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+								<span class="sp-wizard-accordion__title"><?php esc_html_e( 'Advanced', 'whitestudio-ai-site-assistant' ); ?></span>
+								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Approval before publishing, spend cap', 'whitestudio-ai-site-assistant' ); ?></span>
+								<span class="sp-wizard-accordion__chev" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'chev-down', 16, '#5b5e7d', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 							</button>
 							<div class="sp-wizard-accordion__body sp-wizard-guards" id="sp-setup-advanced-4" hidden>
 								<div class="sp-wizard-guard">
 									<span class="sp-wizard-switch__track is-on is-locked" aria-hidden="true"></span>
 									<div>
-										<div class="sp-wizard-switch__title"><?php esc_html_e( 'Ask me before publishing', 'ai-site-assistant-autopilot' ); ?> <span class="sp-wizard-tag"><?php esc_html_e( 'Always on', 'ai-site-assistant-autopilot' ); ?></span></div>
-										<p class="sp-wizard-switch__desc"><?php esc_html_e( 'AutoPilot drafts the change and waits for your approval instead of writing it live. This version cannot switch it off.', 'ai-site-assistant-autopilot' ); ?></p>
+										<div class="sp-wizard-switch__title"><?php esc_html_e( 'Ask me before publishing', 'whitestudio-ai-site-assistant' ); ?> <span class="sp-wizard-tag"><?php esc_html_e( 'Always on', 'whitestudio-ai-site-assistant' ); ?></span></div>
+										<p class="sp-wizard-switch__desc"><?php esc_html_e( 'AI Site Assistant drafts the change and waits for your approval instead of writing it live. This version cannot switch it off.', 'whitestudio-ai-site-assistant' ); ?></p>
 									</div>
 								</div>
 								<div class="sp-wizard-guard">
 									<span class="sp-wizard-switch__track<?php echo $budget > 0 ? ' is-on' : ''; ?> is-locked" aria-hidden="true"></span>
 									<div>
-										<div class="sp-wizard-switch__title"><?php esc_html_e( 'Monthly spend cap', 'ai-site-assistant-autopilot' ); ?></div>
+										<div class="sp-wizard-switch__title"><?php esc_html_e( 'Monthly spend cap', 'whitestudio-ai-site-assistant' ); ?></div>
 										<p class="sp-wizard-switch__desc">
 											<?php
 											if ( $budget > 0 ) {
 												/* translators: %s: monthly token budget. */
-												echo esc_html( sprintf( __( 'Pauses every AI feature once this month passes %s tokens.', 'ai-site-assistant-autopilot' ), number_format_i18n( $budget ) ) );
+												echo esc_html( sprintf( __( 'Pauses every AI feature once this month passes %s tokens.', 'whitestudio-ai-site-assistant' ), number_format_i18n( $budget ) ) );
 											} else {
-												esc_html_e( 'No cap is set, so AI features keep running all month.', 'ai-site-assistant-autopilot' );
+												esc_html_e( 'No cap is set, so AI features keep running all month.', 'whitestudio-ai-site-assistant' );
 											}
 											?>
-											<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE ) ); ?>"><?php esc_html_e( 'Set it in Usage & Cost', 'ai-site-assistant-autopilot' ); ?></a>
+											<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE ) ); ?>"><?php esc_html_e( 'Set it in Usage & Cost', 'whitestudio-ai-site-assistant' ); ?></a>
 										</p>
 									</div>
 								</div>
@@ -862,16 +865,16 @@ final class SettingsPage {
 					</section>
 
 					<section class="sp-wizard-done" data-sp-setup-complete hidden>
-						<span class="sp-wizard-done__icon" aria-hidden="true"><?php echo Ui::icon( 'tick', 26, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
-						<h2 class="sp-wizard-done__title"><?php esc_html_e( 'AutoPilot is live', 'ai-site-assistant-autopilot' ); ?></h2>
+						<span class="sp-wizard-done__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'tick', 26, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+						<h2 class="sp-wizard-done__title"><?php esc_html_e( 'AI Site Assistant is live', 'whitestudio-ai-site-assistant' ); ?></h2>
 						<p class="sp-wizard-done__text">
 							<?php
 							echo esc_html(
 								sprintf(
 									/* translators: 1: AI provider label, 2: model ID, 3: number of enabled features, 4: comma-separated feature names. */
-									_n( '%1$s is connected on %2$s. %3$s feature is on: %4$s.', '%1$s is connected on %2$s. %3$s features are on: %4$s.', count( $enabled_names ), 'ai-site-assistant-autopilot' ),
+									_n( '%1$s is connected on %2$s. %3$s feature is on: %4$s.', '%1$s is connected on %2$s. %3$s features are on: %4$s.', count( $enabled_names ), 'whitestudio-ai-site-assistant' ),
 									(string) $preset['label'],
-									'' !== $saved_model ? $saved_model : __( 'the recommended model', 'ai-site-assistant-autopilot' ),
+									'' !== $saved_model ? $saved_model : __( 'the recommended model', 'whitestudio-ai-site-assistant' ),
 									number_format_i18n( count( $enabled_names ) ),
 									implode( wp_get_list_item_separator(), $enabled_names )
 								)
@@ -879,25 +882,25 @@ final class SettingsPage {
 							?>
 						</p>
 						<div class="sp-wizard-done__actions">
-							<a class="sp-wizard-btn sp-wizard-btn--primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_HOME ) ); ?>"><?php esc_html_e( 'Open the dashboard', 'ai-site-assistant-autopilot' ); ?></a>
-							<a class="sp-wizard-btn sp-wizard-btn--outline" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS ) ); ?>"><?php esc_html_e( 'Review integrations', 'ai-site-assistant-autopilot' ); ?></a>
+							<a class="sp-wizard-btn sp-wizard-btn--primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_HOME ) ); ?>"><?php esc_html_e( 'Open the dashboard', 'whitestudio-ai-site-assistant' ); ?></a>
+							<a class="sp-wizard-btn sp-wizard-btn--outline" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS ) ); ?>"><?php esc_html_e( 'Review integrations', 'whitestudio-ai-site-assistant' ); ?></a>
 						</div>
 					</section>
 
 					<footer class="sp-wizard__footer" data-sp-setup-footer>
 						<button type="button" class="sp-wizard-btn sp-wizard-btn--ghost sp-wizard__back" data-sp-setup-back hidden>
-							<?php echo Ui::icon( 'chev-left', 15, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
-							<span><?php esc_html_e( 'Back', 'ai-site-assistant-autopilot' ); ?></span>
+							<?php echo wp_kses( Ui::icon( 'chev-left', 15, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+							<span><?php esc_html_e( 'Back', 'whitestudio-ai-site-assistant' ); ?></span>
 						</button>
 						<div class="sp-wizard__footer-end">
 							<span class="sp-wizard__note" data-sp-setup-block-note role="status" aria-live="polite"></span>
 							<button type="button" class="sp-wizard-btn sp-wizard-btn--primary sp-wizard__next" data-sp-setup-next>
-								<span><?php esc_html_e( 'Next', 'ai-site-assistant-autopilot' ); ?></span>
-								<?php echo Ui::icon( 'chev-right', 15, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+								<span><?php esc_html_e( 'Next', 'whitestudio-ai-site-assistant' ); ?></span>
+								<?php echo wp_kses( Ui::icon( 'chev-right', 15, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							</button>
 							<button type="submit" class="sp-wizard-btn sp-wizard-btn--primary sp-wizard__next" data-sp-setup-save hidden>
-								<span><?php esc_html_e( 'Finish setup', 'ai-site-assistant-autopilot' ); ?></span>
-								<?php echo Ui::icon( 'chev-right', 15, 'currentColor', 2.4 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+								<span><?php esc_html_e( 'Finish setup', 'whitestudio-ai-site-assistant' ); ?></span>
+								<?php echo wp_kses( Ui::icon( 'chev-right', 15, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							</button>
 						</div>
 					</footer>
@@ -922,37 +925,37 @@ final class SettingsPage {
 		return array(
 			array(
 				'id'   => 'site-knowledge',
-				'name' => __( 'Site Knowledge', 'ai-site-assistant-autopilot' ),
+				'name' => __( 'Site Knowledge', 'whitestudio-ai-site-assistant' ),
 				'icon' => 'book-open',
-				'desc' => __( 'Keeps answers grounded in your published site content and its cited sources.', 'ai-site-assistant-autopilot' ),
+				'desc' => __( 'Keeps answers grounded in your published site content and its cited sources.', 'whitestudio-ai-site-assistant' ),
 				'core' => true,
 				'on'   => true,
 				'sub'  => array(
 					'name'  => 'kb_auto_index',
-					'label' => __( 'Re-read content automatically when it is published', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Re-read content automatically when it is published', 'whitestudio-ai-site-assistant' ),
 					'on'    => ! empty( $settings['kb_auto_index'] ),
 				),
 			),
 			array(
 				'id'    => 'answer-desk',
-				'name'  => __( 'Answer Desk', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Answer Desk', 'whitestudio-ai-site-assistant' ),
 				'icon'  => 'bubble',
-				'desc'  => __( 'Lets visitors ask grounded questions through the read-only public assistant.', 'ai-site-assistant-autopilot' ),
+				'desc'  => __( 'Lets visitors ask grounded questions through the read-only public assistant.', 'whitestudio-ai-site-assistant' ),
 				'field' => 'public_assistant_enabled',
 				'on'    => ! empty( $settings['public_assistant_enabled'] ),
 				'sub'   => array(
 					'name'  => 'widget[enabled]',
-					'label' => __( 'Show the chat launcher to visitors', 'ai-site-assistant-autopilot' ),
+					'label' => __( 'Show the chat launcher to visitors', 'whitestudio-ai-site-assistant' ),
 					'on'    => ! empty( $widget['enabled'] ),
 				),
 			),
 			array(
 				'id'       => 'store-copilot',
-				'name'     => __( 'Store Copilot', 'ai-site-assistant-autopilot' ),
+				'name'     => __( 'Store Assistant', 'whitestudio-ai-site-assistant' ),
 				'icon'     => 'cart-mock',
 				'desc'     => $woo_available
-					? __( 'Creates reviewed simple-product drafts and presents safe store insights.', 'ai-site-assistant-autopilot' )
-					: __( 'WooCommerce must be installed and active before Store Copilot can be used.', 'ai-site-assistant-autopilot' ),
+					? __( 'Creates reviewed simple-product drafts and presents safe store insights.', 'whitestudio-ai-site-assistant' )
+					: __( 'WooCommerce must be installed and active before Store Assistant can be used.', 'whitestudio-ai-site-assistant' ),
 				'field'    => 'woocommerce[enabled]',
 				'on'       => $woo_available && $woo_enabled,
 				'requires' => $woo_available ? '' : 'WooCommerce',
@@ -960,19 +963,19 @@ final class SettingsPage {
 			),
 			array(
 				'id'    => 'form-composer',
-				'name'  => __( 'Form Studio', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Form Studio', 'whitestudio-ai-site-assistant' ),
 				'icon'  => 'form-lines',
-				'desc'  => __( 'Creates reviewable native forms with email-only delivery and server-side validation.', 'ai-site-assistant-autopilot' ),
+				'desc'  => __( 'Creates reviewable native forms with email-only delivery and server-side validation.', 'whitestudio-ai-site-assistant' ),
 				'field' => 'form_composer_enabled',
 				'on'    => ! empty( $settings['form_composer_enabled'] ),
 			),
 			array(
 				'id'       => 'efb-copilot',
-				'name'     => __( 'Easy Form Builder Copilot', 'ai-site-assistant-autopilot' ),
+				'name'     => __( 'Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' ),
 				'icon'     => 'layers',
 				'desc'     => $efb_ready
-					? __( 'Adds an approved AI helper to a compatible Easy Form Builder editor.', 'ai-site-assistant-autopilot' )
-					: __( 'A compatible Easy Form Builder installation is required before this helper can run.', 'ai-site-assistant-autopilot' ),
+					? __( 'Adds an approved AI helper to a compatible Easy Form Builder editor.', 'whitestudio-ai-site-assistant' )
+					: __( 'A compatible Easy Form Builder installation is required before this helper can run.', 'whitestudio-ai-site-assistant' ),
 				'field'    => 'efb_copilot_enabled',
 				'on'       => $efb_ready && ! empty( $settings['efb_copilot_enabled'] ),
 				'requires' => $efb_ready ? '' : 'Easy Form Builder',
@@ -980,9 +983,9 @@ final class SettingsPage {
 			),
 			array(
 				'id'    => 'content-studio',
-				'name'  => __( 'Content Studio', 'ai-site-assistant-autopilot' ),
+				'name'  => __( 'Content Studio', 'whitestudio-ai-site-assistant' ),
 				'icon'  => 'pencil',
-				'desc'  => __( 'Creates reviewable WordPress page and post drafts; publishing always stays with you.', 'ai-site-assistant-autopilot' ),
+				'desc'  => __( 'Creates reviewable WordPress page and post drafts; publishing always stays with you.', 'whitestudio-ai-site-assistant' ),
 				'field' => 'content_studio_enabled',
 				'on'    => ! empty( $settings['content_studio_enabled'] ),
 			),
@@ -998,17 +1001,17 @@ final class SettingsPage {
 		$on       = ! empty( $card['on'] );
 		$id       = (string) $card['id'];
 		if ( $core ) {
-			$state = __( 'Always on', 'ai-site-assistant-autopilot' );
+			$state = __( 'Always on', 'whitestudio-ai-site-assistant' );
 		} elseif ( '' !== $requires ) {
 			/* translators: %s: required plugin name. */
-			$state = sprintf( __( 'Needs %s', 'ai-site-assistant-autopilot' ), $requires );
+			$state = sprintf( __( 'Needs %s', 'whitestudio-ai-site-assistant' ), $requires );
 		} else {
-			$state = $on ? __( 'On', 'ai-site-assistant-autopilot' ) : __( 'Off', 'ai-site-assistant-autopilot' );
+			$state = $on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' );
 		}
 		$tone = $core ? 'neutral' : ( '' !== $requires ? 'warn' : ( $on ? 'ok' : 'neutral' ) );
 		?>
 		<div class="sp-wizard-integration<?php echo $on ? ' is-on' : ''; ?>" data-sp-setup-integration="<?php echo esc_attr( $id ); ?>">
-			<span class="sp-wizard-integration__icon" aria-hidden="true"><?php echo Ui::icon( (string) $card['icon'], 18, 'currentColor', 1.9 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+			<span class="sp-wizard-integration__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( (string) $card['icon'], 18, 'currentColor', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<div class="sp-wizard-integration__body">
 				<div class="sp-wizard-choice__title-row">
 					<span class="sp-wizard-integration__name" id="sp-setup-int-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( (string) $card['name'] ); ?></span>
@@ -1017,10 +1020,10 @@ final class SettingsPage {
 				<p class="sp-wizard-integration__desc"><?php echo esc_html( (string) $card['desc'] ); ?></p>
 				<?php if ( '' !== $requires ) : ?>
 					<div class="sp-wizard-choice__req is-warn">
-						<?php echo Ui::icon( 'triangle', 13, 'currentColor', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+						<?php echo wp_kses( Ui::icon( 'triangle', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						<?php
 						/* translators: %s: required plugin name. */
-						echo esc_html( sprintf( __( '%s is not active on this site', 'ai-site-assistant-autopilot' ), $requires ) );
+						echo esc_html( sprintf( __( '%s is not active on this site', 'whitestudio-ai-site-assistant' ), $requires ) );
 						?>
 					</div>
 				<?php endif; ?>
@@ -1038,7 +1041,7 @@ final class SettingsPage {
 				<a class="sp-wizard-btn sp-wizard-btn--outline sp-wizard-btn--sm" href="<?php echo esc_url( (string) $card['install'] ); ?>">
 					<?php
 					/* translators: %s: required plugin name. */
-					echo esc_html( sprintf( __( 'Install %s', 'ai-site-assistant-autopilot' ), $requires ) );
+					echo esc_html( sprintf( __( 'Install %s', 'whitestudio-ai-site-assistant' ), $requires ) );
 					?>
 				</a>
 			<?php elseif ( ! $core ) : ?>
@@ -1094,113 +1097,115 @@ final class SettingsPage {
 	 */
 	private function wizard_strings(): array {
 		return array(
-			'other'                 => __( 'Other — type a model name', 'ai-site-assistant-autopilot' ),
-			'keyLink'               => __( 'Get a key', 'ai-site-assistant-autopilot' ),
-			'loading'               => __( 'Loading models…', 'ai-site-assistant-autopilot' ),
-			'saved'                 => __( 'Saved model', 'ai-site-assistant-autopilot' ),
+			'other'                 => __( 'Other — type a model name', 'whitestudio-ai-site-assistant' ),
+			'keyLink'               => __( 'Get a key', 'whitestudio-ai-site-assistant' ),
+			'loading'               => __( 'Loading models…', 'whitestudio-ai-site-assistant' ),
+			'saved'                 => __( 'Saved model', 'whitestudio-ai-site-assistant' ),
 			'endpoint'              => 'anthropic' === Settings::provider_api() ? 'messages' : 'chat/completions',
 			/* translators: {step}: current step number. */
-			'stepOf'                => __( 'Step {step} of 4', 'ai-site-assistant-autopilot' ),
-			'done'                  => __( 'Done', 'ai-site-assistant-autopilot' ),
-			'pickStorage'           => __( 'Pick one to continue', 'ai-site-assistant-autopilot' ),
-			'pickService'           => __( 'Pick a service to continue', 'ai-site-assistant-autopilot' ),
-			'needKey'               => __( 'Connect a working key to continue', 'ai-site-assistant-autopilot' ),
-			'needModel'             => __( 'Choose a model to continue', 'ai-site-assistant-autopilot' ),
-			'needRecheck'           => __( 'Check the connection with this model to continue', 'ai-site-assistant-autopilot' ),
-			'resultsPopular'        => __( 'Popular with WordPress sites', 'ai-site-assistant-autopilot' ),
+			'stepOf'                => __( 'Step {step} of 4', 'whitestudio-ai-site-assistant' ),
+			'done'                  => __( 'Done', 'whitestudio-ai-site-assistant' ),
+			'pickStorage'           => __( 'Pick one to continue', 'whitestudio-ai-site-assistant' ),
+			'pickService'           => __( 'Pick a service to continue', 'whitestudio-ai-site-assistant' ),
+			'needKey'               => __( 'Connect a working key to continue', 'whitestudio-ai-site-assistant' ),
+			'needModel'             => __( 'Choose a model to continue', 'whitestudio-ai-site-assistant' ),
+			'needRecheck'           => __( 'Check the connection with this model to continue', 'whitestudio-ai-site-assistant' ),
+			'resultsPopular'        => __( 'Popular with WordPress sites', 'whitestudio-ai-site-assistant' ),
 			/* translators: {count}: number of AI services. */
-			'resultsAll'            => __( 'All {count} services', 'ai-site-assistant-autopilot' ),
+			'resultsAll'            => __( 'All {count} services', 'whitestudio-ai-site-assistant' ),
 			/* translators: {count}: number of matching AI services. */
-			'resultsMatches'        => __( '{count} matches', 'ai-site-assistant-autopilot' ),
-			'resultsMatch'          => __( '1 match', 'ai-site-assistant-autopilot' ),
+			'resultsMatches'        => __( '{count} matches', 'whitestudio-ai-site-assistant' ),
+			'resultsMatch'          => __( '1 match', 'whitestudio-ai-site-assistant' ),
 			/* translators: {count}: number of AI services. */
-			'seeAll'                => __( 'See all {count} services', 'ai-site-assistant-autopilot' ),
-			'showFewer'             => __( 'Show fewer', 'ai-site-assistant-autopilot' ),
+			'seeAll'                => __( 'See all {count} services', 'whitestudio-ai-site-assistant' ),
+			'showFewer'             => __( 'Show fewer', 'whitestudio-ai-site-assistant' ),
 			/* translators: {query}: what the administrator searched for. */
-			'noMatch'               => __( 'No service called “{query}”', 'ai-site-assistant-autopilot' ),
+			'noMatch'               => __( 'No service called “{query}”', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name. */
-			'keyHeading'            => __( 'Connect your {provider} key', 'ai-site-assistant-autopilot' ),
+			'keyHeading'            => __( 'Connect your {provider} key', 'whitestudio-ai-site-assistant' ),
+			'wpAiHeading'           => __( 'Use the AI connected to WordPress', 'whitestudio-ai-site-assistant' ),
+			'wpAiLead'              => __( 'Requests go through the AI provider connected in Settings → Connectors. This plugin stores no key in this mode.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {host}: provider API host name. */
-			'keyLeadVault'          => __( 'We store it encrypted on this site and never send it anywhere except {host}.', 'ai-site-assistant-autopilot' ),
+			'keyLeadVault'          => __( 'We store it encrypted on this site and never send it anywhere except {host}.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {host}: provider API host name. */
-			'keyLeadConnector'      => __( 'The key stays in Settings → Connectors. AutoPilot sends it only to {host}.', 'ai-site-assistant-autopilot' ),
-			'yourEndpoint'          => __( 'your endpoint', 'ai-site-assistant-autopilot' ),
-			'keyHint'               => __( 'Nothing is saved until the check passes.', 'ai-site-assistant-autopilot' ),
-			'keySavedPlaceholder'   => __( '•••••••• saved — leave blank to keep it', 'ai-site-assistant-autopilot' ),
-			'keyPlaceholder'        => __( 'Paste your key', 'ai-site-assistant-autopilot' ),
-			'connectorKeyHint'      => __( 'This choice uses the key saved in Settings → Connectors.', 'ai-site-assistant-autopilot' ),
-			'check'                 => __( 'Check connection', 'ai-site-assistant-autopilot' ),
-			'checking'              => __( 'Checking', 'ai-site-assistant-autopilot' ),
-			'checkAgain'            => __( 'Check again', 'ai-site-assistant-autopilot' ),
+			'keyLeadConnector'      => __( 'The key stays in Settings → Connectors. AI Site Assistant sends it only to {host}.', 'whitestudio-ai-site-assistant' ),
+			'yourEndpoint'          => __( 'your endpoint', 'whitestudio-ai-site-assistant' ),
+			'keyHint'               => __( 'Nothing is saved until the check passes.', 'whitestudio-ai-site-assistant' ),
+			'keySavedPlaceholder'   => __( '•••••••• saved — leave blank to keep it', 'whitestudio-ai-site-assistant' ),
+			'keyPlaceholder'        => __( 'Paste your key', 'whitestudio-ai-site-assistant' ),
+			'connectorKeyHint'      => __( 'This choice uses the key saved in Settings → Connectors.', 'whitestudio-ai-site-assistant' ),
+			'check'                 => __( 'Check connection', 'whitestudio-ai-site-assistant' ),
+			'checking'              => __( 'Checking', 'whitestudio-ai-site-assistant' ),
+			'checkAgain'            => __( 'Check again', 'whitestudio-ai-site-assistant' ),
 			/* translators: {label}: name of the check that failed. */
-			'stageFailed'           => __( '{label} — failed', 'ai-site-assistant-autopilot' ),
-			'checkingTitle'         => __( 'Checking your key…', 'ai-site-assistant-autopilot' ),
+			'stageFailed'           => __( '{label} — failed', 'whitestudio-ai-site-assistant' ),
+			'checkingTitle'         => __( 'Checking your key…', 'whitestudio-ai-site-assistant' ),
 			/* translators: {host}: provider API host name. */
-			'checkingBody'          => __( 'A short test request is on its way to {host}.', 'ai-site-assistant-autopilot' ),
-			'okTitle'               => __( 'Connected', 'ai-site-assistant-autopilot' ),
+			'checkingBody'          => __( 'A short test request is on its way to {host}.', 'whitestudio-ai-site-assistant' ),
+			'okTitle'               => __( 'Connected', 'whitestudio-ai-site-assistant' ),
 			/* translators: {count}: number of models the key can use. */
-			'okBody'                => __( 'Your key works and {count} models are available on this account.', 'ai-site-assistant-autopilot' ),
-			'okBodyNoList'          => __( 'Your key works. This provider does not publish a model list, so type the model you want below.', 'ai-site-assistant-autopilot' ),
-			'titleNoKey'            => __( 'Add an API key', 'ai-site-assistant-autopilot' ),
-			'titleUnauthorized'     => __( 'That key was rejected', 'ai-site-assistant-autopilot' ),
-			'titlePayment'          => __( 'The key is valid, the account is empty', 'ai-site-assistant-autopilot' ),
-			'titleRateLimit'        => __( 'Too many requests right now', 'ai-site-assistant-autopilot' ),
-			'titleUnreachable'      => __( 'Your server could not reach the provider', 'ai-site-assistant-autopilot' ),
-			'titleNotFound'         => __( 'Wrong endpoint or model', 'ai-site-assistant-autopilot' ),
-			'titleIncomplete'       => __( 'Connection details are incomplete', 'ai-site-assistant-autopilot' ),
-			'titleNoModels'         => __( 'The key works, but no models came back', 'ai-site-assistant-autopilot' ),
-			'titleFailed'           => __( 'The check did not pass', 'ai-site-assistant-autopilot' ),
-			'fixNoKey'              => __( 'Paste the key from your provider dashboard, then check again.', 'ai-site-assistant-autopilot' ),
+			'okBody'                => __( 'Your key works and {count} models are available on this account.', 'whitestudio-ai-site-assistant' ),
+			'okBodyNoList'          => __( 'Your key works. This provider does not publish a model list, so type the model you want below.', 'whitestudio-ai-site-assistant' ),
+			'titleNoKey'            => __( 'Add an API key', 'whitestudio-ai-site-assistant' ),
+			'titleUnauthorized'     => __( 'That key was rejected', 'whitestudio-ai-site-assistant' ),
+			'titlePayment'          => __( 'The key is valid, the account is empty', 'whitestudio-ai-site-assistant' ),
+			'titleRateLimit'        => __( 'Too many requests right now', 'whitestudio-ai-site-assistant' ),
+			'titleUnreachable'      => __( 'Your server could not reach the provider', 'whitestudio-ai-site-assistant' ),
+			'titleNotFound'         => __( 'Wrong endpoint or model', 'whitestudio-ai-site-assistant' ),
+			'titleIncomplete'       => __( 'Connection details are incomplete', 'whitestudio-ai-site-assistant' ),
+			'titleNoModels'         => __( 'The key works, but no models came back', 'whitestudio-ai-site-assistant' ),
+			'titleFailed'           => __( 'The check did not pass', 'whitestudio-ai-site-assistant' ),
+			'fixNoKey'              => __( 'Paste the key from your provider dashboard, then check again.', 'whitestudio-ai-site-assistant' ),
 			/* translators: 1: {provider} AI service name, 2: {prefix} documented key prefix. */
-			'fixUnauthorizedPrefix' => __( 'Keys for {provider} start with {prefix}. Copy the whole line, including that prefix, and make sure no space slipped in at the end.', 'ai-site-assistant-autopilot' ),
-			'fixUnauthorized'       => __( 'Copy the key again from the provider dashboard — a trailing space is the usual cause.', 'ai-site-assistant-autopilot' ),
+			'fixUnauthorizedPrefix' => __( 'Keys for {provider} start with {prefix}. Copy the whole line, including that prefix, and make sure no space slipped in at the end.', 'whitestudio-ai-site-assistant' ),
+			'fixUnauthorized'       => __( 'Copy the key again from the provider dashboard — a trailing space is the usual cause.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name. */
-			'fixPayment'            => __( 'Add credit in your {provider} billing page, then check again. Nothing is wrong with your setup.', 'ai-site-assistant-autopilot' ),
-			'fixRateLimit'          => __( 'Wait a moment and check again. New accounts often start on a low tier that a first payment lifts.', 'ai-site-assistant-autopilot' ),
+			'fixPayment'            => __( 'Add credit in your {provider} billing page, then check again. Nothing is wrong with your setup.', 'whitestudio-ai-site-assistant' ),
+			'fixRateLimit'          => __( 'Wait a moment and check again. New accounts often start on a low tier that a first payment lifts.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {host}: provider API host name. */
-			'fixUnreachable'        => __( 'Usually a host firewall or WP_HTTP_BLOCK_EXTERNAL in wp-config.php. Ask your host to allow outbound HTTPS to {host}, or add it to WP_ACCESSIBLE_HOSTS.', 'ai-site-assistant-autopilot' ),
-			'fixNotFound'           => __( 'Paste the base URL only, up to /v1 — not the full path and not a trailing slash. If the endpoint is right, pick a model this account can use.', 'ai-site-assistant-autopilot' ),
-			'fixIncomplete'         => __( 'Add the base URL and a model name, then check again.', 'ai-site-assistant-autopilot' ),
-			'fixNoModels'           => __( 'Enable at least one chat model for this project in your provider dashboard, or type the model name by hand.', 'ai-site-assistant-autopilot' ),
-			'actionPasteAgain'      => __( 'Paste it again', 'ai-site-assistant-autopilot' ),
+			'fixUnreachable'        => __( 'Usually a host firewall or WP_HTTP_BLOCK_EXTERNAL in wp-config.php. Ask your host to allow outbound HTTPS to {host}, or add it to WP_ACCESSIBLE_HOSTS.', 'whitestudio-ai-site-assistant' ),
+			'fixNotFound'           => __( 'Paste the base URL only, up to /v1 — not the full path and not a trailing slash. If the endpoint is right, pick a model this account can use.', 'whitestudio-ai-site-assistant' ),
+			'fixIncomplete'         => __( 'Add the base URL and a model name, then check again.', 'whitestudio-ai-site-assistant' ),
+			'fixNoModels'           => __( 'Enable at least one chat model for this project in your provider dashboard, or type the model name by hand.', 'whitestudio-ai-site-assistant' ),
+			'actionPasteAgain'      => __( 'Paste it again', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name. */
-			'actionOpenKeys'        => __( 'Open {provider} keys', 'ai-site-assistant-autopilot' ),
-			'actionPickAnother'     => __( 'Pick another service', 'ai-site-assistant-autopilot' ),
-			'actionRetry'           => __( 'Retry', 'ai-site-assistant-autopilot' ),
-			'actionNetworkTest'     => __( 'Run the full network test', 'ai-site-assistant-autopilot' ),
-			'actionEditEndpoint'    => __( 'Edit the endpoint', 'ai-site-assistant-autopilot' ),
-			'actionTypeModel'       => __( 'Type a model name', 'ai-site-assistant-autopilot' ),
+			'actionOpenKeys'        => __( 'Open {provider} keys', 'whitestudio-ai-site-assistant' ),
+			'actionPickAnother'     => __( 'Pick another service', 'whitestudio-ai-site-assistant' ),
+			'actionRetry'           => __( 'Retry', 'whitestudio-ai-site-assistant' ),
+			'actionNetworkTest'     => __( 'Run the full network test', 'whitestudio-ai-site-assistant' ),
+			'actionEditEndpoint'    => __( 'Edit the endpoint', 'whitestudio-ai-site-assistant' ),
+			'actionTypeModel'       => __( 'Type a model name', 'whitestudio-ai-site-assistant' ),
 			'healthUrl'             => admin_url( 'admin.php?page=' . AdminMenu::SLUG_CONNECTIONS ),
 			/* translators: {count}: number of models. */
-			'modelsFound'           => __( '{count} models available — we picked the one that fits a WordPress site', 'ai-site-assistant-autopilot' ),
-			'modelsPreset'          => __( 'Models this service is known to offer. Refresh to read your account’s own list.', 'ai-site-assistant-autopilot' ),
-			'modelsNone'            => __( 'This service has no fixed list. Type the model or deployment name below.', 'ai-site-assistant-autopilot' ),
-			'modelRecommended'      => __( 'Recommended', 'ai-site-assistant-autopilot' ),
+			'modelsFound'           => __( '{count} models available — we picked the one that fits a WordPress site', 'whitestudio-ai-site-assistant' ),
+			'modelsPreset'          => __( 'Models this service is known to offer. Refresh to read your account’s own list.', 'whitestudio-ai-site-assistant' ),
+			'modelsNone'            => __( 'This service has no fixed list. Type the model or deployment name below.', 'whitestudio-ai-site-assistant' ),
+			'modelRecommended'      => __( 'Recommended', 'whitestudio-ai-site-assistant' ),
 			/* translators: {count}: number of models. */
-			'showAllModels'         => __( 'Show all {count} models', 'ai-site-assistant-autopilot' ),
-			'showFewerModels'       => __( 'Show fewer models', 'ai-site-assistant-autopilot' ),
-			'modelChanged'          => __( 'You picked a different model. Check the connection again to confirm this account can use it.', 'ai-site-assistant-autopilot' ),
-			'modelsUnsupported'     => __( 'This provider does not publish a model list. Type its model name above.', 'ai-site-assistant-autopilot' ),
-			'tempLow'               => __( 'Low: the same question gets almost the same answer. Best for support replies.', 'ai-site-assistant-autopilot' ),
-			'tempMid'               => __( 'Balanced: reliable for support, still varied enough for writing.', 'ai-site-assistant-autopilot' ),
-			'tempHigh'              => __( 'High: more inventive wording, and more likely to wander off.', 'ai-site-assistant-autopilot' ),
+			'showAllModels'         => __( 'Show all {count} models', 'whitestudio-ai-site-assistant' ),
+			'showFewerModels'       => __( 'Show fewer models', 'whitestudio-ai-site-assistant' ),
+			'modelChanged'          => __( 'You picked a different model. Check the connection again to confirm this account can use it.', 'whitestudio-ai-site-assistant' ),
+			'modelsUnsupported'     => __( 'This provider does not publish a model list. Type its model name above.', 'whitestudio-ai-site-assistant' ),
+			'tempLow'               => __( 'Low: the same question gets almost the same answer. Best for support replies.', 'whitestudio-ai-site-assistant' ),
+			'tempMid'               => __( 'Balanced: reliable for support, still varied enough for writing.', 'whitestudio-ai-site-assistant' ),
+			'tempHigh'              => __( 'High: more inventive wording, and more likely to wander off.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name. */
-			'embedWarning'          => __( '{provider} has no embeddings endpoint. Add a separate embedding key in advanced settings, or leave semantic search off and AutoPilot matches on keywords.', 'ai-site-assistant-autopilot' ),
-			'networkError'          => __( 'Network error. Please try again.', 'ai-site-assistant-autopilot' ),
-			'endpointChange'        => __( 'Change the endpoint', 'ai-site-assistant-autopilot' ),
-			'endpointHide'          => __( 'Hide the endpoint', 'ai-site-assistant-autopilot' ),
-			'stateOn'               => __( 'On', 'ai-site-assistant-autopilot' ),
-			'stateOff'              => __( 'Off', 'ai-site-assistant-autopilot' ),
+			'embedWarning'          => __( '{provider} has no embeddings endpoint. Add a separate embedding key in advanced settings, or leave semantic search off and AI Site Assistant matches on keywords.', 'whitestudio-ai-site-assistant' ),
+			'networkError'          => __( 'Network error. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'endpointChange'        => __( 'Change the endpoint', 'whitestudio-ai-site-assistant' ),
+			'endpointHide'          => __( 'Hide the endpoint', 'whitestudio-ai-site-assistant' ),
+			'stateOn'               => __( 'On', 'whitestudio-ai-site-assistant' ),
+			'stateOff'              => __( 'Off', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
 	/** A short uppercase tag some services carry in the mockup grid. */
 	private function provider_badge( string $key ): string {
 		if ( 'openai' === $key ) {
-			return __( 'Recommended', 'ai-site-assistant-autopilot' );
+			return __( 'Recommended', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'openrouter' === $key ) {
-			return __( 'One key, many models', 'ai-site-assistant-autopilot' );
+			return __( 'One key, many models', 'whitestudio-ai-site-assistant' );
 		}
 
 		return '';
@@ -1217,20 +1222,21 @@ final class SettingsPage {
 		// Mockup trait lines where they are verifiable facts; neutral wording
 		// replaces marketing claims ("best", "lowest cost") nobody can check.
 		$traits = array(
-			'openai'     => __( 'Most widely supported', 'ai-site-assistant-autopilot' ),
-			'anthropic'  => __( 'Claude models', 'ai-site-assistant-autopilot' ),
-			'gemini'     => __( 'Generous free tier', 'ai-site-assistant-autopilot' ),
-			'deepseek'   => __( 'Reasoning focused', 'ai-site-assistant-autopilot' ),
-			'qwen'       => __( 'Alibaba Cloud models', 'ai-site-assistant-autopilot' ),
-			'mistral'    => __( 'EU-hosted', 'ai-site-assistant-autopilot' ),
-			'groq'       => __( 'Fast inference', 'ai-site-assistant-autopilot' ),
-			'openrouter' => __( 'One key, every vendor', 'ai-site-assistant-autopilot' ),
-			'perplexity' => __( 'Answers from live web', 'ai-site-assistant-autopilot' ),
-			'azure'      => __( 'Your own Azure deployments', 'ai-site-assistant-autopilot' ),
-			'aimlapi'    => __( '1000+ models, one key', 'ai-site-assistant-autopilot' ),
-			'novita'     => __( 'Open-weight models', 'ai-site-assistant-autopilot' ),
-			'edenai'     => __( 'Multi-vendor gateway', 'ai-site-assistant-autopilot' ),
-			'custom'     => __( 'Any OpenAI-compatible API', 'ai-site-assistant-autopilot' ),
+			'wordpress_ai' => __( 'No key stored by this plugin', 'whitestudio-ai-site-assistant' ),
+			'openai'       => __( 'Most widely supported', 'whitestudio-ai-site-assistant' ),
+			'anthropic'    => __( 'Claude models', 'whitestudio-ai-site-assistant' ),
+			'gemini'       => __( 'Generous free tier', 'whitestudio-ai-site-assistant' ),
+			'deepseek'     => __( 'Reasoning focused', 'whitestudio-ai-site-assistant' ),
+			'qwen'         => __( 'Alibaba Cloud models', 'whitestudio-ai-site-assistant' ),
+			'mistral'      => __( 'EU-hosted', 'whitestudio-ai-site-assistant' ),
+			'groq'         => __( 'Fast inference', 'whitestudio-ai-site-assistant' ),
+			'openrouter'   => __( 'One key, every vendor', 'whitestudio-ai-site-assistant' ),
+			'perplexity'   => __( 'Answers from live web', 'whitestudio-ai-site-assistant' ),
+			'azure'        => __( 'Your own Azure deployments', 'whitestudio-ai-site-assistant' ),
+			'aimlapi'      => __( '1000+ models, one key', 'whitestudio-ai-site-assistant' ),
+			'novita'       => __( 'Open-weight models', 'whitestudio-ai-site-assistant' ),
+			'edenai'       => __( 'Multi-vendor gateway', 'whitestudio-ai-site-assistant' ),
+			'custom'       => __( 'Any OpenAI-compatible API', 'whitestudio-ai-site-assistant' ),
 		);
 
 		if ( isset( $traits[ $key ] ) ) {
@@ -1238,8 +1244,8 @@ final class SettingsPage {
 		}
 
 		return 'gateway' === (string) ( $entry['group'] ?? '' )
-			? __( 'Provider gateway', 'ai-site-assistant-autopilot' )
-			: __( 'Direct provider endpoint', 'ai-site-assistant-autopilot' );
+			? __( 'Provider gateway', 'whitestudio-ai-site-assistant' )
+			: __( 'Direct provider endpoint', 'whitestudio-ai-site-assistant' );
 	}
 
 	/**
@@ -1248,7 +1254,7 @@ final class SettingsPage {
 	 */
 	private function save_advanced(): bool {
 		// Nonce and capability were verified by maybe_save(); each value is validated below.
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$existing = Settings::all();
 		$update   = array();
 
@@ -1281,21 +1287,21 @@ final class SettingsPage {
 		if ( ! empty( $_POST['clear_embedding_key'] ) ) {
 			Settings::set_embedding_key( '' );
 		} else {
-			$embed_key = trim( (string) wp_unslash( $_POST['embedding_api_key'] ?? '' ) );
+			$embed_key = trim( sanitize_text_field( wp_unslash( $_POST['embedding_api_key'] ?? '' ) ) );
 			if ( '' !== $embed_key ) {
 				Settings::set_embedding_key( $embed_key );
 			}
 		}
-		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		return true;
 	}
 
 	private function maybe_save(): bool {
-		if ( empty( $_POST['aisaautopilot_settings_nonce'] ) || ! current_user_can( 'manage_options' ) ) {
+		if ( empty( $_POST['wsaisa_settings_nonce'] ) || ! current_user_can( 'manage_options' ) ) {
 			return false;
 		}
-		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['aisaautopilot_settings_nonce'] ) ), 'aisaautopilot_settings_save' ) ) {
+		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['wsaisa_settings_nonce'] ) ), 'wsaisa_settings_save' ) ) {
 			return false;
 		}
 		// The advanced settings form saves only its own fields, never the AI service or its key.
@@ -1310,7 +1316,7 @@ final class SettingsPage {
 
 		// Nonce and capability are verified at the top of this method; each value
 		// below is validated against a fixed set or sanitised on the next line.
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$is_setup_wizard = ! empty( $_POST['setup_wizard'] );
 		$existing        = Settings::all();
 		$status          = ( 'publish' === sanitize_key( wp_unslash( $_POST['default_form_status'] ?? $existing['default_form_status'] ?? 'draft' ) ) ) ? 'publish' : 'draft';
@@ -1325,7 +1331,7 @@ final class SettingsPage {
 
 		$base_url                     = esc_url_raw( wp_unslash( $_POST['base_url'] ?? '' ) );
 		$model                        = sanitize_text_field( wp_unslash( $_POST['model'] ?? '' ) );
-		$api_key                      = trim( (string) wp_unslash( $_POST['api_key'] ?? '' ) );
+		$api_key                      = trim( sanitize_text_field( wp_unslash( $_POST['api_key'] ?? '' ) ) );
 		$clear_key                    = ! empty( $_POST['clear_api_key'] );
 		$previous_config              = self::saved_provider_test_config();
 		$config_changed               = $previous_config['base_url'] !== $base_url
@@ -1342,13 +1348,13 @@ final class SettingsPage {
 		);
 		$can_reuse_saved_verification = ! $config_changed && (int) get_option( self::VERIFIED_OPTION, 0 ) > 0;
 		if ( $is_setup_wizard && ! $can_reuse_saved_verification && ! self::has_matching_provider_test( $submitted_config ) ) {
-			$this->save_error = __( 'Test this exact provider, key and model before saving Setup.', 'ai-site-assistant-autopilot' );
+			$this->save_error = __( 'Test this exact provider, key and model before saving Setup.', 'whitestudio-ai-site-assistant' );
 			return false;
 		}
 
 		$temperature              = ( $is_setup_wizard && ! array_key_exists( 'temperature', $_POST ) )
 			? (float) ( $existing['temperature'] ?? 0.2 )
-			: max( 0.0, min( 1.0, (float) wp_unslash( $_POST['temperature'] ?? 0.2 ) ) );
+			: max( 0.0, min( 1.0, (float) sanitize_text_field( wp_unslash( $_POST['temperature'] ?? '0.2' ) ) ) );
 		$embeddings_enabled       = ( $is_setup_wizard && ! array_key_exists( 'embeddings_enabled', $_POST ) )
 			? ! empty( $existing['embeddings_enabled'] )
 			: ! empty( $_POST['embeddings_enabled'] );
@@ -1430,12 +1436,12 @@ final class SettingsPage {
 		if ( ! empty( $_POST['clear_embedding_key'] ) ) {
 			Settings::set_embedding_key( '' );
 		} else {
-			$embed_key = (string) wp_unslash( $_POST['embedding_api_key'] ?? '' );
+			$embed_key = sanitize_text_field( wp_unslash( $_POST['embedding_api_key'] ?? '' ) );
 			if ( '' !== trim( $embed_key ) ) {
 				Settings::set_embedding_key( $embed_key );
 			}
 		}
-		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		return true;
 	}

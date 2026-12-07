@@ -1,6 +1,6 @@
 <?php
 /**
- * Read-only local WordPress smoke test for AISAAutoPilot admin asset routing.
+ * Read-only local WordPress smoke test for AI Site Assistant admin asset routing.
  *
  * Each known slug must receive the shared shell and UI stylesheet, while only
  * its declared page script(s) are queued. This catches a missing enqueue before
@@ -11,9 +11,9 @@
 declare(strict_types=1);
 
 define( 'WP_ADMIN', true );
-require 'C:/xampp/htdocs/wp/wp-load.php';
+require ( getenv( 'WSAISA_WP_ROOT' ) ?: 'C:/xampp/htdocs/wp' ) . '/wp-load.php';
 
-use AISAAutoPilot\Admin\AdminMenu;
+use WSAISA\Admin\AdminMenu;
 
 wp_set_current_user( 1 );
 
@@ -49,18 +49,18 @@ foreach ( $routes as $slug => $files ) {
 	$_GET = array( 'page' => $slug );
 	wp_styles()->queue  = array();
 	wp_scripts()->queue = array();
-	$menu->enqueue_assets( 'test_page_aisaautopilot' );
+	$menu->enqueue_assets( 'test_page_wsaisa' );
 
 	$styles  = wp_styles();
 	$scripts = wp_scripts();
-	$expected_script_handles = array( 'aisaautopilot-shell' );
+	$expected_script_handles = array( 'wsaisa-shell' );
 	foreach ( $files as $file ) {
-		$expected_script_handles[] = 'aisaautopilot-' . pathinfo( $file, PATHINFO_FILENAME );
+		$expected_script_handles[] = 'wsaisa-' . pathinfo( $file, PATHINFO_FILENAME );
 	}
 
-	$has_common_assets = in_array( 'aisaautopilot-plus-jakarta-sans', $styles->queue, true )
-		&& in_array( 'aisaautopilot-ui', $styles->queue, true )
-		&& in_array( 'aisaautopilot-shell', $scripts->queue, true );
+	$has_common_assets = in_array( 'wsaisa-fonts', $styles->queue, true )
+		&& in_array( 'wsaisa-ui', $styles->queue, true )
+		&& in_array( 'wsaisa-shell', $scripts->queue, true );
 	$has_expected_scripts = array() === array_diff( $expected_script_handles, $scripts->queue );
 	$has_local_files = array_reduce(
 		$files,
@@ -69,7 +69,7 @@ foreach ( $routes as $slug => $files ) {
 		},
 		true
 	);
-	$has_shell_config = false !== strpos( (string) ( $scripts->get_data( 'aisaautopilot-shell', 'data' ) ?? '' ), 'AISAAutoPilotShellConfig' );
+	$has_shell_config = false !== strpos( (string) ( $scripts->get_data( 'wsaisa-shell', 'data' ) ?? '' ), 'WSAISAShellConfig' );
 
 	$passed = $has_common_assets && $has_expected_scripts && $has_local_files && $has_shell_config;
 	echo ( $passed ? 'PASS ' : 'FAIL ' ) . $slug . ' asset contract' . PHP_EOL;
@@ -79,9 +79,13 @@ foreach ( $routes as $slug => $files ) {
 	}
 }
 
-$font_src = (string) ( wp_styles()->registered['aisaautopilot-plus-jakarta-sans']->src ?? '' );
-$font_ok  = false !== strpos( $font_src, 'Plus+Jakarta+Sans' ) && false !== strpos( $font_src, 'JetBrains+Mono' );
-echo ( $font_ok ? 'PASS ' : 'FAIL ' ) . 'mockup font request includes sans and mono families' . PHP_EOL;
+$font_src = (string) ( wp_styles()->registered['wsaisa-fonts']->src ?? '' );
+$font_css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/fonts/fonts.css' );
+$font_ok  = 0 === strpos( $font_src, (string) WSAISA_URL )
+	&& false !== strpos( $font_css, "font-family: 'Plus Jakarta Sans'" )
+	&& false !== strpos( $font_css, "font-family: 'JetBrains Mono'" )
+	&& false === strpos( $font_css, '//' . 'fonts.' );
+echo ( $font_ok ? 'PASS ' : 'FAIL ' ) . 'bundled font stylesheet serves sans and mono families from the plugin folder' . PHP_EOL;
 if ( ! $font_ok ) {
 	$failures[] = 'font';
 }

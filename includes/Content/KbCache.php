@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Content;
+namespace WSAISA\Content;
 
 /**
  * Lightweight answer cache for the chat engine.
@@ -15,8 +15,8 @@ namespace AISAAutoPilot\Content;
  */
 final class KbCache {
 
-	private const OPTION      = 'aisaautopilot_kb_answer_cache';
-	private const VERSION_OPT = 'aisaautopilot_kb_version';
+	private const OPTION      = 'wsaisa_kb_answer_cache';
+	private const VERSION_OPT = 'wsaisa_kb_version';
 	private const MAX_KEEP    = 300;
 
 	/**

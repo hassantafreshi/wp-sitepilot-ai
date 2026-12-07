@@ -1,4 +1,4 @@
-/* global AISAAutoPilotAI */
+/* global WSAISAAI */
 /**
  * Channel-scoped controls for the mockup-aligned Answer Desk Human handoff tab.
  * Provider connection checks only run after an explicit administrator confirm.
@@ -9,7 +9,7 @@
 	var root = document.querySelector( '[data-sp-handoff-settings]' );
 	if ( ! root ) { return; }
 
-	var config = window.AISAAutoPilotAI || {};
+	var config = window.WSAISAAI || {};
 
 	function strings() { return config.i18n || {}; }
 

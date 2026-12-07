@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Tests;
+namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
-use AISAAutoPilot\Efb\EfbFormConverter;
+use WSAISA\Efb\EfbFormConverter;
 
 final class EfbFormConverterTest extends TestCase {
 
@@ -62,8 +62,8 @@ final class EfbFormConverterTest extends TestCase {
 					array( 'key' => 'when', 'type' => 'date', 'label' => 'Preferred date', 'settings' => array( 'minimum' => '1', 'maximum' => '2026-12-31' ) ),
 					array( 'key' => 'cv', 'type' => 'file', 'label' => 'CV', 'settings' => array( 'file_category' => 'document', 'max_file_size_mb' => 10 ) ),
 					array( 'key' => 'services', 'type' => 'multiselect', 'label' => 'Services', 'options' => array( 'Cut', 'Colour', 'Style', 'Wash' ), 'settings' => array( 'max_selections' => 3 ) ),
-					// Settings that belong to another type, or sit behind EFB's Pro
-					// padlock, must not be baked into a brand-new form.
+					// Settings that belong to another type must not be baked into a
+					// brand-new form; settings that do apply are written as asked.
 					array( 'key' => 'name', 'type' => 'text', 'label' => 'Full name', 'settings' => array( 'record_quality' => 'high', 'mobile_width' => 'half' ) ),
 				),
 			)
@@ -82,7 +82,7 @@ final class EfbFormConverterTest extends TestCase {
 		$this->assertSame( '3', $by['Services']['maxSelect'] );
 
 		$this->assertArrayNotHasKey( 'record_quality', $by['Full name'] );
-		$this->assertSame( '100', $by['Full name']['mobile_size'] );
+		$this->assertSame( '50', $by['Full name']['mobile_size'] );
 	}
 
 	public function test_step_breaks_split_the_form_into_pages(): void {

@@ -6,7 +6,7 @@
 
 ## نتیجهٔ مهندسی
 
-موکاپ یک سطح تخصصی واحد است، نه صفحهٔ یازدهم منوی AutoPilot. ساختار آن شامل header محصول، canvas فرم، پنل Form Assistant، وضعیت delivery، handoff به Easy Form Builder و نتیجهٔ created/shortcode است. مسیر فعلی افزونه سه مرحلهٔ واقعی compose → review → result، RESTهای `forms/plan` و `forms/execute`، proposal یک‌بارمصرف ۱۵ دقیقه‌ای و فرم native email-only دارد؛ بنابراین می‌توان ساختار موکاپ را بدون افزودن صفحهٔ اصلی تازه روی همین مسیر بازطراحی کرد.
+موکاپ یک سطح تخصصی واحد است، نه صفحهٔ یازدهم منوی AI Site Assistant. ساختار آن شامل header محصول، canvas فرم، پنل Form Assistant، وضعیت delivery، handoff به Easy Form Builder و نتیجهٔ created/shortcode است. مسیر فعلی افزونه سه مرحلهٔ واقعی compose → review → result، RESTهای `forms/plan` و `forms/execute`، proposal یک‌بارمصرف ۱۵ دقیقه‌ای و فرم native email-only دارد؛ بنابراین می‌توان ساختار موکاپ را بدون افزودن صفحهٔ اصلی تازه روی همین مسیر بازطراحی کرد.
 
 ## نگاشت قابلیت‌ها
 
@@ -35,7 +35,7 @@
 
 | قابلیت | محل نگهداری |
 |---|---|
-| فهرست همهٔ فرم‌های native | route پنهان `aisaautopilot-forms` حفظ شده است؛ روی سطح canonical موکاپ لینک اضافه نمایش داده نمی‌شود. |
+| فهرست همهٔ فرم‌های native | route پنهان `wsaisa-forms` حفظ شده است؛ روی سطح canonical موکاپ لینک اضافه نمایش داده نمی‌شود. |
 | ساختار JSON/Structure tab و mobile preview switch | در review حفظ می‌شود چون دادهٔ واقعی است؛ در گزارش visual به‌عنوان افزودهٔ محصول ثبت می‌شود. |
 | proposal expiry/action ID/risk details | در review واقعی حفظ می‌شود؛ برای امنیت approval لازم است. |
 | تنظیم publish پیش‌فرض و delivery diagnostic | Settings alias پنهان؛ روی canvas کنترل جعلی اضافه نمی‌شود. |

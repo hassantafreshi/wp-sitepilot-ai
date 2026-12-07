@@ -1,8 +1,8 @@
-/* global AISAAutoPilotKB */
+/* global WSAISAKB */
 ( function () {
 	'use strict';
 
-	var cfg = window.AISAAutoPilotKB || {};
+	var cfg = window.WSAISAKB || {};
 	var indexing = false;
 	var currentOffset = 0;
 	var currentPage = 1;
@@ -400,7 +400,7 @@
 
 	/* ── Confirm: the shared accessible dialog, native confirm only as a fallback ── */
 	function confirmAction( opts ) {
-		var shell = window.AISAAutoPilotShell;
+		var shell = window.WSAISAShell;
 		if ( shell && typeof shell.confirm === 'function' ) { return shell.confirm( opts ); }
 		return Promise.resolve( window.confirm( opts.title ) );
 	}
@@ -526,7 +526,7 @@
 	var formCount = 0;
 
 	function toast( message ) {
-		var shell = window.AISAAutoPilotShell;
+		var shell = window.WSAISAShell;
 		if ( shell && typeof shell.toast === 'function' ) { shell.toast( message ); }
 	}
 

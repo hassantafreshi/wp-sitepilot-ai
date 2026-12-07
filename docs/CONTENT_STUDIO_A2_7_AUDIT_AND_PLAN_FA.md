@@ -10,7 +10,7 @@
 
 ## ایرادهای اولویت صفر که پیش از UI رفع شدند
 
-1. endpoint یک surface می‌توانست proposal متعلق به connector دیگری را پیش از تشخیص اشتباه claim و حذف کند. اکنون `ActionStore::claim()` connector مورد انتظار را **پیش از** ساخت replay-lock یا حذف transient می‌سنجد؛ مسیرهای Content Studio، Form Composer، Easy Form Builder و Store Copilot connector خود را صریح می‌فرستند.
+1. endpoint یک surface می‌توانست proposal متعلق به connector دیگری را پیش از تشخیص اشتباه claim و حذف کند. اکنون `ActionStore::claim()` connector مورد انتظار را **پیش از** ساخت replay-lock یا حذف transient می‌سنجد؛ مسیرهای Content Studio، Form Composer، Easy Form Builder و Store Assistant connector خود را صریح می‌فرستند.
 2. Content Studio پیش از فراخوانی provider سقف مصرف را بررسی نمی‌کرد. اکنون `UsageTracker::is_exhausted()` بر اساس token خام (نه درصد گرد‌شدهٔ نمایشی) قرارداد مشترک cap است؛ `POST /content/plan` در حالت cap پرشده `429 / usage_cap_reached` می‌دهد و UI نیز CTA را صادقانه غیرفعال می‌کند.
 
 این دو اصلاح با تست unit، integration واقعی WordPress و فیلتر `pre_http_request` پوشش دارند؛ فیلتر provider را configured نشان می‌دهد اما اثبات می‌کند هنگام cap، تعداد کوشش HTTP دقیقاً صفر است.
@@ -28,7 +28,7 @@
 - `POST /content/plan` فقط با `manage_options`، Content Studio فعال، سقف مصرفِ باز و provider پیکربندی‌شده proposal می‌سازد.
 - `POST /content/execute` فقط action یک‌بارمصرفِ کاربر همان proposal با connector `content_draft` را claim می‌کند و فقط `post` یا `page` با status `draft` می‌سازد.
 - `ContentPlanValidator` عنوان، slug، body امن و meta description را دوباره در سرور بررسی می‌کند.
-- `ContentDraftExecutor` روی draft مالکیتی `_aisaautopilot_generated=1` می‌نویسد و رویداد `content.draft_created` را log می‌کند.
+- `ContentDraftExecutor` روی draft مالکیتی `_wsaisa_generated=1` می‌نویسد و رویداد `content.draft_created` را log می‌کند.
 - Form Composer و Native Forms حذف نمی‌شوند؛ فقط از تب‌های visible Studio بیرون می‌روند و از deep link قابل‌دسترسی می‌مانند.
 
 ## قابلیت‌های افزونه که موکاپ برایشان UI ندارد
@@ -69,15 +69,15 @@
 
 ## نتیجهٔ A2.7.1 — shell و IA canonical
 
-- URLهای canonical Studio اکنون روی یک route واحد هستند: `?page=aisaautopilot-form-builder&tab=write|templates|history`. header دقیقاً سه tab `Write`، `Templates` و `History` را به همان ترتیب موکاپ می‌سازد.
-- bookmarkهای قدیمی `mode=content`، `mode=templates` و alias `aisaautopilot-history` همچنان به surface متناظر می‌رسند. `mode=forms` نیز Form Composer را نگه می‌دارد، اما دیگر tab چهارم Studio نیست و در header مستقل خودش render می‌شود.
+- URLهای canonical Studio اکنون روی یک route واحد هستند: `?page=wsaisa-form-builder&tab=write|templates|history`. header دقیقاً سه tab `Write`، `Templates` و `History` را به همان ترتیب موکاپ می‌سازد.
+- bookmarkهای قدیمی `mode=content`، `mode=templates` و alias `wsaisa-history` همچنان به surface متناظر می‌رسند. `mode=forms` نیز Form Composer را نگه می‌دارد، اما دیگر tab چهارم Studio نیست و در header مستقل خودش render می‌شود.
 - assetها بر اساس view واقعی enqueue می‌شوند: Write/Templates فقط `content-studio.js`، History هیچ script مخصوص view نمی‌گیرد (فقط shell مشترک) و Form Composer فقط `form-builder.js`. در نتیجه اسکریپتِ صفحهٔ دیگر به surface اشتباه تزریق نمی‌شود.
 - CSS shell برای سه tab در ۳۹۰px grid منطقی و برای RTL با `inline-size`/`text-align:end` محافظت شد.
 - شواهد: `wordpress_content_studio_navigation_integration.php` **5/0**، asset smoke **19/0**، render smoke بدون error، browser QA با `fa_IR` واقعی در desktop/RTL/390px و `exit 0`، PHPUnit **133/439**، Phase-1 **45/0**، PHPStan **0** و PHPCS **124/124**.
 
 ## نتیجهٔ A2.7.2 — Write داده‌محور و draft-only
 
-- `ContentStudioReadModel` فقط `post` و `page` دارای marker مالکیتی `_aisaautopilot_generated=1` را می‌خواند؛ status، نوع، زمان و مقصد WordPress از دادهٔ واقعی می‌آیند و هیچ draft معمولی یا WooCommerce وارد فهرست نمی‌شود. surface Write دقیقاً سه ردیف اخیر را نشان می‌دهد.
+- `ContentStudioReadModel` فقط `post` و `page` دارای marker مالکیتی `_wsaisa_generated=1` را می‌خواند؛ status، نوع، زمان و مقصد WordPress از دادهٔ واقعی می‌آیند و هیچ draft معمولی یا WooCommerce وارد فهرست نمی‌شود. surface Write دقیقاً سه ردیف اخیر را نشان می‌دهد.
 - UI موکاپی Write اکنون به‌ترتیب شامل empty-state dashed با عرض ۵۲۰px، composer با عرض ۷۲۰px و ورودی ۷۸px، سه chip غیرعملیاتی Voice (`Learned from your site`، `Formal` و `Plain`)، CTA `Write a draft` و کارت `Recent drafts` است. دادهٔ نمونه یا state جعلی در فهرست نمایش داده نمی‌شود.
 - چرخهٔ واقعی و ایمن `plan → preview → تأیید صریح → WordPress draft` حفظ شد. preview و approval در موکاپ وجود ندارد، اما عمداً به‌عنوان اختلاف ایمنی باقی مانده‌اند؛ هیچ کنترل publish/autopublish اضافه نشده است. پاسخ `usage_cap_reached` اکنون composer را در مرورگر هم قفل می‌کند تا CTA قدیمی دوباره فعال نشود.
 - تست‌های محلی: read-model **2/0**، renderer Write **3/0**، قرارداد cap/connector **3/0**، navigation **5/0**، asset smoke **19/0**، render smoke **18 route**، `phase1_smoke.php` **8/0** و `wordpress_phase1_integration.php` **45/0** همگی پاس شدند. PHPStan **0 error**، PHPCS کامل **125/125** و PHPUnit **133 test / 439 assertion** هستند.
@@ -92,7 +92,7 @@
 
 ## نتیجهٔ A2.7.4 — History واقعی و CSV محدود/امن
 
-- `HistoryPage` دیگر Activity Log، فرم‌ها یا proposalهای کوتاه‌عمر را مخلوط نمی‌کند. `ContentStudioReadModel::history()` فقط `post/page`های دارای `_aisaautopilot_generated=1` را بر پایهٔ **زمان ایجاد** می‌خواند؛ post معمولی و نوع‌های دیگر وارد نمی‌شوند. draftهای تازه‌ای که `post_date_gmt` صفر دارند نیز با تاریخ محلی WordPress timestamp صحیح می‌گیرند.
+- `HistoryPage` دیگر Activity Log، فرم‌ها یا proposalهای کوتاه‌عمر را مخلوط نمی‌کند. `ContentStudioReadModel::history()` فقط `post/page`های دارای `_wsaisa_generated=1` را بر پایهٔ **زمان ایجاد** می‌خواند؛ post معمولی و نوع‌های دیگر وارد نمی‌شوند. draftهای تازه‌ای که `post_date_gmt` صفر دارند نیز با تاریخ محلی WordPress timestamp صحیح می‌گیرند.
 - کارت History ساختار موکاپ (header، زمان ۹۲px، what، metadata و state) را دارد، با layout logical و wrap موبایل. عنوان به مقصد WordPress واقعی لینک می‌شود و state/kind از post واقعی می‌آید. template، usage و قیمت حدس زده نمی‌شود.
 - `ContentStudioHistoryExport` یک endpoint مستقل `admin-post` با nonce action-specific و `manage_options` است. CSV فقط ستون‌های `created_at,title,destination,state,template,usage,edit_url` و حداکثر ۱۰۰ row markerدار دارد؛ prompt/body، credential و Activity Log عمومی خارج‌اند. cellهای آغازشونده با `= + - @` برای جلوگیری از spreadsheet formula injection خنثی می‌شوند.
 - شواهد: read-model **3/0**، export **3/0** (schema، marker-only و formula guard)، renderer **5/0** (empty state)، navigation **5/0**، assets **19/0**، render smoke **18 route** و Phase‑1 **45/0**. fixtureهای WordPress در `finally` و fixture/browser user موقت در `finally` پاک شدند.

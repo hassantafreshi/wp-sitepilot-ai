@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace AISAAutoPilot\Admin;
+namespace WSAISA\Admin;
 
 /**
- * Rendering primitives shared by every AISAAutoPilot admin screen.
+ * Rendering primitives shared by every AI Site Assistant admin screen.
  *
  * The icon set and the component markup are a direct transcription of
- * "UI wireframe/AI Site Assistant AutoPilot.dc.html" so the plugin and the wireframe stay
+ * "UI wireframe/WhiteStudio AI Site Assistant.dc.html" so the plugin and the wireframe stay
  * visually identical. Nothing here queries WordPress; callers pass data in.
  */
 final class Ui {
@@ -148,7 +148,7 @@ final class Ui {
 	public static function title( string $text, string $icon = '', bool $ai_badge = false ): void {
 		echo '<h1 class="sp-h1">';
 		if ( '' !== $icon ) {
-			echo self::icon( $icon, 26, 'grad' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup.
+			echo wp_kses( self::icon( $icon, 26, 'grad' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() );
 		}
 		echo '<span>' . esc_html( $text ) . '</span>';
 		if ( $ai_badge ) {
@@ -177,12 +177,12 @@ final class Ui {
 		$tone = (string) ( $state['tone'] ?? 'off' );
 		?>
 		<div class="sp-health">
-			<span class="sp-health__icon sp-health__icon--<?php echo esc_attr( $tone ); ?>"><?php echo self::icon( $icon, 19 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+			<span class="sp-health__icon sp-health__icon--<?php echo esc_attr( $tone ); ?>"><?php echo wp_kses( self::icon( $icon, 19 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<span class="sp-health__body">
 				<span class="sp-health__title"><?php echo esc_html( $title ); ?></span>
 				<span class="sp-health__note"><?php echo esc_html( (string) ( $state['note'] ?? '' ) ); ?></span>
 			</span>
-			<?php echo self::pill( (string) ( $state['badge'] ?? '' ), $tone ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in pill(). ?>
+			<?php echo wp_kses( self::pill( (string) ( $state['badge'] ?? '' ), $tone ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 		</div>
 		<?php
 	}
@@ -204,7 +204,7 @@ final class Ui {
 	public static function stat( string $icon, string $value, string $label, string $tone = '' ): void {
 		?>
 		<div class="sp-stat">
-			<span class="sp-stat__icon<?php echo '' !== $tone ? ' sp-stat__icon--' . esc_attr( $tone ) : ''; ?>"><?php echo self::icon( $icon, 24, 'currentColor', 1.8 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+			<span class="sp-stat__icon<?php echo esc_attr( '' !== $tone ? ' sp-stat__icon--' . $tone : '' ); ?>"><?php echo wp_kses( self::icon( $icon, 24, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<span class="sp-stat__body">
 				<span class="sp-stat__num<?php echo '' !== $tone && in_array( $tone, array( 'ok', 'err' ), true ) ? ' sp-stat__num--' . esc_attr( $tone ) : ''; ?>"><?php echo esc_html( $value ); ?></span>
 				<span class="sp-stat__label"><?php echo esc_html( $label ); ?></span>
@@ -217,7 +217,7 @@ final class Ui {
 	public static function metric( string $icon, string $value, string $label, bool $as_text = false ): void {
 		?>
 		<div class="sp-card sp-metric">
-			<span class="sp-metric__icon"><?php echo self::icon( $icon, 22, 'grad' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+			<span class="sp-metric__icon"><?php echo wp_kses( self::icon( $icon, 22, 'grad' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<span class="sp-metric__num<?php echo $as_text ? ' sp-metric__num--text' : ''; ?>"><?php echo esc_html( $value ); ?></span>
 			<span class="sp-metric__label"><?php echo esc_html( $label ); ?></span>
 		</div>
@@ -248,7 +248,7 @@ final class Ui {
 	public static function alert( string $tone, string $icon, string $html ): void {
 		?>
 		<div class="sp-alert sp-alert--<?php echo esc_attr( $tone ); ?>">
-			<?php echo self::icon( $icon, 20, 'currentColor', 1.8 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?>
+			<?php echo wp_kses( self::icon( $icon, 20, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 			<span><?php echo wp_kses_post( $html ); ?></span>
 		</div>
 		<?php
@@ -256,7 +256,7 @@ final class Ui {
 
 	/** Breadcrumb trail. Items are [label, url|null]. */
 	public static function crumbs( array $items ): void {
-		echo '<nav class="sp-crumbs" aria-label="' . esc_attr__( 'Breadcrumb', 'ai-site-assistant-autopilot' ) . '">';
+		echo '<nav class="sp-crumbs" aria-label="' . esc_attr__( 'Breadcrumb', 'whitestudio-ai-site-assistant' ) . '">';
 		$last = count( $items ) - 1;
 		foreach ( $items as $i => $item ) {
 			list($label, $url) = array_pad( (array) $item, 2, null );
@@ -286,22 +286,25 @@ final class Ui {
 	/**
 	 * Emit a payload for JavaScript as an application/json script block.
 	 *
-	 * The HEX flags matter: without them an encoded value containing "</script>"
-	 * would close the block early and turn data into markup. JSON.parse decodes
-	 * the escapes transparently, so the reading side is unchanged.
+	 * Printed through wp_print_inline_script_tag(). JSON_HEX_TAG and
+	 * JSON_HEX_AMP add escaping on top of wp_json_encode()'s defaults, so a
+	 * value containing "</script>" or "<!--" can never end the block early.
+	 * JSON.parse decodes the escapes transparently.
 	 *
 	 * @param array<string, mixed> $data
 	 */
 	public static function json_script( string $id, array $data ): void {
-		$json = wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE );
+		$json = wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP );
 		if ( false === $json ) {
 			$json = '{}';
 		}
 
-		printf(
-			'<script type="application/json" id="%s">%s</script>',
-			esc_attr( $id ),
-			$json // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON, with tag/quote characters hex-escaped above.
+		wp_print_inline_script_tag(
+			$json,
+			array(
+				'type' => 'application/json',
+				'id'   => $id,
+			)
 		);
 	}
 
@@ -311,7 +314,7 @@ final class Ui {
 		<div id="sp-toast" class="sp-toast" role="status" aria-live="polite" hidden></div>
 		<div id="sp-busy" class="sp-busy" hidden>
 			<span class="sp-spinner sp-spinner--lg"></span>
-			<span id="sp-busy-label"><?php esc_html_e( 'Working…', 'ai-site-assistant-autopilot' ); ?></span>
+			<span id="sp-busy-label"><?php esc_html_e( 'Working…', 'whitestudio-ai-site-assistant' ); ?></span>
 		</div>
 		<?php
 	}
@@ -356,7 +359,7 @@ final class Ui {
 							<span><?php echo esc_html( $chip_label ); ?></span>
 						</div>
 					<?php endif; ?>
-					<a class="sp-pagebar__btn" href="<?php echo esc_url( $conn_url ); ?>"><?php esc_html_e( 'Connection', 'ai-site-assistant-autopilot' ); ?></a>
+					<a class="sp-pagebar__btn" href="<?php echo esc_url( $conn_url ); ?>"><?php esc_html_e( 'Connection', 'whitestudio-ai-site-assistant' ); ?></a>
 					<?php if ( ! empty( $action['label'] ) ) : ?>
 						<?php if ( 'button' === (string) ( $action['type'] ?? 'link' ) ) : ?>
 							<button
@@ -376,7 +379,7 @@ final class Ui {
 				</div>
 			</div>
 			<?php if ( array() !== $subtabs ) : ?>
-				<nav class="sp-subtabs" aria-label="<?php esc_attr_e( 'Page sections', 'ai-site-assistant-autopilot' ); ?>">
+				<nav class="sp-subtabs" aria-label="<?php esc_attr_e( 'Page sections', 'whitestudio-ai-site-assistant' ); ?>">
 					<?php foreach ( $subtabs as $tab ) : ?>
 						<?php $tab = (array) $tab; ?>
 						<a
@@ -407,7 +410,7 @@ final class Ui {
 		}
 		?>
 		<div class="sp-banner sp-banner--<?php echo esc_attr( $tone ); ?>" data-sp-banner="<?php echo esc_attr( $id ); ?>">
-			<span class="sp-banner__icon" aria-hidden="true"><?php echo self::icon( 'warning', 17, 'currentColor', 2.1 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+			<span class="sp-banner__icon" aria-hidden="true"><?php echo wp_kses( self::icon( 'warning', 17, 'currentColor', 2.1 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<div class="sp-banner__body">
 				<div class="sp-banner__title"><?php echo esc_html( $title ); ?></div>
 				<p class="sp-banner__text"><?php echo esc_html( $body ); ?></p>
@@ -415,28 +418,28 @@ final class Ui {
 			<?php if ( '' !== $cta_label ) : ?>
 				<a class="sp-banner__cta" href="<?php echo esc_url( $cta_url ); ?>" <?php echo '' !== $cta_id ? 'id="' . esc_attr( $cta_id ) . '"' : ''; ?>><?php echo esc_html( $cta_label ); ?></a>
 			<?php endif; ?>
-			<button type="button" class="sp-banner__dismiss" aria-label="<?php esc_attr_e( 'Dismiss', 'ai-site-assistant-autopilot' ); ?>">&times;</button>
+			<button type="button" class="sp-banner__dismiss" aria-label="<?php esc_attr_e( 'Dismiss', 'whitestudio-ai-site-assistant' ); ?>">&times;</button>
 		</div>
 		<?php
 	}
 
 	/**
-	 * The running-job bar host. Hidden until `AISAAutoPilotShell.job.start()`.
+	 * The running-job bar host. Hidden until `WSAISAShell.job.start()`.
 	 * Label, ETA and percent are filled by JS; pause/stop dispatch events the
 	 * running batch loop listens to.
 	 */
 	public static function jobbar(): void {
 		?>
 		<div class="sp-jobbar" id="sp-jobbar" hidden>
-			<span class="sp-jobbar__spin" aria-hidden="true"><?php echo self::icon( 'refresh', 19, '#202a8d', 2.2 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?></span>
+			<span class="sp-jobbar__spin" aria-hidden="true"><?php echo wp_kses( self::icon( 'refresh', 19, '#202a8d', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<div class="sp-jobbar__body">
 				<div class="sp-jobbar__label" id="sp-jobbar-label"></div>
 				<div class="sp-jobbar__eta" id="sp-jobbar-eta"></div>
 				<span class="sp-jobbar__track" aria-hidden="true"><span class="sp-jobbar__fill" id="sp-jobbar-fill"></span></span>
 			</div>
 			<div class="sp-jobbar__btns">
-				<button type="button" class="sp-jobbar__btn" id="sp-jobbar-pause"><?php esc_html_e( 'Pause', 'ai-site-assistant-autopilot' ); ?></button>
-				<button type="button" class="sp-jobbar__btn" id="sp-jobbar-stop"><?php esc_html_e( 'Stop', 'ai-site-assistant-autopilot' ); ?></button>
+				<button type="button" class="sp-jobbar__btn" id="sp-jobbar-pause"><?php esc_html_e( 'Pause', 'whitestudio-ai-site-assistant' ); ?></button>
+				<button type="button" class="sp-jobbar__btn" id="sp-jobbar-stop"><?php esc_html_e( 'Stop', 'whitestudio-ai-site-assistant' ); ?></button>
 			</div>
 			<span class="sp-jobbar__pct" id="sp-jobbar-pct">0%</span>
 		</div>
@@ -453,11 +456,11 @@ final class Ui {
 				<span class="sp-help"><?php echo esc_html( $note ); ?></span>
 			</span>
 			<div class="sp-slot<?php echo $filled ? ' is-filled' : ''; ?>" data-sp-slot="<?php echo esc_attr( $id ); ?>">
-				<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" aria-label="<?php echo esc_attr( $title ); ?>" />
+				<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="<?php echo esc_attr( $title ); ?>" />
 				<input type="hidden" name="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $value ); ?>" data-sp-slot-value />
-				<span class="sp-slot__ph"><?php echo self::icon( 'image', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup. ?><span><?php esc_html_e( 'Drop a PNG', 'ai-site-assistant-autopilot' ); ?></span></span>
+				<span class="sp-slot__ph"><?php echo wp_kses( self::icon( 'image', 20 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span><?php esc_html_e( 'Drop a PNG', 'whitestudio-ai-site-assistant' ); ?></span></span>
 				<img src="<?php echo esc_attr( $value ); ?>" alt="" <?php echo $filled ? '' : 'hidden'; ?> data-sp-slot-img />
-				<button type="button" class="sp-slot__clear" aria-label="<?php esc_attr_e( 'Remove image', 'ai-site-assistant-autopilot' ); ?>">&times;</button>
+				<button type="button" class="sp-slot__clear" aria-label="<?php esc_attr_e( 'Remove image', 'whitestudio-ai-site-assistant' ); ?>">&times;</button>
 			</div>
 		</div>
 		<?php

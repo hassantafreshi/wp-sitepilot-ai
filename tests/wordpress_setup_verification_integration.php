@@ -7,20 +7,20 @@
  */
 declare(strict_types=1);
 
-$wp_root = getenv( 'AISAAUTOPILOT_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
+$wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
-use AISAAutoPilot\Admin\SettingsPage;
-use AISAAutoPilot\Api\CopilotController;
-use AISAAutoPilot\Core\Settings;
-use AISAAutoPilot\Core\WpConnectors;
+use WSAISA\Admin\SettingsPage;
+use WSAISA\Api\CopilotController;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
 
 wp_set_current_user( 1 );
 
 $checks  = array();
 $missing = new stdClass();
 
-$test_transient = 'aisaautopilot_provider_test_' . get_current_user_id();
+$test_transient = 'wsaisa_provider_test_' . get_current_user_id();
 $option_names   = array(
 	Settings::OPTION,
 	Settings::KEY_OPTION,
@@ -60,7 +60,7 @@ $candidate = array(
 
 $save = static function ( array $config, bool $wizard = false, array $extra = array() ): bool {
 	$_POST = array(
-		'aisaautopilot_settings_nonce' => wp_create_nonce( 'aisaautopilot_settings_save' ),
+		'wsaisa_settings_nonce' => wp_create_nonce( 'wsaisa_settings_save' ),
 		'provider'                     => $config['provider'],
 		'base_url'                     => $config['base_url'],
 		'model'                        => $config['model'],
