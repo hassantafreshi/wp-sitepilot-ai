@@ -53,7 +53,7 @@ Everything in this first version:
   token budget that stops requests once it is reached.
 * Activity log of plans, approvals and executions, with API keys and tokens
   redacted.
-* Full right-to-left support and a complete Persian translation. The interface
+* Translation-ready with full right-to-left support. The interface
   uses CSS logical properties rather than a mirrored stylesheet, and the
   visitor panel and public forms declare their own text direction.
 
@@ -273,7 +273,7 @@ editable text; nothing is sent until you press Send.
 * Content Studio drafts, Form Studio forms, native email-only forms, and the
   Easy Form Builder assistant.
 * Usage and cost tracking with an optional monthly token budget.
-* Complete Persian translation and right-to-left layout.
+* Translation-ready, with a right-to-left layout.
 * Uninstall removes the plugin's tables, options and transients and leaves your
   posts, forms and drafts in place.
 

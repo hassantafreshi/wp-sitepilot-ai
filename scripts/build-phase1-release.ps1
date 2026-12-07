@@ -27,39 +27,6 @@ if ($header -notmatch '(?m)^ \* Version: ([0-9.]+)$') {
 $version = $Matches[1]
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
-$poFile = Join-Path $source 'languages\whitestudio-ai-site-assistant-fa_IR.po'
-$moFile = Join-Path $source 'languages\whitestudio-ai-site-assistant-fa_IR.mo'
-$msgfmtCandidates = @()
-if ($env:ProgramFiles) {
-	$msgfmtCandidates += Join-Path $env:ProgramFiles 'Git\usr\bin\msgfmt.exe'
-}
-if (${env:ProgramFiles(x86)}) {
-	$msgfmtCandidates += Join-Path ${env:ProgramFiles(x86)} 'Poedit\GettextTools\bin\msgfmt.exe'
-}
-$msgfmt = $msgfmtCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-# The MO that ships must be the one QA ran against, and scripts/compile-mo.php is
-# its only writer (WordPress' own POMO classes). So the PO is validated into a
-# throwaway file here instead of overwriting languages\*.mo: compiling with
-# msgfmt produced a different, hash-tabled MO and silently changed the worktree.
-if ( (Test-Path -LiteralPath $poFile) -and $msgfmt ) {
-	$moCheck = Join-Path ([System.IO.Path]::GetTempPath()) ('wsaisa-mo-check-' + [System.Guid]::NewGuid().ToString('N') + '.mo')
-	try {
-		& $msgfmt --check --output-file $moCheck $poFile
-		if ($LASTEXITCODE -ne 0) {
-			throw 'The Persian translation file does not compile.'
-		}
-	}
-	finally {
-		if (Test-Path -LiteralPath $moCheck) { Remove-Item -LiteralPath $moCheck -Force }
-	}
-	if (-not (Test-Path -LiteralPath $moFile)) {
-		throw "The compiled translation is missing: $moFile. Run scripts/compile-mo.php."
-	}
-	if ((Get-Item -LiteralPath $moFile).LastWriteTimeUtc -lt (Get-Item -LiteralPath $poFile).LastWriteTimeUtc) {
-		throw "The compiled translation is older than the PO file. Run scripts/compile-mo.php before building."
-	}
-}
-
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) "whitestudio-ai-site-assistant-build-$stamp"
 $packageRoot = Join-Path $stage 'whitestudio-ai-site-assistant'
@@ -68,7 +35,9 @@ New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
 # 'test-artifacts' holds QA screenshots and gate logs written next to the source
 # by the agent tooling; '.claude' holds agent configuration. Neither belongs in a
 # release, and both are excluded here rather than deleted from the worktree.
-$excludedDirectories = @('.git', '.github', '.claude', 'vendor', 'node_modules', 'tests', 'docs', 'scripts', 'dist', 'test-artifacts', '.phpstan.cache', '.phpunit.cache')
+# 'languages' stays in the repository for local testing only: translations ship
+# through translate.wordpress.org language packs, not inside the release ZIP.
+$excludedDirectories = @('.git', '.github', '.claude', 'vendor', 'node_modules', 'tests', 'docs', 'scripts', 'dist', 'test-artifacts', 'languages', '.phpstan.cache', '.phpunit.cache')
 # Plugin Check rejects hidden files and any markdown in the plugin root other
 # than the ones WordPress.org expects, so those are excluded here too.
 # 'handoff.md' is the session state file kept in the plugin root; without it here
@@ -133,7 +102,7 @@ try {
 		throw "Release archive has unexpected files in the plugin root: $($unexpected -join ', ')"
 	}
 
-	$forbidden = $entries | Where-Object { $_ -match '(^|/)(vendor|node_modules|tests|docs|scripts|dist|test-artifacts|\.git|\.github|\.claude|\.phpstan\.cache|\.phpunit\.cache)(/|$)' }
+	$forbidden = $entries | Where-Object { $_ -match '(^|/)(vendor|node_modules|tests|docs|scripts|dist|test-artifacts|languages|\.git|\.github|\.claude|\.phpstan\.cache|\.phpunit\.cache)(/|$)' }
 	if ($forbidden) {
 		throw "Release archive contains development files: $($forbidden -join ', ')"
 	}

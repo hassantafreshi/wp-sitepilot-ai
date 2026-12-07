@@ -89,10 +89,10 @@ final class Plugin {
 	 * Load the plugin's bundled translations.
 	 *
 	 * WordPress.org language packs load on their own since 4.6, so there is no
-	 * load_plugin_textdomain() call here. The explicit load_textdomain() below is
-	 * still needed for the Persian catalogue we ship ourselves, which WordPress
-	 * does not know about, and which also has to resolve when the plugin sits in
-	 * a versioned or test directory.
+	 * load_plugin_textdomain() call here. The release ZIP ships no catalogues;
+	 * the explicit load_textdomain() below only picks up a development copy in
+	 * languages/ (kept in the repository for local testing) and is a no-op when
+	 * that folder is absent.
 	 */
 	private function load_translations(): void {
 		$domain = 'whitestudio-ai-site-assistant';
