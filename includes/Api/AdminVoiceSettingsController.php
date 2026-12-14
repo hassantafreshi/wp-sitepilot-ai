@@ -6,11 +6,10 @@ namespace WSAISA\Api;
 use WSAISA\Core\Settings;
 
 /**
- * Restricted updates for the real browser-mediated voice controls.
+ * Updates for the Answer Desk voice controls.
  *
- * This deliberately does not promise or configure a provider realtime audio
- * stream. The public widget currently records one short clip for STT and can
- * optionally speak a completed text answer through the visitor's browser.
+ * The visitor widget records one short clip for transcription and can speak a
+ * completed text answer through the visitor's browser.
  */
 final class AdminVoiceSettingsController {
 

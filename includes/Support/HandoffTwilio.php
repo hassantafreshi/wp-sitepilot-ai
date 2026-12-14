@@ -31,44 +31,32 @@ class HandoffTwilio {
 		$widget = Settings::get( 'widget', array() );
 		return is_array( $widget ) ? (string) ( $widget['handoff_twilio_to'] ?? '' ) : ''; }
 
-	/** Get Message Service SID (optional). */
-	public function get_msg_svc(): string {
-		$widget = Settings::get( 'widget', array() );
-		return is_array( $widget ) ? (string) ( $widget['handoff_twilio_msg_svc'] ?? '' ) : ''; }
-
 	public function is_configured(): bool {
 		return '' !== $this->get_sid() && '' !== $this->get_token() && '' !== $this->get_from() && '' !== $this->get_to();
 	}
 
-	public function send( string $text, string $pdf_url = '' ): array {
+	public function send( string $text ): array {
 		if ( ! $this->is_configured() ) {
 			return array(
 				'ok'    => false,
 				'error' => 'Twilio not configured.',
 			);}
-		$sid     = $this->get_sid();
-		$token   = $this->get_token();
-		$from    = $this->get_from();
-		$to      = $this->get_to();
-		$msg_svc = $this->get_msg_svc();
-		$chunks  = $this->split_message( $text );
-		$result  = array(
+		$sid    = $this->get_sid();
+		$token  = $this->get_token();
+		$from   = $this->get_from();
+		$to     = $this->get_to();
+		$chunks = $this->split_message( $text );
+		$result = array(
 			'ok'           => true,
 			'message_sids' => array(),
 		);
 		foreach ( $chunks as $i => $chunk ) {
 			try {
-				$body = array(
+				$body     = array(
 					'To'   => $to,
 					'From' => $from,
 					'Body' => mb_substr( $chunk, 0, 1600 ),
 				);
-				if ( '' !== $msg_svc ) {
-					$body['MessagingServiceSid'] = $msg_svc;
-					unset( $body['From'] );}
-				// Append PDF as media URL if provided (first message only).
-				if ( 0 === $i && '' !== $pdf_url ) {
-					$body['MediaUrl'] = $pdf_url;}
 				$auth     = base64_encode( "{$sid}:{$token}" );
 				$response = wp_remote_post(
 					self::API_BASE . "/{$sid}/Messages.json",
@@ -155,12 +143,13 @@ class HandoffTwilio {
 		if ( '' === $sid || '' === $token ) {
 			return array(
 				'ok'      => false,
-				'message' => 'Twilio not configured.',
+				'message' => __( 'Twilio not configured.', 'whitestudio-ai-site-assistant' ),
 			);}
 		try {
 			$auth     = base64_encode( "{$sid}:{$token}" );
 			$response = wp_remote_get(
-				self::API_BASE . "/{$sid}/Accounts/{$sid}.json",
+				// API_BASE already ends in /Accounts, so the account resource is API_BASE/{sid}.json.
+				self::API_BASE . '/' . rawurlencode( $sid ) . '.json',
 				array(
 					'timeout'            => self::TIMEOUT,
 					'headers'            => array( 'Authorization' => "Basic {$auth}" ),
@@ -171,19 +160,36 @@ class HandoffTwilio {
 			if ( is_wp_error( $response ) ) {
 				return array(
 					'ok'      => false,
-					'message' => 'Network: ' . $response->get_error_message(),
+					'message' => sprintf(
+						/* translators: %s: network error message. */
+						__( 'Network error: %s', 'whitestudio-ai-site-assistant' ),
+						$response->get_error_message()
+					),
 				);}
 			$code = wp_remote_retrieve_response_code( $response );
 			$body = json_decode( wp_remote_retrieve_body( $response ), true );
 			if ( 200 === $code ) {
+				$name = is_array( $body ) && ! empty( $body['friendly_name'] ) ? sanitize_text_field( (string) $body['friendly_name'] ) : 'Twilio';
+				$type = is_array( $body ) && ! empty( $body['type'] ) ? sanitize_text_field( (string) $body['type'] ) : '';
 				return array(
 					'ok'      => true,
-					'message' => 'Connected as ' . ( $body['friendly_name'] ?? 'Twilio' ) . ' (' . ( $body['type'] ?? 'trial' ) . ')',
+					'message' => '' !== $type
+						? sprintf(
+							/* translators: 1: Twilio account name, 2: account type as reported by Twilio. */
+							__( 'Connected as %1$s (%2$s)', 'whitestudio-ai-site-assistant' ),
+							$name,
+							$type
+						)
+						: sprintf(
+							/* translators: %s: Twilio account name. */
+							__( 'Connected as %s', 'whitestudio-ai-site-assistant' ),
+							$name
+						),
 				);}
 			if ( 401 === $code ) {
 				return array(
 					'ok'      => false,
-					'message' => 'Invalid Twilio credentials.',
+					'message' => __( 'Invalid Twilio credentials.', 'whitestudio-ai-site-assistant' ),
 				);}
 			return array(
 				'ok'      => false,

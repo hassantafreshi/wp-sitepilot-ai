@@ -51,7 +51,7 @@ try {
 			'title'                        => 'Keep this title',
 			'conversation_logging_enabled' => true,
 			'conversation_notice'          => 'Keep this notice',
-			'voice_name'                   => 'Keep this voice',
+			'subtitle'                     => 'Keep this subtitle',
 			'handoff_text'                 => 'Keep this handoff text',
 			'suggestions'                  => array( 'Keep this suggestion' ),
 		)

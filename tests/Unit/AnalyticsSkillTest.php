@@ -53,4 +53,15 @@ class AnalyticsSkillTest extends TestCase {
 		$this->assertFalse( $result['ok'] );
 		$this->assertArrayHasKey( 'error', $result );
 	}
+
+	/**
+	 * Only the summary used by the Store insights panel remains.
+	 */
+	public function test_unused_reports_are_removed(): void {
+		$this->assertFalse( method_exists( $this->skill, 'customer_history' ) );
+		$this->assertFalse( method_exists( $this->skill, 'category_breakdown' ) );
+		// The insights summary is month-only; no unused period branches remain.
+		$this->assertSame( 0, ( new \ReflectionMethod( $this->skill, 'sales_report' ) )->getNumberOfParameters() );
+		$this->assertSame( 1, ( new \ReflectionMethod( $this->skill, 'top_products' ) )->getNumberOfParameters() );
+	}
 }

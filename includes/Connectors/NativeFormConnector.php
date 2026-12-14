@@ -17,11 +17,11 @@ final class NativeFormConnector implements ConnectorInterface {
 	public const POST_TYPE = 'wsaisa_form';
 
 	/**
-	 * Submission post type.
+	 * Legacy submission post type name.
 	 *
-	 * `register_post_type()` rejects names longer than 20 characters, so this is
-	 * deliberately `_entry` rather than the longer `_submission`: the prefix
-	 * alone is 13 characters and `wsaisa_submission` would be 24.
+	 * Submissions are emailed and never stored, so this type is not
+	 * registered. The name is kept only so the rebrand migration can map old
+	 * `sitepilot_submission` rows onto it.
 	 */
 	public const SUBMISSION_TYPE = 'wsaisa_entry';
 
@@ -55,8 +55,14 @@ final class NativeFormConnector implements ConnectorInterface {
 			$errors[] = __( 'The form has no fields.', 'whitestudio-ai-site-assistant' );
 			$fields   = array();
 		}
-		if ( count( $fields ) > FormPlanSchema::MAX_FIELDS ) {
-			$errors[] = sprintf( /* translators: %d: maximum number of fields. */ __( 'A AI Site Assistant Form can contain at most %d fields.', 'whitestudio-ai-site-assistant' ), FormPlanSchema::MAX_FIELDS );
+		$max_fields = FormPlanSchema::max_fields();
+		if ( count( $fields ) > $max_fields ) {
+			$errors[] = sprintf(
+				/* translators: 1: number of fields in the plan, 2: largest accepted number of fields. */
+				__( 'The plan has %1$d fields; one form accepts up to %2$d. Split it into smaller forms or remove some fields.', 'whitestudio-ai-site-assistant' ),
+				count( $fields ),
+				$max_fields
+			);
 		}
 
 		foreach ( $fields as $field ) {
@@ -129,7 +135,7 @@ final class NativeFormConnector implements ConnectorInterface {
 	}
 
 	/**
-	 * Register the form + submission post types. Called on init and activation.
+	 * Register the form post type. Called on init and activation.
 	 */
 	public static function register_post_types(): void {
 		if ( ! post_type_exists( self::POST_TYPE ) ) {
@@ -144,19 +150,6 @@ final class NativeFormConnector implements ConnectorInterface {
 					'capabilities'    => array( 'create_posts' => 'do_not_allow' ),
 					'capability_type' => 'post',
 					'map_meta_cap'    => true,
-				)
-			);
-		}
-
-		if ( ! post_type_exists( self::SUBMISSION_TYPE ) ) {
-			register_post_type(
-				self::SUBMISSION_TYPE,
-				array(
-					'label'        => __( 'Form Submissions', 'whitestudio-ai-site-assistant' ),
-					'public'       => false,
-					'show_ui'      => true,
-					'show_in_menu' => false,
-					'supports'     => array( 'title' ),
 				)
 			);
 		}

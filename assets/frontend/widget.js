@@ -472,10 +472,6 @@
 		utterance.rate = 1.0;
 		utterance.pitch = 1.0;
 		utterance.lang = document.documentElement.lang || 'en-US';
-		if (cfg.voiceName) {
-			var v = (synth.getVoices() || []).find(function (vv) { return vv.name === cfg.voiceName; });
-			if (v) utterance.voice = v;
-		}
 		// Each span knows where it starts in the spoken string, so the word being read is the
 		// word that lights up. (Before T10 every span was compared against offset 0, so only
 		// the first word ever highlighted.)
@@ -654,8 +650,8 @@
 	}
 
 	/**
-	 * The inline overflow of <html> and <body> is snapshotted before the lock and written
-	 * back exactly as it was; without a snapshot the unlock does nothing. Overflow keeps
+	 * The inline overflow of <html> and <body> is snapshotted before scrolling is frozen and written
+	 * back exactly as it was; without a snapshot the restore does nothing. Overflow keeps
 	 * the page where it was, so closing the chat never jumps the visitor to the top.
 	 */
 	function lockPageScroll(lock) {

@@ -5,17 +5,19 @@ namespace WSAISA\Connectors;
 use WSAISA\Logging\Logger;
 
 /**
- * WooCommerce Analytics Skill.
+ * Read-only WooCommerce store insights for Store Assistant.
  *
- * Capabilities:
- * - Sales reports (daily/weekly/monthly/yearly)
- * - Top selling products
- * - Low stock alerts
- * - Customer purchase history
- * - Revenue by category
- * - Order status breakdown
+ * Builds the store insights summary: sales this month, the best-selling
+ * products this month, and products with low stock. Full reports stay in
+ * WooCommerce > Analytics.
  */
 class WooCommerceAnalyticsSkill {
+
+	/** How long the store insights summary is cached: ten minutes, in seconds. */
+	private const CACHE_TTL = 600;
+
+	/** Transient that holds the cached summary. */
+	private const CACHE_KEY = 'wsaisa_store_insights';
 
 	private Logger $logger;
 
@@ -31,12 +33,12 @@ class WooCommerceAnalyticsSkill {
 	}
 
 	/**
-	 * Get sales report for a period.
+	 * Get the sales report for the current month (paid orders: processing and
+	 * completed).
 	 *
-	 * @param string $period day|week|month|year
 	 * @return array{ok:bool, report?:array, error?:string}
 	 */
-	public function sales_report( string $period = 'month' ): array {
+	public function sales_report(): array {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
@@ -45,33 +47,14 @@ class WooCommerceAnalyticsSkill {
 		}
 
 		try {
-			$now     = current_datetime()->getTimestamp();
-			$periods = array(
-				'day'   => array(
-					'from'  => wp_date( 'Y-m-d', $now ),
-					'to'    => wp_date( 'Y-m-d', $now ),
-					'label' => __( 'Today', 'whitestudio-ai-site-assistant' ),
-				),
-				'week'  => array(
-					'from'  => wp_date( 'Y-m-d', strtotime( '-7 days', $now ) ),
-					'to'    => wp_date( 'Y-m-d', $now ),
-					'label' => __( 'Last 7 days', 'whitestudio-ai-site-assistant' ),
-				),
-				'month' => array(
-					'from'  => wp_date( 'Y-m-01', $now ),
-					'to'    => wp_date( 'Y-m-d', $now ),
-					'label' => __( 'This month', 'whitestudio-ai-site-assistant' ),
-				),
-				'year'  => array(
-					'from'  => wp_date( 'Y-01-01', $now ),
-					'to'    => wp_date( 'Y-m-d', $now ),
-					'label' => __( 'This year', 'whitestudio-ai-site-assistant' ),
-				),
+			$now = current_datetime()->getTimestamp();
+			$p   = array(
+				'from'  => wp_date( 'Y-m-01', $now ),
+				'to'    => wp_date( 'Y-m-d', $now ),
+				'label' => __( 'This month', 'whitestudio-ai-site-assistant' ),
 			);
 
-			$p = $periods[ $period ] ?? $periods['month'];
-
-			// Get all orders in period.
+			// Get all paid orders this month.
 			$orders = wc_get_orders(
 				array(
 					'date_created' => $p['from'] . '...' . $p['to'],
@@ -108,7 +91,7 @@ class WooCommerceAnalyticsSkill {
 			return array(
 				'ok'     => true,
 				'report' => array(
-					'period'        => $period,
+					'period'        => 'month',
 					'label'         => $p['label'],
 					'from'          => $p['from'],
 					'to'            => $p['to'],
@@ -131,13 +114,12 @@ class WooCommerceAnalyticsSkill {
 	}
 
 	/**
-	 * Get top selling products.
+	 * Get the best-selling products this month, by revenue.
 	 *
-	 * @param int    $limit  Number of products.
-	 * @param string $period day|week|month|year
+	 * @param int $limit Number of products.
 	 * @return array{ok:bool, products?:array, error?:string}
 	 */
-	public function top_products( int $limit = 10, string $period = 'month' ): array {
+	public function top_products( int $limit = 5 ): array {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
@@ -146,15 +128,7 @@ class WooCommerceAnalyticsSkill {
 		}
 
 		try {
-			$now     = current_datetime()->getTimestamp();
-			$periods = array(
-				'day'   => wp_date( 'Y-m-d', $now ),
-				'week'  => wp_date( 'Y-m-d', strtotime( '-7 days', $now ) ),
-				'month' => wp_date( 'Y-m-01', $now ),
-				'year'  => wp_date( 'Y-01-01', $now ),
-			);
-
-			$from = $periods[ $period ] ?? $periods['month'];
+			$from = wp_date( 'Y-m-01', current_datetime()->getTimestamp() );
 
 			// Get completed/processing orders.
 			$orders = wc_get_orders(
@@ -205,7 +179,7 @@ class WooCommerceAnalyticsSkill {
 				'ok'       => true,
 				'products' => $top,
 				'count'    => count( $top ),
-				'period'   => $period,
+				'period'   => 'month',
 			);
 
 		} catch ( \Throwable $e ) {
@@ -280,166 +254,35 @@ class WooCommerceAnalyticsSkill {
 	}
 
 	/**
-	 * Get customer purchase history.
-	 *
-	 * @param int $customer_id Customer ID.
-	 * @param int $limit       Number of orders.
-	 * @return array{ok:bool, customer?:array, error?:string}
+	 * Clear the cached store insights so the next Store Assistant view reads
+	 * fresh numbers.
 	 */
-	public function customer_history( int $customer_id, int $limit = 20 ): array {
-		if ( ! $this->is_available() ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
-			);
-		}
+	public static function flush_cache(): void {
+		delete_transient( self::CACHE_KEY );
+	}
 
-		try {
-			$customer = new \WC_Customer( $customer_id );
-			if ( ! $customer->get_id() ) {
-				return array(
-					'ok'    => false,
-					'error' => __( 'Customer not found.', 'whitestudio-ai-site-assistant' ),
-				);
-			}
-
-			$orders = wc_get_orders(
-				array(
-					'customer_id' => $customer_id,
-					'limit'       => min( $limit, 100 ),
-					'orderby'     => 'date',
-					'order'       => 'DESC',
-				)
-			);
-
-			$order_list  = array();
-			$total_spent = 0;
-
-			foreach ( $orders as $order ) {
-				$total        = (float) $order->get_total();
-				$total_spent += $total;
-				$order_list[] = array(
-					'id'     => $order->get_id(),
-					'number' => $order->get_order_number(),
-					'status' => $order->get_status(),
-					'total'  => $total,
-					'date'   => $order->get_date_created() ? $order->get_date_created()->date( 'Y-m-d' ) : '',
-					'items'  => $order->get_item_count(),
-				);
-			}
-
-			return array(
-				'ok'       => true,
-				'customer' => array(
-					'id'          => $customer_id,
-					'name'        => $customer->get_first_name() . ' ' . $customer->get_last_name(),
-					'email'       => $customer->get_email(),
-					'total_spent' => round( $total_spent, 2 ),
-					'order_count' => count( $order_list ),
-					'orders'      => $order_list,
-				),
-			);
-
-		} catch ( \Throwable $e ) {
-			$this->logger->error( 'wc_analytics_customer', $e->getMessage() );
-			return array(
-				'ok'    => false,
-				'error' => $e->getMessage(),
-			);
+	/**
+	 * Clear the cached insights whenever WooCommerce records an order or a
+	 * stock change, so the summary never lags behind the store.
+	 */
+	public static function register_cache_hooks(): void {
+		$hooks = array(
+			'woocommerce_new_order',
+			'woocommerce_update_order',
+			'woocommerce_order_status_changed',
+			'woocommerce_delete_order',
+			'woocommerce_trash_order',
+			'woocommerce_product_set_stock',
+			'woocommerce_variation_set_stock',
+			'woocommerce_update_product',
+		);
+		foreach ( $hooks as $hook ) {
+			add_action( $hook, array( self::class, 'flush_cache' ), 10, 0 );
 		}
 	}
 
 	/**
-	 * Get revenue by category.
-	 *
-	 * @param string $period day|week|month|year
-	 * @return array{ok:bool, categories?:array, error?:string}
-	 */
-	public function category_breakdown( string $period = 'month' ): array {
-		if ( ! $this->is_available() ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'WooCommerce is not active.', 'whitestudio-ai-site-assistant' ),
-			);
-		}
-
-		try {
-			$now     = current_datetime()->getTimestamp();
-			$periods = array(
-				'day'   => wp_date( 'Y-m-d', $now ),
-				'week'  => wp_date( 'Y-m-d', strtotime( '-7 days', $now ) ),
-				'month' => wp_date( 'Y-m-01', $now ),
-				'year'  => wp_date( 'Y-01-01', $now ),
-			);
-
-			$from = $periods[ $period ] ?? $periods['month'];
-
-			$orders = wc_get_orders(
-				array(
-					'date_created' => '>=' . $from,
-					'limit'        => -1,
-					'status'       => array( 'processing', 'completed' ),
-				)
-			);
-
-			$cat_stats = array();
-
-			foreach ( $orders as $order ) {
-				foreach ( $order->get_items() as $item ) {
-					if ( ! $item instanceof \WC_Order_Item_Product ) {
-						continue;
-					}
-					$product = $item->get_product();
-					if ( ! $product ) {
-						continue;
-					}
-
-					$terms    = get_the_terms( $product->get_id(), 'product_cat' );
-					$cat_name = __( 'Uncategorized', 'whitestudio-ai-site-assistant' );
-					if ( $terms && ! is_wp_error( $terms ) ) {
-						$cat_name = $terms[0]->name;
-					}
-
-					if ( ! isset( $cat_stats[ $cat_name ] ) ) {
-						$cat_stats[ $cat_name ] = array(
-							'category' => $cat_name,
-							'revenue'  => 0,
-							'items'    => 0,
-							'orders'   => 0,
-						);
-					}
-					$cat_stats[ $cat_name ]['revenue'] += (float) $item->get_total();
-					$cat_stats[ $cat_name ]['items']   += $item->get_quantity();
-				}
-			}
-
-			// Sort by revenue.
-			$cats = array_values( $cat_stats );
-			usort(
-				$cats,
-				function ( $a, $b ) {
-					return $b['revenue'] <=> $a['revenue'];
-				}
-			);
-
-			return array(
-				'ok'         => true,
-				'categories' => $cats,
-				'count'      => count( $cats ),
-				'period'     => $period,
-			);
-
-		} catch ( \Throwable $e ) {
-			$this->logger->error( 'wc_analytics_category', $e->getMessage() );
-			return array(
-				'ok'    => false,
-				'error' => $e->getMessage(),
-			);
-		}
-	}
-
-	/**
-	 * Get dashboard summary.
+	 * Get the store insights summary shown on the Store Assistant overview.
 	 *
 	 * @return array{ok:bool, dashboard?:array, error?:string}
 	 */
@@ -452,18 +295,45 @@ class WooCommerceAnalyticsSkill {
 		}
 
 		try {
-			$sales = $this->sales_report( 'month' );
-			$top   = $this->top_products( 5, 'month' );
-			$low   = $this->low_stock( 5 );
+			// Use the store's own "Low stock threshold" from WooCommerce > Settings > Products > Inventory.
+			$threshold = max( 0, (int) get_option( 'woocommerce_notify_low_stock_amount', 2 ) );
+
+			// The summary reads every paid order of the month, so it is cached for a
+			// few minutes to keep the Store Assistant screen fast on busy stores.
+			// A new or changed order or a stock change clears it (see flush_cache()).
+			$signature = md5( wp_date( 'Y-m' ) . '|' . $threshold . '|' . get_woocommerce_currency() );
+			$cached    = get_transient( self::CACHE_KEY );
+			if ( is_array( $cached ) && ( $cached['signature'] ?? '' ) === $signature && isset( $cached['dashboard'] ) && is_array( $cached['dashboard'] ) ) {
+				return array(
+					'ok'        => true,
+					'dashboard' => $cached['dashboard'],
+				);
+			}
+
+			$sales = $this->sales_report();
+			$top   = $this->top_products( 5 );
+			$low   = $this->low_stock( $threshold );
+
+			$dashboard = array(
+				'sales'        => $sales['ok'] ? $sales['report'] : null,
+				'top_products' => $top['ok'] ? $top['products'] : array(),
+				'low_stock'    => $low['ok'] ? $low['products'] : array(),
+				'currency'     => get_woocommerce_currency(),
+			);
+			if ( $sales['ok'] && $top['ok'] && $low['ok'] ) {
+				set_transient(
+					self::CACHE_KEY,
+					array(
+						'signature' => $signature,
+						'dashboard' => $dashboard,
+					),
+					self::CACHE_TTL
+				);
+			}
 
 			return array(
 				'ok'        => true,
-				'dashboard' => array(
-					'sales'        => $sales['ok'] ? $sales['report'] : null,
-					'top_products' => $top['ok'] ? $top['products'] : array(),
-					'low_stock'    => $low['ok'] ? $low['products'] : array(),
-					'currency'     => get_woocommerce_currency(),
-				),
+				'dashboard' => $dashboard,
 			);
 
 		} catch ( \Throwable $e ) {

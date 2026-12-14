@@ -114,8 +114,13 @@ try {
 	// ── Defaults (revision 2, D-25) ─────────────────────────────
 	$defaults = Settings::widget_defaults();
 	$check(
-		0 === $defaults['auto_open'] && false === $defaults['voice_auto'] && 392 === $defaults['window_width'] && 624 === $defaults['window_height'] && 20 === $defaults['panel_radius'] && Settings::WIDGET_DEFAULTS_REVISION === $defaults['defaults_revision'],
-		'Shipped defaults: no automatic opening, no automatic read-aloud, a 392×624 panel with 20px corners, revision marker 2'
+		0 === $defaults['auto_open'] && false === $defaults['voice_auto'] && ! array_key_exists( 'window_width', $defaults ) && ! array_key_exists( 'window_height', $defaults ) && 20 === $defaults['panel_radius'] && Settings::WIDGET_DEFAULTS_REVISION === $defaults['defaults_revision'],
+		'Shipped defaults: no automatic opening, no automatic read-aloud, 20px corners, revision marker 2, and no unused panel-size settings'
+	);
+	$widget_css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/frontend/widget.css' );
+	$check(
+		false !== strpos( $widget_css, '--spw-w: 392px;' ) && false !== strpos( $widget_css, '--spw-h: 624px;' ),
+		'The stylesheet fixes the mockup panel size at 392×624'
 	);
 
 	// ── Render gates ────────────────────────────────────────────
@@ -133,8 +138,8 @@ try {
 	$check( false !== strpos( $html, 'class="spw-root spw--light spw--bottom-right"' ), 'Both gates on render the widget root' );
 	$check( false !== strpos( $html, 'data-spw-auto-open="0"' ), 'By default the panel never opens by itself (data-spw-auto-open="0")' );
 	$check(
-		false !== strpos( $html, '--spw-radius:20px;' ) && false !== strpos( $html, '--spw-w:392px;' ) && false !== strpos( $html, '--spw-h:624px;' ),
-		'Size and corner custom properties match the mockup panel: 392px, 624px, 20px'
+		false !== strpos( $html, '--spw-radius:20px;' ) && false === strpos( $html, '--spw-w:' ) && false === strpos( $html, '--spw-h:' ),
+		'The corner custom property matches the mockup panel (20px), and the panel size comes from the stylesheet only'
 	);
 	$check( false !== strpos( $html, 'dir="ltr"' ) && false === strpos( $html, 'dir="rtl"' ), 'en_US renders the widget root left-to-right' );
 	$check( false === strpos( $html, 'spw-avatar__dot' ), 'The header has no "online" dot, which no real status backs' );
@@ -283,6 +288,7 @@ try {
 			'auto_open'     => 5,
 			'window_width'  => 380,
 			'window_height' => 550,
+			'btn_size'      => 56,
 			'voice_auto'    => true,
 			'panel_radius'  => 16,
 		),
@@ -291,15 +297,15 @@ try {
 	Settings::migrate_widget_defaults();
 	$moved = $raw_widget();
 	$check(
-		0 === $moved['auto_open'] && 392 === $moved['window_width'] && 624 === $moved['window_height'] && Settings::WIDGET_DEFAULTS_REVISION === $moved['defaults_revision'],
-		'Migration moves the unchosen legacy defaults (auto_open 5, 380×550) to revision 2 and marks the widget'
+		0 === $moved['auto_open'] && Settings::WIDGET_DEFAULTS_REVISION === $moved['defaults_revision'],
+		'Migration moves the unchosen legacy auto_open 5 to revision 2 and marks the widget'
 	);
 	$check(
 		true === $moved['voice_auto'] && 16 === $moved['panel_radius'],
 		'Migration leaves values a site owner can set on a screen (voice_auto, panel corners) untouched'
 	);
 	$html = $render();
-	$check( false !== strpos( $html, 'data-spw-auto-open="0"' ) && false !== strpos( $html, '--spw-w:392px;' ) && false !== strpos( $html, '--spw-radius:16px;' ), 'After migration the widget renders the moved values and keeps the saved corners' );
+	$check( false !== strpos( $html, 'data-spw-auto-open="0"' ) && false === strpos( $html, '--spw-w:' ) && false === strpos( $html, '380px' ) && false !== strpos( $html, '--spw-radius:16px;' ), 'After migration the widget renders the moved values, ignores stored legacy panel-size keys, and keeps the saved corners' );
 
 	$store_raw(
 		array(
@@ -518,8 +524,8 @@ try {
 
 	$script = $localized();
 	$check(
-		'1' === ( $script['voiceEnabled'] ?? null ) && '' === ( $script['voiceName'] ?? null ),
-		'The localized script data carries the voice gate and voice name, so widget.js needs no settings request (F-15)'
+		'1' === ( $script['voiceEnabled'] ?? null ) && ! array_key_exists( 'voiceName', $script ),
+		'The localized script data carries the voice gate (and no unused voice name), so widget.js needs no settings request (F-15)'
 	);
 	$check(
 		'Stop waiting for the reply' === ( $script['i18n']['stopWaiting'] ?? '' )

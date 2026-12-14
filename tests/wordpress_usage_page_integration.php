@@ -79,12 +79,15 @@ try {
 		&& 2 === substr_count( $empty_html, 'data-sp-usage-card=' )
 		&& 7 === substr_count( $empty_html, 'data-sp-usage-day aria-label=' )
 		&& 4 === substr_count( $empty_html, 'data-sp-usage-operation-id=' )
-		&& false !== strpos( $empty_html, 'No token cap is set.' )
+		&& false !== strpos( $empty_html, 'No monthly token budget is set.' )
 		&& false !== strpos( $empty_html, 'No token usage has been recorded in this month.' )
 		&& false === strpos( $empty_html, '$' )
 		&& false === strpos( $empty_html, 'Free tier' )
 		&& false === strpos( $empty_html, 'By Model' )
-		&& false === strpos( $empty_html, 'Credit Health' ),
+		&& false === strpos( $empty_html, 'Credit Health' )
+		&& false !== strpos( $empty_html, 'Token totals are recorded on this site; check your provider&#039;s dashboard for billing.' )
+		&& false === strpos( $empty_html, 'not available here' )
+		&& false === strpos( $empty_html, 'token cap' ),
 		'Empty unlimited state keeps the exact two-card shell without invented prices or legacy panels'
 	);
 
@@ -118,7 +121,7 @@ try {
 		&& false !== strpos( $near_html, 'Text generation' )
 		&& false !== strpos( $near_html, 'Structured output' )
 		&& false !== strpos( $near_html, 'Embeddings' )
-		&& false !== strpos( $near_text, 'You are close to this month\'s token cap.' )
+		&& false !== strpos( $near_text, 'You are close to your monthly token budget.' )
 		&& false !== strpos( $near_html, 'data-sp-usage-cap-editor' )
 		&& false !== strpos( $near_html, 'data-sp-usage-danger' )
 		&& false !== strpos( $near_text, 'Reset this month\'s counter' )
@@ -151,8 +154,8 @@ try {
 	$exhausted_text = html_entity_decode( $exhausted_html, ENT_QUOTES, 'UTF-8' );
 	$check(
 		false !== strpos( $exhausted_html, 'data-sp-usage-state="exhausted"' )
-		&& false !== strpos( $exhausted_text, 'This month\'s token cap has been reached.' )
-		&& false !== strpos( $exhausted_html, 'Requests covered by this token cap are paused until the next monthly period.' )
+		&& false !== strpos( $exhausted_text, 'Your monthly token budget is used up.' )
+		&& false !== strpos( $exhausted_html, 'AI requests are paused until the next monthly period or until you raise or reset your budget.' )
 		&& false !== strpos( $exhausted_html, 'Other or unclassified records' )
 		&& false !== strpos( $exhausted_html, '100 tokens' )
 		&& false === strpos( $exhausted_html, 'every AI feature' )

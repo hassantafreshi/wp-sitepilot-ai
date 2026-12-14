@@ -6,10 +6,8 @@ use WSAISA\Core\Settings;
 use WSAISA\Logging\Logger;
 
 class HandoffService {
-	private PdfExporter $pdf;
 	private Logger $logger;
 	public function __construct() {
-		$this->pdf    = new PdfExporter();
 		$this->logger = new Logger();}
 
 	/**
@@ -18,12 +16,12 @@ class HandoffService {
 	 * @param array<int,array<string,mixed>> $messages Plain-text transcript.
 	 * @param array<string,string>           $contact  Validated details: name, email, phone, website (empty when not left).
 	 */
-	public function handoff( array $messages, array $contact = array(), string $pdf_url = '' ): array {
+	public function handoff( array $messages, array $contact = array() ): array {
 		$contact = $this->contact( $contact );
 		$blog    = get_bloginfo( 'name' );
 		$results = array();
 		try {
-			$text    = $this->pdf->export_text( $messages );
+			$text    = $this->transcript_text( $messages );
 			$summary = 'Support Request: ' . $blog
 				. "\n" . $this->contact_text( $contact )
 				. "\nTime: " . gmdate( 'Y-m-d H:i T' )
@@ -37,8 +35,8 @@ class HandoffService {
 				},
 				'telegram' => function () use ( $summary ) {
 					return $this->try_telegram( $summary );},
-				'twilio'   => function () use ( $summary, $pdf_url ) {
-					return $this->try_twilio( $summary, $pdf_url );},
+				'twilio'   => function () use ( $summary ) {
+					return $this->try_twilio( $summary );},
 			);
 
 			foreach ( $channels as $key => $fn ) {
@@ -61,6 +59,20 @@ class HandoffService {
 			'ok'       => $any_ok,
 			'channels' => $results,
 		);
+	}
+
+	/**
+	 * Plain-text transcript for Telegram and SMS; each channel escapes for its own format.
+	 *
+	 * @param array<int,array<string,mixed>> $messages
+	 */
+	private function transcript_text( array $messages ): string {
+		$text = '';
+		foreach ( $messages as $m ) {
+			$r     = ( $m['role'] ?? 'user' ) === 'user' ? 'User' : 'AI';
+			$text .= $r . ': ' . (string) ( $m['content'] ?? '' ) . "\n\n";
+		}
+		return trim( $text );
 	}
 
 	/**
@@ -137,10 +149,10 @@ class HandoffService {
 				'skipped' => true,
 				'reason'  => 'Telegram not configured.',
 			);}
-		return $t->send( $text, 'html' );
+		return $t->send( $text );
 	}
 
-	private function try_twilio( string $text, string $pdf_url = '' ): array {
+	private function try_twilio( string $text ): array {
 		if ( ! $this->channel_enabled( 'handoff_twilio_enabled' ) ) {
 			return array(
 				'ok'      => false,
@@ -155,7 +167,7 @@ class HandoffService {
 				'skipped' => true,
 				'reason'  => 'Twilio not configured.',
 			);}
-		return $tw->send( $text, $pdf_url );
+		return $tw->send( $text );
 	}
 
 	private function channel_enabled( string $key ): bool {

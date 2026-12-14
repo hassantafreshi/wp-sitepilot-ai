@@ -63,9 +63,10 @@ final class VisitorConversationStore {
 			'sources' => $this->clean_sources( $sources ),
 			'time'    => $now,
 		);
-		$messages   = array_slice( $messages, -40 );
-		$payload    = wp_json_encode( $messages, JSON_UNESCAPED_UNICODE );
-		$mysql_now  = current_time( 'mysql', true );
+		// Storage bound, stated on the widget's recording setting: each conversation keeps its 40 most recent messages.
+		$messages  = array_slice( $messages, -40 );
+		$payload   = wp_json_encode( $messages, JSON_UNESCAPED_UNICODE );
+		$mysql_now = current_time( 'mysql', true );
 		if ( $row ) {
 			$this->db->update(
 				$this->table(),
@@ -101,6 +102,11 @@ final class VisitorConversationStore {
 	public function list( int $limit = 50, int $offset = 0 ): array {
 		$rows = $this->db->get_results( $this->db->prepare( "SELECT id, session_token, messages, message_count, created_at, updated_at FROM {$this->table()} ORDER BY updated_at DESC LIMIT %d OFFSET %d", max( 1, min( 100, $limit ) ), max( 0, $offset ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a fixed internal identifier.
 		return is_array( $rows ) ? array_map( array( $this, 'normalize' ), $rows ) : array();
+	}
+
+	/** Number of recorded conversations, for the admin list's pagination. */
+	public function count(): int {
+		return (int) $this->db->get_var( "SELECT COUNT(*) FROM {$this->table()}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a fixed internal identifier.
 	}
 
 	/** @return array<string,mixed>|null */

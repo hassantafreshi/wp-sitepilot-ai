@@ -52,10 +52,9 @@ final class KnowledgeBasePage {
 		);
 		$ct_labels    = self::content_type_labels();
 		$settings_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
-		$overview_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB );
 		$auto_index   = (bool) Settings::get( 'kb_auto_index', true );
 		$tab          = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab selection.
-		if ( ! in_array( $tab, array( 'overview', 'collections', 'queue', 'sources', 'ask', 'entries' ), true ) ) {
+		if ( ! in_array( $tab, array( 'overview', 'collections', 'sources', 'ask', 'entries' ), true ) ) {
 			$tab = 'overview';
 		}
 
@@ -263,34 +262,12 @@ final class KnowledgeBasePage {
 							<span class="sp-kb-collection-row__state <?php echo esc_attr( $indexed > 0 ? 'is-indexed' : 'is-empty' ); ?>">
 				<?php echo esc_html( $indexed > 0 ? __( 'Indexed', 'whitestudio-ai-site-assistant' ) : __( 'Not read yet', 'whitestudio-ai-site-assistant' ) ); ?>
 							</span>
-							<span class="sp-kb-collection-row__lock"><?php esc_html_e( 'Managed by index scope', 'whitestudio-ai-site-assistant' ); ?></span>
+							<span class="sp-kb-collection-row__note"><?php esc_html_e( 'Managed by index scope', 'whitestudio-ai-site-assistant' ); ?></span>
 						</div>
 			<?php endforeach; ?>
 			<?php if ( empty( $type_options ) ) : ?>
 						<div class="sp-kb-panel__empty"><?php esc_html_e( 'No readable collections are available yet.', 'whitestudio-ai-site-assistant' ); ?></div>
 			<?php endif; ?>
-					</section>
-		<?php endif; ?>
-
-		<?php if ( 'queue' === $tab ) : ?>
-					<section class="sp-kb-panel" data-sp-kb-queue>
-						<header class="sp-kb-panel__head">
-							<div>
-								<h2><?php esc_html_e( 'Indexing queue', 'whitestudio-ai-site-assistant' ); ?></h2>
-								<p><?php esc_html_e( 'The current indexing pass appears here while this browser tab remains open.', 'whitestudio-ai-site-assistant' ); ?></p>
-							</div>
-							<span class="sp-kb-panel__note" data-sp-kb-queue-scope="browser-session"><?php esc_html_e( 'Browser session only', 'whitestudio-ai-site-assistant' ); ?></span>
-						</header>
-						<div class="sp-kb-queue-empty" data-sp-kb-queue-empty>
-							<div class="sp-kb-queue-empty__icon">
-				<?php echo wp_kses( Ui::icon( 'refresh', 18, '#5c5f80', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
-							</div>
-							<div>
-								<strong><?php esc_html_e( 'No active indexing pass', 'whitestudio-ai-site-assistant' ); ?></strong>
-								<p><?php esc_html_e( 'This version does not keep a persistent queue, retry list, or resume cursor after you leave the page.', 'whitestudio-ai-site-assistant' ); ?></p>
-								<a href="<?php echo esc_url( $overview_url ); ?>"><?php esc_html_e( 'Open Overview to start indexing', 'whitestudio-ai-site-assistant' ); ?></a>
-							</div>
-						</div>
 					</section>
 		<?php endif; ?>
 
@@ -330,7 +307,7 @@ final class KnowledgeBasePage {
 			<?php if ( empty( $type_options ) ) : ?>
 						<div class="sp-kb-panel__empty"><?php esc_html_e( 'No sources are available yet.', 'whitestudio-ai-site-assistant' ); ?></div>
 			<?php endif; ?>
-						<p class="sp-kb-panel__foot"><?php esc_html_e( 'Only the WordPress post types listed above are connected in this version.', 'whitestudio-ai-site-assistant' ); ?></p>
+						<p class="sp-kb-panel__foot"><?php esc_html_e( 'The WordPress post types listed above are the sources the assistant reads.', 'whitestudio-ai-site-assistant' ); ?></p>
 					</section>
 		<?php endif; ?>
 
@@ -533,7 +510,7 @@ final class KnowledgeBasePage {
 			<div class="sp-kb-session__head">
 				<div>
 					<strong id="sp-kb-progress-text"><?php esc_html_e( 'Preparing the indexing pass…', 'whitestudio-ai-site-assistant' ); ?></strong>
-					<span><?php esc_html_e( 'This pass continues only while this browser tab stays open. If the local token cap pauses it, raise or reset the cap in Usage & Cost, then resume here.', 'whitestudio-ai-site-assistant' ); ?></span>
+					<span><?php esc_html_e( 'This pass continues only while this browser tab stays open. If your monthly token budget (set in Usage & Cost) pauses it, raise or reset the budget there, then resume here.', 'whitestudio-ai-site-assistant' ); ?></span>
 				</div>
 				<span id="sp-kb-progress-percent" class="sp-kb-session__percent">0%</span>
 			</div>
@@ -556,7 +533,6 @@ final class KnowledgeBasePage {
 		$items = array(
 			'overview'    => __( 'Overview', 'whitestudio-ai-site-assistant' ),
 			'collections' => __( 'Collections', 'whitestudio-ai-site-assistant' ),
-			'queue'       => __( 'Indexing Queue', 'whitestudio-ai-site-assistant' ),
 			'sources'     => __( 'Sync Sources', 'whitestudio-ai-site-assistant' ),
 		);
 		$tabs  = array();

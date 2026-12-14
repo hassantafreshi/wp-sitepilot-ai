@@ -114,7 +114,7 @@ try {
 	( new \WSAISA\Admin\CopilotPage() )->render();
 	$html = (string) ob_get_clean();
 	$check(
-		false !== strpos( $html, 'AI usage cap reached' )
+		false !== strpos( $html, 'Monthly token budget used up' )
 		&& false !== strpos( $html, 'Open Usage' )
 		&& 1 === preg_match( '/id="wsaisa-content-plan"[^>]*disabled/', $html ),
 		'Content Studio UI disables drafting and links to Usage when the cap is exhausted'

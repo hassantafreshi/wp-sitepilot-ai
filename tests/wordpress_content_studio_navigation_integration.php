@@ -101,7 +101,8 @@ try {
 		&& false === strpos( $form_studio_legacy_link, 'data-sp-subtab=' )
 		&& false !== strpos( $form_studio_legacy_link, 'Form Studio' )
 		&& $form_studio_legacy_link === $form_studio_top_level
-		&& false !== strpos( $native_forms, 'page=' . AdminMenu::SLUG_FORM_STUDIO ),
+		&& false !== strpos( $native_forms, 'page=' . AdminMenu::SLUG_FORM_STUDIO )
+		&& false !== strpos( $form_studio_top_level, 'page=' . AdminMenu::SLUG_FORMS . '"' ),
 		'Form Studio (D-23; formerly "Form Composer") is a real top-level page and its legacy Content Studio deep link renders identically, without becoming a fourth Studio tab'
 	);
 
@@ -109,6 +110,7 @@ try {
 	$templates_scripts = $scripts_for( array( 'page' => AdminMenu::SLUG_FORM_BUILDER, 'mode' => 'templates' ) );
 	$history_scripts   = $scripts_for( array( 'page' => AdminMenu::SLUG_FORM_BUILDER, 'tab' => 'history' ) );
 	$forms_scripts     = $scripts_for( array( 'page' => AdminMenu::SLUG_FORM_BUILDER, 'mode' => 'forms' ) );
+	$studio_scripts    = $scripts_for( array( 'page' => AdminMenu::SLUG_FORM_STUDIO ) );
 	$check(
 		in_array( 'wsaisa-content-studio', $write_scripts, true )
 		&& in_array( 'wsaisa-content-studio', $templates_scripts, true )
@@ -118,8 +120,10 @@ try {
 		&& ! in_array( 'wsaisa-form-builder', $history_scripts, true )
 		&& in_array( 'wsaisa-form-builder', $forms_scripts, true )
 		&& ! in_array( 'wsaisa-form-builder', $write_scripts, true )
-		&& ! in_array( 'wsaisa-content-studio', $forms_scripts, true ),
-		'Write and Templates receive their matching script while History keeps only the shared shell and the legacy Form Studio deep link stays isolated'
+		&& ! in_array( 'wsaisa-content-studio', $forms_scripts, true )
+		&& in_array( 'wsaisa-form-builder', $studio_scripts, true )
+		&& ! in_array( 'wsaisa-content-studio', $studio_scripts, true ),
+		'Write and Templates receive their matching script, History keeps only the shared shell, and both Form Studio routes load the form composer script'
 	);
 } finally {
 	$_GET = $original_get;

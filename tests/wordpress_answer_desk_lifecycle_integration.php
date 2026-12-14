@@ -146,7 +146,6 @@ try {
 			'handoff_email_enabled' => true,
 			'handoff_email_to'      => 'answer-desk-lifecycle@example.test',
 			'greeting'              => 'Lifecycle greeting',
-			'voice_name'            => 'Lifecycle voice',
 			'voice_auto'            => true,
 			'handoff_text'          => 'Lifecycle handoff',
 			'handoff_hook'          => 'Lifecycle hook',
@@ -174,7 +173,7 @@ try {
 	$localized_widget_data = (string) wp_scripts()->get_data( 'wsaisa-widget', 'data' );
 	$check(
 		false !== strpos( $localized_widget_data, 'Lifecycle greeting' )
-		&& false !== strpos( $localized_widget_data, 'Lifecycle voice' )
+		&& false === strpos( $localized_widget_data, 'voiceName' )
 		// T11 moved the handoff label and hook out of the script data: ChatWidget renders both
 		// into the card and the footnote, so they are no longer pushed to every page view.
 		// What the site owner saved must still reach the visitor, now through the markup.
@@ -182,7 +181,7 @@ try {
 		&& false === strpos( $localized_widget_data, 'Lifecycle hook' )
 		&& false !== strpos( $active_markup, 'Lifecycle handoff' )
 		&& false !== strpos( $active_markup, 'Lifecycle hook' ),
-		'Frontend widget assets keep the persisted widget settings instead of fallback values: the greeting and voice name as script data, the handoff label and hook in the rendered card'
+		'Frontend widget assets keep the persisted widget settings instead of fallback values: the greeting as script data (no unused voice name), the handoff label and hook in the rendered card'
 	);
 } finally {
 	if ( $original_settings === $missing ) {

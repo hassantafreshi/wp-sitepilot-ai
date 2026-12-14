@@ -9,7 +9,8 @@ use WSAISA\Providers\ProviderManager;
 use WSAISA\Usage\UsageTracker;
 
 /**
- * Batch content indexer. Reads WordPress posts/pages/CPTs in small batches,
+ * Batch content indexer. Reads WordPress posts, pages and any custom post
+ * types chosen in settings in small batches,
  * summarises each via AI, and stores the result in the Knowledge Base table.
  *
  * Designed for AJAX-driven progress: the admin UI calls /kb/index/batch
@@ -54,15 +55,6 @@ final class ContentIndexer {
 		);
 
 		return (int) $query->found_posts;
-	}
-
-	/**
-	 * Get the number of posts already indexed (by content_hash match).
-	 */
-	public function get_indexed_count(): int {
-		$stats = $this->kb->get_stats();
-
-		return $stats['indexed'];
 	}
 
 	/**
@@ -281,7 +273,7 @@ final class ContentIndexer {
 			'percent'   => $percent,
 			'paused'    => true,
 			'code'      => 'usage_cap_reached',
-			'message'   => __( 'The local AI usage cap has been reached. Raise or reset the token cap in Usage & Cost, then resume this indexing pass.', 'whitestudio-ai-site-assistant' ),
+			'message'   => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it there, then resume this indexing pass.', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
@@ -327,7 +319,7 @@ final class ContentIndexer {
 			return array(
 				'status'  => 'paused',
 				'code'    => 'usage_cap_reached',
-				'message' => __( 'The local AI usage cap has been reached. Raise or reset the token cap before indexing this content.', 'whitestudio-ai-site-assistant' ),
+				'message' => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it before indexing this content.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 

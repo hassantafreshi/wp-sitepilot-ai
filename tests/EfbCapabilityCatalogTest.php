@@ -167,6 +167,23 @@ final class EfbCapabilityCatalogTest extends TestCase {
 		$catalog = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Efb/efb-capability-catalog.json' );
 		$this->assertStringNotContainsString( 'requires_pro', $catalog );
 		$this->assertStringNotContainsString( '"plan": "pro"', $catalog );
+
+		// Components of Easy Form Builder are described neutrally: no tier, roadmap
+		// or internal-phase vocabulary. EFB's own storage keys ("pro", "show_pro_bar")
+		// are its data format and stay.
+		$readable = preg_replace( '/"(pro|show_pro_bar)"\s*:/', '"storage_key":', $catalog );
+		$readable = str_replace( 'pro: true', 'storage_flag', (string) $readable );
+		$this->assertDoesNotMatchRegularExpression( '/\bPro\b|Pro-gated|Free plan|Free install|roadmap|Phase -1|blocked pending|known_debt/i', (string) $readable );
+		foreach ( EfbFormModel::field_types() as $id => $definition ) {
+			$this->assertArrayNotHasKey( 'plan', $definition, 'Field type ' . $id . ' must not carry a plan key that reads as a pricing tier.' );
+		}
+		$this->assertStringNotContainsString( 'Unknown legacy registry entry', $catalog );
+
+		$knowledge = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Efb/efb-knowledge.json' );
+		$this->assertDoesNotMatchRegularExpression( '/\bPro\b|Free plan/', $knowledge );
+		$skill = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Efb/EfbFormSkill.php' );
+		$this->assertStringNotContainsString( 'LIKE A PRO', $skill );
+		$this->assertStringNotContainsString( 'Free plan', $skill );
 	}
 
 	public function test_quantity_checklist_settings(): void {

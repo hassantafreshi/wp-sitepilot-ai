@@ -11,7 +11,7 @@ use WSAISA\Usage\UsageTracker;
  * Derives the header-bar connection chip (mockup `connChip`) from real state.
  *
  * Tones map 1:1 to the mockup: green "{provider} · {model}" when configured,
- * amber "Generation paused — cap reached" when the monthly budget is exhausted, red
+ * amber "Generation paused — monthly budget used up" when the admin's monthly token budget is used up, red
  * "No AI service yet" while setup is incomplete.
  */
 final class ConnectionChip {
@@ -31,7 +31,7 @@ final class ConnectionChip {
 		if ( $tracker->is_exhausted() ) {
 			return array(
 				'tone'  => 'warn',
-				'label' => __( 'Generation paused — cap reached', 'whitestudio-ai-site-assistant' ),
+				'label' => __( 'Generation paused — monthly budget used up', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 

@@ -139,8 +139,8 @@ try {
 	$defaults = Settings::widget_defaults();
 	$retired  = array( 'btn_size', 'btn_shape', 'btn_color', 'btn_icon', 'btn_animation', 'btn_offset_x', 'btn_offset_y', 'window_border_radius', 'window_accent_color', 'window_header_color', 'window_font_size', 'window_shadow' );
 	$check(
-		array() === array_diff( $retired, array_keys( $defaults ) ) && 'all' === $defaults['widget_visibility'] && array() === $defaults['exclude_ids'],
-		'The twelve retired keys stay in the defaults, and a new site shows the chat on every page'
+		array() === array_intersect( $retired, array_keys( $defaults ) ) && ! array_key_exists( 'window_width', $defaults ) && ! array_key_exists( 'window_height', $defaults ) && 'all' === $defaults['widget_visibility'] && array() === $defaults['exclude_ids'],
+		'The defaults ship none of the twelve retired keys or the unused panel-size keys, and a new site shows the chat on every page'
 	);
 
 	$rules = Settings::widget_exclusions(

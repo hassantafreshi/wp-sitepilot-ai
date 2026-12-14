@@ -7,7 +7,7 @@ use WSAISA\Connectors\WooCommerceConnector;
 use WSAISA\Core\Settings;
 
 /**
- * Restricted updates for the two real Store Assistant preferences.
+ * Restricted update for the Store Assistant on/off preference.
  *
  * This route is intentionally available to a site administrator even when
  * WooCommerce is currently unavailable. It stores a preference only; it never
@@ -16,20 +16,17 @@ use WSAISA\Core\Settings;
 final class AdminStoreSettingsController {
 
 	public function update( \WP_REST_Request $request ): \WP_REST_Response {
-		if ( ! $request->has_param( 'enabled' ) || ! $request->has_param( 'enable_search' ) ) {
+		if ( ! $request->has_param( 'enabled' ) ) {
 			return $this->error(
 				'store_settings_incomplete',
-				__( 'Both Store Assistant settings are required.', 'whitestudio-ai-site-assistant' )
+				__( 'The Store Assistant setting is required.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
 		Settings::update(
 			array(
 				'woocommerce' => array(
-					'enabled'       => rest_sanitize_boolean( $request->get_param( 'enabled' ) ),
-					'auto_draft'    => true,
-					'enable_search' => rest_sanitize_boolean( $request->get_param( 'enable_search' ) ),
-					'enable_edit'   => false,
+					'enabled' => rest_sanitize_boolean( $request->get_param( 'enabled' ) ),
 				),
 			)
 		);

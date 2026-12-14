@@ -96,8 +96,10 @@ try {
 		&& false !== strpos( $html, 'Write a draft' )
 		&& false !== strpos( $html, 'maxlength="6000"' )
 		&& false !== strpos( $html, 'rows="4"' )
-		&& 3 === substr_count( $html, '<span class="sp-content-voice__chip ' ),
-		'Write follows the mockup empty-state, 78px composer, static voice chips, and draft CTA structure'
+		&& false === strpos( $html, 'sp-content-voice' )
+		&& false === strpos( $html, '--locked' )
+		&& false === strpos( $html, 'voice it learned' ),
+		'Write follows the mockup empty-state, 78px composer and draft CTA structure with no unselectable tone chips'
 	);
 	$check(
 		false !== strpos( $html, $prefix . ' post draft' )

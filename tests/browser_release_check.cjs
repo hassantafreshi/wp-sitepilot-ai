@@ -312,8 +312,8 @@ async function knowledgeHealthy( page ) {
 
 	const tabIds = await page.locator( '[data-sp-subtab]' ).evaluateAll( ( tabs ) => tabs.map( ( tab ) => tab.getAttribute( 'data-sp-subtab' ) ) );
 	check(
-		JSON.stringify( tabIds ) === JSON.stringify( [ 'overview', 'collections', 'queue', 'sources' ] ),
-		'Site Knowledge renders exactly the four canonical mockup tabs in order'
+		JSON.stringify( tabIds ) === JSON.stringify( [ 'overview', 'collections', 'sources' ] ),
+		'Site Knowledge renders exactly the three working tabs in order, with no placeholder queue tab'
 	);
 	const hasEmpty = await page.locator( '[data-sp-kb-empty]' ).count() === 1;
 	const hasPopulatedOverview = await page.locator( '[data-sp-kb-coverage]' ).count() === 1 && await page.locator( '[data-sp-kb-sources]' ).count() === 1;
@@ -323,7 +323,7 @@ async function knowledgeHealthy( page ) {
 	check(
 		await page.locator( '[data-sp-kb-resume]' ).count() === 1
 		&& await page.locator( '[data-sp-kb-resume]' ).isHidden(),
-		'Site Knowledge exposes a hidden browser-session resume control until a token-cap pause occurs'
+		'Site Knowledge exposes a hidden browser-session resume control until a monthly token budget pause occurs'
 	);
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !desktopOverflow, 'Site Knowledge has no desktop horizontal overflow' );
@@ -353,27 +353,22 @@ async function knowledgeHealthy( page ) {
 
 	const tabContracts = [
 		[ 'collections', '[data-sp-kb-collections]', 'Collections' ],
-		[ 'queue', '[data-sp-kb-queue]', 'Indexing Queue' ],
 		[ 'sources', '[data-sp-kb-sync-sources]', 'Sync Sources' ],
 	];
-	let truthfulQueue = false;
 	for ( const [ tab, selector, label ] of tabContracts ) {
 		await page.goto( knowledgeUrl + '&tab=' + tab, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 		await page.locator( selector ).waitFor( { state: 'attached', timeout: 10000 } );
 		check( await page.locator( selector ).count() === 1, 'Site Knowledge ' + label + ' renders one canonical panel' );
 		check( await page.locator( '#sp-kb-rows' ).count() === 0, 'Site Knowledge ' + label + ' hides the legacy indexed-entry table' );
 		check( await page.locator( '#sp-kb-progress' ).count() === 1, 'Site Knowledge ' + label + ' keeps one session-progress surface' );
-		if ( tab === 'queue' ) {
-			// Assert the scope note by its hook and in the admin language: fa_IR translates the English copy.
-			const scopeNote = page.locator( selector ).locator( '[data-sp-kb-queue-scope="browser-session"]' );
-			const scopeText = await scopeNote.count() === 1 ? ( await scopeNote.textContent() || '' ).trim() : '';
-			const persianAdmin = /^fa/i.test( await page.locator( 'html' ).getAttribute( 'lang' ) || '' );
-			truthfulQueue = '' !== scopeText
-				&& ( persianAdmin ? /[\u0600-\u06FF]/.test( scopeText ) : 'Browser session only' === scopeText )
-				&& await page.locator( selector ).innerText().then( ( text ) => !text.includes( 'Retry the 3 failed' ) );
-		}
 	}
-	check( truthfulQueue, 'Site Knowledge Queue does not imitate an unsupported persistent retry state' );
+	await page.goto( knowledgeUrl + '&tab=queue', { waitUntil: 'domcontentloaded', timeout: 20000 } );
+	await page.locator( '[data-sp-kb]' ).waitFor( { state: 'attached', timeout: 10000 } );
+	check(
+		0 === await page.locator( '[data-sp-kb-queue]' ).count()
+		&& 1 === await page.locator( '[data-sp-subtab="overview"][aria-current="page"]' ).count(),
+		'A stale Site Knowledge queue link opens Overview instead of a placeholder queue'
+	);
 
 	// Indexed content: a refused list request shows the error with Try again instead of an endless loading state.
 	// The refusal is answered with HTTP 200 and ok:false so the check exercises the UI path without an HTTP failure.
@@ -422,7 +417,7 @@ async function knowledgeHealthy( page ) {
 	await page.setViewportSize( { width: 390, height: 844 } );
 	await page.goto( knowledgeUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await page.locator( '[data-sp-kb]' ).waitFor( { state: 'attached', timeout: 10000 } );
-	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Site Knowledge keeps all four tabs at 390px width' );
+	check( await page.locator( '[data-sp-subtab]' ).count() === 3, 'Site Knowledge keeps all three tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check( !mobileOverflow, 'Site Knowledge has no horizontal overflow at 390px width' );
 	if ( !skipScreenshots ) {
@@ -438,10 +433,10 @@ async function knowledgeResumeQuickHealthy( page ) {
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	const tabIds = await page.locator( '[data-sp-subtab]' ).evaluateAll( ( tabs ) => tabs.map( ( tab ) => tab.getAttribute( 'data-sp-subtab' ) ) );
 	check(
-		JSON.stringify( tabIds ) === JSON.stringify( [ 'overview', 'collections', 'queue', 'sources' ] )
+		JSON.stringify( tabIds ) === JSON.stringify( [ 'overview', 'collections', 'sources' ] )
 		&& await page.locator( '[data-sp-kb-resume]' ).count() === 1
 		&& await page.locator( '[data-sp-kb-resume]' ).isHidden(),
-		'Site Knowledge cap-resume control is present, hidden by default, and keeps the four mockup tabs'
+		'Site Knowledge cap-resume control is present, hidden by default, and keeps the three working tabs'
 	);
 
 	let originalDir = null;
@@ -553,9 +548,9 @@ async function answerWidgetHealthy( page ) {
 	check(
 		await page.locator( '[data-sp-answer-widget-controls]' ).count() === 1
 		&& await page.locator( '[data-sp-widget-preview]' ).count() === 1
-		&& await page.locator( '[data-sp-widget-theme-locked] button' ).count() === 0
+		&& await page.locator( '[data-sp-widget-theme-locked], .sp-answer-widget-row.is-locked' ).count() === 0
 		&& await page.locator( '[data-sp-widget-sources-state] button' ).count() === 0,
-		'Answer Desk Widget exposes only truthful mockup controls and one preview'
+		'Answer Desk Widget exposes only working controls and one preview, with no unavailable theme-matching row'
 	);
 
 	const coral = page.locator( '[data-sp-widget-color="#ff455f"]' );
@@ -656,12 +651,27 @@ async function answerHandoffHealthy( page ) {
 		await email.count() === 1
 		&& await telegram.count() === 1
 		&& await twilio.count() === 1
-		&& await page.locator( '[data-sp-handoff-unsupported="whatsapp"]' ).count() === 1
-		&& await page.locator( '[data-sp-handoff-unsupported="slack"]' ).count() === 1
-		&& await page.locator( '[data-sp-handoff-unsupported="discord"]' ).count() === 1
-		&& await page.locator( '[data-sp-handoff-unsupported="webhook"]' ).count() === 1,
-		'Answer Desk Human handoff shows real channel cards and locks unsupported mockup transports'
+		&& await page.locator( '[data-sp-handoff-unsupported], .sp-answer-handoff-card--locked, .sp-answer-handoff-lock' ).count() === 0
+		&& await page.locator( '.sp-answer-handoff-add__choices button:disabled' ).count() === 0,
+		'Answer Desk Human handoff shows only the Email, Telegram and SMS (Twilio) channels, with no placeholder or disabled channel'
 	);
+	const addSection = page.locator( '[data-sp-handoff-add-section]' );
+	if ( await twilio.isHidden() ) {
+		check(
+			1 === await addSection.count()
+			&& 1 === await addSection.locator( 'button' ).count()
+			&& 1 === await addSection.locator( '[data-sp-handoff-add="twilio"]' ).count(),
+			'Answer Desk Human handoff offers SMS (Twilio) as the only channel to add while its card is hidden'
+		);
+		await addSection.locator( '[data-sp-handoff-add="twilio"]' ).click();
+		check(
+			await twilio.isVisible() && await addSection.isHidden(),
+			'Adding SMS (Twilio) shows its card and hides the whole "Add another channel" section'
+		);
+		await twilio.locator( '[data-sp-handoff-cancel]' ).click();
+	} else {
+		check( 0 === await addSection.count(), 'With SMS (Twilio) already shown there is no empty "Add another channel" section' );
+	}
 	const handoffText = await root.innerText();
 	// Assert the delivery note by its hook and in the admin language: fa_IR translates the English copy.
 	const deliveryNote = page.locator( '[data-sp-handoff-delivery-mode="fan-out"]' );
@@ -876,7 +886,7 @@ async function answerHandoffHealthy( page ) {
 }
 
 async function answerVoiceHealthy( page ) {
-	console.log( 'CHECK Answer Desk Real-time voice desktop, persistence, RTL and mobile layout' );
+	console.log( 'CHECK Answer Desk Voice desktop, persistence, RTL and mobile layout' );
 	const voiceUrl = baseUrl + '/wp-admin/admin.php?page=wsaisa-conversations&tab=voice';
 	await page.setViewportSize( { width: 1440, height: 960 } );
 	await page.goto( voiceUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
@@ -886,56 +896,55 @@ async function answerVoiceHealthy( page ) {
 	const tabIds = await page.locator( '[data-sp-subtab]' ).evaluateAll( ( tabs ) => tabs.map( ( tab ) => tab.getAttribute( 'data-sp-subtab' ) ) );
 	check(
 		JSON.stringify( tabIds ) === JSON.stringify( [ 'conversations', 'widget', 'handoff', 'voice' ] ),
-		'Answer Desk Real-time voice keeps the four canonical mockup tabs in order'
+		'Answer Desk Voice keeps the four canonical mockup tabs in order'
 	);
-	const realtimeSwitch = page.locator( '[data-sp-voice-realtime-locked] button[role="switch"]' );
-	const realtimeEngine = page.locator( '[data-sp-voice-engine-locked]' );
 	const engine = page.locator( '[data-sp-voice-engine="transcribe"]' );
 	const auto = page.locator( '[data-sp-voice-auto-toggle]' );
 	const testPhrase = page.locator( '[data-sp-voice-test]' );
 	check(
-		await realtimeSwitch.isDisabled()
-		&& await realtimeEngine.getAttribute( 'aria-disabled' ) === 'true'
+		await page.locator( '[data-sp-voice-realtime-locked], [data-sp-voice-engine-locked], [data-sp-voice-bargein-locked], .sp-answer-voice-choice' ).count() === 0
+		&& await root.locator( 'button[role="switch"]:disabled' ).count() === ( await auto.isDisabled() ? 1 : 0 )
+		&& await page.locator( '[data-sp-voice-how]' ).count() === 1
 		&& await engine.count() === 1
 		&& await auto.count() === 1
 		&& await testPhrase.count() === 1,
-		'Answer Desk Real-time voice locks unsupported streaming while keeping only real transcribe-and-browser-speak controls active'
+		'Answer Desk Voice shows only the working transcribe-and-browser-speak controls, with no placeholder realtime mode or disabled interrupt switch'
 	);
 	check(
 		await root.getAttribute( 'data-sp-voice-enabled' ) === '1'
 		&& await engine.getAttribute( 'aria-checked' ) === 'true'
 		&& await auto.isEnabled()
 		&& await testPhrase.isEnabled(),
-		'Answer Desk Real-time voice starts from the local fixture’s live browser-mediated voice state'
+		'Answer Desk Voice starts from the local fixture’s live browser-mediated voice state'
 	);
 
 	const pauseResponsePromise = page.waitForResponse( ( response ) => response.url().includes( '/voice/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
 	await engine.click();
 	const pauseResponse = await pauseResponsePromise;
-	check( !! pauseResponse.request().headers()[ 'x-wp-nonce' ], 'Answer Desk Real-time voice autosave sends the WordPress REST nonce over its real HTTP request' );
+	check( !! pauseResponse.request().headers()[ 'x-wp-nonce' ], 'Answer Desk Voice autosave sends the WordPress REST nonce over its real HTTP request' );
 	await page.waitForFunction( () => document.querySelector( '[data-sp-answer-tab="voice"]' ).getAttribute( 'data-sp-voice-enabled' ) === '0' );
 	check(
 		await engine.getAttribute( 'aria-checked' ) === 'false'
 		&& await auto.isDisabled()
 		&& await testPhrase.isDisabled(),
-		'Answer Desk Real-time voice can pause the actual visitor voice input without pretending realtime streaming exists'
+		'Answer Desk Voice can pause the actual visitor voice input'
 	);
 
 	await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
-	check( await root.getAttribute( 'data-sp-voice-enabled' ) === '0', 'Answer Desk Real-time voice retains its paused voice-input state after reload' );
+	check( await root.getAttribute( 'data-sp-voice-enabled' ) === '0', 'Answer Desk Voice retains its paused voice-input state after reload' );
 
 	const resumeResponsePromise = page.waitForResponse( ( response ) => response.url().includes( '/voice/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
 	await engine.click();
 	await resumeResponsePromise;
 	await page.waitForFunction( () => document.querySelector( '[data-sp-answer-tab="voice"]' ).getAttribute( 'data-sp-voice-enabled' ) === '1' );
-	check( await auto.isEnabled() && await testPhrase.isEnabled(), 'Answer Desk Real-time voice restores its live transcribe-and-speak controls without a form reset' );
+	check( await auto.isEnabled() && await testPhrase.isEnabled(), 'Answer Desk Voice restores its live transcribe-and-speak controls without a form reset' );
 
 	const autoResponsePromise = page.waitForResponse( ( response ) => response.url().includes( '/voice/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
 	await auto.click();
 	await autoResponsePromise;
 	await page.waitForFunction( () => document.querySelector( '[data-sp-answer-tab="voice"]' ).getAttribute( 'data-sp-voice-auto' ) === '0' );
-	check( await auto.getAttribute( 'aria-checked' ) === 'false', 'Answer Desk Real-time voice can keep input enabled while pausing automatic browser reply playback' );
+	check( await auto.getAttribute( 'aria-checked' ) === 'false', 'Answer Desk Voice can keep input enabled while pausing automatic browser reply playback' );
 
 	const phraseRequests = [];
 	const collectPhraseRequest = ( request ) => {
@@ -947,16 +956,16 @@ async function answerVoiceHealthy( page ) {
 	page.off( 'request', collectPhraseRequest );
 	check(
 		phraseRequests.length === 0 && ( await page.locator( '[data-sp-voice-status]' ).textContent() ).trim().length > 0,
-		'Answer Desk Real-time voice plays its test phrase locally without posting audio or changing saved settings'
+		'Answer Desk Voice plays its test phrase locally without posting audio or changing saved settings'
 	);
 
 	const desktopOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
-	check( !desktopOverflow, 'Answer Desk Real-time voice has no desktop horizontal overflow' );
+	check( !desktopOverflow, 'Answer Desk Voice has no desktop horizontal overflow' );
 	const desktopBounds = await page.locator( '.sp-answer-voice' ).evaluate( ( element ) => {
 		const rect = element.getBoundingClientRect();
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
-	check( desktopBounds.start >= 0 && desktopBounds.end <= desktopBounds.viewport, 'Answer Desk Real-time voice remains fully visible on desktop' );
+	check( desktopBounds.start >= 0 && desktopBounds.end <= desktopBounds.viewport, 'Answer Desk Voice remains fully visible on desktop' );
 	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-voice-desktop.png' ), fullPage: true } );
 
 	const originalDir = await page.locator( 'html' ).getAttribute( 'dir' );
@@ -964,12 +973,12 @@ async function answerVoiceHealthy( page ) {
 	await page.waitForTimeout( 120 );
 	const rtlDirection = await root.evaluate( ( element ) => getComputedStyle( element ).direction );
 	const rtlOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
-	check( rtlDirection === 'rtl' && !rtlOverflow, 'Answer Desk Real-time voice has no horizontal overflow when rendered RTL' );
+	check( rtlDirection === 'rtl' && !rtlOverflow, 'Answer Desk Voice has no horizontal overflow when rendered RTL' );
 	const rtlBounds = await page.locator( '.sp-answer-voice' ).evaluate( ( element ) => {
 		const rect = element.getBoundingClientRect();
 		return { start: rect.left, end: rect.right, viewport: window.innerWidth };
 	} );
-	check( rtlBounds.start >= 0 && rtlBounds.end <= rtlBounds.viewport, 'Answer Desk Real-time voice remains fully visible when rendered RTL' );
+	check( rtlBounds.start >= 0 && rtlBounds.end <= rtlBounds.viewport, 'Answer Desk Voice remains fully visible when rendered RTL' );
 	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-voice-rtl.png' ), fullPage: true } );
 	await page.locator( 'html' ).evaluate( ( html, dir ) => {
 		if ( dir ) {
@@ -982,9 +991,9 @@ async function answerVoiceHealthy( page ) {
 	await page.setViewportSize( { width: 390, height: 844 } );
 	await page.goto( voiceUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
-	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Answer Desk Real-time voice keeps all four tabs at 390px width' );
+	check( await page.locator( '[data-sp-subtab]' ).count() === 4, 'Answer Desk Voice keeps all four tabs at 390px width' );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
-	check( !mobileOverflow, 'Answer Desk Real-time voice has no horizontal overflow at 390px width' );
+	check( !mobileOverflow, 'Answer Desk Voice has no horizontal overflow at 390px width' );
 	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-voice-mobile.png' ), fullPage: true } );
 }
 
@@ -1034,10 +1043,14 @@ async function storeCopilotHealthy( page ) {
 	root = page.locator( '[data-sp-store-copilot][data-sp-store-tab="capabilities"]' );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	check(
-		await page.locator( '[data-sp-store-capability-state]' ).count() === 9
+		await page.locator( '[data-sp-store-capability-state]' ).count() === 4
+		&& await page.locator( '[data-sp-store-capability-state="locked"], .sp-store-phase, .sp-store-setting.is-locked, [aria-disabled="true"]' ).count() === 0
 		&& await page.locator( '[data-sp-store-status-row]' ).count() === 6
-		&& await page.locator( '[data-sp-store-setting]' ).count() === 2,
-		'Store Assistant What it can do keeps the compact capability, status, and two-live-setting panels'
+		&& await page.locator( '[data-sp-store-setting]' ).count() === 1
+		&& await page.locator( '[data-sp-store-draft-rule]' ).count() === 1
+		&& await page.locator( '[data-sp-store-insights]' ).count() === 1
+		&& !/Phase [12]/.test( await root.innerText() ),
+		'Store Assistant What it can do lists four implemented capabilities, status, one live setting, the draft rule, and store insights with no locked or phase markup'
 	);
 	const connector = page.locator( '[data-sp-store-setting="enabled"]' );
 	check( await connector.getAttribute( 'aria-checked' ) === 'true', 'Store Assistant browser fixture starts with the connector enabled' );
@@ -1087,8 +1100,10 @@ async function storeCopilotHealthy( page ) {
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	check(
 		await page.locator( '[data-sp-store-products]' ).count() === 1
-		&& await page.locator( '#sp-stat-revenue, #sp-sales-chart, #sp-top-products' ).count() === 0,
-		'Store Assistant Products is read-only and no legacy analytics dashboard controls remain'
+		&& await page.locator( '#sp-stat-revenue, #sp-sales-chart, #sp-top-products' ).count() === 0
+		&& ( await root.getAttribute( 'data-sp-store-active' ) !== '1' || await page.locator( '[data-sp-store-all-products]' ).count() === 1 )
+		&& !/Phase [12]/.test( await root.innerText() ),
+		'Store Assistant Products is read-only, links to all products in WooCommerce, and no legacy analytics dashboard controls remain'
 	);
 	if ( await root.getAttribute( 'data-sp-store-active' ) === '1' ) {
 		check( await page.locator( '[data-sp-store-product-generated="1"]' ).count() >= 1, 'Store Assistant Products marks the owned AI-created browser fixture draft' );
@@ -1099,9 +1114,11 @@ async function storeCopilotHealthy( page ) {
 	root = page.locator( '[data-sp-store-copilot][data-sp-store-tab="orders"]' );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	check(
-		await page.locator( '[data-sp-store-order-permission]' ).count() === 4
-		&& await page.locator( '#sp-low-stock, #sp-recent-orders' ).count() === 0,
-		'Store Assistant Orders documents the actual read-only contract and no legacy order dashboard controls remain'
+		await page.locator( '[data-sp-store-order-permission], .sp-store-orders__privacy, [role="switch"]' ).count() === 0
+		&& ( await root.getAttribute( 'data-sp-store-active' ) !== '1' || await page.locator( '[data-sp-store-all-orders]' ).count() === 1 )
+		&& await page.locator( '#sp-low-stock, #sp-recent-orders' ).count() === 0
+		&& !/Phase [12]|Not registered|in this release/.test( await root.innerText() ),
+		'Store Assistant Orders renders the read-only recent-order list with a link to WooCommerce and no permission switches or phase rows'
 	);
 
 	await page.setViewportSize( { width: 390, height: 844 } );
@@ -1141,23 +1158,20 @@ async function contentStudioNavigationHealthy( page ) {
 	const preview = root.locator( '[data-content-preview]' );
 	const result = root.locator( '[data-content-result]' );
 	const recentRows = root.locator( '[data-content-recent-row]' );
-	const voiceChips = await root.locator( '.sp-content-voice__chip' ).allTextContents();
+	const voiceChipCount = await root.locator( '.sp-content-voice, .sp-content-voice__chip' ).count();
 	// Copy is locale-aware (T15): fa_IR translates these strings, so Persian
 	// admin asserts Persian script per item and English admin the exact copy.
 	const persianAdmin = /^fa/i.test( await page.locator( 'html' ).getAttribute( 'lang' ) || '' );
 	const persianScript = /[\u0600-\u06FF]/;
-	const chipTexts = voiceChips.map( ( chip ) => chip.trim() );
 	const planLabel = ( await planButton.textContent() || '' ).trim();
 	check(
 		await root.locator( '[data-content-empty]' ).count() === 1
 		&& await root.locator( '[data-content-recent]' ).count() === 1
 		&& await prompt.getAttribute( 'maxlength' ) === '6000'
 		&& await prompt.getAttribute( 'rows' ) === '4'
-		&& ( persianAdmin
-			? chipTexts.length === 3 && chipTexts.every( ( chip ) => persianScript.test( chip ) )
-			: JSON.stringify( chipTexts ) === JSON.stringify( [ 'Learned from your site', 'Formal', 'Plain' ] ) )
+		&& voiceChipCount === 0
 		&& ( persianAdmin ? persianScript.test( planLabel ) : planLabel === 'Write a draft' ),
-		'Content Studio Write matches the mockup composer, static voice chips, and truthful draft-list shell'
+		'Content Studio Write matches the mockup composer and truthful draft-list shell with no unselectable tone chips'
 	);
 	check(
 		await preview.isHidden() && await result.isHidden()
@@ -1482,6 +1496,25 @@ async function formComposerHealthy( page ) {
 			'Form Studio renders the one-header canvas/assistant mockup structure without desktop overflow'
 		);
 		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-empty-desktop.png' ), fullPage: true } );
+		const yourForms = root.locator( '[data-sp-your-forms]' );
+		check(
+			await yourForms.count() === 1 && ( await yourForms.getAttribute( 'href' ) || '' ).includes( 'page=wsaisa-forms' ),
+			'Form Studio links to the Your forms list'
+		);
+
+		// The top-level Form Studio page must load the form composer script, not the Content Studio writer.
+		await page.goto( baseUrl + '/wp-admin/admin.php?page=wsaisa-form-studio', { waitUntil: 'domcontentloaded', timeout: 20000 } );
+		await root.waitFor( { state: 'attached', timeout: 10000 } );
+		const studioScripts = await page.evaluate( () => Array.from( document.scripts ).map( ( script ) => script.src ).filter( ( src ) => src.includes( '/assets/admin/' ) ) );
+		await root.locator( '#wsaisa-examples [data-example]' ).first().click();
+		check(
+			studioScripts.some( ( src ) => src.includes( 'form-builder.js' ) )
+			&& ! studioScripts.some( ( src ) => src.includes( 'content-studio.js' ) )
+			&& '' !== ( await root.locator( '#wsaisa-prompt' ).inputValue() ).trim(),
+			'The top-level Form Studio page loads form-builder.js and its example chips work'
+		);
+		await page.goto( formUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
+		await root.waitFor( { state: 'attached', timeout: 10000 } );
 
 		await examples.first().click();
 		check( ( await prompt.inputValue() ).length > 10 && planRequests === 0, 'Example chip only creates an editable prefill and makes no provider request' );
@@ -1951,7 +1984,6 @@ async function healthHealthy( page ) {
 		{ id: 'embeddings', state: 'Limited', detail: 'Fixture vectors are catching up.', tone: 'warn' },
 		{ id: 'cron', state: 'Good', detail: 'Fixture cron is enabled.', tone: 'ok' },
 		{ id: 'index_freshness', state: 'Catching up', detail: 'Fixture index is catching up.', tone: 'warn' },
-		{ id: 'rate_limit', state: 'Not measured', detail: 'Fixture quota is not measured.', tone: 'idle' },
 		{ id: 'runtime', state: 'Good', detail: 'Fixture runtime is supported.', tone: 'ok' },
 	];
 
@@ -1963,9 +1995,9 @@ async function healthHealthy( page ) {
 	const rowIds = await rows.evaluateAll( ( elements ) => elements.map( ( element ) => element.getAttribute( 'data-sp-health-id' ) ) );
 	check(
 		await root.locator( '[data-sp-health-list]' ).count() === 1
-		&& await rows.count() === 8
-		&& JSON.stringify( rowIds ) === JSON.stringify( [ 'provider', 'api_key', 'key_storage', 'embeddings', 'cron', 'index_freshness', 'rate_limit', 'runtime' ] ),
-		'Health keeps the exact one-card, eight-row mockup order'
+		&& await rows.count() === 7
+		&& JSON.stringify( rowIds ) === JSON.stringify( [ 'provider', 'api_key', 'key_storage', 'embeddings', 'cron', 'index_freshness', 'runtime' ] ),
+		'Health keeps the exact one-card, seven-row order with no unmeasured placeholder row'
 	);
 
 	let releaseResponse;
@@ -2089,9 +2121,9 @@ async function healthHealthy( page ) {
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	const mobileOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 	check(
-		await root.locator( '[data-sp-health-row]' ).count() === 8
+		await root.locator( '[data-sp-health-row]' ).count() === 7
 		&& !mobileOverflow,
-		'Health keeps all eight rows within the 390px viewport without overflow'
+		'Health keeps all seven rows within the 390px viewport without overflow'
 	);
 	await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-health-mobile.png' ), fullPage: true } );
 }
@@ -2229,8 +2261,10 @@ async function chatConsoleHealthy( page ) {
 		if ( ! ready ) {
 			check(
 				await input.isDisabled() && await send.isDisabled() && await mic.isDisabled() && await chip.isDisabled()
-				&& 1 === await page.locator( '[data-sp-chat-notice]' ).count(),
-				'Ask console locks the composer, microphone and suggestions and says why when answers cannot run'
+				&& 1 === await page.locator( '[data-sp-chat-notice]' ).count()
+				&& 0 === await page.locator( '.sp-chat__welcome.is-locked, [data-sp-chat-lock-actions]' ).count()
+				&& ! /\blocked\b/i.test( await root.innerText() ),
+				'Ask console disables the composer, microphone and suggestions and names the missing setup step, without lock wording'
 			);
 		} else {
 			check( await send.isDisabled(), 'Send stays disabled while the composer is empty' );
@@ -3441,8 +3475,12 @@ async function advancedSettingsHealthy( page ) {
 			'The semantic search switch dims or restores its fields and raises the unsaved-changes bar'
 		);
 
-		const preferWasOn = await form.locator( '#sp-adv-prefer-efb' ).isChecked();
-		await form.locator( '#sp-adv-prefer-efb' ).click();
+		check(
+			0 === await form.locator( '#sp-adv-prefer-efb, [name="prefer_efb"]' ).count(),
+			'Advanced settings offer no Easy Form Builder preference switch that nothing would read'
+		);
+		const aloudWasOn = await form.locator( '#sp-adv-voice-aloud' ).isChecked();
+		await form.locator( '#sp-adv-voice-aloud' ).click();
 		await form.locator( 'select[name="default_form_status"]' ).selectOption( 'publish' );
 		const [ saved ] = await Promise.all( [
 			page.waitForNavigation( { waitUntil: 'domcontentloaded', timeout: 20000 } ),
@@ -3452,7 +3490,7 @@ async function advancedSettingsHealthy( page ) {
 		check(
 			!! saved && 'POST' === saved.request().method() && 200 === saved.status()
 			&& ! searchWasOn === await form.locator( '#sp-adv-embeddings' ).isChecked()
-			&& ! preferWasOn === await form.locator( '#sp-adv-prefer-efb' ).isChecked()
+			&& ! aloudWasOn === await form.locator( '#sp-adv-voice-aloud' ).isChecked()
 			&& 'publish' === await form.locator( 'select[name="default_form_status"]' ).inputValue()
 			&& 1 === await page.locator( '.sp-alert--ok' ).count()
 			&& await savebar.isHidden(),

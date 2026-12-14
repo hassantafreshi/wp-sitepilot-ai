@@ -62,10 +62,7 @@ try {
 	Settings::update(
 		array(
 			'woocommerce' => array(
-				'enabled'       => true,
-				'auto_draft'    => true,
-				'enable_search' => false,
-				'enable_edit'   => false,
+				'enabled' => true,
 			),
 		)
 	);

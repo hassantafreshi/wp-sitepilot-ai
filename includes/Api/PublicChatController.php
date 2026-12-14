@@ -65,6 +65,10 @@ final class PublicChatController {
 		}
 	}
 
+	/**
+	 * Per-visitor abuse guard for these unauthenticated endpoints, not a usage quota: it stops
+	 * one visitor or bot from flooding the site's AI provider with requests.
+	 */
 	private function allow( string $kind, int $limit ): bool {
 		return RateLimiter::allow( 'public_' . $kind, $limit, HOUR_IN_SECONDS );
 	}

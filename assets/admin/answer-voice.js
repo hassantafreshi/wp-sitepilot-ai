@@ -1,6 +1,6 @@
 /* global WSAISAAI */
 /**
- * Controls for the truthful, browser-mediated Answer Desk Voice tab.
+ * Controls for the Answer Desk Voice tab.
  * It never starts an audio recording, calls a provider, or stores audio.
  */
 ( function () {
@@ -55,7 +55,7 @@
 		if ( autoNote ) {
 			autoNote.textContent = enabled
 				? ( strings().voiceAutoNoteOn || 'Uses the visitor’s browser speech engine. Off keeps voice input but shows the answer as text only.' )
-				: ( strings().voiceAutoNoteOff || 'Turn on transcribe + speak first; reply playback is unavailable while voice input is paused.' );
+				: ( strings().voiceAutoNoteOff || 'Turn on transcribe + speak first to have replies read aloud.' );
 		}
 		if ( test ) { test.disabled = ! enabled; }
 		if ( ! enabled && window.speechSynthesis && window.speechSynthesis.cancel ) { window.speechSynthesis.cancel(); }

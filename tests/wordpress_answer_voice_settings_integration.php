@@ -51,7 +51,7 @@ try {
 					'title'         => 'Keep this title',
 					'voice_enabled' => false,
 					'voice_auto'    => false,
-					'voice_name'    => 'Keep this browser voice',
+					'subtitle'      => 'Keep this subtitle',
 				)
 			),
 		)
@@ -100,7 +100,7 @@ try {
 		&& true === ( $after['voice_auto'] ?? false )
 		&& '#ff455f' === ( $after['color'] ?? '' )
 		&& 'Keep this title' === ( $after['title'] ?? '' )
-		&& 'Keep this browser voice' === ( $after['voice_name'] ?? '' ),
+		&& 'Keep this subtitle' === ( $after['subtitle'] ?? '' ),
 		'Voice updates persist only the two live widget controls and preserve unrelated settings'
 	);
 

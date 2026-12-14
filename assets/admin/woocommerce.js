@@ -11,8 +11,7 @@
 	var expiryTimer = 0;
 	var settingsBusy = false;
 	var settings = {
-		enabled: root.getAttribute( 'data-sp-store-enabled' ) === '1',
-		enable_search: root.getAttribute( 'data-sp-store-search' ) === '1'
+		enabled: root.getAttribute( 'data-sp-store-enabled' ) === '1'
 	};
 	var i18n = readJson( 'sp-store-i18n' );
 
@@ -64,13 +63,13 @@
 		return node;
 	}
 
-	function field( target, label, value, locked ) {
+	function field( target, label, value, note ) {
 		if ( value === undefined || value === null || value === '' ) { return; }
 		var row = document.createElement( 'div' );
 		row.className = 'sp-kv__row sp-kv__row--ruled';
 		appendText( row, 'span', 'sp-kv__k sp-mono', label );
 		appendText( row, 'span', 'sp-kv__v sp-mono', Array.isArray( value ) ? value.join( ', ' ) : String( value ) );
-		if ( locked ) { appendText( row, 'span', 'sp-store-field-lock', locked ); }
+		if ( note ) { appendText( row, 'span', 'sp-store-field-note', note ); }
 		target.appendChild( row );
 	}
 
@@ -121,8 +120,8 @@
 		if ( plan.description ) { appendText( summary, 'p', 'sp-store-proposal__body', plan.description ); }
 
 		clear( fields );
-		field( fields, 'type', plan.type || 'simple', t( 'lock_simple', 'Phase 1 creates simple products only' ) );
-		field( fields, 'status', 'draft', t( 'lock_draft', 'Phase 1 always creates a draft' ) );
+		field( fields, 'type', plan.type || 'simple', t( 'note_simple', 'Simple product' ) );
+		field( fields, 'status', 'draft', t( 'note_draft', 'Saved as a draft' ) );
 		field( fields, 'regular_price', plan.regular_price || plan.price );
 		field( fields, 'sale_price', plan.sale_price || '-' );
 		field( fields, 'sku', plan.sku );
@@ -228,9 +227,7 @@
 
 	function applySettings( next ) {
 		settings.enabled = !! next.enabled;
-		settings.enable_search = !! next.enable_search;
 		root.setAttribute( 'data-sp-store-enabled', settings.enabled ? '1' : '0' );
-		root.setAttribute( 'data-sp-store-search', settings.enable_search ? '1' : '0' );
 		Object.keys( settings ).forEach( function ( key ) {
 			var button = root.querySelector( '[data-sp-store-setting="' + key + '"]' );
 			if ( ! button ) { return; }
@@ -257,7 +254,7 @@
 
 	function saveSetting( key ) {
 		if ( settingsBusy || ! Object.prototype.hasOwnProperty.call( settings, key ) ) { return; }
-		var previous = { enabled: settings.enabled, enable_search: settings.enable_search };
+		var previous = { enabled: settings.enabled };
 		settings[ key ] = ! settings[ key ];
 		applySettings( settings );
 		setSettingsBusy( true );

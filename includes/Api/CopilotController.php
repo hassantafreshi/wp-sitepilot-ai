@@ -80,9 +80,9 @@ final class CopilotController {
 		}
 
 		/*
-		* This endpoint is the independent AI Site Assistant Forms product. It never
-		* auto-switches to Easy Form Builder: EFB has its own advanced route and
-		* editor so the field/data contract remains predictable here.
+		* This endpoint serves the built-in native forms. It never auto-switches
+		* to Easy Form Builder: EFB has its own route and editor, so the
+		* field/data contract here stays predictable.
 		*/
 		$connector = $this->registry()->get( 'native_form' );
 		if ( null === $connector || ! $connector->is_available() ) {

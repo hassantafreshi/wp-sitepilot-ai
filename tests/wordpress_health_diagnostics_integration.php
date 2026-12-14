@@ -140,13 +140,13 @@ try {
 	$check(
 		200 === $success->get_status()
 		&& true === ( $success_data['ok'] ?? false )
-		&& array( 'provider', 'api_key', 'key_storage', 'embeddings', 'cron', 'index_freshness', 'rate_limit', 'runtime' ) === $ids
+		&& array( 'provider', 'api_key', 'key_storage', 'embeddings', 'cron', 'index_freshness', 'runtime' ) === $ids
 		&& 'Good' === ( $find( $success_rows, 'provider' )['state'] ?? '' )
 		&& 'Good' === ( $find( $success_rows, 'api_key' )['state'] ?? '' )
 		&& 'Good' === ( $find( $success_rows, 'key_storage' )['state'] ?? '' )
-		&& 'Not measured' === ( $find( $success_rows, 'rate_limit' )['state'] ?? '' )
+		&& array() === $find( $success_rows, 'rate_limit' )
 		&& 1 === $transports,
-		'Health runs one saved-provider request and returns the exact ordered eight-check contract'
+		'Health runs one saved-provider request and returns the exact ordered seven-check contract, with no unmeasured placeholder row'
 	);
 
 	$snapshot_json = (string) wp_json_encode( get_option( HealthDiagnostics::OPTION, array() ) );

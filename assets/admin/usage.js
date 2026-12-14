@@ -137,15 +137,15 @@
 			api( 'usage/budget', { budget: budget } ).then( function ( result ) {
 				if ( result.ok ) {
 					savedValue = String( budget );
-					setStatus( status, t( 'saved', 'Token cap saved.' ), 'ok' );
+					setStatus( status, t( 'saved', 'Token budget saved.' ), 'ok' );
 					window.setTimeout( function () { window.location.reload(); }, 700 );
 					return;
 				}
 
-				setStatus( status, result.data.message || t( 'failed', 'Could not save the token cap.' ), 'err' );
+				setStatus( status, result.data.message || t( 'failed', 'Could not save the token budget.' ), 'err' );
 				setBusy( false );
 			} ).catch( function () {
-				setStatus( status, t( 'failed', 'Could not save the token cap.' ), 'err' );
+				setStatus( status, t( 'failed', 'Could not save the token budget.' ), 'err' );
 				setBusy( false );
 			} );
 		} );
@@ -157,7 +157,7 @@
 			var asked = shell && typeof shell.confirm === 'function'
 				? shell.confirm( {
 					title: t( 'resetTitle', 'Reset this month\'s usage?' ),
-					body: t( 'resetBody', 'This month\'s recorded tokens go back to zero, which lifts a reached cap straight away. Your cap stays the same and earlier months are kept. This cannot be undone.' ),
+					body: t( 'resetBody', 'This month\'s recorded tokens go back to zero, which resumes AI requests straight away if your budget was used up. Your budget stays the same and earlier months are kept. This cannot be undone.' ),
 					confirmLabel: t( 'resetCta', 'Reset to zero' ),
 					danger: true
 				} )
@@ -166,7 +166,7 @@
 			asked.then( function ( yes ) {
 				if ( ! yes ) { return; }
 
-				// The danger-zone card has its own status line; the cap editor's is usually hidden.
+				// The danger-zone card has its own status line; the budget editor's is usually hidden.
 				var resetStatus = $( 'sp-usage-reset-status' ) || status;
 				setStatus( resetStatus, t( 'resetting', 'Resetting...' ) );
 				setBusy( true );

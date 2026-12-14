@@ -62,6 +62,8 @@ final class CopilotPage {
 		$settings_url     = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
 		$integrations_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS );
 		$efb_url          = admin_url( 'admin.php?page=' . AdminMenu::SLUG_EFB );
+		$efb_install_url  = admin_url( 'plugin-install.php?s=easy+form+builder&tab=search&type=term' );
+		$forms_url        = admin_url( 'admin.php?page=' . AdminMenu::SLUG_FORMS );
 		$disabled_title   = ! $form_enabled
 			? __( 'Form Studio is turned off', 'whitestudio-ai-site-assistant' )
 			: ( $configured ? __( 'Form delivery is not configured', 'whitestudio-ai-site-assistant' ) : __( 'AI provider unavailable', 'whitestudio-ai-site-assistant' ) );
@@ -97,6 +99,7 @@ final class CopilotPage {
 					<p><?php esc_html_e( 'Describe a form, review every field, then create it. Simple fields, emailed to you.', 'whitestudio-ai-site-assistant' ); ?></p>
 				</div>
 				<span class="sp-fc-header__badge"><?php esc_html_e( 'Native form · simple fields', 'whitestudio-ai-site-assistant' ); ?></span>
+				<a class="sp-fc-header__forms" href="<?php echo esc_url( $forms_url ); ?>" data-sp-your-forms><?php esc_html_e( 'Your forms', 'whitestudio-ai-site-assistant' ); ?></a>
 				<button type="button" class="sp-fc-header__new" data-sp-form-new><?php esc_html_e( 'New form', 'whitestudio-ai-site-assistant' ); ?></button>
 			</header>
 
@@ -127,8 +130,10 @@ final class CopilotPage {
 								<span><strong><?php esc_html_e( 'Need file uploads, payments, multi-step or logic?', 'whitestudio-ai-site-assistant' ); ?></strong><small><?php esc_html_e( 'Those features belong in Easy Form Builder. Native forms stay simple and email-only.', 'whitestudio-ai-site-assistant' ); ?></small></span>
 								<?php if ( $efb_ready ) : ?>
 									<a href="<?php echo esc_url( $efb_url ); ?>"><?php esc_html_e( 'Open EFB', 'whitestudio-ai-site-assistant' ); ?></a>
+								<?php elseif ( current_user_can( 'install_plugins' ) ) : ?>
+									<a href="<?php echo esc_url( $efb_install_url ); ?>" data-sp-efb-install><?php esc_html_e( 'Install Easy Form Builder', 'whitestudio-ai-site-assistant' ); ?></a>
 								<?php else : ?>
-									<span class="sp-fc-advanced__locked"><?php esc_html_e( 'EFB unavailable', 'whitestudio-ai-site-assistant' ); ?></span>
+									<span class="sp-fc-advanced__note"><?php esc_html_e( 'Easy Form Builder is a separate plugin', 'whitestudio-ai-site-assistant' ); ?></span>
 								<?php endif; ?>
 							</div>
 						</div>
@@ -265,10 +270,10 @@ final class CopilotPage {
 		$usage_url        = admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE );
 		$disabled_title   = ! $content_enabled
 			? __( 'Content Studio is turned off', 'whitestudio-ai-site-assistant' )
-			: ( $cap_reached ? __( 'AI usage cap reached', 'whitestudio-ai-site-assistant' ) : __( 'AI provider unavailable', 'whitestudio-ai-site-assistant' ) );
+			: ( $cap_reached ? __( 'Monthly token budget used up', 'whitestudio-ai-site-assistant' ) : __( 'AI provider unavailable', 'whitestudio-ai-site-assistant' ) );
 		$disabled_note    = ! $content_enabled
 			? __( 'Turn it on in Integrations before creating a reviewable draft.', 'whitestudio-ai-site-assistant' )
-			: ( $cap_reached ? __( 'Increase or reset the usage budget before building a draft.', 'whitestudio-ai-site-assistant' ) : __( 'Connect an AI provider before a draft can be built.', 'whitestudio-ai-site-assistant' ) );
+			: ( $cap_reached ? __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it to build a draft.', 'whitestudio-ai-site-assistant' ) : __( 'Connect an AI provider before a draft can be built.', 'whitestudio-ai-site-assistant' ) );
 		$disabled_url     = ! $content_enabled ? $integrations_url : ( $cap_reached ? $usage_url : admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP ) );
 		$disabled_action  = ! $content_enabled
 			? __( 'Open Integrations', 'whitestudio-ai-site-assistant' )
@@ -280,7 +285,7 @@ final class CopilotPage {
 		<?php
 		Ui::page_header(
 			__( 'Content Studio', 'whitestudio-ai-site-assistant' ),
-			__( 'Drafts written in the voice it learned from your site.', 'whitestudio-ai-site-assistant' ),
+			__( 'Reviewable post and page drafts written from your brief.', 'whitestudio-ai-site-assistant' ),
 			array(
 				'chip'    => ConnectionChip::derive(),
 				'action'  => array(
@@ -297,7 +302,7 @@ final class CopilotPage {
 						<?php echo wp_kses( Ui::icon( 'doc', 21, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 					</div>
 					<h2 class="sp-content-empty__title"><?php esc_html_e( 'Nothing written yet', 'whitestudio-ai-site-assistant' ); ?></h2>
-					<p class="sp-content-empty__copy"><?php esc_html_e( 'Describe what you need in the box below and Content Studio writes a first draft in the voice it learned from your site. Drafts are never published on their own.', 'whitestudio-ai-site-assistant' ); ?></p>
+					<p class="sp-content-empty__copy"><?php esc_html_e( 'Describe what you need in the box below and Content Studio writes a first draft for you to review. Drafts are never published on their own.', 'whitestudio-ai-site-assistant' ); ?></p>
 				</div>
 
 				<div class="sp-card sp-content-compose" data-content-compose data-content-source-gap="<?php echo esc_attr( $source_gap ); ?>">
@@ -313,12 +318,6 @@ final class CopilotPage {
 					<label class="sp-content-compose__label" for="wsaisa-content-prompt"><?php esc_html_e( 'What should it write?', 'whitestudio-ai-site-assistant' ); ?></label>
 					<textarea id="wsaisa-content-prompt" class="sp-textarea sp-content-compose__prompt" rows="4" maxlength="6000" placeholder="<?php esc_attr_e( 'A post about why multi-step forms convert better, for shop owners, around 900 words…', 'whitestudio-ai-site-assistant' ); ?>" <?php disabled( ! $ready ); ?>><?php echo esc_textarea( $brief ); ?></textarea>
 					<div class="sp-content-compose__footer">
-						<div class="sp-content-voice" aria-label="<?php esc_attr_e( 'Voice', 'whitestudio-ai-site-assistant' ); ?>">
-							<span class="sp-content-voice__label"><?php esc_html_e( 'Voice', 'whitestudio-ai-site-assistant' ); ?></span>
-							<span class="sp-content-voice__chip sp-content-voice__chip--active"><?php esc_html_e( 'Learned from your site', 'whitestudio-ai-site-assistant' ); ?></span>
-							<span class="sp-content-voice__chip sp-content-voice__chip--locked"><?php esc_html_e( 'Formal', 'whitestudio-ai-site-assistant' ); ?></span>
-							<span class="sp-content-voice__chip sp-content-voice__chip--locked"><?php esc_html_e( 'Plain', 'whitestudio-ai-site-assistant' ); ?></span>
-						</div>
 						<button type="button" class="sp-btn" id="wsaisa-content-plan" <?php disabled( ! $ready ); ?>><?php esc_html_e( 'Write a draft', 'whitestudio-ai-site-assistant' ); ?></button>
 					</div>
 					<span class="sp-help sp-help--12 sp-content-compose__status" id="wsaisa-content-status" role="status" aria-live="polite"></span>

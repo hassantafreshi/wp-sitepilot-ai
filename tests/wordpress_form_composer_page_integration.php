@@ -73,6 +73,39 @@ try {
 		'Specialist shell removes the unrelated admin-page chrome and unsupported estimates from its canonical surface'
 	);
 
+	$check(
+		1 === substr_count( $html, 'data-sp-your-forms' )
+		&& false !== strpos( $html, 'href="' . esc_url( admin_url( 'admin.php?page=' . \WSAISA\Admin\AdminMenu::SLUG_FORMS ) ) . '"' )
+		&& false !== strpos( $html, '>Your forms</a>' ),
+		'Form Studio links to the Your forms list so created native forms and the delivery test are reachable'
+	);
+
+	add_filter( 'wsaisa_efb_available', '__return_true' );
+	$efb_on = $render();
+	remove_filter( 'wsaisa_efb_available', '__return_true' );
+	add_filter( 'wsaisa_efb_available', '__return_false' );
+	$efb_off = $render();
+	$editor_cannot_install = static function ( array $allcaps ): array {
+		$allcaps['install_plugins'] = false;
+		return $allcaps;
+	};
+	add_filter( 'user_has_cap', $editor_cannot_install );
+	$efb_off_no_install = $render();
+	remove_filter( 'user_has_cap', $editor_cannot_install );
+	remove_filter( 'wsaisa_efb_available', '__return_false' );
+	$check(
+		false !== strpos( $efb_on, 'Open EFB' )
+		&& false === strpos( $efb_on, 'data-sp-efb-install' )
+		&& false !== strpos( $efb_off, 'data-sp-efb-install' )
+		&& false !== strpos( $efb_off, esc_url( admin_url( 'plugin-install.php?s=easy+form+builder&tab=search&type=term' ) ) )
+		&& false !== strpos( $efb_off, 'Install Easy Form Builder' )
+		&& false === strpos( $efb_off_no_install, 'data-sp-efb-install' )
+		&& false !== strpos( $efb_off_no_install, 'Easy Form Builder is a separate plugin' )
+		&& false === strpos( $efb_off . $efb_on . $efb_off_no_install, 'EFB unavailable' )
+		&& false === strpos( $efb_off . $efb_on . $efb_off_no_install, '__locked' ),
+		'Form Studio points to Easy Form Builder with Open, Install, or a plain note, never a locked badge'
+	);
+
 	Settings::update( array( 'form_composer_enabled' => false ) );
 	$disabled = $render();
 	$check(

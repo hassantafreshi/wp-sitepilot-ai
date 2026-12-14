@@ -113,7 +113,6 @@ try {
 			'handoff_twilio_to'            => '',
 			'voice_enabled'                => true,
 			'voice_auto'                   => true,
-			'voice_name'                   => '',
 		)
 	);
 	Settings::update(

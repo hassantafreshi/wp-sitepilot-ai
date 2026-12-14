@@ -205,9 +205,8 @@ final class RestRoutes {
 			)
 		);
 
-		// WooCommerce Phase 1: read-only dashboard and an explicitly approved
-		// simple product draft. Order mutations, product editing, and bulk tools
-		// are intentionally not registered before Phase 2.
+		// Store Assistant: status and category reads, store insights, recent
+		// orders, and an explicitly approved simple-product draft.
 		$woo       = new WooCommerceController();
 		$analytics = new WooCommerceAnalyticsController();
 		$orders    = new WooCommerceOrderController();
@@ -253,21 +252,6 @@ final class RestRoutes {
 				'permission_callback' => array( $this, 'can_manage_woocommerce' ),
 				'args'                => array(
 					'action_id' => array(
-						'type'     => 'string',
-						'required' => true,
-					),
-				),
-			)
-		);
-		register_rest_route(
-			self::NAMESPACE,
-			'/woocommerce/smart-search',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $woo, 'smart_search' ),
-				'permission_callback' => array( $this, 'can_manage_woocommerce' ),
-				'args'                => array(
-					'query' => array(
 						'type'     => 'string',
 						'required' => true,
 					),
@@ -674,15 +658,6 @@ final class RestRoutes {
 						'required' => true,
 					),
 				),
-			)
-		);
-		register_rest_route(
-			self::NAMESPACE,
-			'/widget/conversation',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $widget, 'conversation' ),
-				'permission_callback' => '__return_true',
 			)
 		);
 		register_rest_route(

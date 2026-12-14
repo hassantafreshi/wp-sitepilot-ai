@@ -603,7 +603,7 @@
 
 /* ── Small screens: the panel is a sheet, full screen adds nothing ──
    The sheet covers the whole page, so widget.js treats it as modal, like full screen:
-   aria-modal, Tab kept inside and the page behind locked (same 640px threshold there). */
+   aria-modal, Tab kept inside and the page behind kept from scrolling (same 640px threshold there). */
 
 @media (max-width: 640px) {
 	.spw-root .spw-panel,

@@ -47,7 +47,7 @@ final class FormPlanValidator {
 			'phone'     => 'tel',
 			'telephone' => 'tel',
 		);
-		$this->max_fields = $max_fields ?? FormPlanSchema::MAX_FIELDS;
+		$this->max_fields = $max_fields ?? FormPlanSchema::max_fields();
 	}
 
 	public function validate( array $raw ): ValidationResult {
@@ -67,7 +67,7 @@ final class FormPlanValidator {
 		}
 
 		if ( count( $raw_fields ) > $this->max_fields ) {
-			$errors[]   = sprintf( 'Too many fields (max %d).', $this->max_fields );
+			$errors[]   = sprintf( 'The plan has %1$d fields; one form accepts up to %2$d. Split it into smaller forms or remove some fields.', count( $raw_fields ), $this->max_fields );
 			$raw_fields = array_slice( $raw_fields, 0, $this->max_fields );
 		}
 

@@ -14,9 +14,7 @@
 	var recorderChunks = [];
 	var recorderStartedAt = 0;
 	var recorderTimer = null;
-	var recognition = null;
 	var voiceInputPrefix = '';
-	var voiceFinalText = '';
 	var selectedField = null;
 	// The id whose selection message is already the newest thing in the transcript, so a
 	// Clear and reselect of the same field does not repeat an identical line. The banner
@@ -580,16 +578,9 @@
 	/* Voice never sends a command by itself: the transcript is placed in the composer for review. */
 	function voiceStatus( message ) { var status = $( 'wsaisa-efb-voice-status' ); if ( status ) { status.textContent = message; status.classList.toggle( 'is-visible', !! message ); } }
 	function setVoiceButton( recording ) { [ $( 'wsaisa-efb-voice' ), $( 'wsaisa-efb-live-voice' ) ].forEach( function ( button ) { if ( button ) { button.classList.toggle( 'is-recording', recording ); button.setAttribute( 'aria-pressed', recording ? 'true' : 'false' ); } } ); }
-	function stopLiveRecognition() { if ( recognition ) { try { recognition.stop(); } catch ( e ) {} } }
-	function startLiveRecognition() {
-		var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-		if ( ! SpeechRecognition ) { return; }
-		voiceFinalText = '';
-		recognition = new SpeechRecognition(); recognition.lang = cfg.language || document.documentElement.lang || 'en'; recognition.continuous = true; recognition.interimResults = true;
-		recognition.onresult = function ( event ) { var interim = ''; for ( var i = event.resultIndex; i < event.results.length; i++ ) { var words = event.results[ i ][ 0 ].transcript; if ( event.results[ i ].isFinal ) { voiceFinalText += words + ' '; } else { interim += words; } } var input = $( 'wsaisa-efb-input' ); input.value = voiceInputPrefix + ( voiceFinalText + interim ).trim(); autoGrow(); };
-		recognition.onerror = function () {}; try { recognition.start(); } catch ( e ) { recognition = null; }
-	}
-	function stopVoice() { stopLiveRecognition(); if ( recorder && recorder.state !== 'inactive' ) { recorder.stop(); } }
+	// Audio goes only to the AI provider configured in this plugin (via /efb/voice/transcribe);
+	// the browser's own speech service is never used.
+	function stopVoice() { if ( recorder && recorder.state !== 'inactive' ) { recorder.stop(); } }
 	function startVoice() {
 		if ( busy ) { return; }
 		if ( recorder && recorder.state === 'recording' ) { stopVoice(); return; }
@@ -599,7 +590,6 @@
 			recorderStream = stream; recorderChunks = []; recorderStartedAt = Date.now(); recorder = new MediaRecorder( stream );
 			recorder.ondataavailable = function ( event ) { if ( event.data && event.data.size ) { recorderChunks.push( event.data ); } };
 			recorder.onstop = function () {
-				stopLiveRecognition(); recognition = null;
 				if ( recorderTimer ) { clearTimeout( recorderTimer ); recorderTimer = null; }
 				if ( recorderStream ) { recorderStream.getTracks().forEach( function ( track ) { track.stop(); } ); recorderStream = null; }
 				setVoiceButton( false );
@@ -610,10 +600,10 @@
 				voiceStatus( t( 'transcribing', 'Transcribing…' ) );
 				uploadAudio( blob, duration ).then( function ( result ) {
 					if ( ! result.ok ) { addAi( result.message || t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); return; }
-					var input = $( 'wsaisa-efb-input' ); input.value = voiceInputPrefix + ( result.transcript || voiceFinalText ).trim(); autoGrow(); input.focus(); voiceStatus( t( 'transcriptReady', 'Transcript ready. Review it, then send.' ) );
+					var input = $( 'wsaisa-efb-input' ); input.value = voiceInputPrefix + String( result.transcript || '' ).trim(); autoGrow(); input.focus(); voiceStatus( t( 'transcriptReady', 'Transcript ready. Review it, then send.' ) );
 				} ).catch( function () { addAi( t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); } );
 			};
-			recorder.start(); startLiveRecognition(); setVoiceButton( true ); voiceStatus( t( 'recording', 'Recording — words appear in the message box. Stops after 45 seconds.' ) ); recorderTimer = setTimeout( stopVoice, 45000 );
+			recorder.start(); setVoiceButton( true ); voiceStatus( t( 'recording', 'Recording — the transcript appears in the message box when you stop. Stops after 45 seconds.' ) ); recorderTimer = setTimeout( stopVoice, 45000 );
 		} ).catch( function () { var message = t( 'micDenied', 'Microphone permission was denied. You can type your message instead.' ); voiceStatus( message ); addAi( message ); } );
 	}
 

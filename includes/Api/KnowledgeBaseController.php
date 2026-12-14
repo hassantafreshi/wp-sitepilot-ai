@@ -51,7 +51,7 @@ final class KnowledgeBaseController {
 		if ( ( new UsageTracker() )->is_exhausted() ) {
 			return $this->respond(
 				array(
-					'message' => __( 'The local AI usage cap has been reached. Raise or reset the token cap before starting a full re-index so existing knowledge is not cleared without a replacement pass.', 'whitestudio-ai-site-assistant' ),
+					'message' => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it before starting a full re-index so existing knowledge is not cleared without a replacement pass.', 'whitestudio-ai-site-assistant' ),
 				),
 				false,
 				429,
@@ -209,7 +209,7 @@ final class KnowledgeBaseController {
 		return $this->respond(
 			array(
 				'items' => ( new SavedAnswers() )->list(),
-				'limit' => SavedAnswers::MAX_KEEP,
+				'limit' => SavedAnswers::max_keep(),
 			),
 			true
 		);
@@ -238,8 +238,8 @@ final class KnowledgeBaseController {
 				/* translators: %s: maximum number of characters in a saved answer. */
 				'invalid_answer'     => sprintf( __( 'Write an answer of up to %s characters.', 'whitestudio-ai-site-assistant' ), number_format_i18n( SavedAnswers::ANSWER_MAX ) ),
 				'duplicate_question' => __( 'Another saved answer already covers this question.', 'whitestudio-ai-site-assistant' ),
-				/* translators: %s: maximum number of saved answers. */
-				'saved_answers_full' => sprintf( __( 'You can keep up to %s saved answers. Delete one before adding another.', 'whitestudio-ai-site-assistant' ), number_format_i18n( SavedAnswers::MAX_KEEP ) ),
+				/* translators: %s: number of saved answers the site option holds. */
+				'saved_answers_full' => sprintf( __( 'Saved answers are stored in one site option, which holds %s answers. Delete one you no longer need before adding another.', 'whitestudio-ai-site-assistant' ), number_format_i18n( SavedAnswers::max_keep() ) ),
 			);
 			return $this->respond( array( 'message' => $messages[ $result['code'] ] ?? __( 'Could not save the answer.', 'whitestudio-ai-site-assistant' ) ), false, 400, $result['code'] );
 		}
@@ -285,7 +285,7 @@ final class KnowledgeBaseController {
 	}
 
 	/**
-	 * GET /usage/report — Get usage statistics and credit info.
+	 * GET /usage/report — Get usage statistics and the monthly token budget status.
 	 */
 	public function usage_report( \WP_REST_Request $request ): \WP_REST_Response {
 		$tracker = new UsageTracker();
@@ -301,7 +301,7 @@ final class KnowledgeBaseController {
 		$budget = $this->requested_budget( $request );
 		if ( null === $budget ) {
 			return $this->respond(
-				array( 'message' => __( 'Enter a whole-number token cap between 0 and 1,000,000,000.', 'whitestudio-ai-site-assistant' ) ),
+				array( 'message' => __( 'Enter a whole-number monthly token budget between 0 and 1,000,000,000.', 'whitestudio-ai-site-assistant' ) ),
 				false,
 				400,
 				'invalid_budget'

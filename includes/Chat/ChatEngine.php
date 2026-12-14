@@ -61,7 +61,7 @@ final class ChatEngine {
 	 */
 	public function ask( string $question, string $history = '' ): array {
 		// 0) A saved answer the site owner wrote for this question: no AI request, so it also works without a provider
-		//    and never counts against the usage cap. Follow-ups are skipped because their meaning depends on history.
+		//    and never counts against the monthly token budget. Follow-ups are skipped because their meaning depends on history.
 		if ( '' === trim( $history ) ) {
 			$saved_answers = new SavedAnswers();
 			$saved         = $saved_answers->find( $question );

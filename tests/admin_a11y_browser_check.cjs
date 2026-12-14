@@ -39,7 +39,7 @@ const ROUTES = [
 	[ 'setup-advanced', 'page=wsaisa-settings' ],
 	[ 'integrations', 'page=wsaisa-integrations' ],
 	[ 'kb', 'page=wsaisa-kb' ],
-	[ 'kb-queue', 'page=wsaisa-kb&tab=queue' ],
+	[ 'kb-sources', 'page=wsaisa-kb&tab=sources' ],
 	[ 'kb-console', 'page=wsaisa-chat' ],
 	[ 'answer-conversations', 'page=wsaisa-conversations' ],
 	[ 'answer-widget', 'page=wsaisa-conversations&tab=widget' ],

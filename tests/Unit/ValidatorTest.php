@@ -76,6 +76,10 @@ class ValidatorTest extends TestCase {
 		$result = $this->validator->validate( $plan );
 
 		$this->assertFalse( $result['ok'] );
+		$this->assertContains( 'New products are always saved as drafts.', $result['errors'] );
+		foreach ( $result['errors'] as $error ) {
+			$this->assertStringNotContainsString( 'Phase', $error );
+		}
 	}
 
 	/**
@@ -92,6 +96,7 @@ class ValidatorTest extends TestCase {
 		$result = $this->validator->validate( $plan );
 
 		$this->assertFalse( $result['ok'] );
+		$this->assertContains( 'Store Assistant creates simple products only.', $result['errors'] );
 	}
 
 	/**
@@ -132,5 +137,25 @@ class ValidatorTest extends TestCase {
 		$clean = $this->validator->sanitize( $raw );
 
 		$this->assertEquals( array( 1, 3 ), $clean['categories'] );
+	}
+
+	/**
+	 * Sanitize returns only fields that the draft creation applies.
+	 */
+	public function test_sanitize_drops_unapplied_fields(): void {
+		$clean = $this->validator->sanitize(
+			array(
+				'name'       => 'Mug',
+				'tags'       => array( 4 ),
+				'image_url'  => 'https://example.test/a.png',
+				'dimensions' => array( 'length' => '3' ),
+			)
+		);
+
+		$this->assertArrayNotHasKey( 'tags', $clean );
+		$this->assertArrayNotHasKey( 'image_url', $clean );
+		$this->assertArrayNotHasKey( 'dimensions', $clean );
+		$this->assertSame( 'draft', $clean['status'] );
+		$this->assertSame( 'simple', $clean['type'] );
 	}
 }

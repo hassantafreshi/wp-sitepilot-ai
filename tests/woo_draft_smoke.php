@@ -1,6 +1,6 @@
 <?php
 /**
- * Isolated Phase 1 WooCommerce draft workflow check.
+ * Isolated Store Assistant WooCommerce draft workflow check.
  *
  * The local XAMPP install keeps WooCommerce inactive, so this test supplies a
  * tiny WooCommerce CRUD double. It verifies AI Site Assistant's contract without
@@ -70,7 +70,9 @@ $check( ! empty( $result['ok'] ) && 9101 === (int) ( $result['product_id'] ?? 0 
 $replay = ( new WooCommerceProductSkill( $store ) )->execute( $id );
 $check( empty( $replay['ok'] ) && 'action_expired' === ( $replay['code'] ?? '' ), 'WooCommerce product draft proposal cannot be replayed' );
 $invalid = ( new ProductPlanValidator() )->validate( array_merge( $plan, array( 'status' => 'publish' ) ) );
-$check( ! $invalid['ok'], 'Phase 1 product validator rejects publishing' );
+$check( ! $invalid['ok'] && in_array( 'New products are always saved as drafts.', $invalid['errors'], true ), 'product validator rejects publishing with the plain draft rule' );
+$invalid_type = ( new ProductPlanValidator() )->validate( array_merge( $plan, array( 'type' => 'variable' ) ) );
+$check( ! $invalid_type['ok'] && in_array( 'Store Assistant creates simple products only.', $invalid_type['errors'], true ), 'product validator rejects non-simple types with the plain simple-product rule' );
 
 echo PHP_EOL . $passed . ' passed, ' . $failed . ' failed' . PHP_EOL;
 exit( $failed > 0 ? 1 : 0 );

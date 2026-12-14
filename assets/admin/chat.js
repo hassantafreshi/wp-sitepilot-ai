@@ -373,7 +373,7 @@
 				} );
 			} else {
 				failed = true;
-				// The monthly cap would refuse a retry too, so it points to Usage & Cost instead.
+				// The monthly token budget the site owner set would refuse a retry too, so it points to Usage & Cost instead.
 				addMessage( 'assistant', data.message || t( 'answerFailed', 'Could not get an answer. Please try again.' ), {
 					tone: 'error',
 					errorTitle: true,

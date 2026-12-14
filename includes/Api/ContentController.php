@@ -44,7 +44,7 @@ final class ContentController {
 		}
 		if ( ( new UsageTracker() )->is_exhausted() ) {
 			$this->logger->info( 'content.usage_cap_reached', 'Content planning was blocked because the token budget is exhausted.' );
-			return $this->respond( array( 'message' => __( 'Your AI usage cap has been reached. Increase or reset the budget before drafting content.', 'whitestudio-ai-site-assistant' ) ), false, 429, 'usage_cap_reached' );
+			return $this->respond( array( 'message' => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it before drafting content.', 'whitestudio-ai-site-assistant' ) ), false, 429, 'usage_cap_reached' );
 		}
 		if ( ! $this->providers->is_configured() ) {
 			return $this->respond( array( 'message' => __( 'Connect an AI provider before drafting content.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'provider_not_configured' );

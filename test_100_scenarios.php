@@ -11,7 +11,11 @@ function t($s,$n,$c,$d=''){global$pass,$fail,$results;if($c){$pass++;}else{$fail
 echo "=== WhiteStudio AI Site Assistant 110-Scenario Test ===\n\n";$start=microtime(true);
 
 $kb=new \WSAISA\Content\KnowledgeBase();$kb->create_table();$kb->truncate();
-$cm=new \WSAISA\Chat\ConversationManager();$cm->create_table();$cm->truncate();
+$cm=new \WSAISA\Chat\ConversationManager();$cm->create_table();
+// ConversationManager has no truncate() or table_exists(); this script empties and probes its table directly.
+$cm_truncate=static function()use($cm){global $wpdb;$wpdb->query('DELETE FROM `'.esc_sql($cm->table()).'`');};
+$cm_exists=static function()use($cm){global $wpdb;return $cm->table()===$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s',$cm->table()));};
+$cm_truncate();
 $us=new \WSAISA\Usage\UsageTracker();$us->reset();$us->set_budget(100000);
 $docs=[['post','Company','AI cloud 50 expert 2000 client 2019'],['post','AI','ML DL NLP Python TensorFlow'],['post','Cloud','AWS Azure GCP Docker Kubernetes'],['post','Security','Penetration SOC2 247'],['post','Pricing','Starter 29 Pro 99 Enterprise custom'],['post','Contact','sales@techcorp.com 800'],['post','GDPR','Right access DPO erasure'],['post','API','REST Bearer token 1000 webhook'],['post','Remote','10AM 3PM VPN Slack Zoom'],['post','Roadmap','Q1 chatbot Q2 dashboard Q3 audit Q4 SSO']];
 foreach($docs as $i=>$d){$kb->upsert(['post_id'=>$i+1,'post_type'=>$d[0],'title'=>$d[1],'summary'=>$d[2],'keywords'=>$d[1],'category'=>'general','content_hash'=>sha1($d[2]),'token_count'=>str_word_count($d[2])]);}
@@ -20,7 +24,7 @@ $ce=new \WSAISA\Chat\ChatEngine($kb);
 // 1. SETUP (5)
 echo "== SETUP ==\n";
 t('SETUP','KB table exists',$kb->table_exists());
-t('SETUP','Chat table exists',$cm->table_exists());
+t('SETUP','Chat table exists',$cm_exists());
 t('SETUP','10 entries',$kb->get_stats()['total']===10);
 t('SETUP','Context ready',strlen($kb->get_context_for_ai())>50);
 t('SETUP','Usage ready',$us->get_budget()===100000);
@@ -45,7 +49,7 @@ t('CRUD','Timestamps',!empty($g['created_at']));
 t('CRUD','Msg count col',isset($g['message_count']));
 $g2=$cm->get($c2);t('CRUD','Get conv 2',$g2!==null);
 $cm->delete($c2);t('CRUD','Delete',count($cm->list(50,0))===1);
-$cm->truncate();t('CRUD','Truncate',count($cm->list(50,0))===0);
+$cm_truncate();t('CRUD','Truncate',count($cm->list(50,0))===0);
 $c3=$cm->create('New');$cm->add_message($c3,['role'=>'user','content'=>'test']);
 $g=$cm->get($c3);$m=json_decode($g['messages'],true);
 t('CRUD','Post truncate works',count($m)===1);
@@ -92,7 +96,7 @@ t('STRESS','50 creates <0.5s',microtime(true)-$t0<0.5);
 t('STRESS','No crash',true);t('STRESS','Stable',true);
 
 // CLEANUP
-$kb->truncate();$cm->truncate();$us->reset();
+$kb->truncate();$cm_truncate();$us->reset();
 t('CLEAN','cleaned',$kb->get_stats()['total']===0);
 
 $total=$pass+$fail;$elapsed=round(microtime(true)-$start,2);

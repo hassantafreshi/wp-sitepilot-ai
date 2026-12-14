@@ -11,7 +11,7 @@ use WSAISA\Core\WpConnectors;
 use WSAISA\Providers\ProviderManager;
 
 /**
- * Truthful read model for the eight Health checks in the redesign mockup.
+ * Truthful read model for the seven Health checks in the redesign mockup.
  *
  * Only the saved provider configuration is ever tested here. The persisted
  * result deliberately contains an HMAC fingerprint, outcome code, timestamp
@@ -25,7 +25,7 @@ final class HealthDiagnostics {
 	private const SNAPSHOT_VERSION = 1;
 
 	/**
-	 * Build the current eight-check report without making an external request.
+	 * Build the current seven-check report without making an external request.
 	 *
 	 * @return array{checked_at:int,checks:array<int,array{id:string,label:string,detail:string,state:string,tone:string}>}
 	 */
@@ -42,7 +42,6 @@ final class HealthDiagnostics {
 				$this->embeddings_row(),
 				$this->cron_row(),
 				$this->index_freshness_row(),
-				$this->rate_limit_row(),
 				$this->runtime_row(),
 			),
 		);
@@ -50,7 +49,7 @@ final class HealthDiagnostics {
 
 	/**
 	 * Run the one permitted outbound provider request, persist its safe result,
-	 * then return all eight checks from the current site state.
+	 * then return all seven checks from the current site state.
 	 *
 	 * @return array{checked_at:int,checks:array<int,array{id:string,label:string,detail:string,state:string,tone:string}>}
 	 */
@@ -443,19 +442,6 @@ final class HealthDiagnostics {
 			$detail,
 			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
-		);
-	}
-
-	/**
-	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
-	 */
-	private function rate_limit_row(): array {
-		return $this->row(
-			'rate_limit',
-			__( 'Rate limit headroom', 'whitestudio-ai-site-assistant' ),
-			__( 'Provider quota telemetry is not available in this plugin, so headroom is not measured.', 'whitestudio-ai-site-assistant' ),
-			__( 'Not measured', 'whitestudio-ai-site-assistant' ),
-			'idle'
 		);
 	}
 

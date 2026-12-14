@@ -134,7 +134,7 @@
       "scope": "form",
       "title": "Show/hide fields with conditional logic",
       "aliases": ["conditional", "logic", "show hide", "if then", "rules", "منطق شرطی", "شرطی", "نمایش مخفی"],
-      "answer": "Open the form's conditional logic (rules) panel and create a rule: choose a field + condition (is / greater than / …) and an action (show, hide, require, jump to step, …). Conditional logic is a Pro/add-on feature in Easy Form Builder."
+      "answer": "Open the form's conditional logic (rules) panel and create a rule: choose a field + condition (is / greater than / …) and an action (show, hide, require, jump to step, …). Conditional logic is provided by the Conditional Logic add-on of Easy Form Builder."
     },
     {
       "id": "shortcode_embed",

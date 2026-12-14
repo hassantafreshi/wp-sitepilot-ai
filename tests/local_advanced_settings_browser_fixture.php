@@ -62,7 +62,6 @@ try {
 	Settings::update(
 		array(
 			'embeddings_enabled'  => false,
-			'prefer_efb'          => false,
 			'default_form_status' => 'draft',
 			'voice_model'         => 'whisper-1',
 		)

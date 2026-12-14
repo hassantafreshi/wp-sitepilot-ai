@@ -8,6 +8,7 @@ use WSAISA\Api\RestRoutes;
 use WSAISA\Connectors\ConnectorRegistry;
 use WSAISA\Connectors\EasyFormBuilderConnector;
 use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Connectors\WooCommerceAnalyticsSkill;
 use WSAISA\Content\ContentHooks;
 use WSAISA\Efb\EfbBuilderButton;
 use WSAISA\Frontend\ChatWidget;
@@ -53,6 +54,7 @@ final class Plugin {
 		add_action( 'rest_api_init', array( $this->container->get( RestRoutes::class ), 'register' ) );
 		( new LogExport() )->register();
 		( new ContentStudioHistoryExport() )->register();
+		WooCommerceAnalyticsSkill::register_cache_hooks();
 
 		/*
 		 * Answer Desk has one visitor-facing implementation: the configurable
@@ -136,7 +138,6 @@ final class Plugin {
 				// The widget reads its voice settings here instead of asking the REST API on
 				// every page view (F-15): the panel is rendered from the same values.
 				'voiceEnabled' => ! empty( $settings['widget']['voice_enabled'] ),
-				'voiceName'    => (string) ( $settings['widget']['voice_name'] ?? '' ),
 				'voiceAuto'    => ! empty( $settings['widget']['voice_auto'] ),
 				// The handoff label and hook are rendered into the markup by ChatWidget and the
 				// card's two status strings live in i18n, so nothing else about the handoff is

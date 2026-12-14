@@ -50,14 +50,6 @@ final class ConversationManager {
 	}
 
 	/**
-	 * Drop the table (uninstall).
-	 */
-	public function drop_table(): void {
-		$table = $this->table();
-		$this->db->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore
-	}
-
-	/**
 	 * Create a new conversation.
 	 */
 	public function create( string $title = '' ): int {
@@ -197,22 +189,5 @@ final class ConversationManager {
 		}
 
 		return trim( $context );
-	}
-
-	/**
-	 * Check if table exists.
-	 */
-	public function truncate(): void {
-		$table = $this->table();
-		$this->db->query( "TRUNCATE TABLE {$table}" ); // phpcs:ignore
-	}
-
-	public function table_exists(): bool {
-		$table  = $this->table();
-		$exists = $this->db->get_var(
-			$this->db->prepare( 'SHOW TABLES LIKE %s', $table ) // phpcs:ignore
-		);
-
-		return $exists === $table;
 	}
 }

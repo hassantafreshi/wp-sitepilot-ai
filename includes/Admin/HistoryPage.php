@@ -28,7 +28,7 @@ final class HistoryPage {
 				<?php
 				Ui::page_header(
 					__( 'Content Studio', 'whitestudio-ai-site-assistant' ),
-					__( 'Drafts written in the voice it learned from your site.', 'whitestudio-ai-site-assistant' ),
+					__( 'Reviewable post and page drafts written from your brief.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'    => ConnectionChip::derive(),
 						'action'  => array(

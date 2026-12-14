@@ -140,6 +140,18 @@ try {
 		'Form Studio and the always-on Site Knowledge Configure dialog keep their stable UI contracts'
 	);
 	$check(
+		false === strpos( $hub, 'sp-integration-config--locked' )
+		&& false === strpos( $hub, 'sp-integration-config__locked' )
+		&& false === strpos( $hub, '>Locked<' )
+		&& false === strpos( $hub, 'Bulk crawling' )
+		&& false === strpos( $hub, 'Not available in this release' )
+		&& false === strpos( $hub, 'Owned by Easy Form Builder' )
+		&& false !== strpos( $hub, 'sp-integration-config--info' )
+		&& false !== strpos( $hub, 'Only published content is indexed.' )
+		&& false !== strpos( $hub, 'Every submission is validated on the server.' ),
+		'Configure dialogs describe how each integration works as plain facts, with no Locked badges or unreleased features'
+	);
+	$check(
 		false !== strpos( $hub, 'data-sp-integrations-all-off' ),
 		'The all-off banner appears only when every available optional integration is off'
 	);

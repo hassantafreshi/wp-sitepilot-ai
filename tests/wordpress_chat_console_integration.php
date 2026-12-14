@@ -118,16 +118,28 @@ try {
 		&& 1 === preg_match( '/<textarea id="sp-chat-input"[^>]*\sdisabled/', $offline )
 		&& 1 === preg_match( '/<button type="button" id="sp-mic-btn"[^>]*\sdisabled/', $offline )
 		&& 3 === preg_match_all( '/<button type="button" class="sp-chat__chip" data-question="[^"]*"\s+disabled/', $offline ),
-		'Without an AI service the console says so, links to Setup and locks the composer, microphone and suggestions'
+		'Without an AI service the console says so, links to Setup and disables the composer, microphone and suggestions'
 	);
 	$check(
-		false !== strpos( $offline, 'Asking is locked until a service is connected' )
+		false !== strpos( $offline, 'Connect an AI service to start asking' )
+		&& false !== strpos( $offline, 'No AI service connected yet' )
 		&& false !== strpos( $offline, 'Open Setup &amp; Connection' )
-		&& false !== strpos( $offline, 'placeholder="Locked — connect an AI service to ask a question"' )
-		&& false !== strpos( $offline, 'Suggestions stay locked until a service is connected.' )
-		&& false !== strpos( $offline, 'Nothing is sent while this is locked.' )
+		&& false !== strpos( $offline, 'placeholder="Connect an AI service to ask a question"' )
+		&& false !== strpos( $offline, 'These suggestions work once an AI service is connected.' )
+		&& false !== strpos( $offline, 'Nothing is sent until setup is complete.' )
+		&& false !== strpos( $offline, 'class="sp-chat__welcome is-waiting"' )
+		&& false !== strpos( $offline, 'data-sp-chat-setup-actions' )
 		&& ( $kb_total > 0 ) === ( false !== strpos( $offline, 'See what is indexed' ) ),
-		'The locked console explains why, offers the way to Setup and only offers indexed content when there is some'
+		'The console waiting for setup explains what is missing, offers the way to Setup and only offers indexed content when there is some'
+	);
+	$offline_text = strtolower( wp_strip_all_tags( $offline ) );
+	$check(
+		false === strpos( $offline_text, 'locked' )
+		&& false === strpos( $offline, 'is-locked' )
+		&& false === strpos( $offline, 'data-sp-chat-lock-actions' )
+		&& false === strpos( $offline, 'Locked —' )
+		&& false === strpos( $offline, '<path d="M6 11V8a6 6 0 1112 0v3"/>' ),
+		'The console waiting for setup uses prerequisite wording with no lock vocabulary, lock class or lock icon'
 	);
 	$check(
 		false !== strpos( (string) ( $config['healthUrl'] ?? '' ), 'page=' . AdminMenu::SLUG_CONNECTIONS )
@@ -141,7 +153,10 @@ try {
 		restore_previous_locale();
 		$fa_i18n = $json_script( $fa, 'sp-chat-i18n' );
 		$check(
-			1 === preg_match( '/<h2 class="sp-chat__welcome-title">[^<]*[\x{0600}-\x{06FF}]/u', $fa )
+			// The welcome title is checked only when the console is ready: its setup-state wording is new and
+			// translations are not shipped with the plugin, so the stable list heading carries the locale check.
+			1 === preg_match( '/<h2 class="sp-chat__aside-title" id="sp-chat-list-title">[^<]*[\x{0600}-\x{06FF}]/u', $fa )
+			&& ( ! $ready || 1 === preg_match( '/<h2 class="sp-chat__welcome-title">[^<]*[\x{0600}-\x{06FF}]/u', $fa ) )
 			&& false !== strpos( $fa, 'فقط مدیران این کنسول را' )
 			&& 1 === preg_match( '/[\x{0600}-\x{06FF}]/u', (string) ( $fa_i18n['transcriptReady'] ?? '' ) ),
 			'fa_IR renders the console and its script copy in Persian'

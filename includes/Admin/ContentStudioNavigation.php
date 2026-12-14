@@ -108,19 +108,6 @@ final class ContentStudioNavigation {
 		return admin_url( 'admin.php?page=' . AdminMenu::SLUG_FORM_STUDIO );
 	}
 
-	public static function render( string $current ): void {
-		$items = self::items();
-		?>
-		<nav class="sp-tabs sp-tabs--boxed sp-content-tabs" aria-label="<?php esc_attr_e( 'Content Studio sections', 'whitestudio-ai-site-assistant' ); ?>">
-		<?php foreach ( $items as $key => $item ) : ?>
-				<a class="sp-tabs__btn<?php echo $current === $key ? ' is-on' : ''; ?>" href="<?php echo esc_url( (string) $item[1] ); ?>" <?php echo $current === $key ? 'aria-current="page"' : ''; ?>>
-			<?php echo esc_html( (string) $item[0] ); ?>
-				</a>
-		<?php endforeach; ?>
-		</nav>
-		<?php
-	}
-
 	/**
 	 * Sub-tab definitions for the shared header bar (G-31 + G-05, mockup order).
 	 *

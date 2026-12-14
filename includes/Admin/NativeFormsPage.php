@@ -14,20 +14,50 @@ use WSAISA\Core\Settings;
  */
 final class NativeFormsPage {
 
+	/** Forms shown per page of the list. */
+	public const PER_PAGE = 50;
+
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
-		$forms = get_posts(
-			array(
-				'post_type'      => NativeFormConnector::POST_TYPE,
-				'post_status'    => array( 'publish', 'draft', 'private' ),
-				'posts_per_page' => 100,
-				'orderby'        => 'modified',
-				'order'          => 'DESC',
-			)
+		$paged       = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list pagination.
+		$args        = array(
+			'post_type'           => NativeFormConnector::POST_TYPE,
+			'post_status'         => array( 'publish', 'draft', 'private' ),
+			'posts_per_page'      => self::PER_PAGE,
+			'paged'               => $paged,
+			'orderby'             => 'modified',
+			'order'               => 'DESC',
+			'ignore_sticky_posts' => true,
 		);
+		$query       = new \WP_Query( $args );
+		$forms       = $query->posts;
+		$total_pages = (int) $query->max_num_pages;
+		if ( array() === $forms && $paged > 1 ) {
+			// A stale page number past the end. WP_Query reports no totals for an
+			// empty page, so count from the first page, then show the last real one.
+			$query       = new \WP_Query( array_merge( $args, array( 'paged' => 1 ) ) );
+			$total_pages = (int) $query->max_num_pages;
+			$paged       = max( 1, $total_pages );
+			if ( $paged > 1 ) {
+				$query = new \WP_Query( array_merge( $args, array( 'paged' => $paged ) ) );
+			}
+			$forms = $query->posts;
+		}
+		$pagination = $total_pages > 1
+			? paginate_links(
+				array(
+					'base'      => add_query_arg( 'paged', '%#%', admin_url( 'admin.php?page=' . AdminMenu::SLUG_FORMS ) ),
+					'format'    => '',
+					'current'   => $paged,
+					'total'     => $total_pages,
+					'prev_text' => __( 'Previous', 'whitestudio-ai-site-assistant' ),
+					'next_text' => __( 'Next', 'whitestudio-ai-site-assistant' ),
+				)
+			)
+			: '';
 
 		$recipient    = Settings::form_notification_email();
 		$settings_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETTINGS );
@@ -145,6 +175,11 @@ final class NativeFormsPage {
 							<?php endforeach; ?>
 							<p class="sp-native-forms__foot"><?php esc_html_e( 'Paste a shortcode into any page or post. Open a form to edit it in WordPress.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</div>
+						<?php if ( is_string( $pagination ) && '' !== $pagination ) : ?>
+							<nav class="sp-native-forms__pages" data-sp-native-forms-pages aria-label="<?php esc_attr_e( 'Your forms pages', 'whitestudio-ai-site-assistant' ); ?>">
+								<?php echo wp_kses_post( $pagination ); ?>
+							</nav>
+						<?php endif; ?>
 					<?php endif; ?>
 				</div>
 			</section>

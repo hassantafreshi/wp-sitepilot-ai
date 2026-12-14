@@ -120,13 +120,6 @@ final class HandoffInbox {
 		return $this->count_status( 'failed' );
 	}
 
-	public function count_archived(): int {
-		if ( ! $this->is_ready() ) {
-			return 0;
-		}
-		return (int) $this->db->get_var( "SELECT COUNT(*) FROM {$this->table()} WHERE archived_at IS NOT NULL" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a fixed internal identifier.
-	}
-
 	/**
 	 * Returns 0 until the inbox table has been created, so a fresh install never queries a missing table.
 	 */
@@ -137,6 +130,17 @@ final class HandoffInbox {
 		return (int) $this->db->get_var(
 			$this->db->prepare( "SELECT COUNT(*) FROM {$this->table()} WHERE status = %s AND archived_at IS NULL", $this->valid_status( $status ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a fixed internal identifier.
 		);
+	}
+
+	/**
+	 * Threads in the inbox (not archived), or only archived threads, for the inbox pagination.
+	 */
+	public function count_threads( bool $archived = false ): int {
+		if ( ! $this->is_ready() ) {
+			return 0;
+		}
+		$where = $archived ? 'archived_at IS NOT NULL' : 'archived_at IS NULL';
+		return (int) $this->db->get_var( "SELECT COUNT(*) FROM {$this->table()} WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed internal table and archive condition.
 	}
 
 	/** @return array<string,mixed>|null */

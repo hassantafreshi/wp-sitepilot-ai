@@ -239,7 +239,13 @@
 			var twilio = root.querySelector( '[data-sp-handoff-card][data-sp-handoff-channel="twilio"]' );
 			if ( twilio ) {
 				twilio.hidden = false;
-				add.hidden = true;
+				// SMS (Twilio) is the only channel to add, so the whole section goes once it is added.
+				var addSection = add.closest( '[data-sp-handoff-add-section]' );
+				if ( addSection ) {
+					addSection.hidden = true;
+				} else {
+					add.hidden = true;
+				}
 				openCard( twilio, true );
 			}
 			return;

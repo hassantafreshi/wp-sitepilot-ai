@@ -74,10 +74,7 @@ try {
 				'model'          => 'usage-cap-store-contract-model',
 				'key_management' => 'keyvault',
 				'woocommerce'    => array(
-					'enabled'       => true,
-					'auto_draft'    => true,
-					'enable_search' => false,
-					'enable_edit'   => false,
+					'enabled' => true,
 				),
 			)
 		);

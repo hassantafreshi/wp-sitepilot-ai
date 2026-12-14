@@ -227,7 +227,7 @@
 				if ( reindexBtn ) { reindexBtn.disabled = false; }
 				if ( headerReindex ) { headerReindex.disabled = false; }
 				if ( $( 'sp-kb-rows' ) ) { loadTable( 1 ); }
-				if ( completed && ! hasItemErrors && document.querySelector( '[data-sp-kb-overview], [data-sp-kb-collections], [data-sp-kb-queue], [data-sp-kb-sync-sources]' ) ) {
+				if ( completed && ! hasItemErrors && document.querySelector( '[data-sp-kb-overview], [data-sp-kb-collections], [data-sp-kb-sync-sources]' ) ) {
 					window.setTimeout( function () { window.location.reload(); }, 650 );
 				} else {
 					loadStats();

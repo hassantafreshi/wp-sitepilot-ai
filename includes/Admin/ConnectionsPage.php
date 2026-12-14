@@ -7,7 +7,7 @@ namespace WSAISA\Admin;
  * Canonical Health page.
  *
  * The mockup intentionally gives Health one compact, ordered diagnostic list.
- * Its eight rows are supplied by HealthDiagnostics, whose provider result is
+ * Its seven rows are supplied by HealthDiagnostics, whose provider result is
  * always tied to the saved configuration rather than a Settings draft.
  */
 final class ConnectionsPage {

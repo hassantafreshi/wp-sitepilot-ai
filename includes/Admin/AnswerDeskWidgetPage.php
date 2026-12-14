@@ -102,15 +102,6 @@ final class AnswerDeskWidgetPage {
 								<a class="sp-answer-widget-row__link" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_WIDGET . '#answer-desk-visibility' ) ); ?>"><?php esc_html_e( 'Choose pages', 'whitestudio-ai-site-assistant' ); ?></a>
 							</div>
 
-							<div class="sp-answer-widget-row is-locked" data-sp-widget-theme-locked>
-								<span class="sp-answer-widget-row__mark" aria-hidden="true"></span>
-								<div class="sp-answer-widget-row__body">
-									<strong><?php esc_html_e( 'Match my theme colours', 'whitestudio-ai-site-assistant' ); ?></strong>
-									<p><?php esc_html_e( 'Automatic theme detection is not available. The standard palette below is used instead.', 'whitestudio-ai-site-assistant' ); ?></p>
-								</div>
-								<span class="sp-answer-widget-state"><?php esc_html_e( 'Manual palette', 'whitestudio-ai-site-assistant' ); ?></span>
-							</div>
-
 							<div class="sp-answer-widget-row" data-sp-widget-sources-state>
 								<span class="sp-answer-widget-row__mark is-on" aria-hidden="true"></span>
 								<div class="sp-answer-widget-row__body">

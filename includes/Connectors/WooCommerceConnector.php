@@ -36,7 +36,7 @@ final class WooCommerceConnector {
 		return current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' );
 	}
 
-	/** Whether AI Site Assistant's deliberately small Phase 1 Woo workflow is enabled. */
+	/** Whether the Store Assistant connector is turned on. */
 	public static function is_ai_enabled(): bool {
 
 		$settings = self::get_settings();
@@ -44,12 +44,9 @@ final class WooCommerceConnector {
 	}
 
 	/**
-	 * Read the non-secret Store Assistant settings with Phase 1 invariants.
+	 * Read the non-secret Store Assistant settings.
 	 *
-	 * `auto_draft` and `enable_edit` are deliberately fixed: a proposal can only
-	 * create one simple product draft, and it can never edit an existing product.
-	 *
-	 * @return array{enabled:bool,auto_draft:bool,enable_search:bool,enable_edit:bool}
+	 * @return array{enabled:bool}
 	 */
 	public static function get_settings(): array {
 
@@ -57,22 +54,10 @@ final class WooCommerceConnector {
 		$stored = is_array( $stored ) ? $stored : array();
 
 		return array(
-			'enabled'       => ! array_key_exists( 'enabled', $stored ) || ! empty( $stored['enabled'] ),
-			'auto_draft'    => true,
-			'enable_search' => ! empty( $stored['enable_search'] ),
-			'enable_edit'   => false,
+			'enabled' => ! array_key_exists( 'enabled', $stored ) || ! empty( $stored['enabled'] ),
 		);
 	}
 
-	/**
-	 * The optional protected product-search endpoint is usable only while the
-	 * connector and its explicit search preference are both enabled.
-	 */
-	public static function is_smart_search_enabled(): bool {
-
-		$settings = self::get_settings();
-		return self::is_active() && $settings['enabled'] && $settings['enable_search'];
-	}
 	/**
 	 * Get a health/status array for the UI.
 	 *
@@ -93,11 +78,10 @@ final class WooCommerceConnector {
 	}
 
 	/**
-	 * Explicit capability contract for the Phase 1 WooCommerce integration.
+	 * Store Assistant capabilities for the current user.
 	 *
-	 * Callers can render a capability as unavailable rather than assuming a
-	 * legacy connector supports an operation simply because WooCommerce is
-	 * active. Only creating an approved simple product as a draft is writable.
+	 * Every key is an implemented feature; its value says whether the feature
+	 * can run right now (WooCommerce active, connector on, store access).
 	 *
 	 * @return array<string,array<string,bool>>
 	 */
@@ -109,21 +93,12 @@ final class WooCommerceConnector {
 			'products'  => array(
 				'read'         => $available,
 				'create_draft' => $available,
-				'publish'      => false,
-				'edit'         => false,
-				'bulk_edit'    => false,
 			),
 			'orders'    => array(
-				'read'   => $available,
-				'change' => false,
-				'refund' => false,
+				'read' => $available,
 			),
 			'analytics' => array(
 				'read' => $available,
-			),
-			'content'   => array(
-				'generate' => false,
-				'publish'  => false,
 			),
 		);
 	}
@@ -138,9 +113,8 @@ final class WooCommerceConnector {
 	}
 
 	/**
-	 * Read a compact, non-mutating product list for the Store Assistant mockup.
-	 * The rows intentionally have no edit action: Phase 1 can inspect products
-	 * but cannot mutate an existing one.
+	 * Read-only list of the most recently changed products for the Store
+	 * Assistant Products tab. The tab links to WooCommerce for the full list.
 	 *
 	 * @return array<int,array{id:int,name:string,category:string,origin:string,status:string,generated:bool}>
 	 */

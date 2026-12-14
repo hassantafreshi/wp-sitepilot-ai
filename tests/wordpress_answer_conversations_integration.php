@@ -22,6 +22,7 @@ $checks            = array();
 $missing           = new stdClass();
 $original_settings = get_option( Settings::OPTION, $missing );
 $conversation_token = '';
+$page_tokens        = array();
 $source_post_id    = 0;
 $store             = new VisitorConversationStore();
 
@@ -137,10 +138,50 @@ try {
 		&& false === stripos( $ready_markup, 'AI Site Assistant is writing a reply' ),
 		'Conversations does not invent confidence, geography, or live-status data'
 	);
+	$check(
+		false === strpos( $ready_markup, 'data-sp-answer-pagination' ),
+		'A list that fits on one page shows no pagination'
+	);
+
+	// More than one page of recorded conversations: older ones are reachable through ?paged= links.
+	$original_get = $_GET;
+	$needed       = max( 0, 51 - $store->count() );
+	for ( $i = 0; $i < $needed; $i++ ) {
+		$page_token    = wp_generate_uuid4();
+		$page_tokens[] = $page_token;
+		$store->append_turn( $page_token, 'Pagination fixture question ' . $i, 'Pagination fixture answer ' . $i );
+	}
+	$total = $store->count();
+	unset( $_GET['paged'], $_GET['tab'] );
+	$first_page = $render_page();
+	$_GET['paged'] = (string) (int) ceil( $total / 50 );
+	$last_page = $render_page();
+	$_GET['paged'] = '999';
+	$past_end  = $render_page();
+	$_GET      = $original_get;
+	$check(
+		$total > 50
+		&& 50 === substr_count( $first_page, 'data-sp-answer-conversation>' )
+		&& false !== strpos( $first_page, 'data-sp-answer-pagination' )
+		&& false !== strpos( $first_page, number_format_i18n( $total ) . ' recorded threads' )
+		&& false !== strpos( $first_page, 'Showing 1–50 of ' . number_format_i18n( $total ) )
+		&& 1 === preg_match( '/data-sp-answer-page="older" href="[^"]*tab=conversations[^"]*paged=2"/', $first_page )
+		&& false === strpos( $first_page, 'data-sp-answer-page="newer"' ),
+		'The first page shows 50 conversations, the real total and a link to older conversations'
+	);
+	$check(
+		false !== strpos( $last_page, 'data-sp-answer-page="newer"' )
+		&& false === strpos( $last_page, 'data-sp-answer-page="older"' )
+		&& ( $total - 50 * ( (int) ceil( $total / 50 ) - 1 ) ) === substr_count( $last_page, 'data-sp-answer-conversation>' )
+		&& $last_page === $past_end,
+		'The last page shows the remaining conversations with a link back, and a page past the end shows the last page'
+	);
 } finally {
-	if ( '' !== $conversation_token ) {
-		global $wpdb;
-		$wpdb->delete( $store->table(), array( 'session_token' => $conversation_token ), array( '%s' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- removes only this test's UUID-scoped fixture.
+	global $wpdb;
+	foreach ( array_merge( array( $conversation_token ), $page_tokens ) as $fixture_token ) {
+		if ( '' !== $fixture_token ) {
+			$wpdb->delete( $store->table(), array( 'session_token' => $fixture_token ), array( '%s' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- removes only this test's UUID-scoped fixtures.
+		}
 	}
 	if ( $source_post_id > 0 ) {
 		wp_delete_post( $source_post_id, true );

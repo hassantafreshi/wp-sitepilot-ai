@@ -79,12 +79,26 @@ try {
 		false !== strpos( $markup, 'data-sp-handoff-channel="email"' )
 		&& false !== strpos( $markup, 'data-sp-handoff-channel="telegram"' )
 		&& false !== strpos( $markup, 'data-sp-handoff-channel="twilio"' )
-		&& false !== strpos( $markup, 'data-sp-handoff-unsupported="whatsapp"' )
-		&& false !== strpos( $markup, 'data-sp-handoff-unsupported="slack"' )
-		&& false !== strpos( $markup, 'data-sp-handoff-unsupported="discord"' )
-		&& false !== strpos( $markup, 'data-sp-handoff-unsupported="webhook"' )
-		&& false !== strpos( $markup, 'Add another channel' ),
-		'Channel cards mirror the mockup while unsupported transports are visibly locked rather than presented as live'
+		&& false !== strpos( $markup, 'Add another channel' )
+		&& 1 === substr_count( $markup, 'data-sp-handoff-add-section' )
+		&& 1 === substr_count( $markup, 'data-sp-handoff-add="twilio"' )
+		&& 1 === preg_match( '/<button type="button" data-sp-handoff-add="twilio">.*?SMS \(Twilio\)/s', $markup ),
+		'Email, Telegram and SMS (Twilio) are the channels, and the add section offers only the hidden SMS (Twilio) card'
+	);
+	$check(
+		false === strpos( $markup, 'data-sp-handoff-unsupported' )
+		&& false === strpos( $markup, 'WhatsApp' )
+		&& false === strpos( $markup, 'Slack' )
+		&& false === strpos( $markup, 'Discord' )
+		&& false === strpos( $markup, 'Custom webhook' )
+		&& false === strpos( $markup, 'Planned' )
+		&& false === stripos( $markup, 'this build' )
+		&& false === stripos( $markup, 'locked' )
+		&& false === stripos( $markup, 'Not available' )
+		&& false === strpos( $markup, 'sp-answer-handoff-lock' )
+		&& false === strpos( $markup, '<path d="M6 11V8a6 6 0 1112 0v3"/>' )
+		&& 0 === preg_match( '/<button[^>]*\sdisabled[^>]*data-sp-handoff/', $markup ),
+		'No placeholder channel cards, disabled channel buttons, lock icons or build/locked wording are shown'
 	);
 	$check(
 		false !== strpos( $markup, 'When a visitor asks for a person, the plugin sends the handoff to every enabled and configured channel below.' )
@@ -152,6 +166,26 @@ try {
 	} else {
 		$check( 0 === $new_before && 0 === $failed_before, 'Without the inbox table both strip counts are 0 and nothing is queried' );
 	}
+
+	// Once SMS (Twilio) is switched on there is nothing left to add, so the whole add section is left out.
+	Settings::update(
+		array(
+			'widget' => array_merge( (array) Settings::get( 'widget', array() ), array( 'handoff_twilio_enabled' => true ) ),
+		)
+	);
+	$with_twilio = $render_handoff();
+	$check(
+		1 === preg_match( '/<article class="sp-answer-handoff-card[^"]*" data-sp-handoff-card data-sp-handoff-channel="twilio"[^>]*data-sp-handoff-enabled="1"[^>]*>/', $with_twilio, $twilio_card )
+		&& false === strpos( $twilio_card[0], ' hidden' )
+		&& false === strpos( $with_twilio, 'data-sp-handoff-add-section' )
+		&& false === strpos( $with_twilio, 'Add another channel' ),
+		'With SMS (Twilio) on, its card is shown and the empty "Add another channel" section is not rendered'
+	);
+	Settings::update(
+		array(
+			'widget' => array_merge( (array) Settings::get( 'widget', array() ), array( 'handoff_twilio_enabled' => false ) ),
+		)
+	);
 
 	// With handoff switched off no request can be taken, so the strip must not promise that requests are kept or delivered.
 	Settings::update(

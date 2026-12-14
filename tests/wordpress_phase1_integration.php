@@ -23,8 +23,8 @@ use WSAISA\Admin\KnowledgeBasePage;
 use WSAISA\Admin\LogsPage;
 use WSAISA\Admin\NativeFormsPage;
 use WSAISA\Admin\SettingsPage;
+use WSAISA\Admin\StoreCopilotPage;
 use WSAISA\Admin\UsagePage;
-use WSAISA\Admin\WooCommerceDashboardPage;
 use WSAISA\Admin\WooCommerceSettings;
 use WSAISA\Api\FormDeliveryController;
 use WSAISA\Api\ChatWidgetController;
@@ -112,7 +112,7 @@ try {
 	$check( false !== strpos( $integrations, 'data-sp-integrations' ) && 4 === substr_count( $integrations, 'data-sp-integration-group=' ) && 6 === substr_count( $integrations, 'data-sp-integration-card=' ), 'Integrations renders the four mockup groups and six capability cards' );
 	$check( false !== strpos( $integrations, 'data-sp-integration-status="always-on"' ) && false !== strpos( $integrations, 'data-sp-integration-open="site-knowledge"' ) && false !== strpos( $integrations, 'data-sp-integration-dialog="site-knowledge"' ), 'Integrations keeps the Site Knowledge always-on state and accessible Configure dialog contract' );
 	$connections = $render( new ConnectionsPage() );
-	$check( false !== strpos( $connections, 'data-sp-connections' ) && 8 === substr_count( $connections, 'data-sp-health-row' ) && false !== strpos( $connections, 'sp-run-diagnostics' ), 'Health renders the eight-row mockup diagnostic list and action' );
+	$check( false !== strpos( $connections, 'data-sp-connections' ) && 7 === substr_count( $connections, 'data-sp-health-row' ) && false === strpos( $connections, 'Rate limit headroom' ) && false !== strpos( $connections, 'sp-run-diagnostics' ), 'Health renders the seven measured diagnostic rows and action' );
 	$native_forms = $render( new NativeFormsPage() );
 	$check( false !== strpos( $native_forms, 'sp-pagebar' ) && false !== strpos( $native_forms, 'page=' . AdminMenu::SLUG_FORM_STUDIO ), 'legacy native-form management route remains usable, is not a sidebar page, and its "Create a form" action points at Form Studio' );
 	$check( false !== strpos( $render( new EasyFormBuilderPage() ), 'Easy Form Builder' ), 'advanced form connector screen renders' );
@@ -138,10 +138,11 @@ try {
 	$kb_page = $render( new KnowledgeBasePage() );
 	$check(
 		false !== strpos( $kb_page, 'data-sp-kb-overview' )
-		&& 4 === substr_count( $kb_page, 'data-sp-subtab=' )
+		&& 3 === substr_count( $kb_page, 'data-sp-subtab=' )
+		&& false === strpos( $kb_page, 'data-sp-subtab="queue"' )
 		&& ( false !== strpos( $kb_page, 'sp-kb-start-index' ) || false !== strpos( $kb_page, 'data-sp-kb-open-picker' ) )
 		&& false === strpos( $kb_page, 'id="sp-kb-rows"' ),
-		'Site Knowledge keeps its canonical four-tab overview and a real indexing entry point'
+		'Site Knowledge keeps its three-tab overview and a real indexing entry point'
 	);
 	$usage_page = $render( new UsagePage() );
 	$check(
@@ -161,8 +162,8 @@ try {
 	$check( false !== strpos( $advanced_settings_page, 'sp-form-notification-email' ) && false !== strpos( $advanced_settings_page, 'sp-test-form-delivery' ), 'hidden Settings alias retains advanced delivery and connector controls' );
 	$widget_page = $render( new ChatWidgetSettings() );
 	$check( false !== strpos( $widget_page, 'data-sp-widget' ) && false !== strpos( $widget_page, 'widget[title]' ) && false !== strpos( $widget_page, 'sp-w-stage' ), 'redesigned widget keeps settings and live preview' );
-	$woo_dashboard = $render( new WooCommerceDashboardPage(), array( 'tab' => 'products' ) );
-	$check( false !== strpos( $woo_dashboard, 'data-sp-store-copilot' ) && false !== strpos( $woo_dashboard, 'data-sp-store-products' ) && false === strpos( $woo_dashboard, 'sp-stat-revenue' ) && false === strpos( $woo_dashboard, 'sp-sales-chart' ), 'Store Assistant Products tab keeps the mockup read-only product contract without legacy analytics targets' );
+	$woo_dashboard = $render( new StoreCopilotPage(), array( 'tab' => 'products' ) );
+	$check( false !== strpos( $woo_dashboard, 'data-sp-store-copilot' ) && false !== strpos( $woo_dashboard, 'data-sp-store-products' ) && false === strpos( $woo_dashboard, 'sp-stat-revenue' ) && false === strpos( $woo_dashboard, 'sp-sales-chart' ) && false === stripos( $woo_dashboard, 'Phase ' ) && ! class_exists( 'WSAISA\\Admin\\WooCommerceDashboardPage' ), 'Store Assistant Products tab is the read-only product list, with no phase wording and no legacy dashboard class' );
 	$woo_settings = $render( new WooCommerceSettings() );
 	$check( false !== strpos( $woo_settings, 'data-sp-store-copilot' ) && false !== strpos( $woo_settings, 'data-sp-store-tab="capabilities"' ) && false !== strpos( $woo_settings, 'data-sp-store-setting="enabled"' ) && false === strpos( $woo_settings, 'sp_woo_nonce' ), 'legacy WooCommerce alias now keeps the canonical Store capability contract' );
 	$efb_health = ( new EasyFormBuilderConnector() )->get_health();
@@ -183,7 +184,7 @@ try {
 
 	do_action( 'rest_api_init' );
 	$routes = rest_get_server()->get_routes();
-	$check( isset( $routes['/wsaisa/v1/forms/delivery/test'] ) && isset( $routes['/wsaisa/v1/woocommerce/plan'] ) && isset( $routes['/wsaisa/v1/woocommerce/analytics/dashboard'] ), 'Phase 1 delivery and WooCommerce routes are registered' );
+	$check( isset( $routes['/wsaisa/v1/forms/delivery/test'] ) && isset( $routes['/wsaisa/v1/woocommerce/plan'] ) && isset( $routes['/wsaisa/v1/woocommerce/analytics/dashboard'] ) && isset( $routes['/wsaisa/v1/woocommerce/orders/recent'] ) && ! isset( $routes['/wsaisa/v1/woocommerce/smart-search'] ) && ! isset( $routes['/wsaisa/v1/woocommerce/content/description'] ), 'delivery and Store Assistant routes are registered; no smart-search or content route remains' );
 	$check( isset( $routes['/wsaisa/v1/provider/test'] ) && isset( $routes['/wsaisa/v1/provider/models'] ), 'provider test and live model-list routes are registered' );
 	$check( isset( $routes['/wsaisa/v1/chat/voice/transcribe'] ) && isset( $routes['/wsaisa/v1/public/voice'] ) && ! isset( $routes['/wsaisa/v1/voice/transcribe'] ), 'voice routes use protected admin upload and rate-limited public upload contracts' );
 	$voice_response = ( new VoiceController() )->transcribe_chat( new \WP_REST_Request( 'POST' ) );
@@ -297,7 +298,7 @@ try {
 
 	if ( WooCommerceConnector::is_active() ) {
 		$settings = Settings::all();
-		$settings['woocommerce'] = array( 'enabled' => true, 'auto_draft' => true, 'enable_search' => false, 'enable_edit' => false );
+		$settings['woocommerce'] = array( 'enabled' => true );
 		update_option( Settings::OPTION, $settings, false );
 		$store = new ActionStore();
 		$draft_action = $store->create(

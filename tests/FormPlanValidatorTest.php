@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
+use WSAISA\Skills\FormPlanSchema;
 use WSAISA\Skills\FormPlanValidator;
 
 final class FormPlanValidatorTest extends TestCase {
@@ -156,6 +157,26 @@ final class FormPlanValidatorTest extends TestCase {
 		);
 		$this->assertTrue( $result->ok, implode( ' ', $result->errors ) );
 		$this->assertSame( 'tel', $result->plan['fields'][0]['type'] );
+	}
+
+	public function test_default_field_bound_accepts_fifty_fields_and_explains_more(): void {
+		$this->assertSame( 50, FormPlanSchema::MAX_FIELDS );
+		$this->assertSame( 50, FormPlanSchema::max_fields() );
+
+		$fields = array();
+		for ( $i = 1; $i <= 51; $i++ ) {
+			$fields[] = array( 'type' => 'text', 'label' => 'Question ' . $i );
+		}
+
+		$fifty = $this->validator->validate( array( 'title' => 'Survey', 'fields' => array_slice( $fields, 0, 50 ) ) );
+		$this->assertTrue( $fifty->ok, implode( ' ', $fifty->errors ) );
+		$this->assertCount( 50, $fifty->plan['fields'] );
+
+		$too_many = $this->validator->validate( array( 'title' => 'Survey', 'fields' => $fields ) );
+		$this->assertFalse( $too_many->ok );
+		$message = implode( ' ', $too_many->errors );
+		$this->assertStringContainsString( 'The plan has 51 fields; one form accepts up to 50.', $message );
+		$this->assertStringNotContainsString( 'max', $message );
 	}
 
 	public function test_file_upload_is_not_available_in_independent_forms(): void {

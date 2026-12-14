@@ -11,11 +11,10 @@ use WSAISA\Support\HandoffTelegram;
 use WSAISA\Support\HandoffTwilio;
 
 /**
- * Mockup-aligned Human handoff configuration within the Answer Desk route.
+ * Human handoff configuration within the Answer Desk route.
  *
- * It presents only delivery channels that have a real transport in this
- * build. The legacy full Widget settings page remains a backwards-compatible
- * advanced route; it is deliberately not used as this tab's form handler.
+ * Configures the Email, Telegram and SMS (Twilio) handoff channels and the
+ * contact details the widget asks a visitor for.
  */
 final class AnswerDeskHandoffPage {
 
@@ -60,10 +59,13 @@ final class AnswerDeskHandoffPage {
 						<div class="sp-answer-handoff__cards">
 						<?php $this->render_email( $widget, $email ); ?>
 						<?php $this->render_telegram( $widget, $telegram ); ?>
-						<?php $this->render_whatsapp_locked(); ?>
 						<?php $this->render_twilio( $widget, $twilio, $show_twilio ); ?>
 						</div>
-						<?php $this->render_add_channels( $show_twilio ); ?>
+						<?php
+						if ( ! $show_twilio ) {
+							$this->render_add_channels();
+						}
+						?>
 						<?php $this->render_visitor_fields(); ?>
 					</div>
 				</div>
@@ -292,38 +294,14 @@ final class AnswerDeskHandoffPage {
 		<?php
 	}
 
-	private function render_whatsapp_locked(): void {
+	/** Offered only while the SMS (Twilio) card is still hidden; answer-handoff.js hides it once added. */
+	private function render_add_channels(): void {
 		?>
-		<article class="sp-answer-handoff-card sp-answer-handoff-card--locked" data-sp-handoff-unsupported="whatsapp">
-			<div class="sp-answer-handoff-card__head">
-				<span class="sp-answer-handoff-card__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'phone', 19, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
-				<div class="sp-answer-handoff-card__body">
-					<div class="sp-answer-handoff-card__title"><strong><?php esc_html_e( 'WhatsApp', 'whitestudio-ai-site-assistant' ); ?></strong><span class="sp-answer-handoff-state is-off"><?php esc_html_e( 'Not available', 'whitestudio-ai-site-assistant' ); ?></span></div>
-					<p><?php esc_html_e( 'Reply from a WhatsApp Business number.', 'whitestudio-ai-site-assistant' ); ?></p>
-					<span class="sp-answer-handoff-card__summary"><?php esc_html_e( 'This build has no WhatsApp delivery transport yet.', 'whitestudio-ai-site-assistant' ); ?></span>
-				</div>
-				<span class="sp-answer-handoff-lock"><?php echo wp_kses( Ui::icon( 'lock', 15, 'currentColor', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><?php esc_html_e( 'Planned', 'whitestudio-ai-site-assistant' ); ?></span>
-			</div>
-		</article>
-		<?php
-	}
-
-	private function render_add_channels( bool $show_twilio ): void {
-		?>
-		<section class="sp-answer-handoff-add" aria-labelledby="sp-answer-handoff-add-title">
+		<section class="sp-answer-handoff-add" aria-labelledby="sp-answer-handoff-add-title" data-sp-handoff-add-section>
 			<h2 id="sp-answer-handoff-add-title"><?php esc_html_e( 'Add another channel', 'whitestudio-ai-site-assistant' ); ?></h2>
 			<div class="sp-answer-handoff-add__choices">
-				<button type="button" data-sp-handoff-add="twilio"
-				<?php
-				if ( $show_twilio ) {
-					echo ' hidden'; }
-				?>
-				><?php echo wp_kses( Ui::icon( 'phone', 15, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span><?php esc_html_e( 'SMS (Twilio)', 'whitestudio-ai-site-assistant' ); ?></span><?php echo wp_kses( Ui::icon( 'plus', 12, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></button>
-				<button type="button" disabled data-sp-handoff-unsupported="slack"><?php echo wp_kses( Ui::icon( 'chat', 15, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span><?php esc_html_e( 'Slack', 'whitestudio-ai-site-assistant' ); ?></span><?php echo wp_kses( Ui::icon( 'lock', 12, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></button>
-				<button type="button" disabled data-sp-handoff-unsupported="discord"><?php echo wp_kses( Ui::icon( 'chat', 15, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span><?php esc_html_e( 'Discord', 'whitestudio-ai-site-assistant' ); ?></span><?php echo wp_kses( Ui::icon( 'lock', 12, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></button>
-				<button type="button" disabled data-sp-handoff-unsupported="webhook"><?php echo wp_kses( Ui::icon( 'plug', 15, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span><?php esc_html_e( 'Custom webhook', 'whitestudio-ai-site-assistant' ); ?></span><?php echo wp_kses( Ui::icon( 'lock', 12, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></button>
+				<button type="button" data-sp-handoff-add="twilio"><?php echo wp_kses( Ui::icon( 'phone', 15, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?><span><?php esc_html_e( 'SMS (Twilio)', 'whitestudio-ai-site-assistant' ); ?></span><?php echo wp_kses( Ui::icon( 'plus', 12, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></button>
 			</div>
-			<p><?php esc_html_e( 'This build supports Email, Telegram and SMS through Twilio. Unsupported channels stay locked instead of collecting credentials that cannot be delivered.', 'whitestudio-ai-site-assistant' ); ?></p>
 		</section>
 		<?php
 	}

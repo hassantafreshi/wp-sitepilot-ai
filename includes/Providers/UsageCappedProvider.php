@@ -6,7 +6,7 @@ namespace WSAISA\Providers;
 use WSAISA\Usage\UsageTracker;
 
 /**
- * Applies the locally configured token cap before billable AI operations.
+ * Applies the admin's optional monthly token budget before billable AI operations.
  *
  * Health checks and model discovery intentionally remain available through the
  * wrapped provider, so an administrator can repair a provider connection
@@ -64,7 +64,7 @@ final class UsageCappedProvider implements ProviderInterface {
 			throw new ProviderException(
 				'usage_cap_reached',
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Constructor argument, never echoed: it reaches only Logger and wp_json_encode'd REST bodies. The UI string comes from ProviderException::user_message().
-				__( 'The local AI usage cap has been reached.', 'whitestudio-ai-site-assistant' )
+				__( 'Your monthly token budget (set in Usage & Cost) is used up.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 	}

@@ -7,7 +7,7 @@ use WSAISA\Security\Redactor;
 
 /**
  * Lightweight, redacted, append-style local log kept as a bounded ring buffer
- * in an option. Enough for MVP support/debugging without a DB table.
+ * in an option. Enough for support and debugging without a DB table.
  */
 final class Logger {
 

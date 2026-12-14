@@ -95,9 +95,10 @@ try {
 	$source_count = count( $indexer->get_indexable_types_with_counts() );
 
 	$check(
-		array( 'overview', 'collections', 'queue', 'sources' ) === ( $subtab_matches[1] ?? array() )
-		&& 4 === substr_count( $overview, 'sp-subtabs__tab' ),
-		'Site Knowledge renders exactly the four visible mockup tabs in canonical order'
+		array( 'overview', 'collections', 'sources' ) === ( $subtab_matches[1] ?? array() )
+		&& 3 === substr_count( $overview, 'sp-subtabs__tab' )
+		&& false === strpos( $overview, 'Indexing Queue' ),
+		'Site Knowledge renders exactly the three working tabs in canonical order, with no placeholder queue tab'
 	);
 	$check(
 		false !== strpos( $overview, 'data-sp-kb-overview' )
@@ -114,8 +115,8 @@ try {
 		&& 1 === substr_count( $overview, 'id="sp-kb-progress"' )
 		&& 1 === substr_count( $overview, 'id="sp-kb-resume"' )
 		&& false !== strpos( $overview, 'data-sp-kb-resume' )
-		&& false !== strpos( $overview, 'If the local token cap pauses it' ),
-		'Canonical Overview exposes one browser-session-only resume control for a token-cap pause'
+		&& false !== strpos( $overview, 'If your monthly token budget (set in Usage &amp; Cost) pauses it' ),
+		'Canonical Overview exposes one browser-session-only resume control for a monthly token budget pause'
 	);
 
 	$collections = $render( 'collections' );
@@ -123,23 +124,25 @@ try {
 	$sources     = $render( 'sources' );
 	$check(
 		false !== strpos( $collections, 'data-sp-kb-collections' )
+		&& false !== strpos( $collections, 'class="sp-kb-collection-row__note"' )
+		&& false === strpos( $collections, '__lock' )
 		&& false !== strpos( $collections, 'Managed by index scope' )
 		&& false === strpos( $collections, 'Add a collection' ),
 		'Collections render as truthful derived collections without an unsupported persistence control'
 	);
 	$check(
-		false !== strpos( $queue, 'data-sp-kb-queue' )
-		&& false !== strpos( $queue, 'Browser session only' )
-		&& false !== strpos( $queue, 'data-sp-kb-queue-scope="browser-session"' )
-		&& false !== strpos( $queue, 'No active indexing pass' )
-		&& false === strpos( $queue, 'Retry the 3 failed' )
+		false === strpos( $queue, 'data-sp-kb-queue' )
+		&& false === strpos( $queue, 'No active indexing pass' )
+		&& false === strpos( $queue, 'This version' )
+		&& false !== strpos( $queue, 'data-sp-kb-overview' )
 		&& 1 === substr_count( $queue, 'id="sp-kb-progress"' ),
-		'Queue is explicit about its session-only implementation and does not imitate a persistent retry queue'
+		'A stale tab=queue link falls back to Overview, where indexing progress is shown'
 	);
 	$check(
 		false !== strpos( $sources, 'data-sp-kb-sync-sources' )
 		&& $source_count === substr_count( $sources, 'data-sp-kb-source=' )
-		&& false !== strpos( $sources, 'Only the WordPress post types listed above are connected in this version.' ),
+		&& false !== strpos( $sources, 'The WordPress post types listed above are the sources the assistant reads.' )
+		&& false === strpos( $sources, 'in this version' ),
 		'Sync Sources lists only the backend-supported WordPress source types'
 	);
 

@@ -207,9 +207,9 @@ final class AdminMenu {
 			array( 'answer-handoff.js', 'WSAISAAI' ),
 			array( 'answer-voice.js', 'WSAISAAI' ),
 		),
-		self::SLUG_WIDGET        => array( array( 'widget-settings.js', 'WSAISAAI' ), array( 'handoff-inbox.js', 'WSAISAAI' ) ),
+		self::SLUG_WIDGET        => array( array( 'widget-settings.js', 'WSAISAAI' ) ),
 		self::SLUG_HANDOFFS      => array( array( 'handoff-inbox.js', 'WSAISAAI' ) ),
-		self::SLUG_FORM_STUDIO   => array( array( 'content-studio.js', 'WSAISAAI' ) ),
+		self::SLUG_FORM_STUDIO   => array( array( 'form-builder.js', 'WSAISAAI' ) ),
 	);
 
 	public function enqueue_assets( string $hook ): void {
@@ -230,13 +230,8 @@ final class AdminMenu {
 			'wsaisa-shell',
 			'WSAISAShellConfig',
 			array(
-				'dismiss'  => __( 'Dismiss', 'whitestudio-ai-site-assistant' ),
-				'pause'    => __( 'Pause', 'whitestudio-ai-site-assistant' ),
-				'resume'   => __( 'Resume', 'whitestudio-ai-site-assistant' ),
-				'cancel'   => __( 'Cancel', 'whitestudio-ai-site-assistant' ),
-				'paused'   => __( 'Paused — nothing is running', 'whitestudio-ai-site-assistant' ),
-				'progress' => __( '{label} — {done} of {total} {unit}', 'whitestudio-ai-site-assistant' ),
-				'eta'      => __( 'About {seconds} seconds left · you can leave this page, it keeps running', 'whitestudio-ai-site-assistant' ),
+				'dismiss' => __( 'Dismiss', 'whitestudio-ai-site-assistant' ),
+				'cancel'  => __( 'Cancel', 'whitestudio-ai-site-assistant' ),
 			)
 		);
 
@@ -333,7 +328,7 @@ final class AdminMenu {
 			'voiceOn'                    => __( 'On', 'whitestudio-ai-site-assistant' ),
 			'voicePaused'                => __( 'Paused', 'whitestudio-ai-site-assistant' ),
 			'voiceAutoNoteOn'            => __( 'Uses the visitor’s browser speech engine. Off keeps voice input but shows the answer as text only.', 'whitestudio-ai-site-assistant' ),
-			'voiceAutoNoteOff'           => __( 'Turn on transcribe + speak first; reply playback is unavailable while voice input is paused.', 'whitestudio-ai-site-assistant' ),
+			'voiceAutoNoteOff'           => __( 'Turn on transcribe + speak first to have replies read aloud.', 'whitestudio-ai-site-assistant' ),
 			'voiceTestPhrase'            => __( 'This is a local AI Site Assistant voice test.', 'whitestudio-ai-site-assistant' ),
 			'contentBriefRequired'       => __( 'Describe the draft first.', 'whitestudio-ai-site-assistant' ),
 			'contentPlanning'            => __( 'Building a reviewable draft…', 'whitestudio-ai-site-assistant' ),

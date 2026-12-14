@@ -44,11 +44,27 @@ class ConnectorTest extends TestCase {
 	public function test_get_capabilities(): void {
 		$caps = WooCommerceConnector::get_capabilities();
 
-		$this->assertIsArray( $caps );
-		$this->assertArrayHasKey( 'products', $caps );
-		$this->assertArrayHasKey( 'orders', $caps );
-		$this->assertArrayHasKey( 'analytics', $caps );
-		$this->assertArrayHasKey( 'content', $caps );
+		// Only implemented capabilities are listed; none is a hardcoded-false placeholder.
+		$this->assertSame(
+			array(
+				'products'  => array(
+					'read'         => false,
+					'create_draft' => false,
+				),
+				'orders'    => array( 'read' => false ),
+				'analytics' => array( 'read' => false ),
+			),
+			$caps
+		);
+		$this->assertArrayNotHasKey( 'content', $caps );
+	}
+
+	/**
+	 * Test get_settings returns only the real on/off preference.
+	 */
+	public function test_get_settings_has_only_enabled(): void {
+		$this->assertSame( array( 'enabled' ), array_keys( WooCommerceConnector::get_settings() ) );
+		$this->assertFalse( method_exists( WooCommerceConnector::class, 'is_smart_search_enabled' ) );
 	}
 
 	/**

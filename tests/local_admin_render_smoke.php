@@ -26,9 +26,9 @@ $tests = array(
 		$_GET['page'] = 'wsaisa-kb';
 		( new \WSAISA\Admin\KnowledgeBasePage() )->render();
 	},
-	'kb_queue'             => static function (): void {
+	'kb_sources'           => static function (): void {
 		$_GET['page'] = 'wsaisa-kb';
-		$_GET['tab']  = 'queue';
+		$_GET['tab']  = 'sources';
 		( new \WSAISA\Admin\KnowledgeBasePage() )->render();
 	},
 	'answer_conversations' => static function (): void {
@@ -51,19 +51,19 @@ $tests = array(
 	},
 	'store_new_product'    => static function (): void {
 		$_GET['tab'] = 'newproduct';
-		( new \WSAISA\Admin\WooCommerceDashboardPage() )->render();
+		( new \WSAISA\Admin\StoreCopilotPage() )->render();
 	},
 	'store_capabilities'   => static function (): void {
 		$_GET['tab'] = 'capabilities';
-		( new \WSAISA\Admin\WooCommerceDashboardPage() )->render();
+		( new \WSAISA\Admin\StoreCopilotPage() )->render();
 	},
 	'store_products'       => static function (): void {
 		$_GET['tab'] = 'products';
-		( new \WSAISA\Admin\WooCommerceDashboardPage() )->render();
+		( new \WSAISA\Admin\StoreCopilotPage() )->render();
 	},
 	'store_orders'         => static function (): void {
 		$_GET['tab'] = 'orders';
-		( new \WSAISA\Admin\WooCommerceDashboardPage() )->render();
+		( new \WSAISA\Admin\StoreCopilotPage() )->render();
 	},
 	'studio_write'         => static function (): void {
 		$_GET['mode'] = 'content';

@@ -79,64 +79,6 @@ final class WooCommerceController {
 	}
 
 	/**
-	 * POST /woocommerce/smart-search - protected, read-only product search.
-	 */
-	public function smart_search( \WP_REST_Request $req ): \WP_REST_Response {
-		if ( ! WooCommerceConnector::is_smart_search_enabled() ) {
-			return new \WP_REST_Response(
-				array(
-					'ok'     => false,
-					'code'   => 'feature_disabled',
-					'errors' => array( __( 'Smart product search is disabled in Store Assistant settings.', 'whitestudio-ai-site-assistant' ) ),
-				),
-				403
-			);
-		}
-
-		$query = sanitize_text_field( $req->get_param( 'query' ) ?? '' );
-		if ( '' === trim( $query ) ) {
-			return new \WP_REST_Response(
-				array(
-					'ok'     => false,
-					'code'   => 'empty',
-					'errors' => array( 'Search query required.' ),
-				),
-				400
-			);
-		}
-
-		// The route is intentionally read-only and does not call a provider. It
-		// remains available only when its explicit Store setting is enabled.
-		$posts = get_posts(
-			array(
-				'post_type'   => 'product',
-				's'           => $query,
-				'numberposts' => 20,
-			)
-		);
-
-		$results = array();
-		foreach ( $posts as $p ) {
-			$results[] = array(
-				'id'    => $p->ID,
-				'title' => $p->post_title,
-				'price' => get_post_meta( $p->ID, '_price', true ),
-				'url'   => get_permalink( $p->ID ),
-				'edit'  => admin_url( "post.php?post={$p->ID}&action=edit" ),
-			);
-		}
-
-		return new \WP_REST_Response(
-			array(
-				'ok'      => true,
-				'code'    => 'ok',
-				'results' => $results,
-				'count'   => count( $results ),
-			)
-		);
-	}
-
-	/**
 	 * GET /woocommerce/categories — Get product categories.
 	 */
 	public function categories(): \WP_REST_Response {

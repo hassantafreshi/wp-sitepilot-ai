@@ -194,7 +194,7 @@ final class Settings {
 					'sonar-reasoning-pro' => 'Sonar Reasoning Pro',
 					'sonar-deep-research' => 'Sonar Deep Research',
 				),
-				'note'     => __( 'Perplexity answers from live web search. Its OpenAI-compatible Sonar endpoint is scheduled to retire on 27 September 2026 in favour of the Agent API, so treat this provider as short-term.', 'whitestudio-ai-site-assistant' ),
+				'note'     => __( 'Perplexity answers from live web search.', 'whitestudio-ai-site-assistant' ),
 			),
 			'azure'      => array(
 				'label'    => 'Azure OpenAI',
@@ -309,20 +309,6 @@ final class Settings {
 	}
 
 	/**
-	 * The preset headings shown in the provider dropdown.
-	 *
-	 * @return array<string, string>
-	 */
-	public static function preset_groups(): array {
-		return array(
-			'wordpress' => __( 'WordPress AI Client', 'whitestudio-ai-site-assistant' ),
-			'direct'    => __( 'Direct providers', 'whitestudio-ai-site-assistant' ),
-			'gateway'   => __( 'Gateways & aggregators', 'whitestudio-ai-site-assistant' ),
-			'custom'    => __( 'Custom endpoint', 'whitestudio-ai-site-assistant' ),
-		);
-	}
-
-	/**
 	 * The saved provider's wire format: `openai` or `anthropic`.
 	 */
 	public static function provider_api(): string {
@@ -344,15 +330,6 @@ final class Settings {
 		return \WSAISA\Providers\WordPressAiClientProvider::API === self::preset( (string) self::get( 'provider', '' ) )['api'];
 	}
 
-	/**
-	 * The header the saved provider's key travels in.
-	 */
-	public static function provider_auth(): string {
-		$auth = (string) self::preset( (string) self::get( 'provider', '' ) )['auth'];
-
-		return in_array( $auth, array( 'bearer', 'x-api-key', 'api-key' ), true ) ? $auth : 'bearer';
-	}
-
 	public static function defaults(): array {
 		$p = self::presets()['deepseek'];
 		return array(
@@ -364,7 +341,6 @@ final class Settings {
 			'key_management'           => 'keyvault',
 			'kb_post_types'            => array(),
 			'kb_auto_index'            => true,
-			'monthly_token_budget'     => 0,
 			'widget'                   => self::widget_defaults(),
 			'embeddings_enabled'       => false,
 			'embedding_base_url'       => '',
@@ -378,12 +354,9 @@ final class Settings {
 			// Empty means the site's Administration Email Address is used. This
 			// recipient is server-owned and is never accepted from an AI prompt.
 			'form_notification_email'  => '',
-			// Phase 1 WooCommerce contract: one reviewed simple-product draft.
+			// Store Assistant (WooCommerce) on/off preference.
 			'woocommerce'              => array(
-				'enabled'       => true,
-				'auto_draft'    => true,
-				'enable_search' => false,
-				'enable_edit'   => false,
+				'enabled' => true,
 			),
 		);
 	}
@@ -434,9 +407,7 @@ final class Settings {
 	 * @var array<string, array{0:int, 1:int}>
 	 */
 	private const WIDGET_LEGACY_DEFAULTS = array(
-		'auto_open'     => array( 5, 0 ),
-		'window_width'  => array( 380, 392 ),
-		'window_height' => array( 550, 624 ),
+		'auto_open' => array( 5, 0 ),
 	);
 
 	/**
@@ -504,33 +475,9 @@ final class Settings {
 			'exclude_ids'                  => array(),
 			// Read with exclude_ids so nothing saved is lost; the page picker writes exclude_ids only.
 			'exclude_pages'                => array(),
-			'window_width'                 => 392,
-			'window_height'                => 624,
 			'defaults_revision'            => self::WIDGET_DEFAULTS_REVISION,
-		) + self::WIDGET_RETIRED_DEFAULTS;
+		);
 	}
-
-	/**
-	 * Keys from the first widget design. Nothing reads or writes them; they stay only because
-	 * Settings::update() has already stored them on every site that saved. The live setting that
-	 * does each job is listed in docs/technical/DATA_MODEL_FA.md.
-	 *
-	 * @var array<string, int|string>
-	 */
-	private const WIDGET_RETIRED_DEFAULTS = array(
-		'btn_size'             => 56,
-		'btn_shape'            => 'circle',
-		'btn_color'            => '#202a8d',
-		'btn_icon'             => 'bubble',
-		'btn_animation'        => 'pulse',
-		'btn_offset_x'         => 20,
-		'btn_offset_y'         => 20,
-		'window_border_radius' => 12,
-		'window_accent_color'  => '#202a8d',
-		'window_header_color'  => '#202a8d',
-		'window_font_size'     => 'medium',
-		'window_shadow'        => 'medium',
-	);
 
 	/** The most single entries the widget can be hidden on. */
 	public const WIDGET_EXCLUDE_IDS_MAX = 200;
@@ -771,10 +718,6 @@ final class Settings {
 	public static function has_api_key(): bool {
 		$stored = get_option( self::KEY_OPTION, '' );
 		return is_string( $stored ) && '' !== $stored;
-	}
-
-	public static function delete_api_key(): void {
-		delete_option( self::KEY_OPTION );
 	}
 
 	// ── Embedding API key (optional, separate provider for /embeddings) ──

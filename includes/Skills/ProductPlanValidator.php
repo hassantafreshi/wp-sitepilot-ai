@@ -24,16 +24,10 @@ final class ProductPlanValidator {
 			$errors[] = __( 'Product name is too long (max 255 chars).', 'whitestudio-ai-site-assistant' );
 		}
 
-		// Phase 1 is intentionally limited to a safe, manually-reviewed simple
-		// product. Variations, grouped/external products, and publishing belong to
-		// the Phase 2 contract.
+		// Store Assistant creates one reviewed simple product, saved as a draft.
 		$type = $plan['type'] ?? 'simple';
 		if ( 'simple' !== $type ) {
-			$errors[] = sprintf(
-				/* translators: %s: the product type the AI proposed. */
-				__( 'Product type "%s" is not available in the Phase 1 draft workflow. Only simple products can be created.', 'whitestudio-ai-site-assistant' ),
-				$type
-			);
+			$errors[] = __( 'Store Assistant creates simple products only.', 'whitestudio-ai-site-assistant' );
 		}
 
 		// Price validation.
@@ -50,11 +44,7 @@ final class ProductPlanValidator {
 		// Status.
 		$status = $plan['status'] ?? 'draft';
 		if ( 'draft' !== $status ) {
-			$errors[] = sprintf(
-				/* translators: %s: the product status the AI proposed. */
-				__( 'Product status "%s" is not available in the Phase 1 workflow. New products are always drafts.', 'whitestudio-ai-site-assistant' ),
-				$status
-			);
+			$errors[] = __( 'New products are always saved as drafts.', 'whitestudio-ai-site-assistant' );
 		}
 
 		// Stock status.
@@ -83,7 +73,8 @@ final class ProductPlanValidator {
 	}
 
 	/**
-	 * Sanitize a product plan for safe storage/execution.
+	 * Sanitize a product plan for safe storage/execution. Every returned field
+	 * is applied by WooCommerceProductSkill::create_draft().
 	 *
 	 * @return array
 	 */
@@ -99,20 +90,13 @@ final class ProductPlanValidator {
 			'regular_price'     => $this->sanitize_price( $plan['regular_price'] ?? '' ),
 			'sale_price'        => $this->sanitize_price( $plan['sale_price'] ?? '' ),
 			'categories'        => $this->sanitize_ids( (array) ( $plan['categories'] ?? array() ) ),
-			'tags'              => $this->sanitize_ids( (array) ( $plan['tags'] ?? array() ) ),
 			'status'            => 'draft',
 			'stock_status'      => in_array( $stock_status, ProductPlanSchema::ALLOWED_STOCK, true ) ? $stock_status : 'instock',
 			'stock_quantity'    => absint( $plan['stock_quantity'] ?? 0 ),
 			'manage_stock'      => ! empty( $plan['manage_stock'] ),
 			'type'              => 'simple',
-			'image_url'         => esc_url_raw( $plan['image_url'] ?? '' ),
 			'sku'               => $this->sanitize_text( $plan['sku'] ?? '' ),
 			'weight'            => $this->sanitize_text( $plan['weight'] ?? '' ),
-			'dimensions'        => array(
-				'length' => $this->sanitize_text( $plan['dimensions']['length'] ?? '' ),
-				'width'  => $this->sanitize_text( $plan['dimensions']['width'] ?? '' ),
-				'height' => $this->sanitize_text( $plan['dimensions']['height'] ?? '' ),
-			),
 		);
 	}
 
@@ -134,8 +118,8 @@ final class ProductPlanValidator {
 	/** @param array<int,mixed> $ids @return array<int,int> */
 	private function sanitize_ids( array $ids ): array {
 
-			$clean = array_map( 'absint', $ids );
-		$clean     = array_filter( $clean, static fn( int $id ): bool => $id > 0 );
+		$clean = array_map( 'absint', $ids );
+		$clean = array_filter( $clean, static fn( int $id ): bool => $id > 0 );
 		return array_values( array_unique( $clean ) );
 	}
 }

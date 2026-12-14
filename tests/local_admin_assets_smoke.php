@@ -22,9 +22,10 @@ $routes = array(
 	AdminMenu::SLUG_HOME         => array(),
 	// Bare Content Studio opens the canonical Write tab; the retained legacy
 	// `mode=forms` deep link is checked by the Content Studio navigation
-	// integration. Form Studio (D-23) is its own top-level page below.
+	// integration. Form Studio (D-23) is its own top-level page below and
+	// renders the form composer, which is driven by form-builder.js.
 	AdminMenu::SLUG_FORM_BUILDER => array( 'content-studio.js' ),
-	AdminMenu::SLUG_FORM_STUDIO  => array( 'content-studio.js' ),
+	AdminMenu::SLUG_FORM_STUDIO  => array( 'form-builder.js' ),
 	AdminMenu::SLUG_FORMS        => array( 'native-forms.js' ),
 	AdminMenu::SLUG_HISTORY      => array(),
 	AdminMenu::SLUG_EFB          => array(),
@@ -32,7 +33,8 @@ $routes = array(
 	AdminMenu::SLUG_CHAT         => array( 'chat.js', 'voice.js' ),
 	AdminMenu::SLUG_KB           => array( 'knowledge-base.js' ),
 	AdminMenu::SLUG_USAGE        => array( 'usage.js' ),
-	AdminMenu::SLUG_WIDGET       => array( 'widget-settings.js', 'handoff-inbox.js' ),
+	// The advanced widget page no longer embeds the handoff inbox; that lives on its own page.
+	AdminMenu::SLUG_WIDGET       => array( 'widget-settings.js' ),
 	AdminMenu::SLUG_WC           => array( 'woocommerce.js' ),
 	AdminMenu::SLUG_WC_DASHBOARD => array( 'woocommerce.js' ),
 	AdminMenu::SLUG_SETTINGS     => array( 'settings.js' ),
@@ -62,6 +64,17 @@ foreach ( $routes as $slug => $files ) {
 		&& in_array( 'wsaisa-ui', $styles->queue, true )
 		&& in_array( 'wsaisa-shell', $scripts->queue, true );
 	$has_expected_scripts = array() === array_diff( $expected_script_handles, $scripts->queue );
+	// Only the declared page scripts may be queued: a wrong script on a page
+	// (for example the Content Studio writer on Form Studio) is a dead screen.
+	$queued_plugin_scripts = array_values(
+		array_filter(
+			$scripts->queue,
+			static function ( string $handle ): bool {
+				return 0 === strpos( $handle, 'wsaisa-' );
+			}
+		)
+	);
+	$has_expected_scripts = $has_expected_scripts && array() === array_diff( $queued_plugin_scripts, $expected_script_handles );
 	$has_local_files = array_reduce(
 		$files,
 		static function ( bool $carry, string $file ): bool {

@@ -5,7 +5,6 @@ namespace WSAISA\Frontend;
 
 use WSAISA\Admin\AnswerDeskNavigation;
 use WSAISA\Admin\ConnectionChip;
-use WSAISA\Admin\HandoffInboxPage;
 use WSAISA\Admin\Ui;
 use WSAISA\Core\Settings;
 
@@ -84,8 +83,6 @@ final class ChatWidgetSettings {
 		}
 
 		Ui::grad_defs();
-		$requested_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'widget'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab selection.
-		$current_tab   = in_array( $requested_tab, array( 'voice', 'handoff' ), true ) ? $requested_tab : AnswerDeskNavigation::TAB_WIDGET;
 		?>
 		<div class="wrap sp-app" data-sp-widget>
 			<section class="sp-screen">
@@ -99,7 +96,7 @@ final class ChatWidgetSettings {
 					'label' => __( 'Back to Widget', 'whitestudio-ai-site-assistant' ),
 					'url'   => AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET ),
 				),
-				'subtabs' => AnswerDeskNavigation::subtabs( $current_tab ),
+				'subtabs' => AnswerDeskNavigation::subtabs( AnswerDeskNavigation::TAB_WIDGET ),
 			)
 		);
 		?>
@@ -325,11 +322,11 @@ final class ChatWidgetSettings {
 							<input type="checkbox" class="sp-wz-switch" id="sp-wz-recording" role="switch" name="widget[conversation_logging_enabled]" value="1" aria-describedby="sp-wz-recording-note" data-sp-recording <?php checked( $recording ); ?> />
 							<div class="sp-wz-switch-row__body">
 								<label class="sp-wz-switch-row__title" for="sp-wz-recording"><?php esc_html_e( 'Record visitor conversations', 'whitestudio-ai-site-assistant' ); ?></label>
-								<p class="sp-wz-switch-row__note" id="sp-wz-recording-note" data-on-text="<?php esc_attr_e( 'Recorded conversations appear under Conversations with the pages each answer used.', 'whitestudio-ai-site-assistant' ); ?>" data-off-text="<?php esc_attr_e( 'Conversations are not kept. Questions your content could not answer are still listed as content gaps, without who asked.', 'whitestudio-ai-site-assistant' ); ?>">
+								<p class="sp-wz-switch-row__note" id="sp-wz-recording-note" data-on-text="<?php esc_attr_e( 'Recorded conversations appear under Conversations with the pages each answer used. Each conversation keeps its 40 most recent messages.', 'whitestudio-ai-site-assistant' ); ?>" data-off-text="<?php esc_attr_e( 'Conversations are not kept. Questions your content could not answer are still listed as content gaps, without who asked.', 'whitestudio-ai-site-assistant' ); ?>">
 								<?php
 								echo esc_html(
 									$recording
-										? __( 'Recorded conversations appear under Conversations with the pages each answer used.', 'whitestudio-ai-site-assistant' )
+										? __( 'Recorded conversations appear under Conversations with the pages each answer used. Each conversation keeps its 40 most recent messages.', 'whitestudio-ai-site-assistant' )
 										: __( 'Conversations are not kept. Questions your content could not answer are still listed as content gaps, without who asked.', 'whitestudio-ai-site-assistant' )
 								);
 								?>
@@ -374,11 +371,6 @@ final class ChatWidgetSettings {
 				</div>
 			</form>
 
-			<?php if ( AnswerDeskNavigation::TAB_HANDOFF === $current_tab ) : ?>
-				<div class="sp-wz-inbox" id="answer-desk-handoff-inbox">
-					<?php ( new HandoffInboxPage() )->render_inbox(); ?>
-				</div>
-			<?php endif; ?>
 			<?php
 			Ui::json_script(
 				'sp-wz-i18n',
@@ -398,7 +390,7 @@ final class ChatWidgetSettings {
 					/* translators: %s: title of a page, post or product. */
 					'whereRemove'  => __( 'Show the chat again on %s', 'whitestudio-ai-site-assistant' ),
 					/* translators: %d: the most single entries the chat can be hidden on. */
-					'whereMax'     => sprintf( __( 'You can hide the chat on up to %d single entries.', 'whitestudio-ai-site-assistant' ), Settings::WIDGET_EXCLUDE_IDS_MAX ),
+					'whereMax'     => sprintf( __( 'The list holds %d single entries so every page load stays fast. To hide the chat on more, choose a whole content type or category instead.', 'whitestudio-ai-site-assistant' ), Settings::WIDGET_EXCLUDE_IDS_MAX ),
 					'whereNoTitle' => __( '(no title)', 'whitestudio-ai-site-assistant' ),
 				)
 			);

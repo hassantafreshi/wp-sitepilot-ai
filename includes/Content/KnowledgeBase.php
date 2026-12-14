@@ -97,14 +97,6 @@ final class KnowledgeBase {
 	}
 
 	/**
-	 * Drop the KB table (uninstall only).
-	 */
-	public function drop_table(): void {
-		$table = $this->table();
-		$this->db->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	}
-
-	/**
 	 * Insert or update a KB entry (upsert by post_id).
 	 *
 	 * @param array{post_id:int, post_type:string, title:string, summary:string, keywords:string, category:string, content_type?:string, content_hash:string, token_count:int} $data
@@ -244,18 +236,6 @@ final class KnowledgeBase {
 			'items' => is_array( $items ) ? $items : array(),
 			'total' => $total,
 		);
-	}
-
-	/**
-	 * Get distinct post types in the KB.
-	 *
-	 * @return array<int, string>
-	 */
-	public function get_post_types(): array {
-		$table = $this->table();
-		$types = $this->db->get_col( "SELECT DISTINCT post_type FROM {$table} ORDER BY post_type" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-
-		return is_array( $types ) ? $types : array();
 	}
 
 	/**

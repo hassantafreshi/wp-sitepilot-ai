@@ -539,7 +539,7 @@ final class EfbCopilotController {
 				$skipped = (int) ( $parts[2] ?? 0 );
 				$notes[] = sprintf(
 					/* translators: 1: number of applied operations, 2: number of skipped operations. */
-					__( 'That was too many changes at once: I applied the first %1$d and skipped %2$d. Ask again for the rest.', 'whitestudio-ai-site-assistant' ),
+					__( 'I apply up to %1$d changes per message so each batch stays easy to review; %2$d were left for your next message. Ask for them again and I will apply them.', 'whitestudio-ai-site-assistant' ),
 					(int) ( $parts[1] ?? 0 ),
 					$skipped
 				);

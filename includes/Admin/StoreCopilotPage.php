@@ -3,16 +3,17 @@ declare(strict_types=1);
 
 namespace WSAISA\Admin;
 
+use WSAISA\Connectors\WooCommerceAnalyticsSkill;
 use WSAISA\Connectors\WooCommerceConnector;
+use WSAISA\Connectors\WooCommerceOrderSkill;
 use WSAISA\Providers\ProviderManager;
 
 /**
  * Canonical Store Assistant surface.
  *
- * Phase 1 deliberately has four mockup-aligned tabs: proposal to reviewed
- * draft, capability/status settings, a read-only product list, and an honest
- * order-access contract. Publishing, editing, bulk work and order mutations
- * are never rendered as usable actions.
+ * Four tabs: propose a simple product and save it as a draft after review;
+ * what Store Assistant does, with status, settings and store insights; a
+ * read-only list of recent products; and a read-only list of recent orders.
  */
 final class StoreCopilotPage {
 
@@ -57,7 +58,6 @@ final class StoreCopilotPage {
 			data-sp-store-tab="<?php echo esc_attr( $tab ); ?>"
 			data-sp-store-active="<?php echo $active ? '1' : '0'; ?>"
 			data-sp-store-enabled="<?php echo $enabled ? '1' : '0'; ?>"
-			data-sp-store-search="<?php echo ! empty( $settings['enable_search'] ) ? '1' : '0'; ?>"
 			data-sp-store-provider="<?php echo $provider_ready ? '1' : '0'; ?>"
 			data-sp-store-can-manage="<?php echo $can_manage ? '1' : '0'; ?>"
 		>
@@ -107,15 +107,14 @@ final class StoreCopilotPage {
 				'network_error'    => __( 'Network error. Please try again.', 'whitestudio-ai-site-assistant' ),
 				'prompt_required'  => __( 'Describe the product you want to draft.', 'whitestudio-ai-site-assistant' ),
 				'proposal_expired' => __( 'This proposal expired before it was approved. Nothing was created.', 'whitestudio-ai-site-assistant' ),
-				'draft_only'       => __( 'Draft only', 'whitestudio-ai-site-assistant' ),
 				'not_managed'      => __( 'Not managed', 'whitestudio-ai-site-assistant' ),
 				'settings_saved'   => __( 'Store Assistant settings saved.', 'whitestudio-ai-site-assistant' ),
 				'settings_failed'  => __( 'The Store Assistant settings could not be saved.', 'whitestudio-ai-site-assistant' ),
 				/* translators: %s: time left before the proposal expires, as m:ss. */
 				'expires_in'       => __( 'Expires in %s', 'whitestudio-ai-site-assistant' ),
 				'review_draft'     => __( 'Review product draft', 'whitestudio-ai-site-assistant' ),
-				'lock_simple'      => __( 'Phase 1 creates simple products only', 'whitestudio-ai-site-assistant' ),
-				'lock_draft'       => __( 'Phase 1 always creates a draft', 'whitestudio-ai-site-assistant' ),
+				'note_simple'      => __( 'Simple product', 'whitestudio-ai-site-assistant' ),
+				'note_draft'       => __( 'Saved as a draft', 'whitestudio-ai-site-assistant' ),
 			)
 		);
 	}
@@ -172,7 +171,7 @@ final class StoreCopilotPage {
 			Ui::alert(
 				'warn',
 				'warning',
-				esc_html__( 'Your account does not have WooCommerce management access. Store Assistant remains read-only and cannot create a proposal.', 'whitestudio-ai-site-assistant' )
+				esc_html__( 'Your account does not have WooCommerce management access. Store Assistant needs an account that can manage the store.', 'whitestudio-ai-site-assistant' )
 			);
 			return;
 		}
@@ -264,38 +263,37 @@ final class StoreCopilotPage {
 			: __( 'Not active', 'whitestudio-ai-site-assistant' );
 		?>
 		<div class="sp-store-grid" data-sp-store-capabilities>
-			<section class="sp-card sp-store-panel sp-store-capabilities">
-				<div class="sp-store-panel__head">
-					<h2 class="sp-h2 sp-h2--md sp-mb0"><?php esc_html_e( 'Phase 1 capabilities', 'whitestudio-ai-site-assistant' ); ?></h2>
-					<span class="sp-store-panel__sub"><?php esc_html_e( 'What the connector is allowed to do today', 'whitestudio-ai-site-assistant' ); ?></span>
-				</div>
-				<?php
-				$this->capability_group(
-					__( 'Products', 'whitestudio-ai-site-assistant' ),
-					array(
-						array( __( 'Read your products and categories', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['products']['read'] ), '' ),
-						array( __( 'Propose one simple product as a draft', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['products']['create_draft'] ) && $provider_ready, '' ),
-						array( __( 'Publish a product', 'whitestudio-ai-site-assistant' ), false, __( 'Phase 2', 'whitestudio-ai-site-assistant' ) ),
-						array( __( 'Edit a product that already exists', 'whitestudio-ai-site-assistant' ), false, __( 'Phase 2', 'whitestudio-ai-site-assistant' ) ),
-						array( __( 'Change many products at once', 'whitestudio-ai-site-assistant' ), false, __( 'Phase 2', 'whitestudio-ai-site-assistant' ) ),
-					)
-				);
-				$this->capability_group(
-					__( 'Orders', 'whitestudio-ai-site-assistant' ),
-					array(
-						array( __( 'Read a recent order summary as a store manager', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['orders']['read'] ), '' ),
-						array( __( 'Change an order', 'whitestudio-ai-site-assistant' ), false, __( 'Phase 2', 'whitestudio-ai-site-assistant' ) ),
-						array( __( 'Issue a refund', 'whitestudio-ai-site-assistant' ), false, __( 'Phase 2', 'whitestudio-ai-site-assistant' ) ),
-					)
-				);
-				$this->capability_group(
-					__( 'Analytics', 'whitestudio-ai-site-assistant' ),
-					array(
-						array( __( 'Read store analytics', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['analytics']['read'] ), '' ),
-					)
-				);
-				?>
-			</section>
+			<div class="sp-store-main">
+				<section class="sp-card sp-store-panel sp-store-capabilities">
+					<div class="sp-store-panel__head">
+						<h2 class="sp-h2 sp-h2--md sp-mb0"><?php esc_html_e( 'What Store Assistant does', 'whitestudio-ai-site-assistant' ); ?></h2>
+						<span class="sp-store-panel__sub"><?php esc_html_e( 'A tick means it is ready for your account', 'whitestudio-ai-site-assistant' ); ?></span>
+					</div>
+					<?php
+					$this->capability_group(
+						__( 'Products', 'whitestudio-ai-site-assistant' ),
+						array(
+							array( __( 'Read your products and categories', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['products']['read'] ) ),
+							array( __( 'Propose one simple product and save it as a draft', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['products']['create_draft'] ) && $provider_ready ),
+						)
+					);
+					$this->capability_group(
+						__( 'Orders', 'whitestudio-ai-site-assistant' ),
+						array(
+							array( __( 'List recent orders for a store manager', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['orders']['read'] ) ),
+						)
+					);
+					$this->capability_group(
+						__( 'Analytics', 'whitestudio-ai-site-assistant' ),
+						array(
+							array( __( 'Read store analytics', 'whitestudio-ai-site-assistant' ), ! empty( $capabilities['analytics']['read'] ) ),
+						)
+					);
+					?>
+				</section>
+
+				<?php $this->render_insights( ! empty( $capabilities['analytics']['read'] ) ); ?>
+			</div>
 
 			<aside class="sp-store-side">
 				<section class="sp-card sp-store-panel" data-sp-store-status>
@@ -306,7 +304,7 @@ final class StoreCopilotPage {
 						<?php $this->status_row( __( 'Products', 'whitestudio-ai-site-assistant' ), $active ? number_format_i18n( (int) ( $health['product_count'] ?? 0 ) ) : '-' ); ?>
 						<?php $this->status_row( __( 'Categories', 'whitestudio-ai-site-assistant' ), $active ? number_format_i18n( (int) ( $health['category_count'] ?? 0 ) ) : '-' ); ?>
 						<?php $this->status_row( __( 'Product tags', 'whitestudio-ai-site-assistant' ), $active ? number_format_i18n( (int) ( $health['tag_count'] ?? 0 ) ) : '-' ); ?>
-						<?php $this->status_row( __( 'Draft workflow', 'whitestudio-ai-site-assistant' ), $enabled ? __( 'Always draft (fixed in Phase 1)', 'whitestudio-ai-site-assistant' ) : __( 'Connector paused', 'whitestudio-ai-site-assistant' ), $enabled ? 'ok' : 'err' ); ?>
+						<?php $this->status_row( __( 'Draft workflow', 'whitestudio-ai-site-assistant' ), $enabled ? __( 'Always saves as draft', 'whitestudio-ai-site-assistant' ) : __( 'Connector paused', 'whitestudio-ai-site-assistant' ), $enabled ? 'ok' : 'err' ); ?>
 					</div>
 				</section>
 
@@ -314,9 +312,7 @@ final class StoreCopilotPage {
 					<div class="sp-store-panel__head"><h2 class="sp-h2 sp-h2--md sp-mb0"><?php esc_html_e( 'Settings', 'whitestudio-ai-site-assistant' ); ?></h2></div>
 					<div class="sp-store-settings-list">
 						<?php $this->setting_toggle( 'enabled', __( 'WooCommerce AI connector', 'whitestudio-ai-site-assistant' ), __( 'Off means no proposals, drafts, or Store Assistant reads.', 'whitestudio-ai-site-assistant' ), $enabled ); ?>
-						<?php $this->setting_toggle( 'enable_search', __( 'Smart product search', 'whitestudio-ai-site-assistant' ), __( 'Controls the protected Store search endpoint. It does not add a visitor-facing search interface.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['enable_search'] ) ); ?>
-						<?php $this->locked_toggle( __( 'Product editing by AI', 'whitestudio-ai-site-assistant' ), __( 'Reserved for Phase 2. It cannot be switched on yet.', 'whitestudio-ai-site-assistant' ), false ); ?>
-						<?php $this->locked_toggle( __( 'Always create as draft', 'whitestudio-ai-site-assistant' ), __( 'Fixed in Phase 1. Publishing stays a manual step.', 'whitestudio-ai-site-assistant' ), true ); ?>
+						<p class="sp-help sp-help--12" data-sp-store-draft-rule><?php esc_html_e( 'New products are always saved as drafts, so you review and publish them in WooCommerce.', 'whitestudio-ai-site-assistant' ); ?></p>
 					</div>
 					<p class="sp-status-text" data-sp-store-settings-status role="status" aria-live="polite"></p>
 				</section>
@@ -325,23 +321,168 @@ final class StoreCopilotPage {
 		<?php
 	}
 
-	/** @param array<int,array{0:string,1:bool,2:string}> $rows */
+	/**
+	 * Store insights from WooCommerce: sales and paid orders this month, best
+	 * sellers this month and products with low stock.
+	 */
+	private function render_insights( bool $can_read ): void {
+		$dashboard = array();
+		$failed    = false;
+		if ( $can_read && WooCommerceConnector::is_active() ) {
+			$result    = ( new WooCommerceAnalyticsSkill() )->dashboard();
+			$failed    = empty( $result['ok'] );
+			$dashboard = $failed ? array() : (array) ( $result['dashboard'] ?? array() );
+		}
+		$sales    = is_array( $dashboard['sales'] ?? null ) ? $dashboard['sales'] : array();
+		$currency = (string) ( $dashboard['currency'] ?? '' );
+		$top      = is_array( $dashboard['top_products'] ?? null ) ? $dashboard['top_products'] : array();
+		$low      = is_array( $dashboard['low_stock'] ?? null ) ? $dashboard['low_stock'] : array();
+		?>
+		<section class="sp-card sp-store-panel sp-store-insights" data-sp-store-insights>
+			<div class="sp-store-panel__head">
+				<h2 class="sp-h2 sp-h2--md sp-mb0"><?php esc_html_e( 'Store insights', 'whitestudio-ai-site-assistant' ); ?></h2>
+				<span class="sp-store-panel__sub"><?php esc_html_e( 'This month, from WooCommerce', 'whitestudio-ai-site-assistant' ); ?></span>
+			</div>
+			<?php if ( ! $can_read ) : ?>
+				<p class="sp-empty sp-store-empty"><?php esc_html_e( 'Store insights appear here when WooCommerce is active, the AI connector is on, and your account can manage the store.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<?php elseif ( $failed ) : ?>
+				<p class="sp-empty sp-store-empty"><?php esc_html_e( 'Store insights could not be loaded. Please reload the page.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<?php else : ?>
+				<div class="sp-kv sp-store-status-list">
+					<?php $this->insight_row( __( 'Sales this month', 'whitestudio-ai-site-assistant' ), $this->money( (float) ( $sales['total_revenue'] ?? 0 ), $currency ) ); ?>
+					<?php $this->insight_row( __( 'Paid orders this month', 'whitestudio-ai-site-assistant' ), esc_html( number_format_i18n( (int) ( $sales['total_orders'] ?? 0 ) ) ) ); ?>
+					<?php $this->insight_row( __( 'Average order', 'whitestudio-ai-site-assistant' ), $this->money( (float) ( $sales['avg_order'] ?? 0 ), $currency ) ); ?>
+				</div>
+				<h3 class="sp-store-capability-group__title"><?php esc_html_e( 'Best sellers this month', 'whitestudio-ai-site-assistant' ); ?></h3>
+				<?php if ( array() === $top ) : ?>
+					<p class="sp-help sp-store-insights__empty"><?php esc_html_e( 'No paid orders this month yet.', 'whitestudio-ai-site-assistant' ); ?></p>
+				<?php else : ?>
+					<?php foreach ( $top as $product ) : ?>
+						<div class="sp-store-product-row" data-sp-store-insight-top>
+							<div class="sp-store-product-row__body">
+								<strong><?php echo esc_html( (string) ( $product['name'] ?? '' ) ); ?></strong>
+								<span>
+									<?php
+									echo esc_html(
+										sprintf(
+											/* translators: %s: number of units sold this month. */
+											_n( '%s sold', '%s sold', (int) ( $product['quantity'] ?? 0 ), 'whitestudio-ai-site-assistant' ),
+											number_format_i18n( (int) ( $product['quantity'] ?? 0 ) )
+										)
+									);
+									?>
+								</span>
+							</div>
+							<span class="sp-store-row-value"><?php echo $this->money( (float) ( $product['revenue'] ?? 0 ), $currency ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- money() returns wp_kses() output. ?></span>
+						</div>
+					<?php endforeach; ?>
+				<?php endif; ?>
+				<h3 class="sp-store-capability-group__title"><?php esc_html_e( 'Low stock', 'whitestudio-ai-site-assistant' ); ?></h3>
+				<?php if ( array() === $low ) : ?>
+					<p class="sp-help sp-store-insights__empty"><?php esc_html_e( 'No published product with managed stock is at or below your WooCommerce low stock threshold.', 'whitestudio-ai-site-assistant' ); ?></p>
+				<?php else : ?>
+					<?php foreach ( array_slice( $low, 0, 5 ) as $product ) : ?>
+						<?php $product_sku = (string) ( $product['sku'] ?? '' ); ?>
+						<div class="sp-store-product-row" data-sp-store-insight-low>
+							<div class="sp-store-product-row__body">
+								<strong><?php echo esc_html( (string) ( $product['name'] ?? '' ) ); ?></strong>
+								<span>
+									<?php
+									echo esc_html(
+										'' !== $product_sku
+											/* translators: %s: product SKU. */
+											? sprintf( __( 'SKU %s', 'whitestudio-ai-site-assistant' ), $product_sku )
+											: __( 'No SKU', 'whitestudio-ai-site-assistant' )
+									);
+									?>
+								</span>
+							</div>
+							<?php
+							$stock = (int) ( $product['stock'] ?? 0 );
+							echo wp_kses(
+								Ui::pill(
+									$stock <= 0
+										? __( 'Out of stock', 'whitestudio-ai-site-assistant' )
+										: sprintf(
+											/* translators: %s: units left in stock. */
+											__( '%s in stock', 'whitestudio-ai-site-assistant' ),
+											number_format_i18n( $stock )
+										),
+									$stock <= 0 ? 'err' : 'warn',
+									false,
+									'sp-pill--xs'
+								),
+								\WSAISA\Security\Kses::rules(),
+								\WSAISA\Security\Kses::protocols()
+							);
+							?>
+						</div>
+					<?php endforeach; ?>
+					<?php if ( count( $low ) > 5 ) : ?>
+						<p class="sp-help sp-store-insights__empty">
+							<?php
+							$more = count( $low ) - 5;
+							echo esc_html(
+								sprintf(
+									/* translators: %s: number of further low-stock products. */
+									_n( '%s more product is low on stock.', '%s more products are low on stock.', $more, 'whitestudio-ai-site-assistant' ),
+									number_format_i18n( $more )
+								)
+							);
+							?>
+						</p>
+					<?php endif; ?>
+				<?php endif; ?>
+			<?php endif; ?>
+			<div class="sp-store-panel__foot">
+				<?php if ( $can_read ) : ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-admin&path=/analytics/overview' ) ); ?>"><?php esc_html_e( 'Open WooCommerce Analytics for full reports', 'whitestudio-ai-site-assistant' ); ?></a>
+				<?php else : ?>
+					<?php esc_html_e( 'Insights are read from WooCommerce and never change your store.', 'whitestudio-ai-site-assistant' ); ?>
+				<?php endif; ?>
+			</div>
+		</section>
+		<?php
+	}
+
+	/** @param string $value Already-escaped HTML value. */
+	private function insight_row( string $label, string $value ): void {
+		?>
+		<div class="sp-kv__row sp-kv__row--ruled" data-sp-store-insight-row>
+			<span class="sp-kv__k"><?php echo esc_html( $label ); ?></span>
+			<span class="sp-kv__v sp-store-status--ok"><?php echo wp_kses( $value, self::PRICE_HTML ); ?></span>
+		</div>
+		<?php
+	}
+
+	/** Markup that wc_price() returns (bdi keeps the currency symbol in place in RTL). */
+	private const PRICE_HTML = array(
+		'span' => array( 'class' => true ),
+		'bdi'  => array(),
+	);
+
+	/** Format an amount with WooCommerce's own price format; returns safe HTML. */
+	private function money( float $amount, string $currency = '' ): string {
+		if ( function_exists( 'wc_price' ) ) {
+			$args = '' !== $currency ? array( 'currency' => $currency ) : array();
+			return wp_kses( wc_price( $amount, $args ), self::PRICE_HTML );
+		}
+		return esc_html( number_format_i18n( $amount, 2 ) );
+	}
+
+	/** @param array<int,array{0:string,1:bool}> $rows */
 	private function capability_group( string $title, array $rows ): void {
 		?>
 		<div class="sp-store-capability-group">
 			<h3 class="sp-store-capability-group__title"><?php echo esc_html( $title ); ?></h3>
 			<?php foreach ( $rows as $row ) : ?>
 				<?php
-				list( $label, $available, $phase ) = $row;
-				$state                             = '' !== $phase ? 'locked' : ( $available ? 'ready' : 'unavailable' );
+				list( $label, $available ) = $row;
+				$state                     = $available ? 'ready' : 'unavailable';
 				?>
 				<div class="sp-store-capability-row" data-sp-store-capability-state="<?php echo esc_attr( $state ); ?>">
 					<span class="sp-store-capability-row__icon"><?php echo wp_kses( Ui::icon( $available ? 'tick' : 'dash', 13, 'currentColor', 2.4 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 					<span class="sp-store-capability-row__label"><?php echo esc_html( $label ); ?></span>
-					<?php
-					if ( '' !== $phase ) :
-						?>
-						<span class="sp-store-phase"><?php echo esc_html( $phase ); ?></span><?php endif; ?>
 				</div>
 			<?php endforeach; ?>
 		</div>
@@ -377,22 +518,13 @@ final class StoreCopilotPage {
 		<?php
 	}
 
-	private function locked_toggle( string $title, string $note, bool $on ): void {
-		?>
-		<div class="sp-store-setting is-locked" aria-disabled="true">
-			<span class="sp-store-switch<?php echo $on ? ' is-on' : ''; ?>" aria-hidden="true"><span class="sp-store-switch__knob"></span></span>
-			<div class="sp-store-setting__body"><strong><?php echo esc_html( $title ); ?></strong><p><?php echo esc_html( $note ); ?></p></div>
-		</div>
-		<?php
-	}
-
 	private function render_products( bool $active, bool $enabled ): void {
 		$products = $active && $enabled ? WooCommerceConnector::recent_products() : array();
 		?>
 		<section class="sp-card sp-store-panel sp-store-products" data-sp-store-products>
 			<div class="sp-store-panel__head">
 				<h2 class="sp-h2 sp-h2--md sp-mb0"><?php esc_html_e( 'Products', 'whitestudio-ai-site-assistant' ); ?></h2>
-				<span class="sp-store-panel__sub"><?php esc_html_e( 'Read-only in Phase 1 - AI Site Assistant cannot edit what already exists', 'whitestudio-ai-site-assistant' ); ?></span>
+				<span class="sp-store-panel__sub"><?php esc_html_e( 'Your most recently changed products', 'whitestudio-ai-site-assistant' ); ?></span>
 			</div>
 			<?php if ( ! $active || ! $enabled ) : ?>
 				<p class="sp-empty sp-store-empty"><?php esc_html_e( 'Products become available here when WooCommerce and its AI connector are active.', 'whitestudio-ai-site-assistant' ); ?></p>
@@ -410,38 +542,108 @@ final class StoreCopilotPage {
 					</div>
 				<?php endforeach; ?>
 			<?php endif; ?>
-			<div class="sp-store-panel__foot"><?php esc_html_e( 'Drafts AI Site Assistant created are marked. Everything else it can read but not touch until Phase 2.', 'whitestudio-ai-site-assistant' ); ?></div>
+			<div class="sp-store-panel__foot">
+				<?php esc_html_e( 'Drafts created by AI Site Assistant are marked.', 'whitestudio-ai-site-assistant' ); ?>
+				<?php if ( $active ) : ?>
+					<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=product' ) ); ?>" data-sp-store-all-products><?php esc_html_e( 'View all products in WooCommerce', 'whitestudio-ai-site-assistant' ); ?></a>
+				<?php endif; ?>
+			</div>
 		</section>
 		<?php
 	}
 
 	private function render_orders( bool $active, bool $enabled, bool $can_manage ): void {
-		$manager_read = $active && $enabled && $can_manage;
+		$can_read = $active && $enabled && $can_manage;
+		$orders   = array();
+		$failed   = false;
+		if ( $can_read ) {
+			$result = ( new WooCommerceOrderSkill() )->recent_orders( 10 );
+			$failed = empty( $result['ok'] );
+			$orders = $failed ? array() : (array) ( $result['orders'] ?? array() );
+		}
+		$datetime_format = trim( get_option( 'date_format', 'Y-m-d' ) . ' ' . get_option( 'time_format', 'H:i' ) );
 		?>
-		<section class="sp-card sp-store-orders" data-sp-store-orders>
-			<h2 class="sp-h2 sp-h2--md"><?php esc_html_e( 'What it may read from an order', 'whitestudio-ai-site-assistant' ); ?></h2>
-			<p class="sp-sub sp-store-orders__intro"><?php esc_html_e( 'The current order route is protected for a store manager. A visitor-facing order lookup is not registered in this release.', 'whitestudio-ai-site-assistant' ); ?></p>
-			<div class="sp-store-order-permissions">
-				<?php $this->order_permission_row( __( 'Recent order summary for a store manager', 'whitestudio-ai-site-assistant' ), $manager_read, $manager_read ? __( 'Read only', 'whitestudio-ai-site-assistant' ) : __( 'Unavailable', 'whitestudio-ai-site-assistant' ) ); ?>
-				<?php $this->order_permission_row( __( 'Customer-facing order lookup', 'whitestudio-ai-site-assistant' ), false, __( 'Not registered', 'whitestudio-ai-site-assistant' ) ); ?>
-				<?php $this->order_permission_row( __( 'Order items, notes, or personal details', 'whitestudio-ai-site-assistant' ), false, __( 'Not registered', 'whitestudio-ai-site-assistant' ) ); ?>
-				<?php $this->order_permission_row( __( 'Change status, cancel, or refund', 'whitestudio-ai-site-assistant' ), false, __( 'Phase 2', 'whitestudio-ai-site-assistant' ) ); ?>
+		<section class="sp-card sp-store-panel sp-store-orders" data-sp-store-orders>
+			<div class="sp-store-panel__head">
+				<h2 class="sp-h2 sp-h2--md sp-mb0"><?php esc_html_e( 'Recent orders', 'whitestudio-ai-site-assistant' ); ?></h2>
+				<span class="sp-store-panel__sub"><?php esc_html_e( 'Open an order in WooCommerce to work on it', 'whitestudio-ai-site-assistant' ); ?></span>
 			</div>
-			<div class="sp-store-orders__privacy">
-				<?php echo wp_kses( Ui::icon( 'lock', 16, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
-				<p><?php esc_html_e( 'Changing an order status, cancelling, and refunding are not registered as Store Assistant routes in Phase 1. No prompt in this UI can trigger them.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<?php if ( ! $can_read ) : ?>
+				<p class="sp-empty sp-store-empty"><?php esc_html_e( 'Recent orders appear here when WooCommerce is active, the AI connector is on, and your account can manage the store.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<?php elseif ( $failed ) : ?>
+				<p class="sp-empty sp-store-empty"><?php esc_html_e( 'Recent orders could not be loaded. Please reload the page.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<?php elseif ( array() === $orders ) : ?>
+				<p class="sp-empty sp-store-empty"><?php esc_html_e( 'No orders yet. New WooCommerce orders will appear here.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<?php else : ?>
+				<?php foreach ( $orders as $order ) : ?>
+					<?php
+					$order        = (array) $order;
+					$order_status = (string) ( $order['status'] ?? '' );
+					$status_label = function_exists( 'wc_get_order_status_name' ) ? (string) wc_get_order_status_name( $order_status ) : ucfirst( $order_status );
+					$customer     = trim( (string) ( $order['customer']['name'] ?? '' ) );
+					if ( '' === $customer ) {
+						$customer = (int) ( $order['customer']['id'] ?? 0 ) > 0
+							? __( 'Registered customer', 'whitestudio-ai-site-assistant' )
+							: __( 'Guest', 'whitestudio-ai-site-assistant' );
+					}
+					$timestamp      = (int) ( $order['timestamp'] ?? 0 );
+					$order_date     = $timestamp > 0 ? (string) wp_date( $datetime_format, $timestamp ) : '-';
+					$order_edit_url = (string) ( $order['edit_url'] ?? '' );
+					$order_label    = sprintf(
+						/* translators: %s: WooCommerce order number. */
+						__( 'Order #%s', 'whitestudio-ai-site-assistant' ),
+						(string) ( $order['number'] ?? '' )
+					);
+					?>
+					<div class="sp-store-product-row" data-sp-store-order-row data-sp-store-order-status="<?php echo esc_attr( $order_status ); ?>">
+						<div class="sp-store-product-row__body">
+							<strong>
+								<?php if ( '' !== $order_edit_url ) : ?>
+									<a href="<?php echo esc_url( $order_edit_url ); ?>"><?php echo esc_html( $order_label ); ?></a>
+								<?php else : ?>
+									<?php echo esc_html( $order_label ); ?>
+								<?php endif; ?>
+							</strong>
+							<span><?php echo esc_html( $order_date . ' - ' . $customer ); ?></span>
+						</div>
+						<span class="sp-store-row-value"><?php echo $this->money( (float) ( $order['total'] ?? 0 ), (string) ( $order['currency'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- money() returns wp_kses() output. ?></span>
+						<?php echo wp_kses( Ui::pill( $status_label, $this->order_tone( $order_status ), false, 'sp-pill--xs' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+					</div>
+				<?php endforeach; ?>
+			<?php endif; ?>
+			<div class="sp-store-panel__foot">
+				<?php esc_html_e( 'Store Assistant reads the order number, date, status, total and customer name. It does not change orders.', 'whitestudio-ai-site-assistant' ); ?>
+				<?php if ( $active ) : ?>
+					<a href="<?php echo esc_url( $this->orders_url() ); ?>" data-sp-store-all-orders><?php esc_html_e( 'View all orders in WooCommerce', 'whitestudio-ai-site-assistant' ); ?></a>
+				<?php endif; ?>
 			</div>
 		</section>
 		<?php
 	}
 
-	private function order_permission_row( string $label, bool $on, string $note ): void {
-		?>
-		<div class="sp-store-order-permission" data-sp-store-order-permission="<?php echo $on ? 'on' : 'off'; ?>">
-			<span class="sp-store-switch<?php echo $on ? ' is-on' : ''; ?>" aria-hidden="true"><span class="sp-store-switch__knob"></span></span>
-			<span class="sp-store-order-permission__label"><?php echo esc_html( $label ); ?></span>
-			<span class="sp-store-order-permission__note"><?php echo esc_html( $note ); ?></span>
-		</div>
-		<?php
+	private function order_tone( string $status ): string {
+		switch ( $status ) {
+			case 'completed':
+				return 'ok';
+			case 'processing':
+				return 'info';
+			case 'on-hold':
+			case 'pending':
+				return 'warn';
+			case 'failed':
+			case 'cancelled':
+			case 'refunded':
+				return 'err';
+			default:
+				return 'off';
+		}
+	}
+
+	/** WooCommerce's own order list, on either order storage. */
+	private function orders_url(): string {
+		if ( class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' ) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ) {
+			return admin_url( 'admin.php?page=wc-orders' );
+		}
+		return admin_url( 'edit.php?post_type=shop_order' );
 	}
 }

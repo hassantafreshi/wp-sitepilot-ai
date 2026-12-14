@@ -32,7 +32,7 @@ final class SettingsPage {
 	/** A pending test is only useful while the setup form is still being completed. */
 	private const PROVIDER_TEST_TTL = 15 * MINUTE_IN_SECONDS;
 
-	/** Save feedback reserved for the visible, server-validated setup flow. */
+	/** Save feedback shown by the visible, server-validated setup flow. */
 	private string $save_error = '';
 
 	/** The six services the Setup mockup lists as popular with WordPress sites. */
@@ -401,14 +401,6 @@ final class SettingsPage {
 									</p>
 								</div>
 							</div>
-							<div class="sp-wz-switch-row">
-								<input type="hidden" name="prefer_efb" value="0" />
-								<input type="checkbox" class="sp-wz-switch" id="sp-adv-prefer-efb" role="switch" name="prefer_efb" value="1" aria-describedby="sp-adv-prefer-efb-note" <?php checked( ! empty( $s['prefer_efb'] ) ); ?> />
-								<div class="sp-wz-switch-row__body">
-									<label class="sp-wz-switch-row__title" for="sp-adv-prefer-efb"><?php esc_html_e( 'Prefer Easy Form Builder when it is available', 'whitestudio-ai-site-assistant' ); ?></label>
-									<p class="sp-wz-switch-row__note" id="sp-adv-prefer-efb-note"><?php esc_html_e( 'New forms are created in Easy Form Builder while it is active. Simple native forms stay available.', 'whitestudio-ai-site-assistant' ); ?></p>
-								</div>
-							</div>
 							<div class="sp-wz-card__grid">
 								<label class="sp-wz-field">
 									<span class="sp-wz-field__label"><?php esc_html_e( 'New forms start as', 'whitestudio-ai-site-assistant' ); ?></span>
@@ -774,7 +766,7 @@ final class SettingsPage {
 							<button type="button" class="sp-wizard-accordion__toggle" data-sp-accordion aria-expanded="false" aria-controls="sp-setup-advanced-3">
 								<?php echo wp_kses( Ui::icon( 'sliders', 16, '#5b5e7d', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								<span class="sp-wizard-accordion__title"><?php esc_html_e( 'Advanced', 'whitestudio-ai-site-assistant' ); ?></span>
-								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Temperature, reply length, semantic search', 'whitestudio-ai-site-assistant' ); ?></span>
+								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Temperature, semantic search', 'whitestudio-ai-site-assistant' ); ?></span>
 								<span class="sp-wizard-accordion__chev" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'chev-down', 16, '#5b5e7d', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 							</button>
 							<div class="sp-wizard-accordion__body" id="sp-setup-advanced-3" hidden>
@@ -787,15 +779,6 @@ final class SettingsPage {
 										<input type="range" id="sp-temperature" name="temperature" min="0" max="1" step="0.05" value="<?php echo esc_attr( (string) $temperature ); ?>" class="sp-wizard-range" />
 										<div class="sp-wizard-range__ends"><span><?php esc_html_e( 'Predictable', 'whitestudio-ai-site-assistant' ); ?></span><span><?php esc_html_e( 'Creative', 'whitestudio-ai-site-assistant' ); ?></span></div>
 										<p class="sp-wizard-hint" data-sp-temperature-note></p>
-									</div>
-									<div>
-										<div class="sp-wizard-adv-label"><span><?php esc_html_e( 'Reply length', 'whitestudio-ai-site-assistant' ); ?></span><span class="sp-wizard-tag"><?php esc_html_e( 'Not available yet', 'whitestudio-ai-site-assistant' ); ?></span></div>
-										<div class="sp-wizard-segmented" aria-disabled="true">
-											<button type="button" disabled><?php esc_html_e( 'Short', 'whitestudio-ai-site-assistant' ); ?></button>
-											<button type="button" disabled class="is-on"><?php esc_html_e( 'Standard', 'whitestudio-ai-site-assistant' ); ?></button>
-											<button type="button" disabled><?php esc_html_e( 'Long', 'whitestudio-ai-site-assistant' ); ?></button>
-										</div>
-										<p class="sp-wizard-hint"><?php esc_html_e( 'Replies use the provider’s own length today. A per-reply cap needs a change to the provider requests, so this stays locked.', 'whitestudio-ai-site-assistant' ); ?></p>
 									</div>
 								</div>
 								<div class="sp-wizard-adv-row">
@@ -832,28 +815,40 @@ final class SettingsPage {
 							<button type="button" class="sp-wizard-accordion__toggle" data-sp-accordion aria-expanded="false" aria-controls="sp-setup-advanced-4">
 								<?php echo wp_kses( Ui::icon( 'cog', 16, '#5b5e7d', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								<span class="sp-wizard-accordion__title"><?php esc_html_e( 'Advanced', 'whitestudio-ai-site-assistant' ); ?></span>
-								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Approval before publishing, spend cap', 'whitestudio-ai-site-assistant' ); ?></span>
+								<span class="sp-wizard-accordion__meta"><?php esc_html_e( 'Approval of AI changes, monthly token budget', 'whitestudio-ai-site-assistant' ); ?></span>
 								<span class="sp-wizard-accordion__chev" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'chev-down', 16, '#5b5e7d', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 							</button>
 							<div class="sp-wizard-accordion__body sp-wizard-guards" id="sp-setup-advanced-4" hidden>
-								<div class="sp-wizard-guard">
-									<span class="sp-wizard-switch__track is-on is-locked" aria-hidden="true"></span>
+								<div class="sp-wizard-guard" data-sp-guard="approval">
+									<span class="sp-wizard-guard__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'shield', 16, '#202a8d', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 									<div>
-										<div class="sp-wizard-switch__title"><?php esc_html_e( 'Ask me before publishing', 'whitestudio-ai-site-assistant' ); ?> <span class="sp-wizard-tag"><?php esc_html_e( 'Always on', 'whitestudio-ai-site-assistant' ); ?></span></div>
-										<p class="sp-wizard-switch__desc"><?php esc_html_e( 'AI Site Assistant drafts the change and waits for your approval instead of writing it live. This version cannot switch it off.', 'whitestudio-ai-site-assistant' ); ?></p>
+										<div class="sp-wizard-switch__title"><?php esc_html_e( 'You approve every change', 'whitestudio-ai-site-assistant' ); ?></div>
+										<p class="sp-wizard-switch__desc"><?php esc_html_e( 'Every AI change is shown to you as a preview and runs only after you approve it.', 'whitestudio-ai-site-assistant' ); ?></p>
 									</div>
 								</div>
-								<div class="sp-wizard-guard">
-									<span class="sp-wizard-switch__track<?php echo $budget > 0 ? ' is-on' : ''; ?> is-locked" aria-hidden="true"></span>
+								<div class="sp-wizard-guard" data-sp-guard="budget">
+									<span class="sp-wizard-guard__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'chart', 16, '#202a8d', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 									<div>
-										<div class="sp-wizard-switch__title"><?php esc_html_e( 'Monthly spend cap', 'whitestudio-ai-site-assistant' ); ?></div>
+										<div class="sp-wizard-switch__title">
+											<?php esc_html_e( 'Monthly token budget', 'whitestudio-ai-site-assistant' ); ?>
+											<span class="sp-wizard-guard__state" data-sp-guard-state>
+												<?php
+												echo esc_html(
+													$budget > 0
+														/* translators: %s: monthly token budget. */
+														? sprintf( __( 'Set: %s tokens a month', 'whitestudio-ai-site-assistant' ), number_format_i18n( $budget ) )
+														: __( 'Off', 'whitestudio-ai-site-assistant' )
+												);
+												?>
+											</span>
+										</div>
 										<p class="sp-wizard-switch__desc">
 											<?php
 											if ( $budget > 0 ) {
 												/* translators: %s: monthly token budget. */
-												echo esc_html( sprintf( __( 'Pauses every AI feature once this month passes %s tokens.', 'whitestudio-ai-site-assistant' ), number_format_i18n( $budget ) ) );
+												echo esc_html( sprintf( __( 'AI features pause once this month passes %s tokens.', 'whitestudio-ai-site-assistant' ), number_format_i18n( $budget ) ) );
 											} else {
-												esc_html_e( 'No cap is set, so AI features keep running all month.', 'whitestudio-ai-site-assistant' );
+												esc_html_e( 'Optional. With no budget set, AI features keep running all month.', 'whitestudio-ai-site-assistant' );
 											}
 											?>
 											<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE ) ); ?>"><?php esc_html_e( 'Set it in Usage & Cost', 'whitestudio-ai-site-assistant' ); ?></a>
@@ -954,7 +949,7 @@ final class SettingsPage {
 				'name'     => __( 'Store Assistant', 'whitestudio-ai-site-assistant' ),
 				'icon'     => 'cart-mock',
 				'desc'     => $woo_available
-					? __( 'Creates reviewed simple-product drafts and presents safe store insights.', 'whitestudio-ai-site-assistant' )
+					? __( 'Creates reviewed simple-product drafts and shows store insights and recent orders.', 'whitestudio-ai-site-assistant' )
 					: __( 'WooCommerce must be installed and active before Store Assistant can be used.', 'whitestudio-ai-site-assistant' ),
 				'field'    => 'woocommerce[enabled]',
 				'on'       => $woo_available && $woo_enabled,
@@ -1161,7 +1156,7 @@ final class SettingsPage {
 			'fixUnauthorized'       => __( 'Copy the key again from the provider dashboard — a trailing space is the usual cause.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name. */
 			'fixPayment'            => __( 'Add credit in your {provider} billing page, then check again. Nothing is wrong with your setup.', 'whitestudio-ai-site-assistant' ),
-			'fixRateLimit'          => __( 'Wait a moment and check again. New accounts often start on a low tier that a first payment lifts.', 'whitestudio-ai-site-assistant' ),
+			'fixRateLimit'          => __( 'Wait a moment and check again. Your provider limits how many requests an account can send at once.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {host}: provider API host name. */
 			'fixUnreachable'        => __( 'Usually a host firewall or WP_HTTP_BLOCK_EXTERNAL in wp-config.php. Ask your host to allow outbound HTTPS to {host}, or add it to WP_ACCESSIBLE_HOSTS.', 'whitestudio-ai-site-assistant' ),
 			'fixNotFound'           => __( 'Paste the base URL only, up to /v1 — not the full path and not a trailing slash. If the endpoint is right, pick a model this account can use.', 'whitestudio-ai-site-assistant' ),
@@ -1225,7 +1220,7 @@ final class SettingsPage {
 			'wordpress_ai' => __( 'No key stored by this plugin', 'whitestudio-ai-site-assistant' ),
 			'openai'       => __( 'Most widely supported', 'whitestudio-ai-site-assistant' ),
 			'anthropic'    => __( 'Claude models', 'whitestudio-ai-site-assistant' ),
-			'gemini'       => __( 'Generous free tier', 'whitestudio-ai-site-assistant' ),
+			'gemini'       => __( 'Google Gemini models', 'whitestudio-ai-site-assistant' ),
 			'deepseek'     => __( 'Reasoning focused', 'whitestudio-ai-site-assistant' ),
 			'qwen'         => __( 'Alibaba Cloud models', 'whitestudio-ai-site-assistant' ),
 			'mistral'      => __( 'EU-hosted', 'whitestudio-ai-site-assistant' ),
@@ -1258,7 +1253,7 @@ final class SettingsPage {
 		$existing = Settings::all();
 		$update   = array();
 
-		foreach ( array( 'embeddings_enabled', 'voice_responses_enabled', 'prefer_efb', 'public_assistant_enabled' ) as $switch ) {
+		foreach ( array( 'embeddings_enabled', 'voice_responses_enabled', 'public_assistant_enabled' ) as $switch ) {
 			if ( array_key_exists( $switch, $_POST ) ) {
 				$update[ $switch ] = ! empty( $_POST[ $switch ] );
 			}
@@ -1373,9 +1368,6 @@ final class SettingsPage {
 		$public_assistant_enabled = ( $is_setup_wizard && ! array_key_exists( 'public_assistant_enabled', $_POST ) )
 			? ! empty( $existing['public_assistant_enabled'] )
 			: ! empty( $_POST['public_assistant_enabled'] );
-		$prefer_efb               = ( $is_setup_wizard && ! array_key_exists( 'prefer_efb', $_POST ) )
-			? ! empty( $existing['prefer_efb'] )
-			: ! empty( $_POST['prefer_efb'] );
 
 		$settings_update = array(
 			'provider'                 => $provider,
@@ -1391,7 +1383,6 @@ final class SettingsPage {
 			'voice_model'              => $voice_model,
 			'voice_responses_enabled'  => $voice_responses_enabled,
 			'public_assistant_enabled' => $public_assistant_enabled,
-			'prefer_efb'               => $prefer_efb,
 		);
 		if ( array_key_exists( 'kb_auto_index', $_POST ) ) {
 			$settings_update['kb_auto_index'] = ! empty( $_POST['kb_auto_index'] );
@@ -1410,9 +1401,8 @@ final class SettingsPage {
 			$settings_update['widget'] = array( 'enabled' => ! empty( $_POST['widget']['enabled'] ) );
 		}
 		if ( WooCommerceConnector::is_active() && isset( $_POST['woocommerce'] ) && is_array( $_POST['woocommerce'] ) && array_key_exists( 'enabled', $_POST['woocommerce'] ) ) {
-			$woocommerce                    = (array) ( $existing['woocommerce'] ?? array() );
-			$woocommerce['enabled']         = ! empty( $_POST['woocommerce']['enabled'] );
-			$settings_update['woocommerce'] = $woocommerce;
+			// Store Assistant has a single setting; anything else in a stored row is dropped.
+			$settings_update['woocommerce'] = array( 'enabled' => ! empty( $_POST['woocommerce']['enabled'] ) );
 		}
 
 		Settings::update( $settings_update );

@@ -11,11 +11,18 @@ use WSAISA\Core\Settings;
  */
 final class AnswerConversationsPage {
 
-	/** @var \Closure(): array<int,array<string,mixed>>|null */
+	/** Conversations shown per page; older ones are reached with the pagination links. */
+	private const PER_PAGE = 50;
+
+	/** @var \Closure(int, int): array<int,array<string,mixed>>|null */
 	private ?\Closure $conversation_lister;
 
+	/** Total recorded conversations and the current page, set by render(). */
+	private int $total = 0;
+	private int $page  = 1;
+
 	/**
-	 * @param \Closure(): array<int,array<string,mixed>>|null $conversation_lister
+	 * @param \Closure(int, int): array<int,array<string,mixed>>|null $conversation_lister Receives the page size and offset.
 	 */
 	public function __construct( ?\Closure $conversation_lister = null ) {
 		$this->conversation_lister = $conversation_lister;
@@ -40,9 +47,7 @@ final class AnswerConversationsPage {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$widget = array_merge( Settings::widget_defaults(), (array) Settings::get( 'widget', array() ) );
-		$items  = null === $this->conversation_lister
-			? ( new VisitorConversationStore() )->list()
-			: (array) call_user_func( $this->conversation_lister );
+		$items  = $this->load_page();
 		$state  = $this->screen_state( $widget, $items );
 		Ui::grad_defs();
 		?>
@@ -81,6 +86,31 @@ final class AnswerConversationsPage {
 		</div>
 		</section><?php Ui::overlays(); ?></div>
 		<?php
+	}
+
+	/**
+	 * Loads one page of recorded conversations (newest first) and sets the total and page number.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function load_page(): array {
+		$requested = isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only page number.
+		$requested = max( 1, $requested );
+
+		if ( null !== $this->conversation_lister ) {
+			$offset      = ( $requested - 1 ) * self::PER_PAGE;
+			$items       = (array) call_user_func( $this->conversation_lister, self::PER_PAGE, $offset );
+			$this->page  = $requested;
+			$this->total = $offset + count( $items );
+			return $items;
+		}
+
+		$store       = new VisitorConversationStore();
+		$this->total = $store->count();
+		$last_page   = max( 1, (int) ceil( $this->total / self::PER_PAGE ) );
+		$this->page  = min( $requested, $last_page );
+
+		return $this->total > 0 ? $store->list( self::PER_PAGE, ( $this->page - 1 ) * self::PER_PAGE ) : array();
 	}
 
 	/**
@@ -149,10 +179,11 @@ final class AnswerConversationsPage {
 	 * @param array<string,mixed>             $widget
 	 */
 	private function render_conversations( array $items, array $widget ): void {
+		$total       = max( $this->total, count( $items ) );
 		$count_label = sprintf(
 			/* translators: %s: number of recorded conversations. */
-			_n( '%s recorded thread', '%s recorded threads', count( $items ), 'whitestudio-ai-site-assistant' ),
-			number_format_i18n( count( $items ) )
+			_n( '%s recorded thread', '%s recorded threads', $total, 'whitestudio-ai-site-assistant' ),
+			number_format_i18n( $total )
 		);
 		?>
 		<div class="sp-answer-grid">
@@ -169,6 +200,7 @@ final class AnswerConversationsPage {
 					<?php $this->render_conversation( $item ); ?>
 				<?php endforeach; ?>
 				</div>
+				<?php $this->render_pagination( count( $items ), $total ); ?>
 			</section>
 
 			<aside class="sp-answer-side">
@@ -176,6 +208,40 @@ final class AnswerConversationsPage {
 				<?php $this->render_cannot_answer(); ?>
 			</aside>
 		</div>
+		<?php
+	}
+
+	/** Newer/older links when the recorded conversations do not fit on one page. */
+	private function render_pagination( int $shown, int $total ): void {
+		if ( $total <= self::PER_PAGE ) {
+			return;
+		}
+		$first     = ( $this->page - 1 ) * self::PER_PAGE + 1;
+		$last      = $first + max( 0, $shown - 1 );
+		$last_page = (int) ceil( $total / self::PER_PAGE );
+		$base      = AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_CONVERSATIONS );
+		?>
+		<nav class="sp-answer-pagination" data-sp-answer-pagination aria-label="<?php esc_attr_e( 'Recorded conversations pages', 'whitestudio-ai-site-assistant' ); ?>">
+			<span class="sp-answer-pagination__range">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: 1: first conversation shown, 2: last conversation shown, 3: total recorded conversations. */
+					__( 'Showing %1$s–%2$s of %3$s', 'whitestudio-ai-site-assistant' ),
+					number_format_i18n( $first ),
+					number_format_i18n( $last ),
+					number_format_i18n( $total )
+				)
+			);
+			?>
+			</span>
+			<?php if ( $this->page > 1 ) : ?>
+				<a class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-answer-page="newer" href="<?php echo esc_url( add_query_arg( 'paged', $this->page - 1, $base ) ); ?>"><?php esc_html_e( 'Newer conversations', 'whitestudio-ai-site-assistant' ); ?></a>
+			<?php endif; ?>
+			<?php if ( $this->page < $last_page ) : ?>
+				<a class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-answer-page="older" href="<?php echo esc_url( add_query_arg( 'paged', $this->page + 1, $base ) ); ?>"><?php esc_html_e( 'Older conversations', 'whitestudio-ai-site-assistant' ); ?></a>
+			<?php endif; ?>
+		</nav>
 		<?php
 	}
 

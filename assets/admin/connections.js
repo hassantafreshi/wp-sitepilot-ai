@@ -15,7 +15,9 @@
 	if ( ! root || ! button || ! list ) { return; }
 
 	var rows = Array.prototype.slice.call( list.querySelectorAll( '[data-sp-health-row]' ) );
-	if ( 8 !== rows.length ) { return; }
+	// The server states how many checks it rendered; the script only runs on that exact list.
+	var expectedRows = parseInt( root.getAttribute( 'data-sp-health-check-count' ) || '0', 10 );
+	if ( 0 === rows.length || expectedRows !== rows.length ) { return; }
 
 	var cfg = window.WSAISAAI || {};
 	var T = ( function () {
@@ -111,7 +113,7 @@
 
 	function reportById( report ) {
 		var data = report && report.checks;
-		if ( ! Array.isArray( data ) || 8 !== data.length ) {
+		if ( ! Array.isArray( data ) || rows.length !== data.length ) {
 			throw new Error( t( 'failed', 'Health checks could not be completed. Please try again.' ) );
 		}
 

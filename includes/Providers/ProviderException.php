@@ -29,7 +29,7 @@ final class ProviderException extends \RuntimeException {
 	/** A safe, actionable message for the UI; technical details stay in logs. */
 	public function user_message(): string {
 		return match ( $this->error_code ) {
-			'usage_cap_reached' => __( 'The local AI usage cap has been reached. Increase or reset the token cap in Usage & Cost before trying again.', 'whitestudio-ai-site-assistant' ),
+			'usage_cap_reached' => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it there before trying again.', 'whitestudio-ai-site-assistant' ),
 			'provider_unauthorized' => __( 'The AI provider rejected the API key. Check the selected key in WhiteStudio AI Site Assistant → Settings, save it, then test the connection.', 'whitestudio-ai-site-assistant' ),
 			'provider_rate_limited' => __( 'The AI provider is temporarily rate-limiting requests. Please wait a moment and try again.', 'whitestudio-ai-site-assistant' ),
 			'provider_unreachable', 'stt_unreachable' => __( 'AI Site Assistant could not reach the AI provider. Check the API base URL, server internet access, and the provider status, then test the connection in Settings.', 'whitestudio-ai-site-assistant' ),

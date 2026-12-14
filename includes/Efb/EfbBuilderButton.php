@@ -89,7 +89,7 @@ final class EfbBuilderButton {
 					'transcribing'                   => __( 'Transcribing…', 'whitestudio-ai-site-assistant' ),
 					'transcriptReady'                => __( 'Transcript ready. Review it, then send.', 'whitestudio-ai-site-assistant' ),
 					'transcriptionFail'              => __( 'Voice transcription failed. Please try again.', 'whitestudio-ai-site-assistant' ),
-					'recording'                      => __( 'Recording — words appear in the message box. Stops after 45 seconds.', 'whitestudio-ai-site-assistant' ),
+					'recording'                      => __( 'Recording — the transcript appears in the message box when you stop. Stops after 45 seconds.', 'whitestudio-ai-site-assistant' ),
 					'micDenied'                      => __( 'Microphone permission was denied. You can type your message instead.', 'whitestudio-ai-site-assistant' ),
 					/* translators: %s: Easy Form Builder steps style name, such as Pills. */
 					'stepsStyleSet'                  => __( 'Steps style set to %s', 'whitestudio-ai-site-assistant' ),

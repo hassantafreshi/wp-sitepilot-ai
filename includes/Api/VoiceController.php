@@ -33,7 +33,21 @@ final class VoiceController {
 	}
 
 	private function transcribe_admin_upload( \WP_REST_Request $request, string $scope ): \WP_REST_Response {
-		if ( ! RateLimiter::allow( 'admin_voice', 30, 10 * MINUTE_IN_SECONDS ) ) {
+		/*
+		 * Abuse guard, not a usage quota: it stops a stolen session or a runaway script from
+		 * sending a flood of paid transcription requests. Site owners can change it with the
+		 * wsaisa_admin_voice_rate_limit filter (array with 'limit' requests per 'window' seconds).
+		 */
+		$rate        = (array) apply_filters(
+			'wsaisa_admin_voice_rate_limit',
+			array(
+				'limit'  => 30,
+				'window' => 10 * MINUTE_IN_SECONDS,
+			)
+		);
+		$rate_limit  = max( 1, absint( $rate['limit'] ?? 30 ) );
+		$rate_window = max( 1, absint( $rate['window'] ?? 10 * MINUTE_IN_SECONDS ) );
+		if ( ! RateLimiter::allow( 'admin_voice', $rate_limit, $rate_window ) ) {
 			return new \WP_REST_Response(
 				array(
 					'ok'      => false,

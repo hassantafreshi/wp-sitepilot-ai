@@ -73,9 +73,12 @@ try {
 	);
 	$check(
 		false !== strpos( $markup, 'Sources appear automatically, but only when a response contains a real saved citation.' )
-		&& false !== strpos( $markup, 'Automatic theme detection is not available.' )
-		&& false === strpos( $markup, 'Match my theme colours</strong><button' ),
-		'Widget tab does not present unsupported source or theme controls as working toggles'
+		&& false === strpos( $markup, 'data-sp-widget-theme-locked' )
+		&& false === strpos( $markup, 'Match my theme colours' )
+		&& false === strpos( $markup, 'Automatic theme detection is not available.' )
+		&& false === strpos( $markup, 'sp-answer-widget-row is-locked' )
+		&& false === stripos( $markup, 'not available' ),
+		'Widget tab states the automatic source behaviour as a fact and shows no unavailable theme-matching row'
 	);
 
 	Settings::update(

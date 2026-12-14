@@ -17,10 +17,24 @@ use WSAISA\Support\OptionLock;
  */
 final class SavedAnswers {
 
-	private const OPTION      = 'wsaisa_kb_saved_answers';
-	public const MAX_KEEP     = 200;
+	private const OPTION = 'wsaisa_kb_saved_answers';
+	/**
+	 * Default storage bound: every answer lives in one site option, so the
+	 * option is kept to a sensible size. Adjust with `wsaisa_saved_answers_max`.
+	 */
+	public const MAX_KEEP     = 1000;
 	public const QUESTION_MAX = 300;
 	public const ANSWER_MAX   = 2000;
+
+	/** Effective number of answers the site option holds. */
+	public static function max_keep(): int {
+		/**
+		 * Filters how many saved answers the site stores.
+		 *
+		 * @param int $max Default 1000.
+		 */
+		return max( 1, (int) apply_filters( 'wsaisa_saved_answers_max', self::MAX_KEEP ) );
+	}
 
 	/**
 	 * All saved answers, most recently changed first.
@@ -108,7 +122,7 @@ final class SavedAnswers {
 					? self::normalize( $previous_id, $stored[ $previous_id ] )
 					: null;
 				$base  = $existing ?? $moved;
-				if ( null === $base && count( $stored ) >= self::MAX_KEEP ) {
+				if ( null === $base && count( $stored ) >= self::max_keep() ) {
 					$result = array(
 						'ok'   => false,
 						'code' => 'saved_answers_full',

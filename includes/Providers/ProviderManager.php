@@ -7,8 +7,8 @@ use WSAISA\Core\Settings;
 use WSAISA\Core\WpConnectors;
 
 /**
- * Builds a configured provider from saved settings. In standalone mode this
- * resolves the local BYOK key and OpenAI-compatible endpoint.
+ * Builds a configured provider from saved settings: it resolves the site
+ * owner's own API key and the provider endpoint.
  *
  * Supports two key management modes:
  * - "keyvault" (default): AI Site Assistant's own encrypted storage (XSalsa20/AES-256-GCM)

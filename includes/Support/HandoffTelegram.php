@@ -20,10 +20,9 @@ use WSAISA\Logging\Logger;
  * - Token validation (400/401 → disabled)
  * - Chat ID validation (403/404 → warn user)
  * - Long messages >4096 chars → auto-split into chunks
- * - Markdown/HTML formatting with escaping
+ * - HTML parse mode with escaping
  * - Rate limiting (Retry-After header)
  * - Network timeout (15s default)
- * - Document upload for PDF (via sendDocument)
  * - All errors logged with full context
  */
 class HandoffTelegram {
@@ -65,12 +64,10 @@ class HandoffTelegram {
 	/**
 	 * Send a message (or messages for long text) to Telegram.
 	 *
-	 * @param string $text     Message text.
-	 * @param string $format   'html' or 'markdown'.
-	 * @param string $pdf_path Optional path to PDF file for attachment.
+	 * @param string $text Plain message text; it is escaped for Telegram's HTML parse mode.
 	 * @return array{ok:bool, error?:string, message_ids?:array<int>}
 	 */
-	public function send( string $text, string $format = 'html', string $pdf_path = '' ): array {
+	public function send( string $text ): array {
 		if ( ! $this->is_configured() ) {
 			return array(
 				'ok'    => false,
@@ -95,17 +92,15 @@ class HandoffTelegram {
 		}
 
 		// 2. Split long messages.
-		$chunks = $this->split_message( $this->format_message( $text, $format ) );
+		$chunks = $this->split_message( $this->format_message( $text ) );
 
 		// 3. Send each chunk sequentially.
-		$parse_mode = 'html' === $format ? 'HTML' : 'MarkdownV2';
-
 		foreach ( $chunks as $i => $chunk ) {
 			try {
 				$body = array(
 					'chat_id'    => $chat,
 					'text'       => $chunk,
-					'parse_mode' => $parse_mode,
+					'parse_mode' => 'HTML',
 				);
 
 				$response = wp_remote_post(
@@ -181,65 +176,7 @@ class HandoffTelegram {
 			}
 		}
 
-		// 6. Attach PDF if provided.
-		if ( '' !== $pdf_path && file_exists( $pdf_path ) ) {
-			try {
-				$this->send_document( $token, $chat, $pdf_path );
-			} catch ( \Throwable $e ) {
-				$this->logger->error( 'handoff_telegram', 'PDF upload failed: ' . $e->getMessage() );
-			}
-		}
-
 		return $result;
-	}
-
-	/**
-	 * Send a file (PDF) to Telegram.
-	 */
-	private function send_document( string $token, string $chat, string $file_path ): void {
-		$url = self::API_BASE . $token . '/sendDocument';
-
-		$contents = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a PDF this plugin just wrote to a local temp path, not a remote request.
-		if ( false === $contents ) {
-			throw new \RuntimeException( 'Could not read the generated PDF.' );
-		}
-
-		// WordPress ships no multipart helper, so the body is assembled by hand
-		// rather than reaching for cURL directly: wp_remote_post() respects the
-		// site's HTTP configuration — proxies, timeouts, SSL policy, filters —
-		// and keeps this plugin free of a direct ext-curl dependency.
-		$boundary = 'wsaisa' . wp_generate_password( 24, false );
-		$filename = str_replace( array( '"', "\r", "\n" ), '', basename( $file_path ) );
-		$eol      = "\r\n";
-
-		$body = '--' . $boundary . $eol
-			. 'Content-Disposition: form-data; name="chat_id"' . $eol . $eol
-			. $chat . $eol
-			. '--' . $boundary . $eol
-			. 'Content-Disposition: form-data; name="document"; filename="' . $filename . '"' . $eol
-			. 'Content-Type: application/pdf' . $eol . $eol
-			. $contents . $eol
-			. '--' . $boundary . '--' . $eol;
-
-		$response = wp_remote_post(
-			$url,
-			array(
-				'timeout' => self::TIMEOUT,
-				'headers' => array( 'Content-Type' => 'multipart/form-data; boundary=' . $boundary ),
-				'body'    => $body,
-			)
-		);
-
-		if ( is_wp_error( $response ) ) {
-			throw new \RuntimeException( 'Telegram upload failed: ' . $response->get_error_message() );
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		if ( $code < 200 || $code >= 300 ) {
-			throw new \RuntimeException( "HTTP {$code}: " . substr( (string) wp_remote_retrieve_body( $response ), 0, 200 ) );
-		}
-
-		$this->logger->info( 'handoff_telegram', 'PDF sent via Telegram.' );
 	}
 
 	/**
@@ -283,11 +220,7 @@ class HandoffTelegram {
 		return $chunks;
 	}
 
-	private function format_message( string $text, string $format ): string {
-		if ( 'html' !== $format ) {
-			return wp_strip_all_tags( $text );
-		}
-
+	private function format_message( string $text ): string {
 		// Plain text for HTML parse mode: escape once (existing entities such as a site name's &amp; stay single)
 		// and do not strip tags, which would drop everything after a "<" the visitor typed.
 		return htmlspecialchars( $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false );

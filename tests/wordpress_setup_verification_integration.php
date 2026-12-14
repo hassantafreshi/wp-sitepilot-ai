@@ -126,7 +126,6 @@ try {
 		'kb_auto_index'            => '0',
 		'public_assistant_enabled' => '0',
 		'embeddings_enabled'       => '0',
-		'prefer_efb'               => '0',
 		'widget'                   => array( 'enabled' => '0' ),
 	);
 	$check(

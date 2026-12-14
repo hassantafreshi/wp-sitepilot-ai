@@ -73,6 +73,16 @@ try {
 		'Overview first-day state routes both mockup guidance cards to real screens'
 	);
 
+	$near_needs  = (array) $needs_method->invoke( $overview, false, true, 10, 0, 0, 1000, 80.0, false, false );
+	$near_titles = implode( ' | ', array_column( $near_needs, 'title' ) );
+	$near_text   = $near_titles . ' | ' . implode( ' | ', array_column( $near_needs, 'body' ) ) . ' | ' . implode( ' | ', array_column( $near_needs, 'cta' ) );
+	$check(
+		false !== strpos( $near_titles, 'You are close to your monthly token budget' )
+		&& false !== strpos( $near_text, 'Review the budget' )
+		&& 0 === preg_match( '/\bcap\b/i', $near_text ),
+		'Overview near-budget card names the admin-set monthly token budget, not a cap'
+	);
+
 	$no_service_settings                   = Settings::defaults();
 	$no_service_settings['key_management'] = 'keyvault';
 	update_option( Settings::OPTION, $no_service_settings, false );
@@ -105,8 +115,11 @@ try {
 	$paused_markup = $render();
 	$check(
 		( new ProviderManager() )->is_configured()
-		&& false !== strpos( $paused_markup, 'data-sp-banner="home:paused"' ),
-		'Overview renders the paused recovery banner when the token cap is reached'
+		&& false !== strpos( $paused_markup, 'data-sp-banner="home:paused"' )
+		&& false !== strpos( $paused_markup, 'Your monthly token budget is used up' )
+		&& false !== strpos( $paused_markup, 'You set this budget in Usage &amp; Cost.' )
+		&& false === strpos( $paused_markup, 'Cap reached' ),
+		'Overview renders the paused recovery banner naming the admin-set monthly token budget when it is used up'
 	);
 } finally {
 	$restore_option( Settings::OPTION, $original_settings );

@@ -20,7 +20,7 @@
 	let actionId = '';
 	let latestPreview = {};
 	let hasDrafts = root.dataset.contentHasDrafts === 'true';
-	let isLocked = false;
+	let isHalted = false;
 	const defaultPlanLabel = planButton.textContent.trim();
 
 	const message = (key, fallback) => (api.i18n && api.i18n[key]) || fallback;
@@ -31,8 +31,8 @@
 	const setPlanButton = (busy) => {
 		planButton.textContent = busy ? message('contentWriting', 'Writing...') : defaultPlanLabel;
 	};
-	const lockComposer = () => {
-		isLocked = true;
+	const haltComposer = () => {
+		isHalted = true;
 		prompt.disabled = true;
 		planButton.disabled = true;
 	};
@@ -106,9 +106,9 @@
 			setStatus('');
 		} catch (error) {
 			setStatus(error.message);
-			if (error.code === 'usage_cap_reached' || error.code === 'integration_disabled') lockComposer();
+			if (error.code === 'usage_cap_reached' || error.code === 'integration_disabled') haltComposer();
 		} finally {
-			if (!isLocked) {
+			if (!isHalted) {
 				planButton.disabled = false;
 				setPlanButton(false);
 			}

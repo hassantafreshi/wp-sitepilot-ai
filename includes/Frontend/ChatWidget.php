@@ -311,10 +311,7 @@ final class ChatWidget {
 			'--spw-radius'       => (int) ( $w['panel_radius'] ?? 20 ) . 'px',
 			'--spw-msg-radius'   => (int) ( $w['msg_radius'] ?? 14 ) . 'px',
 			'--spw-float-radius' => (int) ( $w['bubble_radius'] ?? 30 ) . 'px',
-
-			// Panel size was configurable but never reached the stylesheet.
-			'--spw-w'            => max( 320, min( 560, (int) ( $w['window_width'] ?? 392 ) ) ) . 'px',
-			'--spw-h'            => max( 380, min( 820, (int) ( $w['window_height'] ?? 624 ) ) ) . 'px',
+			// The panel size (--spw-w 392px, --spw-h 624px) is fixed in widget.css.
 		);
 
 		$out = '';

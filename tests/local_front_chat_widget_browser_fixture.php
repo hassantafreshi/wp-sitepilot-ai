@@ -126,7 +126,6 @@ try {
 			),
 			'voice_enabled'                => 'quiet' !== $scenario,
 			'voice_auto'                   => 'auto' === $scenario,
-			'voice_name'                   => '',
 		)
 	);
 	Settings::update(

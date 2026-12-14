@@ -45,7 +45,7 @@ try {
 					'enabled'       => true,
 					'voice_enabled' => true,
 					'voice_auto'    => true,
-					'voice_name'    => 'A private browser voice name',
+					'voice_name'    => 'A stale stored voice name',
 				)
 			),
 		)
@@ -59,14 +59,29 @@ try {
 		&& false !== strpos( $markup, 'data-sp-answer-desk' )
 		&& false !== strpos( $markup, 'data-sp-answer-tab="voice"' )
 		&& false !== strpos( $markup, 'data-sp-voice-settings' ),
-		'Real-time voice is served from the canonical Answer Desk route with the four mockup tabs in order'
+		'Voice is served from the canonical Answer Desk route with the four mockup tabs in order'
 	);
 	$check(
-		false !== strpos( $markup, 'Real-time voice mode' )
-		&& false !== strpos( $markup, 'data-sp-voice-realtime-locked' )
-		&& false !== strpos( $markup, 'Not available in this release' )
-		&& false !== strpos( $markup, 'data-sp-voice-engine-locked' ),
-		'The mockup realtime stream is visibly locked instead of being presented as a working provider feature'
+		'Voice' === (string) $tabs[3]['label']
+		&& false === strpos( $markup, 'Real-time voice' )
+		&& false === strpos( $markup, 'Realtime stream' )
+		&& false === strpos( $markup, 'data-sp-voice-realtime-locked' )
+		&& false === strpos( $markup, 'data-sp-voice-engine-locked' )
+		&& false === strpos( $markup, 'data-sp-voice-bargein-locked' )
+		&& false === strpos( $markup, 'Let visitors interrupt' )
+		&& false === strpos( $markup, 'is-locked' )
+		&& false === strpos( $markup, 'in this release' )
+		&& false === stripos( $markup, 'not available' )
+		&& false === strpos( $markup, 'sp-answer-voice-choice' ),
+		'The Voice tab is named "Voice" and shows no realtime placeholder, locked engine row, disabled interrupt switch or fixed choice chips'
+	);
+	$check(
+		false !== strpos( $markup, 'data-sp-voice-how' )
+		&& false !== strpos( $markup, 'your connected AI provider transcribes it' )
+		&& false !== strpos( $markup, 'data-sp-voice-reply-voice' )
+		&& false !== strpos( $markup, 'Replies use the speech voice of the visitor’s browser' )
+		&& false !== strpos( $markup, 'data-sp-voice-language' ),
+		'The Voice tab describes how voice works and states the reply voice and language as plain facts'
 	);
 	$check(
 		false !== strpos( $markup, 'data-sp-voice-engine="transcribe"' )
@@ -77,7 +92,7 @@ try {
 		'The Voice tab connects only the implemented transcribe-and-browser-speak controls and identifies the STT model'
 	);
 	$check(
-		false === strpos( $markup, 'A private browser voice name' )
+		false === strpos( $markup, 'A stale stored voice name' )
 		&& false === strpos( $markup, 'voice_responses_enabled' )
 		&& false === strpos( $markup, 'name="voice_model"' )
 		&& false === strpos( $markup, 'name="widget[voice_enabled]"' ),

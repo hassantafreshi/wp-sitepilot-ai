@@ -6,7 +6,7 @@ namespace WSAISA\Admin;
 use WSAISA\Usage\UsageTracker;
 
 /**
- * Usage dashboard - token consumption and a monthly token cap.
+ * Usage dashboard - token consumption and an optional monthly token budget set by the site owner.
  *
  * Every displayed number comes from UsageTracker's period and daily aggregates;
  * provider prices and feature-level billing are intentionally not inferred.
@@ -44,7 +44,7 @@ final class UsagePage {
 					array(
 						'chip'   => ConnectionChip::derive(),
 						'action' => array(
-							'label' => __( 'Set a token cap', 'whitestudio-ai-site-assistant' ),
+							'label' => __( 'Set a token budget', 'whitestudio-ai-site-assistant' ),
 							'type'  => 'button',
 							'id'    => 'sp-usage-cap-open',
 						),
@@ -61,7 +61,7 @@ final class UsagePage {
 									<p class="sp-usage__cap-note" data-sp-usage-cap-note><bdi><?php echo esc_html( $this->cap_note( $budget, $state ) ); ?></bdi></p>
 								</div>
 								<button type="button" class="sp-btn sp-btn--plain sp-usage__change" id="sp-usage-cap-change" data-sp-usage-cap-open>
-									<?php esc_html_e( 'Change cap', 'whitestudio-ai-site-assistant' ); ?>
+									<?php esc_html_e( 'Change budget', 'whitestudio-ai-site-assistant' ); ?>
 								</button>
 							</div>
 
@@ -74,8 +74,8 @@ final class UsagePage {
 									<?php
 									echo esc_html(
 										'exhausted' === $state
-											? __( 'Requests covered by this token cap are paused until the next monthly period.', 'whitestudio-ai-site-assistant' )
-											: __( 'You are close to this month\'s token cap.', 'whitestudio-ai-site-assistant' )
+											? __( 'AI requests are paused until the next monthly period or until you raise or reset your budget.', 'whitestudio-ai-site-assistant' )
+											: __( 'You are close to your monthly token budget.', 'whitestudio-ai-site-assistant' )
 									);
 									?>
 								</p>
@@ -83,12 +83,12 @@ final class UsagePage {
 
 							<div class="sp-usage__editor" id="sp-usage-cap-editor" data-sp-usage-cap-editor hidden>
 								<label class="sp-field" for="sp-monthly-budget">
-									<span class="sp-usage__editor-label"><?php esc_html_e( 'Monthly token cap', 'whitestudio-ai-site-assistant' ); ?></span>
+									<span class="sp-usage__editor-label"><?php esc_html_e( 'Monthly token budget', 'whitestudio-ai-site-assistant' ); ?></span>
 									<input type="number" id="sp-monthly-budget" class="sp-input sp-mono" min="0" max="<?php echo esc_attr( (string) UsageTracker::MAX_BUDGET ); ?>" step="1000" inputmode="numeric" value="<?php echo esc_attr( (string) $budget ); ?>" aria-describedby="sp-usage-cap-help" />
 								</label>
-								<p class="sp-usage__editor-help" id="sp-usage-cap-help"><?php esc_html_e( 'Set 0 for unlimited token usage. At the cap, only requests covered by this token cap pause; nothing is deleted.', 'whitestudio-ai-site-assistant' ); ?></p>
+								<p class="sp-usage__editor-help" id="sp-usage-cap-help"><?php esc_html_e( 'Optional. Set 0 for no budget. When the budget is used up, AI requests pause until the next month; nothing is deleted.', 'whitestudio-ai-site-assistant' ); ?></p>
 								<div class="sp-usage__editor-actions">
-									<button type="button" id="sp-save-budget" class="sp-btn sp-btn--r8" data-sp-usage-cap-save><?php esc_html_e( 'Save cap', 'whitestudio-ai-site-assistant' ); ?></button>
+									<button type="button" id="sp-save-budget" class="sp-btn sp-btn--r8" data-sp-usage-cap-save><?php esc_html_e( 'Save budget', 'whitestudio-ai-site-assistant' ); ?></button>
 									<button type="button" id="sp-usage-cap-cancel" class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-usage-cap-cancel><?php esc_html_e( 'Cancel', 'whitestudio-ai-site-assistant' ); ?></button>
 								</div>
 								<span id="sp-budget-status" class="sp-status-text" data-sp-usage-status role="status" aria-live="polite"></span>
@@ -129,14 +129,14 @@ final class UsagePage {
 									</div>
 								<?php endforeach; ?>
 							</div>
-							<p class="sp-usage__foot" data-sp-usage-foot><?php esc_html_e( 'Token totals are recorded locally on this site. Provider prices and billing are not available here.', 'whitestudio-ai-site-assistant' ); ?></p>
+							<p class="sp-usage__foot" data-sp-usage-foot><?php esc_html_e( 'Token totals are recorded on this site; check your provider\'s dashboard for billing.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</section>
 					</div>
 
 					<section class="sp-usage__danger" data-sp-usage-danger aria-labelledby="sp-usage-reset-title">
 						<div class="sp-usage__danger-body">
 							<h2 class="sp-usage__danger-title" id="sp-usage-reset-title"><?php esc_html_e( 'Reset this month\'s counter', 'whitestudio-ai-site-assistant' ); ?></h2>
-							<p class="sp-usage__danger-text"><?php esc_html_e( 'Sets the tokens recorded this month back to zero, which lifts a reached cap straight away. Your cap stays the same and earlier months are kept.', 'whitestudio-ai-site-assistant' ); ?></p>
+							<p class="sp-usage__danger-text"><?php esc_html_e( 'Sets the tokens recorded this month back to zero, which resumes AI requests straight away if your budget was used up. Your budget stays the same and earlier months are kept.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<span id="sp-usage-reset-status" class="sp-status-text" role="status" aria-live="polite"></span>
 						</div>
 						<button type="button" id="sp-reset-usage" class="sp-btn sp-usage__danger-btn" data-sp-usage-reset><?php esc_html_e( 'Reset counter', 'whitestudio-ai-site-assistant' ); ?></button>
@@ -150,12 +150,12 @@ final class UsagePage {
 			'sp-usage-i18n',
 			array(
 				'saving'        => __( 'Saving...', 'whitestudio-ai-site-assistant' ),
-				'saved'         => __( 'Token cap saved.', 'whitestudio-ai-site-assistant' ),
-				'failed'        => __( 'Could not save the token cap.', 'whitestudio-ai-site-assistant' ),
+				'saved'         => __( 'Token budget saved.', 'whitestudio-ai-site-assistant' ),
+				'failed'        => __( 'Could not save the token budget.', 'whitestudio-ai-site-assistant' ),
 				'invalidBudget' => __( 'Enter a whole number of zero or more tokens.', 'whitestudio-ai-site-assistant' ),
 				'confirmWipe'   => __( 'Reset only this month\'s token usage? This cannot be undone.', 'whitestudio-ai-site-assistant' ),
 				'resetTitle'    => __( 'Reset this month\'s usage?', 'whitestudio-ai-site-assistant' ),
-				'resetBody'     => __( 'This month\'s recorded tokens go back to zero, which lifts a reached cap straight away. Your cap stays the same and earlier months are kept. This cannot be undone.', 'whitestudio-ai-site-assistant' ),
+				'resetBody'     => __( 'This month\'s recorded tokens go back to zero, which resumes AI requests straight away if your budget was used up. Your budget stays the same and earlier months are kept. This cannot be undone.', 'whitestudio-ai-site-assistant' ),
 				'resetCta'      => __( 'Reset to zero', 'whitestudio-ai-site-assistant' ),
 				'resetFailed'   => __( 'Could not reset this month\'s usage.', 'whitestudio-ai-site-assistant' ),
 				'resetting'     => __( 'Resetting...', 'whitestudio-ai-site-assistant' ),
@@ -180,30 +180,30 @@ final class UsagePage {
 
 	private function cap_note( int $budget, string $state ): string {
 		if ( $budget <= 0 ) {
-			return __( 'No token cap is set.', 'whitestudio-ai-site-assistant' );
+			return __( 'No monthly token budget is set.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'exhausted' === $state ) {
-			return __( 'This month\'s token cap has been reached.', 'whitestudio-ai-site-assistant' );
+			return __( 'Your monthly token budget is used up.', 'whitestudio-ai-site-assistant' );
 		}
 
 		return sprintf(
-			/* translators: %s: monthly token cap. */
-			__( 'of your %s-token cap this month', 'whitestudio-ai-site-assistant' ),
+			/* translators: %s: monthly token budget. */
+			__( 'of your %s-token monthly budget', 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $budget )
 		);
 	}
 
 	private function meter_label( int $budget, float $percent, string $state ): string {
 		if ( $budget <= 0 ) {
-			return __( 'No token cap is set.', 'whitestudio-ai-site-assistant' );
+			return __( 'No monthly token budget is set.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( 'exhausted' === $state ) {
-			return __( 'Monthly token cap reached.', 'whitestudio-ai-site-assistant' );
+			return __( 'Monthly token budget used up.', 'whitestudio-ai-site-assistant' );
 		}
 
 		return sprintf(
-			/* translators: %s: percentage of the monthly token cap used. */
-			__( '%s%% of the monthly token cap used.', 'whitestudio-ai-site-assistant' ),
+			/* translators: %s: percentage of the monthly token budget used. */
+			__( '%s%% of the monthly token budget used.', 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $percent, 1 )
 		);
 	}

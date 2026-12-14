@@ -304,6 +304,21 @@ try {
 	);
 
 	$listed  = $rest( 'GET', 'kb/answers' );
+	$shrink  = static function (): int {
+		return 2;
+	};
+	add_filter( 'wsaisa_saved_answers_max', $shrink );
+	$full = $rest( 'POST', 'kb/answers', array( 'question' => 'Do you deliver on Sundays?', 'answer' => 'No.' ) );
+	remove_filter( 'wsaisa_saved_answers_max', $shrink );
+	$check(
+		1000 === ( $listed->get_data()['limit'] ?? 0 )
+		&& 1000 === SavedAnswers::max_keep()
+		&& 400 === $full->get_status()
+		&& 'saved_answers_full' === ( $full->get_data()['code'] ?? '' )
+		&& false !== strpos( (string) ( $full->get_data()['message'] ?? '' ), 'stored in one site option' )
+		&& false === stripos( (string) ( $full->get_data()['message'] ?? '' ), 'You can keep up to' ),
+		'Saved answers hold 1000 by default, the storage bound is filterable, and reaching it is explained as storage'
+	);
 	$deleted = $rest( 'POST', 'kb/answers/delete', array( 'id' => $edited_id ) );
 	$again   = $rest( 'POST', 'kb/answers/delete', array( 'id' => $edited_id ) );
 	$check(

@@ -240,6 +240,60 @@ try {
 		'Archive resolved moves only resolved threads to the archive'
 	);
 
+	// More than one page of threads: the inbox pages through them with ?paged= instead of hiding older ones.
+	$original_get = $_GET;
+	$needed       = max( 0, 101 - $inbox->count_threads() );
+	for ( $i = 0; $i < $needed; $i++ ) {
+		$created[ 'page_' . $i ] = $inbox->record(
+			array(
+				array(
+					'role'    => 'user',
+					'content' => 'Pagination fixture ' . $i,
+				),
+			),
+			$marker . 'page',
+			'',
+			'in_progress'
+		);
+	}
+	$active_total = $inbox->count_threads();
+	$pages        = (int) ceil( max( $active_total, $inbox->count_threads( true ) ) / 100 );
+	unset( $_GET['paged'] );
+	ob_start();
+	( new HandoffInboxPage() )->render_inbox();
+	$page_one = (string) ob_get_clean();
+	$_GET['paged'] = (string) $pages;
+	ob_start();
+	( new HandoffInboxPage() )->render_inbox();
+	$page_last = (string) ob_get_clean();
+	$_GET      = $original_get;
+	$check(
+		$active_total > 100
+		&& 100 === preg_match_all( '/data-sp-handoff-item="\d+" data-status="[a-z_]+" data-archived="0"/', $page_one )
+		&& false !== strpos( $page_one, 'data-sp-handoff-pagination' )
+		&& false !== strpos( $page_one, 'Page 1 of ' . number_format_i18n( $pages ) . ' · ' . number_format_i18n( $active_total ) . ' in the inbox' )
+		&& 1 === preg_match( '/data-sp-handoff-page="older" href="[^"]*page=wsaisa-handoffs[^"]*paged=2"/', $page_one )
+		&& false === strpos( $page_one, 'data-sp-handoff-page="newer"' ),
+		'With more than 100 threads the inbox shows the first 100, the real totals and a link to older requests'
+	);
+	$check(
+		false !== strpos( $page_last, 'data-sp-handoff-page="newer"' )
+		&& false === strpos( $page_last, 'data-sp-handoff-page="older"' )
+		&& max( 0, $active_total - 100 * ( $pages - 1 ) ) === preg_match_all( '/data-sp-handoff-item="\d+" data-status="[a-z_]+" data-archived="0"/', $page_last ),
+		'The last inbox page shows the remaining threads with a link back to newer requests'
+	);
+	$on_last = max( 0, $active_total - 100 * ( $pages - 1 ) );
+	$check(
+		false !== strpos( $page_one, 'data-sp-handoff-active-elsewhere="' . ( $active_total - 100 ) . '"' )
+		&& false !== strpos( $page_last, 'data-sp-handoff-active-elsewhere="' . ( $active_total - $on_last ) . '"' )
+		&& false !== strpos( $page_one, 'data-sp-handoff-empty-title>Nothing waiting on this page</h3>' )
+		&& false !== strpos( $page_one, 'data-sp-handoff-empty-text>The requests still in the inbox are on other pages.' )
+		&& 1 === preg_match( '/data-sp-handoff-new-elsewhere="(\d+)"/', $page_last, $new_elsewhere_match )
+		&& $inbox->count_new() === (int) $new_elsewhere_match[1] + preg_match_all( '/data-status="new" data-archived="0"/', $page_last )
+		&& ( 0 === $inbox->count_new() || 1 === preg_match( '/data-sp-handoff-new-badge>\s*' . preg_quote( number_format_i18n( $inbox->count_new() ), '/' ) . ' new\s*<\/span>/', $page_last ) ),
+		'A paginated inbox keeps the inbox-wide new count in its badge and tells the script how many threads sit on other pages, so an emptied page never claims every thread is archived'
+	);
+
 	$states = AnswerDeskHandoffPage::channel_states();
 	$check(
 		array( 'email', 'telegram', 'twilio' ) === array_column( $states, 'id' )

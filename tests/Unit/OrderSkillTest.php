@@ -45,12 +45,11 @@ class OrderSkillTest extends TestCase {
 	}
 
 	/**
-	 * Test get_stats returns error when WooCommerce is not active.
+	 * The skill is read-only: no order mutation or detail method remains.
 	 */
-	public function test_get_stats_fallback(): void {
-		$result = $this->skill->get_stats();
-
-		$this->assertFalse( $result['ok'] );
-		$this->assertArrayHasKey( 'error', $result );
+	public function test_skill_is_read_only(): void {
+		foreach ( array( 'get_order', 'update_status', 'create_refund', 'get_stats', 'add_note' ) as $method ) {
+			$this->assertFalse( method_exists( $this->skill, $method ), $method . ' must not exist' );
+		}
 	}
 }

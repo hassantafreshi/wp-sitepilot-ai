@@ -37,7 +37,6 @@ final class ChatWidgetController {
 				'auto_open'                    => absint( $widget['auto_open'] ?? 0 ),
 				'voice_enabled'                => ! empty( $widget['voice_enabled'] ),
 				'voice_auto'                   => ! empty( $widget['voice_auto'] ),
-				'voice_name'                   => sanitize_text_field( (string) ( $widget['voice_name'] ?? '' ) ),
 				'handoff_enabled'              => Settings::answer_desk_handoff_available(),
 				'handoff_text'                 => sanitize_text_field( (string) ( $widget['handoff_text'] ?? '' ) ),
 				'conversation_logging_enabled' => ! empty( $widget['conversation_logging_enabled'] ),
@@ -124,17 +123,6 @@ final class ChatWidgetController {
 				503
 			);
 		}
-	}
-
-	public function conversation( \WP_REST_Request $request ): \WP_REST_Response {
-		// Visitor conversations are intentionally client-side only. Do not echo
-		// arbitrary request data back from a public endpoint.
-		return new \WP_REST_Response(
-			array(
-				'ok'       => true,
-				'messages' => array(),
-			)
-		);
 	}
 
 	public function handoff( \WP_REST_Request $request ): \WP_REST_Response {
@@ -277,6 +265,10 @@ final class ChatWidgetController {
 		return is_array( $widget ) && ! empty( $widget['conversation_logging_enabled'] );
 	}
 
+	/**
+	 * Per-visitor abuse guard for these unauthenticated endpoints, not a usage quota: it stops
+	 * one visitor or bot from flooding the site's AI provider or handoff channels.
+	 */
 	private function allow( string $kind, int $limit ): bool {
 		return RateLimiter::allow( 'widget_' . $kind, $limit, HOUR_IN_SECONDS );
 	}

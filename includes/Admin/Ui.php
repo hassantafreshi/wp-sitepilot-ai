@@ -32,7 +32,6 @@ final class Ui {
 		'pulse'        => '<path d="M3 12h4l2.5-6 4 12 2.5-6h5" stroke-linecap="round" stroke-linejoin="round"/>',
 		'form'         => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4" stroke-linecap="round"/>',
 		'list'         => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M7 13h10M7 17h4" stroke-linecap="round"/>',
-		'lock'         => '<path d="M6 11V8a6 6 0 1112 0v3"/><rect x="4" y="11" width="16" height="9" rx="2"/>',
 		'search'       => '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5" stroke-linecap="round"/>',
 		'refresh'      => '<path d="M20 11a8 8 0 10-2.3 5.7" stroke-linecap="round"/><path d="M20 5v6h-6" stroke-linecap="round" stroke-linejoin="round"/>',
 		'warning'      => '<path d="M12 4.5l8.5 15h-17z" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke-linecap="round"/>',
@@ -142,21 +141,6 @@ final class Ui {
 		echo '<svg class="sp-grad-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="sp-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#202a8d"/><stop offset="1" stop-color="#202a8d"/></linearGradient></defs></svg>';
 	}
 
-	/**
-	 * Page title: gradient icon + text + optional AI badge.
-	 */
-	public static function title( string $text, string $icon = '', bool $ai_badge = false ): void {
-		echo '<h1 class="sp-h1">';
-		if ( '' !== $icon ) {
-			echo wp_kses( self::icon( $icon, 26, 'grad' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() );
-		}
-		echo '<span>' . esc_html( $text ) . '</span>';
-		if ( $ai_badge ) {
-			echo '<span class="sp-ai-badge">AI</span>';
-		}
-		echo '</h1>';
-	}
-
 	/** Status pill with a leading dot. Tone: ok | warn | err | info | off | blue. */
 	public static function pill( string $label, string $tone = 'off', bool $dot = true, string $extra = '' ): string {
 		return sprintf(
@@ -168,82 +152,6 @@ final class Ui {
 		);
 	}
 
-	/**
-	 * One dependency row on the Connections screen.
-	 *
-	 * @param array{tone:string,badge:string,note:string} $state Health state.
-	 */
-	public static function health_row( string $icon, string $title, array $state ): void {
-		$tone = (string) ( $state['tone'] ?? 'off' );
-		?>
-		<div class="sp-health">
-			<span class="sp-health__icon sp-health__icon--<?php echo esc_attr( $tone ); ?>"><?php echo wp_kses( self::icon( $icon, 19 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
-			<span class="sp-health__body">
-				<span class="sp-health__title"><?php echo esc_html( $title ); ?></span>
-				<span class="sp-health__note"><?php echo esc_html( (string) ( $state['note'] ?? '' ) ); ?></span>
-			</span>
-			<?php echo wp_kses( self::pill( (string) ( $state['badge'] ?? '' ), $tone ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Build a health state array.
-	 *
-	 * @return array{tone:string,badge:string,note:string}
-	 */
-	public static function health( string $tone, string $badge, string $note ): array {
-		return array(
-			'tone'  => $tone,
-			'badge' => $badge,
-			'note'  => $note,
-		);
-	}
-
-	/** Big number tile (Usage / WooCommerce dashboards). */
-	public static function stat( string $icon, string $value, string $label, string $tone = '' ): void {
-		?>
-		<div class="sp-stat">
-			<span class="sp-stat__icon<?php echo esc_attr( '' !== $tone ? ' sp-stat__icon--' . $tone : '' ); ?>"><?php echo wp_kses( self::icon( $icon, 24, 'currentColor', 1.8 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
-			<span class="sp-stat__body">
-				<span class="sp-stat__num<?php echo '' !== $tone && in_array( $tone, array( 'ok', 'err' ), true ) ? ' sp-stat__num--' . esc_attr( $tone ) : ''; ?>"><?php echo esc_html( $value ); ?></span>
-				<span class="sp-stat__label"><?php echo esc_html( $label ); ?></span>
-			</span>
-		</div>
-		<?php
-	}
-
-	/** Centred gradient metric tile (Knowledge Base). */
-	public static function metric( string $icon, string $value, string $label, bool $as_text = false ): void {
-		?>
-		<div class="sp-card sp-metric">
-			<span class="sp-metric__icon"><?php echo wp_kses( self::icon( $icon, 22, 'grad' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
-			<span class="sp-metric__num<?php echo $as_text ? ' sp-metric__num--text' : ''; ?>"><?php echo esc_html( $value ); ?></span>
-			<span class="sp-metric__label"><?php echo esc_html( $label ); ?></span>
-		</div>
-		<?php
-	}
-
-	/** Key/value line inside a side card. */
-	public static function kv( string $key, string $value, string $value_class = '' ): void {
-		?>
-		<div class="sp-kv__row">
-			<span class="sp-kv__k"><?php echo esc_html( $key ); ?></span>
-			<span class="sp-kv__v <?php echo esc_attr( $value_class ); ?>"><?php echo esc_html( $value ); ?></span>
-		</div>
-		<?php
-	}
-
-	/** Small fact card used on the result screen. */
-	public static function fact( string $key, string $value, bool $mono = false ): void {
-		?>
-		<div class="sp-fact">
-			<div class="sp-fact__k"><?php echo esc_html( $key ); ?></div>
-			<div class="sp-fact__v<?php echo $mono ? ' sp-mono' : ''; ?>"><?php echo esc_html( $value ); ?></div>
-		</div>
-		<?php
-	}
-
 	/** A full-width alert strip. Tone: ok | warn | err | info | soft | busy. */
 	public static function alert( string $tone, string $icon, string $html ): void {
 		?>
@@ -252,35 +160,6 @@ final class Ui {
 			<span><?php echo wp_kses_post( $html ); ?></span>
 		</div>
 		<?php
-	}
-
-	/** Breadcrumb trail. Items are [label, url|null]. */
-	public static function crumbs( array $items ): void {
-		echo '<nav class="sp-crumbs" aria-label="' . esc_attr__( 'Breadcrumb', 'whitestudio-ai-site-assistant' ) . '">';
-		$last = count( $items ) - 1;
-		foreach ( $items as $i => $item ) {
-			list($label, $url) = array_pad( (array) $item, 2, null );
-			if ( $url ) {
-				echo '<a href="' . esc_url( (string) $url ) . '">' . esc_html( (string) $label ) . '</a>';
-			} else {
-				echo '<span>' . esc_html( (string) $label ) . '</span>';
-			}
-			if ( $i !== $last ) {
-				echo '<span aria-hidden="true">/</span>';
-			}
-		}
-		echo '</nav>';
-	}
-
-	/** Progress bar. */
-	public static function bar( float $percent, string $modifier = '', string $fill = '' ): void {
-		$percent = max( 0.0, min( 100.0, $percent ) );
-		printf(
-			'<div class="sp-bar %1$s"><div class="sp-bar__fill %2$s" style="width:%3$s%%"></div></div>',
-			esc_attr( $modifier ),
-			esc_attr( $fill ),
-			esc_attr( (string) round( $percent, 2 ) )
-		);
 	}
 
 	/**
@@ -419,29 +298,6 @@ final class Ui {
 				<a class="sp-banner__cta" href="<?php echo esc_url( $cta_url ); ?>" <?php echo '' !== $cta_id ? 'id="' . esc_attr( $cta_id ) . '"' : ''; ?>><?php echo esc_html( $cta_label ); ?></a>
 			<?php endif; ?>
 			<button type="button" class="sp-banner__dismiss" aria-label="<?php esc_attr_e( 'Dismiss', 'whitestudio-ai-site-assistant' ); ?>">&times;</button>
-		</div>
-		<?php
-	}
-
-	/**
-	 * The running-job bar host. Hidden until `WSAISAShell.job.start()`.
-	 * Label, ETA and percent are filled by JS; pause/stop dispatch events the
-	 * running batch loop listens to.
-	 */
-	public static function jobbar(): void {
-		?>
-		<div class="sp-jobbar" id="sp-jobbar" hidden>
-			<span class="sp-jobbar__spin" aria-hidden="true"><?php echo wp_kses( self::icon( 'refresh', 19, '#202a8d', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
-			<div class="sp-jobbar__body">
-				<div class="sp-jobbar__label" id="sp-jobbar-label"></div>
-				<div class="sp-jobbar__eta" id="sp-jobbar-eta"></div>
-				<span class="sp-jobbar__track" aria-hidden="true"><span class="sp-jobbar__fill" id="sp-jobbar-fill"></span></span>
-			</div>
-			<div class="sp-jobbar__btns">
-				<button type="button" class="sp-jobbar__btn" id="sp-jobbar-pause"><?php esc_html_e( 'Pause', 'whitestudio-ai-site-assistant' ); ?></button>
-				<button type="button" class="sp-jobbar__btn" id="sp-jobbar-stop"><?php esc_html_e( 'Stop', 'whitestudio-ai-site-assistant' ); ?></button>
-			</div>
-			<span class="sp-jobbar__pct" id="sp-jobbar-pct">0%</span>
 		</div>
 		<?php
 	}

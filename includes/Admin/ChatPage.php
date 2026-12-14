@@ -10,8 +10,8 @@ use WSAISA\Providers\ProviderManager;
  * Ask your knowledge base — the administrator console for testing grounded answers.
  *
  * Conversations belong to the signed-in administrator (ConversationManager scopes every
- * read and delete to the current user) and are never shown to visitors. Asking stays locked,
- * with the reason on the page, until an AI service is connected and content is indexed.
+ * read and delete to the current user) and are never shown to visitors. Asking needs a
+ * connected AI service and indexed content; until both are there the page says which is missing.
  */
 final class ChatPage {
 
@@ -28,8 +28,8 @@ final class ChatPage {
 		$has_kb     = $kb_total > 0;
 		$ready      = $configured && $has_kb;
 		$chip       = ConnectionChip::derive();
-		// What keeps asking locked: the AI service first, then indexed content.
-		$lock = $ready ? '' : ( $configured ? 'knowledge' : 'provider' );
+		// What asking still needs: the AI service first, then indexed content.
+		$needs = $ready ? '' : ( $configured ? 'knowledge' : 'provider' );
 
 		$kb_url      = admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB );
 		$entries_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB . '&tab=entries' );
@@ -80,14 +80,14 @@ final class ChatPage {
 							<span><?php echo esc_html( $this->meta_line( $configured, $kb_total, $chip ) ); ?></span>
 						</div>
 
-						<?php if ( '' !== $lock ) : ?>
-							<div class="sp-chat__notice" data-sp-chat-notice="<?php echo esc_attr( $lock ); ?>">
-								<span class="sp-chat__notice-icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'lock', 16, 'currentColor', 2.1 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
+						<?php if ( '' !== $needs ) : ?>
+							<div class="sp-chat__notice" data-sp-chat-notice="<?php echo esc_attr( $needs ); ?>">
+								<span class="sp-chat__notice-icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'provider' === $needs ? 'plug' : 'database', 16, 'currentColor', 2.1 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 								<div class="sp-chat__notice-body">
-									<strong class="sp-chat__notice-title"><?php esc_html_e( 'Asking is locked', 'whitestudio-ai-site-assistant' ); ?></strong>
-									<p class="sp-chat__notice-text"><?php echo esc_html( $this->lock_reason( $lock, $kb_total ) ); ?></p>
+									<strong class="sp-chat__notice-title"><?php echo esc_html( 'provider' === $needs ? __( 'No AI service connected yet', 'whitestudio-ai-site-assistant' ) : __( 'No indexed content yet', 'whitestudio-ai-site-assistant' ) ); ?></strong>
+									<p class="sp-chat__notice-text"><?php echo esc_html( $this->setup_reason( $needs, $kb_total ) ); ?></p>
 								</div>
-								<?php if ( 'provider' === $lock ) : ?>
+								<?php if ( 'provider' === $needs ) : ?>
 									<a class="sp-chat__notice-btn" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open Setup & Connection', 'whitestudio-ai-site-assistant' ); ?></a>
 								<?php else : ?>
 									<a class="sp-chat__notice-btn" href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'whitestudio-ai-site-assistant' ); ?></a>
@@ -96,43 +96,38 @@ final class ChatPage {
 						<?php endif; ?>
 
 						<div id="sp-chat-messages" class="sp-chat__msgs" role="log" aria-live="polite" aria-label="<?php esc_attr_e( 'Messages', 'whitestudio-ai-site-assistant' ); ?>">
-							<div class="sp-chat__welcome<?php echo '' !== $lock ? ' is-locked' : ''; ?>" data-sp-chat-welcome>
+							<div class="sp-chat__welcome<?php echo '' !== $needs ? ' is-waiting' : ''; ?>" data-sp-chat-welcome>
 								<span class="sp-chat__welcome-icon" aria-hidden="true">
-									<?php echo wp_kses( Ui::icon( '' !== $lock ? 'lock' : 'chat', 22, '' !== $lock ? 'currentColor' : '#202a8d', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+									<?php echo wp_kses( Ui::icon( '' !== $needs ? ( 'provider' === $needs ? 'plug' : 'database' ) : 'chat', 22, '' !== $needs ? 'currentColor' : '#202a8d', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								</span>
-								<h2 class="sp-chat__welcome-title"><?php echo esc_html( $this->welcome_title( $lock ) ); ?></h2>
-								<p class="sp-chat__welcome-text"><?php echo esc_html( $this->welcome_text( $lock ) ); ?></p>
-								<?php if ( 'provider' === $lock ) : ?>
-									<div class="sp-chat__welcome-actions" data-sp-chat-lock-actions>
+								<h2 class="sp-chat__welcome-title"><?php echo esc_html( $this->welcome_title( $needs ) ); ?></h2>
+								<p class="sp-chat__welcome-text"><?php echo esc_html( $this->welcome_text( $needs ) ); ?></p>
+								<?php if ( 'provider' === $needs ) : ?>
+									<div class="sp-chat__welcome-actions" data-sp-chat-setup-actions>
 										<a class="sp-btn sp-btn--r8" href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Open Setup & Connection', 'whitestudio-ai-site-assistant' ); ?></a>
 										<?php if ( $has_kb ) : ?>
 											<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( $entries_url ); ?>"><?php esc_html_e( 'See what is indexed', 'whitestudio-ai-site-assistant' ); ?></a>
 										<?php endif; ?>
 									</div>
-								<?php elseif ( 'knowledge' === $lock ) : ?>
-									<div class="sp-chat__welcome-actions" data-sp-chat-lock-actions>
+								<?php elseif ( 'knowledge' === $needs ) : ?>
+									<div class="sp-chat__welcome-actions" data-sp-chat-setup-actions>
 										<a class="sp-btn sp-btn--r8" href="<?php echo esc_url( $kb_url ); ?>"><?php esc_html_e( 'Open Site Knowledge', 'whitestudio-ai-site-assistant' ); ?></a>
 									</div>
 								<?php endif; ?>
 								<div class="sp-chat__chips">
 									<?php foreach ( $samples as $sample ) : ?>
 										<button type="button" class="sp-chat__chip" data-question="<?php echo esc_attr( $sample ); ?>" <?php disabled( ! $ready ); ?>>
-											<?php
-											if ( ! $ready ) {
-												echo wp_kses( Ui::icon( 'lock', 12, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() );
-											}
-											echo esc_html( $sample );
-											?>
+											<?php echo esc_html( $sample ); ?>
 										</button>
 									<?php endforeach; ?>
 								</div>
-								<?php if ( '' !== $lock ) : ?>
+								<?php if ( '' !== $needs ) : ?>
 									<p class="sp-chat__chips-note">
 									<?php
 									echo esc_html(
-										'provider' === $lock
-											? __( 'Suggestions stay locked until a service is connected.', 'whitestudio-ai-site-assistant' )
-											: __( 'Suggestions stay locked until content is indexed.', 'whitestudio-ai-site-assistant' )
+										'provider' === $needs
+											? __( 'These suggestions work once an AI service is connected.', 'whitestudio-ai-site-assistant' )
+											: __( 'These suggestions work once your content is indexed.', 'whitestudio-ai-site-assistant' )
 									);
 									?>
 									</p>
@@ -144,7 +139,7 @@ final class ChatPage {
 							<p id="sp-chat-status" class="sp-chat__status" role="status" aria-live="polite"></p>
 							<div class="sp-chat__field<?php echo $ready ? '' : ' is-disabled'; ?>">
 								<label class="sp-sr" for="sp-chat-input"><?php esc_html_e( 'Your question', 'whitestudio-ai-site-assistant' ); ?></label>
-								<textarea id="sp-chat-input" rows="1" maxlength="2000" placeholder="<?php echo esc_attr( $this->placeholder( $lock ) ); ?>" aria-describedby="sp-chat-foot" <?php disabled( ! $ready ); ?>></textarea>
+								<textarea id="sp-chat-input" rows="1" maxlength="2000" placeholder="<?php echo esc_attr( $this->placeholder( $needs ) ); ?>" aria-describedby="sp-chat-foot" <?php disabled( ! $ready ); ?>></textarea>
 								<button type="button" id="sp-mic-btn" class="sp-mic" aria-pressed="false" aria-label="<?php esc_attr_e( 'Record a question', 'whitestudio-ai-site-assistant' ); ?>" title="<?php esc_attr_e( 'Record a question', 'whitestudio-ai-site-assistant' ); ?>" <?php disabled( ! $ready ); ?>>
 									<?php echo wp_kses( Ui::icon( 'mic', 16, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 								</button>
@@ -155,9 +150,9 @@ final class ChatPage {
 							<p id="sp-chat-foot" class="sp-chat__foot">
 							<?php
 							echo esc_html(
-								'' !== $lock
-									? __( 'Nothing is sent while this is locked.', 'whitestudio-ai-site-assistant' )
-									: __( 'Each question uses tokens from your monthly cap.', 'whitestudio-ai-site-assistant' )
+								'' !== $needs
+									? __( 'Nothing is sent until setup is complete.', 'whitestudio-ai-site-assistant' )
+									: __( 'Each question uses AI tokens, shown in Usage & Cost.', 'whitestudio-ai-site-assistant' )
 							);
 							?>
 							</p>
@@ -207,10 +202,10 @@ final class ChatPage {
 	}
 
 	/**
-	 * Why asking is locked, with the real indexed count when content is already there.
+	 * What asking still needs, with the real indexed count when content is already there.
 	 */
-	private function lock_reason( string $lock, int $kb_total ): string {
-		if ( 'knowledge' === $lock ) {
+	private function setup_reason( string $needs, int $kb_total ): string {
+		if ( 'knowledge' === $needs ) {
 			return __( 'Nothing has been indexed yet, so there is nothing to answer from. Index your content in Site Knowledge first.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( $kb_total > 0 ) {
@@ -224,34 +219,34 @@ final class ChatPage {
 		return __( 'No AI service is connected and nothing has been indexed yet, so nothing can answer.', 'whitestudio-ai-site-assistant' );
 	}
 
-	private function welcome_title( string $lock ): string {
-		if ( 'provider' === $lock ) {
-			return __( 'Asking is locked until a service is connected', 'whitestudio-ai-site-assistant' );
+	private function welcome_title( string $needs ): string {
+		if ( 'provider' === $needs ) {
+			return __( 'Connect an AI service to start asking', 'whitestudio-ai-site-assistant' );
 		}
-		if ( 'knowledge' === $lock ) {
-			return __( 'Asking is locked until content is indexed', 'whitestudio-ai-site-assistant' );
+		if ( 'knowledge' === $needs ) {
+			return __( 'Index your content to start asking', 'whitestudio-ai-site-assistant' );
 		}
 
 		return __( 'Ask what your visitors would ask', 'whitestudio-ai-site-assistant' );
 	}
 
-	private function welcome_text( string $lock ): string {
-		if ( 'provider' === $lock ) {
-			return __( 'The message box, the microphone and the suggestions below stay locked. Connect a service in Setup & Connection, then come back here.', 'whitestudio-ai-site-assistant' );
+	private function welcome_text( string $needs ): string {
+		if ( 'provider' === $needs ) {
+			return __( 'The message box, the microphone and the suggestions below start working once a service is connected. Connect one in Setup & Connection, then come back here.', 'whitestudio-ai-site-assistant' );
 		}
-		if ( 'knowledge' === $lock ) {
-			return __( 'The message box, the microphone and the suggestions below stay locked. Index your content in Site Knowledge, then come back here.', 'whitestudio-ai-site-assistant' );
+		if ( 'knowledge' === $needs ) {
+			return __( 'The message box, the microphone and the suggestions below start working once content is indexed. Index your content in Site Knowledge, then come back here.', 'whitestudio-ai-site-assistant' );
 		}
 
 		return __( 'Answers come only from indexed content, with the pages they used. It is the quickest way to spot a missing page.', 'whitestudio-ai-site-assistant' );
 	}
 
-	private function placeholder( string $lock ): string {
-		if ( 'provider' === $lock ) {
-			return __( 'Locked — connect an AI service to ask a question', 'whitestudio-ai-site-assistant' );
+	private function placeholder( string $needs ): string {
+		if ( 'provider' === $needs ) {
+			return __( 'Connect an AI service to ask a question', 'whitestudio-ai-site-assistant' );
 		}
-		if ( 'knowledge' === $lock ) {
-			return __( 'Locked — index your content to ask a question', 'whitestudio-ai-site-assistant' );
+		if ( 'knowledge' === $needs ) {
+			return __( 'Index your content to ask a question', 'whitestudio-ai-site-assistant' );
 		}
 
 		return __( 'Ask anything about your site…', 'whitestudio-ai-site-assistant' );

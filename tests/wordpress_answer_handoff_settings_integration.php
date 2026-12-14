@@ -49,7 +49,7 @@ try {
 				array(
 					'enabled'                  => true,
 					'title'                    => 'Keep this title',
-					'voice_name'               => 'Keep this voice',
+					'subtitle'                 => 'Keep this subtitle',
 					'handoff_enabled'          => false,
 					'handoff_email_enabled'    => false,
 					'handoff_email_to'         => '',
@@ -110,7 +110,7 @@ try {
 		&& '-1001234567890' === ( $after['handoff_telegram_chat'] ?? '' )
 		&& true === ( $after['handoff_enabled'] ?? false )
 		&& 'Keep this title' === ( $after['title'] ?? '' )
-		&& 'Keep this voice' === ( $after['voice_name'] ?? '' )
+		&& 'Keep this subtitle' === ( $after['subtitle'] ?? '' )
 		&& '123456789:abcdefghijklmnop' === Settings::get_handoff_secret( 'handoff_telegram_token' )
 		&& false === strpos( (string) ( $stored_secrets['handoff_telegram_token'] ?? '' ), '123456789:abcdefghijklmnop' )
 		&& Settings::answer_desk_handoff_available(),

@@ -10,11 +10,12 @@ use WSAISA\Providers\ProviderManager;
 use WSAISA\Skills\ProductPlanValidator;
 
 /**
- * Phase 1 WooCommerce AI workflow.
+ * Store Assistant product workflow.
  *
- * It can only propose and, after an explicit approval, create one simple
- * product as a draft. The action is user-scoped, expires after 15 minutes and
- * is atomically claimed, matching the form-builder release contract.
+ * Proposes one simple product and, after an explicit approval, saves it as a
+ * draft for the store manager to review and publish in WooCommerce. The
+ * approval is user-scoped, expires after 15 minutes as a replay guard and is
+ * claimed atomically.
  */
 final class WooCommerceProductSkill {
 
@@ -29,7 +30,7 @@ final class WooCommerceProductSkill {
 	/** @return array<string,mixed> */
 	public function plan( string $prompt ): array {
 		if ( ! $this->ready() ) {
-			return $this->failure( 'connector_not_available', __( 'WooCommerce AI draft creation is not available for this account.', 'whitestudio-ai-site-assistant' ) );
+			return $this->failure( 'connector_not_available', __( 'Turn on Store Assistant in Integrations and make sure WooCommerce is active and your account can manage products.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$manager = new ProviderManager();
@@ -85,7 +86,7 @@ final class WooCommerceProductSkill {
 	/** @return array<string,mixed> */
 	public function execute( string $action_id ): array {
 		if ( ! $this->ready() ) {
-			return $this->failure( 'connector_not_available', __( 'WooCommerce AI draft creation is not available for this account.', 'whitestudio-ai-site-assistant' ) );
+			return $this->failure( 'connector_not_available', __( 'Turn on Store Assistant in Integrations and make sure WooCommerce is active and your account can manage products.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$claim = $this->store->claim( $action_id, get_current_user_id(), 'woocommerce_product_draft' );

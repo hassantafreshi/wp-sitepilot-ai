@@ -78,9 +78,9 @@ final class HomePage {
 						Ui::banner(
 							'home:paused',
 							'warn',
-							__( 'Cap reached — AI generation is paused', 'whitestudio-ai-site-assistant' ),
-							__( 'Nothing is broken. Raise the cap or wait for the next monthly period; text generation and embeddings resume automatically.', 'whitestudio-ai-site-assistant' ),
-							__( 'Raise the cap', 'whitestudio-ai-site-assistant' ),
+							__( 'Your monthly token budget is used up — AI generation is paused', 'whitestudio-ai-site-assistant' ),
+							__( 'Nothing is broken. You set this budget in Usage & Cost. Raise or reset it, or wait for the next monthly period; text generation and embeddings resume automatically.', 'whitestudio-ai-site-assistant' ),
+							__( 'Open Usage & Cost', 'whitestudio-ai-site-assistant' ),
 							admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE )
 						);
 						?>
@@ -155,10 +155,10 @@ final class HomePage {
 		$cap_foot = $budget > 0
 			? sprintf(
 				/* translators: %s: formatted token budget. */
-				__( 'of the %s token cap', 'whitestudio-ai-site-assistant' ),
+				__( 'of your %s-token monthly budget', 'whitestudio-ai-site-assistant' ),
 				number_format_i18n( $budget )
 			)
-			: __( 'no cap set', 'whitestudio-ai-site-assistant' );
+			: __( 'no monthly budget set', 'whitestudio-ai-site-assistant' );
 
 		if ( $first_day ) {
 			return array(
@@ -293,13 +293,13 @@ final class HomePage {
 
 		if ( $budget > 0 && $used_percent >= 75.0 && $used_percent < 100.0 ) {
 			$items[] = array(
-				'title' => __( 'You are close to your monthly cap', 'whitestudio-ai-site-assistant' ),
+				'title' => __( 'You are close to your monthly token budget', 'whitestudio-ai-site-assistant' ),
 				'body'  => sprintf(
 					/* translators: %s: percent of the budget used. */
-					__( '%s%% of the token budget is used this month. At 100%% text generation and embeddings pause until the next monthly period.', 'whitestudio-ai-site-assistant' ),
+					__( '%s%% of the monthly token budget you set is used. At 100%% text generation and embeddings pause until the next monthly period or until you raise the budget.', 'whitestudio-ai-site-assistant' ),
 					number_format_i18n( round( $used_percent ) )
 				),
-				'cta'   => __( 'Review the cap', 'whitestudio-ai-site-assistant' ),
+				'cta'   => __( 'Review the budget', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_USAGE ),
 				'icon'  => 'money',
 			);

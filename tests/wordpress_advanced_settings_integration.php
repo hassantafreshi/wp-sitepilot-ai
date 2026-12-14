@@ -55,12 +55,15 @@ try {
 			'embeddings_enabled'       => false,
 			'voice_model'              => 'whisper-1',
 			'voice_responses_enabled'  => true,
-			'prefer_efb'               => false,
 			'public_assistant_enabled' => true,
 			'default_form_status'      => 'draft',
 			'form_notification_email'  => 'owner@example.com',
 		)
 	);
+	// Older sites may still carry the retired switch in the stored option.
+	$stored_settings = (array) get_option( Settings::OPTION, array() );
+	unset( $stored_settings['prefer_efb'] );
+	update_option( Settings::OPTION, $stored_settings, false );
 	$before = Settings::all();
 	update_option( SettingsPage::VERIFIED_OPTION, 1234567, false );
 
@@ -74,6 +77,12 @@ try {
 	$check(
 		false !== strpos( $html, 'sp-form-notification-email' ) && false !== strpos( $html, 'sp-test-form-delivery' ),
 		'Advanced settings keep the notification email and delivery test controls'
+	);
+	$check(
+		false === strpos( $html, 'prefer_efb' )
+		&& false === strpos( $html, 'sp-adv-prefer-efb' )
+		&& false === strpos( $html, 'Prefer Easy Form Builder' ),
+		'Advanced settings show no Easy Form Builder preference switch, because no code would act on it'
 	);
 	$check(
 		false === strpos( $html, 'name="provider"' )
@@ -90,6 +99,34 @@ try {
 		&& false !== strpos( $html, 'where the connection is checked before it can be saved' )
 		&& false !== strpos( $html, 'Unsaved changes on this page' ),
 		'The connection section is labelled read-only, links to the setup wizard, and the save bar names this page'
+	);
+
+	$_GET = array( 'page' => AdminMenu::SLUG_SETUP );
+	ob_start();
+	( new SettingsPage() )->render();
+	$wizard = (string) ob_get_clean();
+	$_GET   = array( 'page' => AdminMenu::SLUG_SETTINGS );
+	$check(
+		false !== strpos( $wizard, 'data-sp-setup-wizard' )
+		&& false !== strpos( $wizard, 'Temperature, semantic search' )
+		&& false === strpos( $wizard, 'Reply length' )
+		&& false === strpos( $wizard, 'sp-wizard-segmented' )
+		&& false === strpos( $wizard, 'Not available yet' )
+		&& false === strpos( $wizard, 'stays locked' ),
+		'The setup wizard advanced step offers only working controls, with no disabled reply-length placeholder'
+	);
+	$check(
+		false !== strpos( $wizard, 'data-sp-guard="approval"' )
+		&& false !== strpos( $wizard, 'Every AI change is shown to you as a preview and runs only after you approve it.' )
+		&& false !== strpos( $wizard, 'data-sp-guard="budget"' )
+		&& false !== strpos( $wizard, 'data-sp-guard-state' )
+		&& false !== strpos( $wizard, 'Set it in Usage &amp; Cost' )
+		&& false === strpos( $wizard, 'is-locked' )
+		&& false === strpos( $wizard, 'This version' )
+		&& false === strpos( $wizard, 'cannot switch it off' )
+		&& false === strpos( $wizard, 'Ask me before publishing' )
+		&& false === strpos( $wizard, 'spend cap' ),
+		'The setup wizard states the approval rule and the token budget status as plain facts, without locked switches'
 	);
 
 	$saved_html = $render(
@@ -118,9 +155,10 @@ try {
 		&& 'text-embedding-3-large' === $after['embedding_model']
 		&& 'https://api.openai.com/v1' === $after['embedding_base_url']
 		&& false === $after['voice_responses_enabled']
-		&& true === $after['prefer_efb']
+		&& true === $after['public_assistant_enabled']
+		&& ! array_key_exists( 'prefer_efb', $after )
 		&& Settings::has_embedding_key(),
-		'Search, voice and form switches and the embedding key are stored'
+		'Search, voice and assistant switches and the embedding key are stored, and a posted prefer_efb value is ignored'
 	);
 	$check(
 		'whisper-1' === $after['voice_model'] && 'draft' === $after['default_form_status'] && '' === $after['form_notification_email'],
@@ -150,10 +188,10 @@ try {
 		array(
 			'wsaisa_settings_nonce' => 'not-a-valid-nonce',
 			'advanced_settings'            => '1',
-			'prefer_efb'                   => '0',
+			'public_assistant_enabled'     => '0',
 		)
 	);
-	$check( true === Settings::all()['prefer_efb'], 'A request without a valid nonce changes nothing' );
+	$check( true === Settings::all()['public_assistant_enabled'], 'A request without a valid nonce changes nothing' );
 
 	if ( switch_to_locale( 'fa_IR' ) ) {
 		$fa = $render();

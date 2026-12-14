@@ -4,17 +4,18 @@ declare(strict_types=1);
 namespace WSAISA\Usage;
 
 /**
- * Tracks AI token usage locally and provides credit-threshold reporting.
+ * Tracks AI token usage locally and reports when the admin's optional monthly
+ * token budget runs low.
  *
  * Storage: a single wp_option ring buffer (like Logger) plus a current-month
- * counter option. No custom table needed for MVP.
+ * counter option.
  *
  * Thresholds: 50%, 25%, 15%, 5% — the admin UI shows a warning banner
  * when the remaining budget crosses each level.
  */
 final class UsageTracker {
 
-	/** Largest token cap accepted by the local budget control. */
+	/** Largest monthly token budget accepted by the budget control. */
 	public const MAX_BUDGET = 1000000000;
 
 	private const OPTION_LOG             = 'wsaisa_usage_log';
@@ -211,7 +212,7 @@ final class UsageTracker {
 			'remaining' => $remaining,
 			'message'   => sprintf(
 				/* translators: 1: remaining percentage, 2: remaining tokens. */
-				__( 'AI credit alert: Only %1$d%% remaining (%2$s tokens left).', 'whitestudio-ai-site-assistant' ),
+				__( 'Token budget alert: %1$d%% of your monthly budget remaining (%2$s tokens left).', 'whitestudio-ai-site-assistant' ),
 				(int) round( $remaining_percent ),
 				number_format_i18n( $remaining )
 			),
@@ -255,14 +256,6 @@ final class UsageTracker {
 	 * Reset current-period usage (admin action).
 	 */
 	public function reset(): void {
-		$this->ensure_current_period();
-		$this->reset_current_period();
-	}
-
-	/**
-	 * Reset only the current monthly counter.
-	 */
-	public function reset_monthly(): void {
 		$this->ensure_current_period();
 		$this->reset_current_period();
 	}

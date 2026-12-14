@@ -4,9 +4,8 @@ declare(strict_types=1);
 namespace WSAISA\Providers;
 
 /**
- * Common contract for AI providers. In standalone mode the plugin calls the
- * provider directly; the same interface will later sit behind the cloud
- * Provider Manager without changing callers.
+ * Common contract for AI providers. The plugin calls the provider the site
+ * owner configured directly, with the owner's own API key.
  */
 interface ProviderInterface {
 

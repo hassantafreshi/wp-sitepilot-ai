@@ -453,6 +453,22 @@ $check(
 		. ( array() === $drifted ? '' : ' (drifted: ' . implode( ', ', $drifted ) . ')' )
 );
 
+$efb_js = (string) file_get_contents( dirname( __DIR__ ) . '/assets/admin/efb-copilot.js' );
+$check(
+	false === strpos( $efb_js, 'SpeechRecognition' )
+	&& false !== strpos( $efb_js, 'MediaRecorder' )
+	&& false !== strpos( $efb_js, 'efb/voice/transcribe' ),
+	'EFB assistant voice input records audio for the configured AI provider only and never starts the browser speech service'
+);
+$catalog_json = (string) file_get_contents( dirname( __DIR__ ) . '/includes/Efb/efb-capability-catalog.json' );
+$check(
+	false === strpos( $catalog_json, 'Free plan' )
+	&& false === strpos( $catalog_json, 'Pro-gated' )
+	&& false === strpos( $catalog_json, 'Phase -1' )
+	&& false === strpos( $catalog_json, 'roadmap' ),
+	'The shipped EFB capability catalog describes Easy Form Builder components without tier or roadmap wording'
+);
+
 $failed = array_filter( $checks, static fn( array $check ): bool => ! $check['ok'] );
 foreach ( $checks as $check ) {
 	echo ( $check['ok'] ? 'PASS ' : 'FAIL ' ) . $check['name'] . PHP_EOL;

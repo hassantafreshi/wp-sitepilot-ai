@@ -9,17 +9,15 @@ use WSAISA\Support\HandoffInbox;
 /**
  * Administrator-only inbox for conversations a visitor explicitly handed to a person.
  *
- * {@see render_inbox()} carries no page wrapper, so the same inbox renders on this page and
- * inside the legacy Widget settings handoff tab. Status changes go through the protected
- * `handoffs/{id}/status` route and archiving through `handoffs/{id}/archive`; visitors never
- * see either.
+ * Status changes go through the protected `handoffs/{id}/status` route and archiving through
+ * `handoffs/{id}/archive`; visitors never see either.
  */
 final class HandoffInboxPage {
 
 	/** Messages shown per thread, newest last. */
 	private const THREAD_MESSAGES = 12;
 
-	/** Threads loaded into the inbox, and separately into the archive, most recent activity first. */
+	/** Threads per page in the inbox, and separately in the archive, most recent activity first. */
 	private const THREAD_LIMIT = 100;
 
 	public function render(): void {
@@ -66,33 +64,46 @@ final class HandoffInboxPage {
 		$counts  = array_fill_keys( array_merge( array( 'all' ), HandoffInbox::STATUSES, array( 'archived' ) ), 0 );
 		$threads = array();
 		$inbox   = new HandoffInbox();
-		foreach ( $inbox->list( self::THREAD_LIMIT ) as $item ) {
+		$totals  = array(
+			'active'   => $inbox->count_threads(),
+			'archived' => $inbox->count_threads( true ),
+		);
+		$pages   = max( 1, (int) ceil( max( $totals['active'], $totals['archived'] ) / self::THREAD_LIMIT ) );
+		$page    = isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only page number.
+		$page    = min( max( 1, $page ), $pages );
+		$offset  = ( $page - 1 ) * self::THREAD_LIMIT;
+		foreach ( $inbox->list( self::THREAD_LIMIT, $offset ) as $item ) {
 			$thread = $this->thread( $item );
 			++$counts['all'];
 			++$counts[ $thread['status'] ];
 			$threads[] = $thread;
 		}
-		foreach ( $inbox->list( self::THREAD_LIMIT, 0, true ) as $item ) {
+		foreach ( $inbox->list( self::THREAD_LIMIT, $offset, true ) as $item ) {
 			$threads[] = $this->thread( $item );
 			++$counts['archived'];
 		}
-		$has_threads = array() !== $threads;
-		$filters     = array( 'all' => __( 'All', 'whitestudio-ai-site-assistant' ) ) + $labels + array( 'archived' => __( 'Archived', 'whitestudio-ai-site-assistant' ) );
-		$close_icon  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+		// Inbox threads kept on other pages, so an empty page does not claim that every thread is archived;
+		// new threads on other pages keep the "new" badge and the menu bubble at the inbox-wide total.
+		$active_elsewhere = max( 0, $totals['active'] - $counts['all'] );
+		$new_elsewhere    = $pages > 1 ? max( 0, $inbox->count_new() - $counts['new'] ) : 0;
+		$new_total        = $counts['new'] + $new_elsewhere;
+		$has_threads      = array() !== $threads;
+		$filters          = array( 'all' => __( 'All', 'whitestudio-ai-site-assistant' ) ) + $labels + array( 'archived' => __( 'Archived', 'whitestudio-ai-site-assistant' ) );
+		$close_icon       = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 		?>
-		<div class="sp-hoi" data-sp-handoff-inbox-list>
+		<div class="sp-hoi" data-sp-handoff-inbox-list data-sp-handoff-active-elsewhere="<?php echo esc_attr( (string) $active_elsewhere ); ?>" data-sp-handoff-new-elsewhere="<?php echo esc_attr( (string) $new_elsewhere ); ?>">
 			<section class="sp-hoi__card" aria-labelledby="sp-hoi-title">
 				<div class="sp-hoi__head">
 					<div class="sp-hoi__intro">
 						<div class="sp-hoi__title-row">
 							<h2 class="sp-hoi__title" id="sp-hoi-title"><?php esc_html_e( 'Waiting for a person', 'whitestudio-ai-site-assistant' ); ?></h2>
-							<span class="sp-hoi__badge" data-sp-handoff-new-badge<?php echo $counts['new'] > 0 ? '' : ' hidden'; ?>>
+							<span class="sp-hoi__badge" data-sp-handoff-new-badge<?php echo $new_total > 0 ? '' : ' hidden'; ?>>
 							<?php
 							echo esc_html(
 								sprintf(
 									/* translators: %s: number of threads nobody has picked up yet. */
 									__( '%s new', 'whitestudio-ai-site-assistant' ),
-									number_format_i18n( $counts['new'] )
+									number_format_i18n( $new_total )
 								)
 							);
 							?>
@@ -112,8 +123,8 @@ final class HandoffInboxPage {
 
 				<div class="sp-hoi__empty" data-sp-handoff-empty<?php echo $counts['all'] > 0 ? ' hidden' : ''; ?>>
 					<span class="sp-hoi__empty-icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'headset', 21, '#202a8d', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
-					<h3 class="sp-hoi__empty-title" data-sp-handoff-empty-title><?php echo esc_html( $has_threads ? __( 'Nothing waiting in the inbox', 'whitestudio-ai-site-assistant' ) : __( 'No one has asked for a person yet', 'whitestudio-ai-site-assistant' ) ); ?></h3>
-					<p class="sp-hoi__empty-text" data-sp-handoff-empty-text><?php echo esc_html( $has_threads ? __( 'Every thread is archived. Open Archived to see them or move one back.', 'whitestudio-ai-site-assistant' ) : __( 'When a visitor asks for a person, the conversation lands here and in your ready channels.', 'whitestudio-ai-site-assistant' ) ); ?></p>
+					<h3 class="sp-hoi__empty-title" data-sp-handoff-empty-title><?php echo esc_html( $has_threads ? ( $active_elsewhere > 0 ? __( 'Nothing waiting on this page', 'whitestudio-ai-site-assistant' ) : __( 'Nothing waiting in the inbox', 'whitestudio-ai-site-assistant' ) ) : __( 'No one has asked for a person yet', 'whitestudio-ai-site-assistant' ) ); ?></h3>
+					<p class="sp-hoi__empty-text" data-sp-handoff-empty-text><?php echo esc_html( $has_threads ? ( $active_elsewhere > 0 ? __( 'The requests still in the inbox are on other pages. Open Archived to see the archived threads on this page.', 'whitestudio-ai-site-assistant' ) : __( 'Every thread is archived. Open Archived to see them or move one back.', 'whitestudio-ai-site-assistant' ) ) : __( 'When a visitor asks for a person, the conversation lands here and in your ready channels.', 'whitestudio-ai-site-assistant' ) ); ?></p>
 				</div>
 
 				<?php if ( $has_threads ) : ?>
@@ -140,6 +151,7 @@ final class HandoffInboxPage {
 						<?php endforeach; ?>
 					</ul>
 				<?php endif; ?>
+				<?php $this->render_pagination( $page, $pages, $totals ); ?>
 
 				<div class="sp-hoi__foot">
 					<p class="sp-hoi__foot-text">
@@ -214,6 +226,42 @@ final class HandoffInboxPage {
 			);
 			?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Newer/older links when the inbox or the archive holds more threads than one page shows.
+	 *
+	 * @param array{active:int,archived:int} $totals
+	 */
+	private function render_pagination( int $page, int $pages, array $totals ): void {
+		if ( $pages <= 1 ) {
+			return;
+		}
+		$base = admin_url( 'admin.php?page=' . AdminMenu::SLUG_HANDOFFS );
+		?>
+		<nav class="sp-hoi__pages" data-sp-handoff-pagination aria-label="<?php esc_attr_e( 'Handoff request pages', 'whitestudio-ai-site-assistant' ); ?>">
+			<span class="sp-hoi__pages-text">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: 1: current page, 2: number of pages, 3: requests in the inbox, 4: archived requests. */
+					__( 'Page %1$s of %2$s · %3$s in the inbox, %4$s archived', 'whitestudio-ai-site-assistant' ),
+					number_format_i18n( $page ),
+					number_format_i18n( $pages ),
+					number_format_i18n( $totals['active'] ),
+					number_format_i18n( $totals['archived'] )
+				)
+			);
+			?>
+			</span>
+			<?php if ( $page > 1 ) : ?>
+				<a class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-handoff-page="newer" href="<?php echo esc_url( add_query_arg( 'paged', $page - 1, $base ) ); ?>"><?php esc_html_e( 'Newer requests', 'whitestudio-ai-site-assistant' ); ?></a>
+			<?php endif; ?>
+			<?php if ( $page < $pages ) : ?>
+				<a class="sp-btn sp-btn--ghost sp-btn--r8" data-sp-handoff-page="older" href="<?php echo esc_url( add_query_arg( 'paged', $page + 1, $base ) ); ?>"><?php esc_html_e( 'Older requests', 'whitestudio-ai-site-assistant' ); ?></a>
+			<?php endif; ?>
+		</nav>
 		<?php
 	}
 
@@ -331,6 +379,8 @@ final class HandoffInboxPage {
 			'emptyText'            => __( 'When a visitor asks for a person, the conversation lands here and in your ready channels.', 'whitestudio-ai-site-assistant' ),
 			'allArchivedTitle'     => __( 'Nothing waiting in the inbox', 'whitestudio-ai-site-assistant' ),
 			'allArchivedText'      => __( 'Every thread is archived. Open Archived to see them or move one back.', 'whitestudio-ai-site-assistant' ),
+			'pageEmptyTitle'       => __( 'Nothing waiting on this page', 'whitestudio-ai-site-assistant' ),
+			'pageEmptyText'        => __( 'The requests still in the inbox are on other pages. Open Archived to see the archived threads on this page.', 'whitestudio-ai-site-assistant' ),
 			'filteredTitle'        => __( 'No threads with this status', 'whitestudio-ai-site-assistant' ),
 			'filteredText'         => __( 'Pick another filter to see the rest.', 'whitestudio-ai-site-assistant' ),
 			'archivedEmptyTitle'   => __( 'No archived threads', 'whitestudio-ai-site-assistant' ),

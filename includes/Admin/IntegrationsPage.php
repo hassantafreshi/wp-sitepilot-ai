@@ -129,7 +129,7 @@ final class IntegrationsPage {
 				'icon'         => 'cart-mock',
 				'title'        => __( 'Store Assistant', 'whitestudio-ai-site-assistant' ),
 				'description'  => $woo_available
-					? __( 'Creates reviewed simple-product drafts and presents safe store insights.', 'whitestudio-ai-site-assistant' )
+					? __( 'Creates reviewed simple-product drafts and shows store insights and recent orders.', 'whitestudio-ai-site-assistant' )
 					: __( 'WooCommerce must be installed and active before Store Assistant can be used.', 'whitestudio-ai-site-assistant' ),
 				'status'       => $woo_available
 					? ( $store_on ? __( 'On', 'whitestudio-ai-site-assistant' ) : __( 'Off', 'whitestudio-ai-site-assistant' ) )
@@ -291,8 +291,7 @@ final class IntegrationsPage {
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'site-knowledge' ); ?>
 				<?php $this->render_config_checkbox( 'kb_auto_index', __( 'Automatically index new published content', 'whitestudio-ai-site-assistant' ), __( 'Schedules safe indexing only after a post is published.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['kb_auto_index'] ) ); ?>
-				<?php $this->render_locked_row( __( 'Content scope', 'whitestudio-ai-site-assistant' ), __( 'Published site content only', 'whitestudio-ai-site-assistant' ) ); ?>
-				<?php $this->render_locked_row( __( 'Bulk crawling', 'whitestudio-ai-site-assistant' ), __( 'Not available in this release', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_info_row( __( 'Content scope', 'whitestudio-ai-site-assistant' ), __( 'Only published content is indexed.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php $this->dialog_actions(); ?>
 			</form>
 		</dialog>
@@ -313,8 +312,8 @@ final class IntegrationsPage {
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'form-composer' ); ?>
 				<?php $this->render_config_checkbox( 'form_composer_enabled', __( 'Enable Form Studio', 'whitestudio-ai-site-assistant' ), __( 'Makes the native-form planning and execution endpoints available to administrators.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['form_composer_enabled'] ) ); ?>
-				<?php $this->render_locked_row( __( 'Submission storage', 'whitestudio-ai-site-assistant' ), __( 'Email delivery only; personal data is not stored here', 'whitestudio-ai-site-assistant' ) ); ?>
-				<?php $this->render_locked_row( __( 'Validation', 'whitestudio-ai-site-assistant' ), __( 'Server-side validation is always required', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_info_row( __( 'Submissions', 'whitestudio-ai-site-assistant' ), __( 'Submissions are emailed to you; personal data is not stored in WordPress.', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_info_row( __( 'Validation', 'whitestudio-ai-site-assistant' ), __( 'Every submission is validated on the server.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php $this->dialog_actions(); ?>
 			</form>
 		</dialog>
@@ -325,8 +324,6 @@ final class IntegrationsPage {
 				<form method="post" class="sp-integration-dialog__form">
 					<?php $this->dialog_fields( 'efb-copilot' ); ?>
 					<?php $this->render_config_checkbox( 'efb_copilot_enabled', __( 'Enable Easy Form Builder Assistant', 'whitestudio-ai-site-assistant' ), __( 'Allows the approved helper panel and its protected administrator routes.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['efb_copilot_enabled'] ) ); ?>
-					<?php $this->render_locked_row( __( 'Theme matching', 'whitestudio-ai-site-assistant' ), __( 'Owned by Easy Form Builder', 'whitestudio-ai-site-assistant' ) ); ?>
-					<?php $this->render_locked_row( __( 'Calendar behavior', 'whitestudio-ai-site-assistant' ), __( 'Owned by Easy Form Builder', 'whitestudio-ai-site-assistant' ) ); ?>
 					<?php $this->dialog_actions(); ?>
 				</form>
 			</dialog>
@@ -337,8 +334,8 @@ final class IntegrationsPage {
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'content-studio' ); ?>
 				<?php $this->render_config_checkbox( 'content_studio_enabled', __( 'Enable Content Studio', 'whitestudio-ai-site-assistant' ), __( 'Makes content planning and approved draft creation available to administrators.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['content_studio_enabled'] ) ); ?>
-				<?php $this->render_locked_row( __( 'Publishing', 'whitestudio-ai-site-assistant' ), __( 'Draft only; an administrator always approves publishing', 'whitestudio-ai-site-assistant' ) ); ?>
-				<?php $this->render_locked_row( __( 'Source of truth', 'whitestudio-ai-site-assistant' ), __( 'Your reviewed brief and WordPress draft', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_info_row( __( 'Publishing', 'whitestudio-ai-site-assistant' ), __( 'Approved drafts are saved in WordPress for you to publish.', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php $this->render_info_row( __( 'Source', 'whitestudio-ai-site-assistant' ), __( 'Drafts are written from your reviewed brief.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php $this->dialog_actions(); ?>
 			</form>
 		</dialog>
@@ -377,14 +374,14 @@ final class IntegrationsPage {
 		<?php
 	}
 
-	private function render_locked_row( string $label, string $value ): void {
+	/** A plain fact about how the integration works; no control. */
+	private function render_info_row( string $label, string $value ): void {
 		?>
-		<div class="sp-integration-config sp-integration-config--locked">
+		<div class="sp-integration-config sp-integration-config--info">
 			<span class="sp-integration-config__copy">
 				<strong><?php echo esc_html( $label ); ?></strong>
 				<small><?php echo esc_html( $value ); ?></small>
 			</span>
-			<span class="sp-integration-config__locked"><?php esc_html_e( 'Locked', 'whitestudio-ai-site-assistant' ); ?></span>
 		</div>
 		<?php
 	}

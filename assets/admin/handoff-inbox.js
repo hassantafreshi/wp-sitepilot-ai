@@ -100,6 +100,10 @@
 		if ( 'archived' === key ) {
 			title = t( 'archivedEmptyTitle', 'No archived threads' );
 			text = t( 'archivedEmptyText', 'Archive a thread from its panel, or archive every resolved thread at once.' );
+		} else if ( 'all' === key && ids.length && ! inInbox && parseInt( root.getAttribute( 'data-sp-handoff-active-elsewhere' ) || '0', 10 ) > 0 ) {
+			// The inbox is paginated: other pages still hold threads that are not archived.
+			title = t( 'pageEmptyTitle', 'Nothing waiting on this page' );
+			text = t( 'pageEmptyText', 'The requests still in the inbox are on other pages. Open Archived to see the archived threads on this page.' );
 		} else if ( 'all' === key && ids.length && ! inInbox ) {
 			title = t( 'allArchivedTitle', 'Nothing waiting in the inbox' );
 			text = t( 'allArchivedText', 'Every thread is archived. Open Archived to see them or move one back.' );
@@ -127,10 +131,12 @@
 			var node = root.querySelector( '[data-sp-handoff-count="' + key + '"]' );
 			if ( node ) { node.textContent = String( counts[ key ] ); }
 		} );
+		// The inbox is paginated: new threads on other pages still count towards the badge and the menu bubble.
+		var newTotal = counts.new + ( parseInt( root.getAttribute( 'data-sp-handoff-new-elsewhere' ) || '0', 10 ) || 0 );
 		var badge = root.querySelector( '[data-sp-handoff-new-badge]' );
 		if ( badge ) {
-			badge.hidden = counts.new < 1;
-			badge.textContent = t( 'newBadge', '%s new' ).replace( '%s', String( counts.new ) );
+			badge.hidden = newTotal < 1;
+			badge.textContent = t( 'newBadge', '%s new' ).replace( '%s', String( newTotal ) );
 		}
 		var archiveAll = root.querySelector( '[data-sp-handoff-archive-resolved]' );
 		if ( archiveAll ) {
@@ -138,7 +144,7 @@
 			var count = archiveAll.querySelector( '[data-sp-handoff-archive-resolved-count]' );
 			if ( count ) { count.textContent = String( counts.resolved ); }
 		}
-		updateMenuBubble( counts.new );
+		updateMenuBubble( newTotal );
 	}
 
 	// Keeps the WordPress "Answer Desk" count bubble in step without a reload.
