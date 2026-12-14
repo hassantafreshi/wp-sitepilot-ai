@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 $wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
+require_once ABSPATH . 'wp-admin/includes/user.php';
 
 use WSAISA\Core\Settings;
 
