@@ -47,8 +47,16 @@
 		return node;
 	}
 
+	// The REST root is '/wp-json/wsaisa/v1/' with pretty permalinks but
+	// '/index.php?rest_route=/wsaisa/v1/' with plain ones, where a second '?'
+	// in the route would break the request. Join the query with '&' then.
+	function restUrl( path ) {
+		var base = cfg.restUrl || '';
+		return -1 !== base.indexOf( '?' ) ? base + path.replace( '?', '&' ) : base + path;
+	}
+
 	function api( path, body ) {
-		return fetch( cfg.restUrl + path, {
+		return fetch( restUrl( path ), {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: {
@@ -62,7 +70,7 @@
 	}
 
 	function apiGet( path ) {
-		return fetch( cfg.restUrl + path, {
+		return fetch( restUrl( path ), {
 			method: 'GET',
 			credentials: 'same-origin',
 			// WordPress honours _locale=user only for JSON requests, so server-built labels match the admin language.

@@ -55,8 +55,16 @@
 		return Promise.resolve( window.confirm( opts.title ) );
 	}
 
+	// The REST root is '/wp-json/wsaisa/v1/' with pretty permalinks but
+	// '/index.php?rest_route=/wsaisa/v1/' with plain ones, where a second '?'
+	// in the route would break the request. Join the query with '&' then.
+	function restUrl( path ) {
+		var base = cfg.restUrl || '';
+		return -1 !== base.indexOf( '?' ) ? base + path.replace( '?', '&' ) : base + path;
+	}
+
 	function post( path, body ) {
-		return fetch( ( cfg.restUrl || '' ) + path, {
+		return fetch( restUrl( path ), {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },

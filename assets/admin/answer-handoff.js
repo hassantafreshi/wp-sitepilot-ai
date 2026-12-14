@@ -275,7 +275,9 @@
 		}
 		if ( button ) { button.disabled = true; }
 		show( strings().handoffSaving || 'Saving...', 'busy' );
-		window.fetch( config.restUrl + 'handoff/visitor-fields?_locale=user', {
+		// With plain permalinks the REST root already carries '?rest_route=', so
+		// the locale is joined with '&' there.
+		window.fetch( config.restUrl + 'handoff/visitor-fields' + ( -1 !== config.restUrl.indexOf( '?' ) ? '&' : '?' ) + '_locale=user', {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce },
