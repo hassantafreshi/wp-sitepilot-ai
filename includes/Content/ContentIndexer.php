@@ -76,13 +76,25 @@ final class ContentIndexer {
 	 * }
 	 */
 	public function process_batch( int $offset = 0, array $filters = array() ): array {
-		$this->kb->ensure_schema();
-
 		$total     = $this->get_total_posts( $filters );
 		$types     = $this->resolve_types( $filters );
 		$cats      = $this->resolve_categories( $filters );
 		$items     = array();
 		$processed = 0;
+
+		// Without its table a summary cannot be stored, so none is requested from the provider.
+		if ( ! $this->kb->is_ready() ) {
+			return array(
+				'done'      => true,
+				'processed' => 0,
+				'total'     => $total,
+				'offset'    => $offset,
+				'items'     => array(),
+				'percent'   => 0,
+				'code'      => 'storage_unavailable',
+				'error'     => $this->storage_message(),
+			);
+		}
 
 		// Build a unified query across the selected types (and categories, if any).
 		$query_args = array(
@@ -252,6 +264,10 @@ final class ContentIndexer {
 		);
 	}
 
+	private function storage_message(): string {
+		return __( 'The Knowledge Base table is missing from the database, so nothing can be indexed. The Plugins screen explains how to fix it.', 'whitestudio-ai-site-assistant' );
+	}
+
 	/**
 	 * Return an actionable, resumable cap stop without advancing the cursor for
 	 * the post that could not run. Earlier items in this batch remain reflected
@@ -305,6 +321,14 @@ final class ContentIndexer {
 			return array(
 				'status'  => 'skipped',
 				'message' => __( 'Post type is not indexable.', 'whitestudio-ai-site-assistant' ),
+			);
+		}
+
+		if ( ! $this->kb->is_ready() ) {
+			return array(
+				'status'  => 'error',
+				'code'    => 'storage_unavailable',
+				'message' => $this->storage_message(),
 			);
 		}
 

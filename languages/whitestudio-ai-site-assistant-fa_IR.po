@@ -599,6 +599,16 @@ msgstr "این سرویس‌دهنده از Embedding پشتیبانی می‌ک
 msgid "This provider does not publish an embeddings endpoint. "
 msgstr "این سرویس‌دهنده نقطهٔ دسترسی Embedding ندارد. "
 
+#. translators: %s: comma-separated list of database table names.
+#: includes/Admin/AdminMenu.php:215
+#, php-format
+msgid "WhiteStudio AI Site Assistant could not create or update these database tables: %s"
+msgstr "WhiteStudio AI Site Assistant نتوانست این جدول‌های پایگاه داده را بسازد یا به‌روز کند: %s"
+
+#: includes/Admin/AdminMenu.php:219
+msgid "The features that store data in them stay empty until this is fixed. Ask your hosting provider to let the WordPress database user create and alter tables. The plugin tries again every five minutes; to try right away, deactivate it and activate it again."
+msgstr "تا وقتی این مشکل رفع نشود، بخش‌هایی که داده‌هایشان را در این جدول‌ها نگه می‌دارند خالی می‌مانند. از شرکت هاستینگ بخواهید به کاربر پایگاه دادهٔ وردپرس اجازهٔ ساخت و تغییر جدول بدهد. افزونه هر پنج دقیقه دوباره تلاش می‌کند؛ برای تلاش فوری، آن را غیرفعال و دوباره فعال کنید."
+
 #: includes/Admin/AnswerConversationsPage.php:47
 #: includes/Admin/AnswerDeskHandoffPage.php:23
 #: includes/Admin/AnswerDeskVoicePage.php:19
@@ -6283,6 +6293,10 @@ msgstr "محتوا تغییری نکرده است."
 #: includes/Content/ContentIndexer.php:364
 msgid "Content indexed successfully."
 msgstr "محتوا با موفقیت نمایه شد."
+
+#: includes/Content/ContentIndexer.php:268
+msgid "The Knowledge Base table is missing from the database, so nothing can be indexed. The Plugins screen explains how to fix it."
+msgstr "جدول پایگاه دانش در پایگاه داده وجود ندارد، بنابراین چیزی ایندکس نمی‌شود. صفحهٔ «افزونه‌ها» راه رفع آن را توضیح می‌دهد."
 
 #: includes/Content/ContentStudioReadModel.php:120
 msgid "Template not recorded"

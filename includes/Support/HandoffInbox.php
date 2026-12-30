@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Support;
 
+use WSAISA\Core\Schema;
+
 /**
  * Private, administrator-only inbox for visitor-initiated human handoffs.
  * We do not retain ordinary widget chats: clicking the handoff button is the
@@ -16,7 +18,7 @@ final class HandoffInbox {
 	public const TABLE           = 'wsaisa_handoffs';
 	public const STATUSES        = array( 'new', 'in_progress', 'resolved', 'failed' );
 	private const SCHEMA_OPTION  = 'wsaisa_handoff_inbox_schema';
-	private const SCHEMA_VERSION = '2';
+	private const SCHEMA_VERSION = '3';
 	private const COLUMNS        = 'id, status, visitor_name, visitor_email, visitor_phone, visitor_website, messages, created_at, updated_at, archived_at';
 	private \wpdb $db;
 
@@ -28,20 +30,17 @@ final class HandoffInbox {
 		return $this->db->prefix . self::TABLE;
 	}
 
-	public static function ensure_schema(): void {
-		if ( self::SCHEMA_VERSION === get_option( self::SCHEMA_OPTION, '' ) ) {
-			return;
-		}
-		( new self() )->create_table();
-		update_option( self::SCHEMA_OPTION, self::SCHEMA_VERSION, false );
+	public static function ensure_schema( bool $force = false ): bool {
+		return Schema::ensure( self::SCHEMA_OPTION, self::SCHEMA_VERSION, array( new self(), 'create_table' ), $force );
 	}
 
 	/** Whether the table exists at the current schema version, so reads never query a missing column. */
 	public function is_ready(): bool {
-		return self::SCHEMA_VERSION === get_option( self::SCHEMA_OPTION, '' );
+		return Schema::is_current( self::SCHEMA_OPTION, self::SCHEMA_VERSION );
 	}
 
-	public function create_table(): void {
+	/** @return bool Whether the table now exists with every column. */
+	public function create_table(): bool {
 		$table = $this->table();
 		$sql   = "CREATE TABLE {$table} (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -59,16 +58,19 @@ final class HandoffInbox {
 			KEY updated_at (updated_at),
 			KEY archived_at (archived_at)
 		) {$this->db->get_charset_collate()};";
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $sql );
+		return Schema::create_table( $this->db, $table, $sql, explode( ', ', self::COLUMNS ) );
 	}
 
 	/**
 	 * @param array<int,array{role:string,content:string}> $messages
 	 * @param string                                        $phone   Already validated by the caller.
 	 * @param string                                        $website Already validated by the caller (http or https).
+	 * @return int The thread's ID, or 0 when it could not be stored.
 	 */
 	public function record( array $messages, string $name, string $email, string $status, string $phone = '', string $website = '' ): int {
+		if ( ! $this->is_ready() ) {
+			return 0;
+		}
 		$now = current_time( 'mysql', true );
 		$this->db->insert(
 			$this->table(),

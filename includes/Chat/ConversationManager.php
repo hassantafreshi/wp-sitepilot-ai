@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Chat;
 
+use WSAISA\Core\Schema;
+
 /**
  * Manages chat conversations in a custom DB table (wp_wsaisa_chats).
  *
@@ -15,7 +17,10 @@ final class ConversationManager {
 
 	private \wpdb $db;
 
-	public const TABLE = 'wsaisa_chats';
+	public const TABLE           = 'wsaisa_chats';
+	private const SCHEMA_OPTION  = 'wsaisa_chats_schema';
+	private const SCHEMA_VERSION = '1';
+	private const COLUMNS        = array( 'id', 'user_id', 'title', 'messages', 'message_count', 'created_at', 'updated_at' );
 
 	public function __construct( ?\wpdb $db = null ) {
 		$this->db = $db ?? $GLOBALS['wpdb'];
@@ -25,10 +30,21 @@ final class ConversationManager {
 		return $this->db->prefix . self::TABLE;
 	}
 
+	public static function ensure_schema( bool $force = false ): bool {
+		return Schema::ensure( self::SCHEMA_OPTION, self::SCHEMA_VERSION, array( new self(), 'create_table' ), $force );
+	}
+
+	/** Whether the table exists at the current schema version, so nothing queries a missing table. */
+	public function is_ready(): bool {
+		return Schema::is_current( self::SCHEMA_OPTION, self::SCHEMA_VERSION );
+	}
+
 	/**
 	 * Create the conversations table.
+	 *
+	 * @return bool Whether the table now exists with every column.
 	 */
-	public function create_table(): void {
+	public function create_table(): bool {
 		$table   = $this->table();
 		$charset = $this->db->get_charset_collate();
 
@@ -40,19 +56,23 @@ final class ConversationManager {
 			message_count INT UNSIGNED NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NOT NULL,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY user_id (user_id),
 			KEY updated_at (updated_at)
 		) {$charset};";
 
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $sql );
+		return Schema::create_table( $this->db, $table, $sql, self::COLUMNS );
 	}
 
 	/**
 	 * Create a new conversation.
+	 *
+	 * @return int The conversation's ID, or 0 when it could not be stored.
 	 */
 	public function create( string $title = '' ): int {
+		if ( ! $this->is_ready() ) {
+			return 0;
+		}
 		$now = current_time( 'mysql', true );
 
 		$this->db->insert(
@@ -124,6 +144,9 @@ final class ConversationManager {
 	 * @return array<string,mixed>|null
 	 */
 	public function get( int $conv_id ): ?array {
+		if ( ! $this->is_ready() ) {
+			return null;
+		}
 		$table = $this->table();
 		$uid   = get_current_user_id();
 		$row   = $this->db->get_row(
@@ -140,6 +163,9 @@ final class ConversationManager {
 	 * @return array<int, array<string,mixed>>
 	 */
 	public function list( int $limit = 50, int $offset = 0 ): array {
+		if ( ! $this->is_ready() ) {
+			return array();
+		}
 		$table = $this->table();
 		$uid   = get_current_user_id();
 
@@ -160,6 +186,9 @@ final class ConversationManager {
 	 * Delete a conversation.
 	 */
 	public function delete( int $conv_id ): void {
+		if ( ! $this->is_ready() ) {
+			return;
+		}
 		$table = $this->table();
 		$uid   = get_current_user_id();
 

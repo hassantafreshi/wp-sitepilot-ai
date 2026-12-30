@@ -3,31 +3,36 @@ declare(strict_types=1);
 
 namespace WSAISA\Chat;
 
+use WSAISA\Core\Schema;
+
 /** Private audit store for widget conversations when the site owner opts in. */
 final class VisitorConversationStore {
 
 	public const TABLE           = 'wsaisa_widget_chats';
 	private const SCHEMA_OPTION  = 'wsaisa_widget_chat_schema';
-	private const SCHEMA_VERSION = '1';
+	private const SCHEMA_VERSION = '2';
+	private const COLUMNS        = array( 'id', 'session_token', 'messages', 'message_count', 'created_at', 'updated_at' );
 	private \wpdb $db;
 
 	public function __construct( ?\wpdb $db = null ) {
 		$this->db = $db ?? $GLOBALS['wpdb'];
 	}
 
-	public static function ensure_schema(): void {
-		if ( self::SCHEMA_VERSION === get_option( self::SCHEMA_OPTION, '' ) ) {
-			return;
-		}
-		( new self() )->create_table();
-		update_option( self::SCHEMA_OPTION, self::SCHEMA_VERSION, false );
+	public static function ensure_schema( bool $force = false ): bool {
+		return Schema::ensure( self::SCHEMA_OPTION, self::SCHEMA_VERSION, array( new self(), 'create_table' ), $force );
+	}
+
+	/** Whether the table exists at the current schema version, so nothing queries a missing table. */
+	public function is_ready(): bool {
+		return Schema::is_current( self::SCHEMA_OPTION, self::SCHEMA_VERSION );
 	}
 
 	public function table(): string {
 		return $this->db->prefix . self::TABLE;
 	}
 
-	public function create_table(): void {
+	/** @return bool Whether the table now exists with every column. */
+	public function create_table(): bool {
 		$table = $this->table();
 		$sql   = "CREATE TABLE {$table} (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -36,18 +41,18 @@ final class VisitorConversationStore {
 			message_count INT UNSIGNED NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NOT NULL,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY session_token (session_token),
 			KEY updated_at (updated_at)
 		) {$this->db->get_charset_collate()};";
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $sql );
+		return Schema::create_table( $this->db, $table, $sql, self::COLUMNS );
 	}
 
 	/** @return array{token:string,messages:array<int,array{role:string,content:string,sources:array<int,mixed>,time:string}>} */
 	public function append_turn( string $token, string $question, string $answer, array $sources = array() ): array {
 		$token      = $this->valid_token( $token ) ? $token : wp_generate_uuid4();
-		$row        = $this->row_by_token( $token );
+		$ready      = $this->is_ready();
+		$row        = $ready ? $this->row_by_token( $token ) : null;
 		$messages   = $row ? json_decode( (string) $row['messages'], true ) : array();
 		$messages   = is_array( $messages ) ? $messages : array();
 		$now        = gmdate( 'c' );
@@ -79,7 +84,7 @@ final class VisitorConversationStore {
 				array( '%s', '%d', '%s' ),
 				array( '%d' )
 			);
-		} else {
+		} elseif ( $ready ) {
 			$this->db->insert(
 				$this->table(),
 				array(
@@ -100,17 +105,26 @@ final class VisitorConversationStore {
 
 	/** @return array<int,array<string,mixed>> */
 	public function list( int $limit = 50, int $offset = 0 ): array {
+		if ( ! $this->is_ready() ) {
+			return array();
+		}
 		$rows = $this->db->get_results( $this->db->prepare( "SELECT id, session_token, messages, message_count, created_at, updated_at FROM {$this->table()} ORDER BY updated_at DESC LIMIT %d OFFSET %d", max( 1, min( 100, $limit ) ), max( 0, $offset ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a fixed internal identifier.
 		return is_array( $rows ) ? array_map( array( $this, 'normalize' ), $rows ) : array();
 	}
 
 	/** Number of recorded conversations, for the admin list's pagination. */
 	public function count(): int {
+		if ( ! $this->is_ready() ) {
+			return 0;
+		}
 		return (int) $this->db->get_var( "SELECT COUNT(*) FROM {$this->table()}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a fixed internal identifier.
 	}
 
 	/** @return array<string,mixed>|null */
 	public function get( int $id ): ?array {
+		if ( ! $this->is_ready() ) {
+			return null;
+		}
 		$row = $this->db->get_row( $this->db->prepare( "SELECT id, session_token, messages, message_count, created_at, updated_at FROM {$this->table()} WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a fixed internal identifier.
 		return is_array( $row ) ? $this->normalize( $row ) : null;
 	}

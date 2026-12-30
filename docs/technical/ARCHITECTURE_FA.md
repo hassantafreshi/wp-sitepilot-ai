@@ -5,7 +5,7 @@
 | مسیر | مسئولیت |
 |---|---|
 | `whitestudio-ai-site-assistant.php` | سربرگ افزونه، ثابت‌ها (`WSAISA_VERSION`، `_FILE`، `_DIR`، `_URL`، `_BASENAME`)، autoloader و hookهای فعال‌سازی |
-| `includes/Core` | `Plugin` (راه‌اندازی)، `Container`، `Settings`، `Activator` و `Deactivator`، `RebrandMigrator`، `WpConnectors`، `SiteLanguage` |
+| `includes/Core` | `Plugin` (راه‌اندازی)، `Container`، `Settings`، `Activator` و `Deactivator`، `Schema` (ساخت و وارسی جدول‌ها)، `RebrandMigrator`، `WpConnectors`، `SiteLanguage` |
 | `includes/Admin` | همهٔ صفحه‌های مدیریت، `AdminMenu`، کتابخانهٔ `Ui`، `ConnectionChip`، ناوبری Answer Desk و Content Studio، خروجی CSV و `HealthDiagnostics` |
 | `includes/Api` | `RestRoutes` و کنترلرهای REST |
 | `includes/Providers` | `ProviderManager`، providerهای OpenAI-compatible و Anthropic، `UsageCappedProvider`، trait `SafeHttp` |
@@ -34,7 +34,7 @@
 2. `RebrandMigrator::run()` دادهٔ نام قدیمی `sitepilot-ai` را منتقل می‌کند.
 3. post typeهای فرم بومی را ثبت و rewrite rules را تازه می‌کند.
 4. اگر option تنظیمات نباشد، مقدار پیش‌فرض `Settings::defaults()` را می‌گذارد.
-5. جدول‌های `wsaisa_kb` و `wsaisa_chats` را می‌سازد و schema صندوق انتقال و گفت‌وگوی ویجت را تضمین می‌کند.
+5. `Schema::ensure_all( true )` هر چهار جدول را می‌سازد و وجود همهٔ ستون‌ها را از پایگاه داده می‌خواند. نسخهٔ schema فقط پس از این وارسی ثبت می‌شود. جدولی که پایگاه داده رد کند چیزی چاپ نمی‌کند؛ `AdminMenu::tables_notice()` آن را به مدیر نشان می‌دهد و `init` هر پنج دقیقه دوباره تلاش می‌کند.
 
 `Deactivator::deactivate()` فقط rewrite rules را تازه می‌کند و هیچ داده‌ای را پاک نمی‌کند.
 
@@ -45,7 +45,7 @@
 | ترجمه | `load_translations()` فایل MO همین افزونه را برای `determine_locale()` با `load_textdomain()` بار می‌کند، چون MO فارسی داخل بستهٔ افزونه است. |
 | مهاجرت | `Settings::migrate_legacy_handoff_secrets()` اسرار قدیمی handoff را از تنظیمات عمومی به option جدا منتقل می‌کند. |
 | سرویس‌ها | `ConnectorRegistry` با connector EFB و بومی ساخته و در container گذاشته می‌شود. |
-| `init` | ثبت post typeها، `HandoffInbox::ensure_schema()`، `VisitorConversationStore::ensure_schema()` و shortcode فرم |
+| `init` | ثبت post typeها، `Schema::ensure_all()` (وقتی همهٔ جدول‌ها تأیید شده‌اند کاری نمی‌کند) و shortcode فرم |
 | `admin_menu` و `admin_enqueue_scripts` | `AdminMenu::register()` و `AdminMenu::enqueue_assets()` |
 | `rest_api_init` | `RestRoutes::register()` |
 | خروجی CSV | `LogExport` و `ContentStudioHistoryExport` روی `admin_post_*` |

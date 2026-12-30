@@ -16,7 +16,9 @@ use WSAISA\Content\KnowledgeBase;
  * factory-fresh — settings gone, knowledge base empty, saved forms invisible —
  * even though all the rows are still sitting in the database.
  *
- * Runs once, from the activation hook, guarded by {@see self::DONE_OPTION}.
+ * Runs from the activation hook until it completes, guarded by
+ * {@see self::DONE_OPTION}. While a legacy table could not be renamed, the
+ * migration stays open and {@see Schema::ensure_all()} runs it again.
  *
  * Note that the encrypted provider keys survive untouched: KeyVault derives its
  * encryption key from a salt that is deliberately frozen at the old slug, so
@@ -55,13 +57,15 @@ final class RebrandMigrator {
 			return;
 		}
 
-		self::migrate_tables();
+		$tables_moved = self::migrate_tables();
 		self::migrate_options();
 		self::migrate_post_types();
 		self::migrate_post_meta();
 		self::migrate_cron();
 
-		add_option( self::DONE_OPTION, gmdate( 'c' ), '', false );
+		if ( $tables_moved ) {
+			add_option( self::DONE_OPTION, gmdate( 'c' ), '', false );
+		}
 	}
 
 	/**
@@ -69,9 +73,15 @@ final class RebrandMigrator {
 	 *
 	 * A legacy table is only renamed when the new name is not already present,
 	 * so a partially migrated site cannot clobber live data with stale data.
+	 *
+	 * @return bool False when the database refused a rename, so it has to be tried again.
 	 */
-	private static function migrate_tables(): void {
+	private static function migrate_tables(): bool {
 		global $wpdb;
+
+		$complete = true;
+		// Refusals are logged, not printed: this runs during activation, which must not produce output.
+		$shown = $wpdb->hide_errors();
 
 		foreach ( self::TABLES as $old_suffix => $new_suffix ) {
 			$old = $wpdb->prefix . $old_suffix;
@@ -91,7 +101,11 @@ final class RebrandMigrator {
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- identifiers come from constants and the WP prefix and are validated just above; a rename cannot be prepared.
 			$wpdb->query( "RENAME TABLE `{$old}` TO `{$new}`" );
+			$complete = self::table_exists( $new ) && $complete;
 		}
+
+		$wpdb->show_errors( $shown );
+		return $complete;
 	}
 
 	/**
@@ -103,6 +117,7 @@ final class RebrandMigrator {
 		return 1 === preg_match( '/^[A-Za-z0-9_]+$/', $identifier );
 	}
 
+	/** @phpstan-impure The answer changes after a rename. */
 	private static function table_exists( string $table ): bool {
 		global $wpdb;
 

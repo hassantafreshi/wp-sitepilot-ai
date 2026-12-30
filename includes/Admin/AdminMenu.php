@@ -5,6 +5,7 @@ namespace WSAISA\Admin;
 
 use WSAISA\Api\RestRoutes;
 use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Core\Schema;
 use WSAISA\Frontend\ChatWidgetSettings;
 use WSAISA\Support\HandoffInbox;
 use WSAISA\Usage\UsageTracker;
@@ -104,12 +105,22 @@ final class AdminMenu {
 			array( self::SLUG_LOGS, new LogsPage() ),
 		);
 		foreach ( $aliases as $alias ) {
-			add_submenu_page( '', __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), $cap, $alias[0], array( $alias[1], 'render' ) );
+			$hook = add_submenu_page( '', __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ), $cap, $alias[0], array( $alias[1], 'render' ) );
+			add_action( "load-{$hook}", array( self::class, 'set_alias_title' ) );
 		}
 
 		add_filter( 'parent_file', array( $this, 'parent_file' ) );
 		add_filter( 'submenu_file', array( $this, 'submenu_file' ) );
 		add_filter( 'admin_body_class', array( $this, 'body_class' ) );
+	}
+
+	/**
+	 * WordPress finds no title for a page without a menu parent and then passes null to
+	 * strip_tags() in admin-header.php, which PHP 8.1 and later report as deprecated.
+	 */
+	public static function set_alias_title(): void {
+		global $title;
+		$title = __( 'AI Site Assistant', 'whitestudio-ai-site-assistant' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- title of this plugin's own screen, which core leaves empty.
 	}
 
 	/**
@@ -177,6 +188,37 @@ final class AdminMenu {
 		}
 
 		return self::ALIAS_OWNERS[ $slug ] ?? $slug;
+	}
+
+	/**
+	 * Explains a table the database refused, on the Plugins screen and on this plugin's own screens.
+	 * It disappears by itself as soon as every table exists.
+	 */
+	public function tables_notice(): void {
+		$screen = get_current_screen();
+		if ( null === $this->current_screen_slug() && ( ! $screen || 'plugins' !== $screen->id ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		$missing = Schema::missing_tables();
+		if ( array() === $missing ) {
+			return;
+		}
+		?>
+		<div class="notice notice-error">
+			<p>
+				<strong>
+					<?php
+					/* translators: %s: comma-separated list of database table names. */
+					echo esc_html( sprintf( __( 'WhiteStudio AI Site Assistant could not create or update these database tables: %s', 'whitestudio-ai-site-assistant' ), implode( ', ', $missing ) ) );
+					?>
+				</strong>
+			</p>
+			<p><?php esc_html_e( 'The features that store data in them stay empty until this is fixed. Ask your hosting provider to let the WordPress database user create and alter tables. The plugin tries again every five minutes; to try right away, deactivate it and activate it again.', 'whitestudio-ai-site-assistant' ); ?></p>
+		</div>
+		<?php
 	}
 
 	/** Lets the stylesheet paint the mockup canvas colour behind plugin screens. */

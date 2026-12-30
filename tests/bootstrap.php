@@ -199,6 +199,7 @@ if ( ! function_exists( 'add_option' ) ) {
 
 if ( ! function_exists( 'update_option' ) ) {
 	function update_option( string $option, $value, $autoload = null ): bool {
+		$GLOBALS['wsaisa_test_updated_options'][ $option ] = $value;
 		return true;
 	}
 }

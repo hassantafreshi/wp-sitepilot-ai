@@ -15,8 +15,6 @@ use WSAISA\Frontend\ChatWidget;
 use WSAISA\Frontend\FormShortcode;
 use WSAISA\Admin\LogExport;
 use WSAISA\Admin\ContentStudioHistoryExport;
-use WSAISA\Support\HandoffInbox;
-use WSAISA\Chat\VisitorConversationStore;
 
 final class Plugin {
 	private static ?Plugin $instance = null;
@@ -51,6 +49,7 @@ final class Plugin {
 		add_action( 'init', array( $this, 'on_init' ) );
 		add_action( 'admin_menu', array( $this->container->get( AdminMenu::class ), 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( $this->container->get( AdminMenu::class ), 'enqueue_assets' ) );
+		add_action( 'admin_notices', array( $this->container->get( AdminMenu::class ), 'tables_notice' ) );
 		add_action( 'rest_api_init', array( $this->container->get( RestRoutes::class ), 'register' ) );
 		( new LogExport() )->register();
 		( new ContentStudioHistoryExport() )->register();
@@ -111,10 +110,9 @@ final class Plugin {
 	 */
 	public function on_init(): void {
 		NativeFormConnector::register_post_types();
-		// Runs once per schema version, so existing installations receive the
-		// inbox table without requiring a deactivate/reactivate cycle.
-		HandoffInbox::ensure_schema();
-		VisitorConversationStore::ensure_schema();
+		// Does nothing once every table is verified at its current version. Until then it
+		// creates or upgrades them without requiring a deactivate/reactivate cycle.
+		Schema::ensure_all();
 		( new FormShortcode() )->register();
 	}
 

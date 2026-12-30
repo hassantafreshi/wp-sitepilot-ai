@@ -80,7 +80,7 @@
 | `wsaisa_kb_answer_cache` | کش پاسخ `ChatEngine`. با تغییر نسخهٔ دانش سایت باطل می‌شود. |
 | `wsaisa_logs` | حداکثر 200 رویداد. نوشتن زیر قفل `GET_LOCK` است و متن از `Redactor` می‌گذرد. |
 | `wsaisa_health_diagnostics` | نتیجهٔ امن آخرین اجرای Health |
-| `wsaisa_handoff_inbox_schema`، `wsaisa_widget_chat_schema` | نسخهٔ schema جدول‌های تازه، برای ساخت بدون فعال‌سازی دوباره |
+| `wsaisa_kb_schema`، `wsaisa_chats_schema`، `wsaisa_widget_chat_schema`، `wsaisa_handoff_inbox_schema` | نسخهٔ schema هر جدول. `Schema::ensure()` آن را فقط وقتی ثبت می‌کند که جدول با همهٔ ستون‌ها در پایگاه داده دیده شده باشد؛ تا آن زمان `is_ready()` برابر false است و کلاس جدول هیچ پرس‌وجویی نمی‌فرستد |
 | `wsaisa_rebrand_migrated` | نشانهٔ پایان مهاجرت نام |
 
 ## transientها
@@ -91,16 +91,17 @@
 | `wsaisa_provider_test_*` | 15 دقیقه | آزمون موفق ذخیره‌نشده، مخصوص همان مدیر. کلید خام فقط در HMAC به کار می‌رود. |
 | `wsaisa_rate_*` | پنجرهٔ هر scope | شمارندهٔ rate limit |
 | `wsaisa_form_rate_<form>_<hmac>` | 600 ثانیه | سقف ارسال فرم عمومی. شناسهٔ فرستنده فقط به‌صورت HMAC از IP و nonce salt ذخیره می‌شود، نه IP خام. |
+| `wsaisa_schema_retry` | 300 ثانیه | ساخت جدولی تازه رد شده است؛ تا پایان این مدت دوباره تلاش نمی‌شود |
 | `wsaisa_form_delivery_test_<user>` | 300 ثانیه | فاصلهٔ بین دو «آزمون تحویل ایمیل» در صفحهٔ فرم‌های بومی |
 
 ## جدول‌ها
 
 | جدول | ستون‌ها | کاربرد |
 |---|---|---|
-| `{prefix}wsaisa_kb` | `id`، `post_id` (یکتا)، `post_type`، `title`، `summary`، `keywords`، `category`، `content_type`، `embedding` (LONGTEXT)، `embedding_model`، `content_hash`، `status`، `token_count`، `indexed_at`، `updated_at` | مدخل‌های دانش سایت. `KnowledgeBase::ensure_schema()` ستون‌های تازه را اضافه می‌کند. |
+| `{prefix}wsaisa_kb` | `id`، `post_id` (یکتا)، `post_type`، `title`، `summary`، `keywords`، `category`، `content_type`، `embedding` (LONGTEXT)، `embedding_model`، `content_hash`، `status`، `token_count`، `indexed_at`، `updated_at` | مدخل‌های دانش سایت. `KnowledgeBase::ensure_schema()` ستون‌های تازه را با `dbDelta` اضافه می‌کند. |
 | `{prefix}wsaisa_chats` | `id`، `user_id`، `title`، `messages` (JSON)، `message_count`، `created_at`، `updated_at` | گفت‌وگوهای کنسول مدیر. هر خواندن و حذف به کاربر جاری محدود است. |
 | `{prefix}wsaisa_widget_chats` | `id`، `session_token` (یکتا)، `messages`، `message_count`، `created_at`، `updated_at` | فقط وقتی ثبت گفت‌وگوی ویجت روشن است. |
-| `{prefix}wsaisa_handoffs` | `id`، `status`، `visitor_name`، `visitor_email`، `visitor_phone`، `visitor_website`، `messages`، `created_at`، `updated_at`، `archived_at` (NULL تا بایگانی) | صندوق انتقال. وضعیت‌ها در `HandoffInbox::STATUSES`. schema نسخهٔ 2 از ۲۰۲۶-۰۹-۱۶؛ `ensure_schema()` ستون‌های تازه را با `dbDelta` روی جدول موجود اضافه می‌کند. |
+| `{prefix}wsaisa_handoffs` | `id`، `status`، `visitor_name`، `visitor_email`، `visitor_phone`، `visitor_website`، `messages`، `created_at`، `updated_at`، `archived_at` (NULL تا بایگانی) | صندوق انتقال. وضعیت‌ها در `HandoffInbox::STATUSES`. schema نسخهٔ 3 از ۲۰۲۶-۱۲-۳۰ (ستون‌ها همان نسخهٔ 2 هستند؛ افزایش نسخه برای وارسی دوبارهٔ سایت‌هایی است که نسخه را بدون جدول ثبت کرده بودند)؛ `ensure_schema()` ستون‌های تازه را با `dbDelta` روی جدول موجود اضافه می‌کند. |
 
 ## post typeها و actionها
 
@@ -125,7 +126,7 @@
 | تنظیمات و اسرار | `wsaisa_settings`، `wsaisa_provider_key`، `wsaisa_embedding_key`، `wsaisa_handoff_secrets`، `wsaisa_wp_connector_key`، `wsaisa_provider_verified` |
 | لاگ و مصرف | `wsaisa_logs`، `wsaisa_usage_log`، `wsaisa_usage_totals`، `wsaisa_monthly_budget`، `wsaisa_usage_period`، `wsaisa_usage_period_contexts`، `wsaisa_usage_daily`، `wsaisa_usage_historical_totals`، `wsaisa_usage_historical_log`، `wsaisa_usage_period_archive`، `wsaisa_voice_usage_log` |
 | دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version` |
-| سلامت و schema | `wsaisa_health_diagnostics`، `wsaisa_handoff_inbox_schema`، `wsaisa_widget_chat_schema` |
+| سلامت و schema | `wsaisa_health_diagnostics`، `wsaisa_kb_schema`، `wsaisa_chats_schema`، `wsaisa_handoff_inbox_schema`، `wsaisa_widget_chat_schema` |
 | قدیمی | `wsaisa_setup_step` (مکان‌نمای ویزارد نسخه‌های پیشین) و `wsaisa_last_diagnostics` (مهر صفحهٔ Connections در 1.0.4) |
 | مهاجرت | `wsaisa_rebrand_migrated` — عمداً پاک می‌شود تا نصب دوباره در کنار ردیف‌های قدیمی، مهاجرت را دوباره اجرا کند |
 | قفل‌ها | هر `wsaisa_action_claim_*` با `DELETE ... LIKE` |

@@ -4,10 +4,6 @@ declare(strict_types=1);
 namespace WSAISA\Core;
 
 use WSAISA\Connectors\NativeFormConnector;
-use WSAISA\Content\KnowledgeBase;
-use WSAISA\Chat\ConversationManager;
-use WSAISA\Support\HandoffInbox;
-use WSAISA\Chat\VisitorConversationStore;
 
 /**
  * Runs on plugin activation.
@@ -39,16 +35,8 @@ final class Activator {
 			add_option( Settings::OPTION, Settings::defaults() );
 		}
 
-		// Create the Knowledge Base table.
-		$kb = new KnowledgeBase();
-		$kb->create_table();
-
-		// Create the Conversations table.
-		$chat = new ConversationManager();
-		$chat->create_table();
-
-		// Create the private visitor-initiated handoff inbox table.
-		HandoffInbox::ensure_schema();
-		VisitorConversationStore::ensure_schema();
+		// Knowledge Base, admin chats, visitor conversations and handoff inbox. A table the
+		// database refuses is reported by AdminMenu::tables_notice() and tried again later.
+		Schema::ensure_all( true );
 	}
 }

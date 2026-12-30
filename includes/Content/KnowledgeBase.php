@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Content;
 
+use WSAISA\Core\Schema;
+
 /**
  * Knowledge Base storage layer.
  *
@@ -11,12 +13,12 @@ namespace WSAISA\Content;
  */
 final class KnowledgeBase {
 
-	public const TABLE_SUFFIX = 'wsaisa_kb';
+	public const TABLE_SUFFIX    = 'wsaisa_kb';
+	private const SCHEMA_OPTION  = 'wsaisa_kb_schema';
+	private const SCHEMA_VERSION = '1';
+	private const COLUMNS        = array( 'id', 'post_id', 'post_type', 'title', 'summary', 'keywords', 'category', 'content_type', 'embedding', 'embedding_model', 'content_hash', 'status', 'token_count', 'indexed_at', 'updated_at' );
 
 	private \wpdb $db;
-
-	/** Guards the one-time-per-request schema check. */
-	private static bool $schema_checked = false;
 
 	public function __construct( ?\wpdb $db = null ) {
 		$this->db = $db ?? $GLOBALS['wpdb'];
@@ -28,8 +30,10 @@ final class KnowledgeBase {
 
 	/**
 	 * Create the KB table. Idempotent — uses dbDelta.
+	 *
+	 * @return bool Whether the table now exists with every column.
 	 */
-	public function create_table(): void {
+	public function create_table(): bool {
 		$table   = $this->table();
 		$charset = $this->db->get_charset_collate();
 
@@ -57,43 +61,17 @@ final class KnowledgeBase {
 			KEY content_hash (content_hash)
 		) {$charset};";
 
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $sql );
+		return Schema::create_table( $this->db, $table, $sql, self::COLUMNS );
 	}
 
-	/**
-	 * Ensure the table has every column this version expects.
-	 *
-	 * dbDelta on activation covers fresh installs; this self-heals installs
-	 * that were created before a column was added. Runs at most once per request.
-	 */
-	public function ensure_schema(): void {
-		if ( self::$schema_checked ) {
-			return;
-		}
-		self::$schema_checked = true;
+	/** Creates the table, or adds columns that a table from an older version lacks. */
+	public static function ensure_schema( bool $force = false ): bool {
+		return Schema::ensure( self::SCHEMA_OPTION, self::SCHEMA_VERSION, array( new self(), 'create_table' ), $force );
+	}
 
-		if ( ! $this->table_exists() ) {
-			return;
-		}
-
-		$table = $this->table();
-
-		$columns = array(
-			'content_type'    => "ADD COLUMN content_type VARCHAR(50) NOT NULL DEFAULT '' AFTER category",
-			'embedding'       => 'ADD COLUMN embedding LONGTEXT NULL AFTER content_type',
-			'embedding_model' => "ADD COLUMN embedding_model VARCHAR(100) NOT NULL DEFAULT '' AFTER embedding",
-		);
-
-		foreach ( $columns as $name => $ddl ) {
-			$exists = $this->db->get_var(
-				$this->db->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", $name ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			);
-			if ( $name !== $exists ) {
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$this->db->query( "ALTER TABLE {$table} {$ddl}" );
-			}
-		}
+	/** Whether the table exists at the current schema version, so nothing queries a missing table or column. */
+	public function is_ready(): bool {
+		return Schema::is_current( self::SCHEMA_OPTION, self::SCHEMA_VERSION );
 	}
 
 	/**
@@ -102,8 +80,9 @@ final class KnowledgeBase {
 	 * @param array{post_id:int, post_type:string, title:string, summary:string, keywords:string, category:string, content_type?:string, content_hash:string, token_count:int} $data
 	 */
 	public function upsert( array $data ): bool {
-		$this->ensure_schema();
-
+		if ( ! $this->is_ready() ) {
+			return false;
+		}
 		$table = $this->table();
 		$now   = current_time( 'mysql', true );
 
@@ -161,6 +140,9 @@ final class KnowledgeBase {
 	 * @return array<string, mixed>|null
 	 */
 	public function get_by_post_id( int $post_id ): ?array {
+		if ( ! $this->is_ready() ) {
+			return null;
+		}
 		$table = $this->table();
 		$row   = $this->db->get_row(
 			$this->db->prepare( "SELECT * FROM {$table} WHERE post_id = %d", $post_id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -174,6 +156,9 @@ final class KnowledgeBase {
 	 * Delete a KB entry by post_id.
 	 */
 	public function delete_by_post_id( int $post_id ): bool {
+		if ( ! $this->is_ready() ) {
+			return false;
+		}
 		$table  = $this->table();
 		$result = $this->db->delete( $table, array( 'post_id' => $post_id ), array( '%d' ) );
 
@@ -190,8 +175,12 @@ final class KnowledgeBase {
 	 * @return array{items: array<int, array<string, mixed>>, total: int}
 	 */
 	public function get_all( int $page = 1, int $per_page = 20, string $search = '', string $post_type = '', string $content_type = '' ): array {
-		$this->ensure_schema();
-
+		if ( ! $this->is_ready() ) {
+			return array(
+				'items' => array(),
+				'total' => 0,
+			);
+		}
 		$table  = $this->table();
 		$offset = max( 0, ( $page - 1 ) * $per_page );
 
@@ -244,8 +233,16 @@ final class KnowledgeBase {
 	 * @return array{total:int, indexed:int, pending:int, post_types:array<string,int>, content_types:array<string,int>, last_indexed:string|null}
 	 */
 	public function get_stats(): array {
-		$this->ensure_schema();
-
+		if ( ! $this->is_ready() ) {
+			return array(
+				'total'         => 0,
+				'indexed'       => 0,
+				'pending'       => 0,
+				'post_types'    => array(),
+				'content_types' => array(),
+				'last_indexed'  => null,
+			);
+		}
 		$table = $this->table();
 
 		$total   = (int) $this->db->get_var( "SELECT COUNT(*) FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -302,6 +299,9 @@ final class KnowledgeBase {
 	}
 
 	public function search( string $query, int $limit = 5 ): array {
+		if ( ! $this->is_ready() ) {
+			return array();
+		}
 		$table = $this->table();
 		$like  = '%' . $this->db->esc_like( $query ) . '%';
 
@@ -339,8 +339,9 @@ final class KnowledgeBase {
 	 * @return array{context:string, map:array<int, array{post_id:int, title:string}>}
 	 */
 	public function get_context_with_refs( int $max_entries = 40, int $max_chars = 12000 ): array {
-		$this->ensure_schema();
-
+		if ( ! $this->is_ready() ) {
+			return $this->build_context_refs( array(), $max_chars );
+		}
 		$table   = $this->table();
 		$entries = $this->db->get_results(
 			$this->db->prepare(
@@ -408,8 +409,9 @@ final class KnowledgeBase {
 	 * @param array<int, float> $vector
 	 */
 	public function update_embedding( int $post_id, array $vector, string $model ): bool {
-		$this->ensure_schema();
-
+		if ( ! $this->is_ready() ) {
+			return false;
+		}
 		$result = $this->db->update(
 			$this->table(),
 			array(
@@ -428,7 +430,9 @@ final class KnowledgeBase {
 	 * How many indexed entries already carry an embedding for the given model.
 	 */
 	public function count_with_embeddings( string $model = '' ): int {
-		$this->ensure_schema();
+		if ( ! $this->is_ready() ) {
+			return 0;
+		}
 		$table = $this->table();
 
 		if ( '' !== $model ) {
@@ -451,7 +455,9 @@ final class KnowledgeBase {
 	 * @return array<int, array<string, mixed>> Each row includes a decoded 'vector'.
 	 */
 	public function get_vectors( string $model = '', int $limit = 2000 ): array {
-		$this->ensure_schema();
+		if ( ! $this->is_ready() ) {
+			return array();
+		}
 		$table = $this->table();
 
 		$where = "status = 'indexed' AND embedding IS NOT NULL AND embedding <> '' " . $this->public_posts_clause();
@@ -490,6 +496,9 @@ final class KnowledgeBase {
 	 * Get all indexed summaries as a compact context string for AI prompts.
 	 */
 	public function get_context_for_ai( int $max_entries = 50, int $max_chars = 12000 ): string {
+		if ( ! $this->is_ready() ) {
+			return '';
+		}
 		$table   = $this->table();
 		$entries = $this->db->get_results(
 			$this->db->prepare(
@@ -525,6 +534,9 @@ final class KnowledgeBase {
 	 * Truncate all KB entries (full re-index).
 	 */
 	public function truncate(): void {
+		if ( ! $this->is_ready() ) {
+			return;
+		}
 		$table = $this->table();
 		$this->db->query( "TRUNCATE TABLE {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		\WSAISA\Content\KbCache::bump_version();

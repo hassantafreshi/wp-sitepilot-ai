@@ -33,6 +33,8 @@ delete_option( 'wsaisa_voice_usage_log' );
 delete_option( 'wsaisa_health_diagnostics' );
 // Diagnostics stamp written by the 1.0.4 Connections page, orphaned since Health replaced it.
 delete_option( 'wsaisa_last_diagnostics' );
+delete_option( 'wsaisa_kb_schema' );
+delete_option( 'wsaisa_chats_schema' );
 delete_option( 'wsaisa_handoff_inbox_schema' );
 delete_option( 'wsaisa_widget_chat_schema' );
 // Marker for the sitepilot-ai → whitestudio-ai-site-assistant data migration. It

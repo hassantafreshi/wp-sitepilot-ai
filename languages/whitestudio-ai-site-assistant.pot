@@ -600,6 +600,16 @@ msgstr ""
 msgid "This provider does not publish an embeddings endpoint. "
 msgstr ""
 
+#. translators: %s: comma-separated list of database table names.
+#: includes/Admin/AdminMenu.php:215
+#, php-format
+msgid "WhiteStudio AI Site Assistant could not create or update these database tables: %s"
+msgstr ""
+
+#: includes/Admin/AdminMenu.php:219
+msgid "The features that store data in them stay empty until this is fixed. Ask your hosting provider to let the WordPress database user create and alter tables. The plugin tries again every five minutes; to try right away, deactivate it and activate it again."
+msgstr ""
+
 #: includes/Admin/AnswerConversationsPage.php:47
 #: includes/Admin/AnswerDeskHandoffPage.php:23
 #: includes/Admin/AnswerDeskVoicePage.php:19
@@ -6280,6 +6290,10 @@ msgstr ""
 
 #: includes/Content/ContentIndexer.php:364
 msgid "Content indexed successfully."
+msgstr ""
+
+#: includes/Content/ContentIndexer.php:268
+msgid "The Knowledge Base table is missing from the database, so nothing can be indexed. The Plugins screen explains how to fix it."
 msgstr ""
 
 #: includes/Content/ContentStudioReadModel.php:120
