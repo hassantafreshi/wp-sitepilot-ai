@@ -1081,6 +1081,8 @@ final class SettingsPage {
 		$requires = (string) ( $card['requires'] ?? '' );
 		$on       = ! empty( $card['on'] );
 		$id       = (string) $card['id'];
+		// WordPress answers a person who may not install plugins with an error page.
+		$can_install = current_user_can( 'install_plugins' );
 		if ( $core ) {
 			$state = __( 'Always on', 'whitestudio-ai-site-assistant' );
 		} elseif ( '' !== $requires ) {
@@ -1104,7 +1106,7 @@ final class SettingsPage {
 						<?php echo wp_kses( Ui::icon( 'triangle', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						<?php
 						/* translators: %s: required plugin name. */
-						echo esc_html( sprintf( __( '%s is not active on this site', 'whitestudio-ai-site-assistant' ), $requires ) );
+						echo esc_html( sprintf( __( '%s is not active on this site', 'whitestudio-ai-site-assistant' ), $requires ) . ( $can_install ? '' : '. ' . Ui::plugin_manager_note( $requires ) ) );
 						?>
 					</div>
 				<?php endif; ?>
@@ -1118,14 +1120,14 @@ final class SettingsPage {
 					</label>
 				<?php endif; ?>
 			</div>
-			<?php if ( '' !== $requires ) : ?>
+			<?php if ( '' !== $requires && $can_install ) : ?>
 				<a class="sp-wizard-btn sp-wizard-btn--outline sp-wizard-btn--sm" href="<?php echo esc_url( (string) $card['install'] ); ?>">
 					<?php
 					/* translators: %s: required plugin name. */
 					echo esc_html( sprintf( __( 'Install %s', 'whitestudio-ai-site-assistant' ), $requires ) );
 					?>
 				</a>
-			<?php elseif ( ! $core ) : ?>
+			<?php elseif ( ! $core && '' === $requires ) : ?>
 				<label class="sp-wizard-switch sp-wizard-switch--main">
 					<input type="hidden" name="<?php echo esc_attr( (string) $card['field'] ); ?>" value="0" />
 					<input type="checkbox" role="switch" name="<?php echo esc_attr( (string) $card['field'] ); ?>" value="1" aria-labelledby="sp-setup-int-<?php echo esc_attr( $id ); ?>" data-sp-integration-switch <?php checked( $on ); ?> />

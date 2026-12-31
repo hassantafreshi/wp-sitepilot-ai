@@ -344,11 +344,11 @@ final class CopilotPage {
 					</div>
 					<div class="sp-stack sp-stack--md">
 						<div><span class="sp-label"><?php esc_html_e( 'Content type', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-type></p></div>
-						<div><span class="sp-label"><?php esc_html_e( 'Title', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-title></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Title', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-title dir="auto"></p></div>
 						<div><span class="sp-label"><?php esc_html_e( 'URL slug', 'whitestudio-ai-site-assistant' ); ?></span><p class="sp-mono" data-content-slug></p></div>
-						<div><span class="sp-label"><?php esc_html_e( 'Excerpt', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-excerpt></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Excerpt', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-excerpt dir="auto"></p></div>
 						<div data-content-meta-block>
-							<span class="sp-label"><?php esc_html_e( 'Meta description', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-meta></p>
+							<span class="sp-label"><?php esc_html_e( 'Meta description', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-meta dir="auto"></p>
 							<p class="sp-help sp-help--12" data-content-meta-note>
 								<?php
 								printf(
@@ -359,9 +359,9 @@ final class CopilotPage {
 								?>
 							</p>
 						</div>
-						<div><span class="sp-label"><?php esc_html_e( 'Body', 'whitestudio-ai-site-assistant' ); ?></span><div class="sp-content-preview" data-content-body></div></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Body', 'whitestudio-ai-site-assistant' ); ?></span><div class="sp-content-preview" data-content-body dir="auto"></div></div>
 						<div><span class="sp-label"><?php esc_html_e( 'Risk level', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-risk></p></div>
-						<div><span class="sp-label"><?php esc_html_e( 'Note from the AI', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-notes></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Note from the AI', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-notes dir="auto"></p></div>
 					</div>
 					<div class="sp-btn-group sp-content-review__actions"><button type="button" class="sp-btn" data-content-approve><?php esc_html_e( 'Approve & create draft', 'whitestudio-ai-site-assistant' ); ?></button><button type="button" class="sp-btn sp-btn--ghost" data-content-restart><?php esc_html_e( 'Start over', 'whitestudio-ai-site-assistant' ); ?></button></div>
 					<span class="sp-help sp-help--12 sp-content-review__status" data-content-review-status role="status" aria-live="polite"></span>
@@ -369,13 +369,13 @@ final class CopilotPage {
 
 				<div class="sp-card sp-card--ok sp-content-result" data-content-result hidden></div>
 
-				<section class="sp-content-recent" data-content-recent aria-labelledby="wsaisa-content-recent-heading">
+				<section class="sp-content-recent" data-content-recent aria-labelledby="wsaisa-content-recent-heading"<?php echo $has_drafts ? '' : ' hidden'; ?>>
 					<h2 class="sp-content-recent__heading" id="wsaisa-content-recent-heading"><?php esc_html_e( 'Recent drafts', 'whitestudio-ai-site-assistant' ); ?></h2>
 					<div data-content-recent-list>
 					<?php foreach ( $drafts as $draft ) : ?>
 						<div class="sp-content-recent__row" data-content-recent-row>
 							<div class="sp-content-recent__main">
-								<div class="sp-content-recent__title"><?php echo esc_html( $draft['title'] ); ?></div>
+								<div class="sp-content-recent__title" dir="auto"><?php echo esc_html( $draft['title'] ); ?></div>
 								<div class="sp-content-recent__meta"><?php echo esc_html( $draft['kind'] . ' · ' . $draft['when'] ); ?></div>
 							</div>
 							<span class="sp-content-recent__state sp-content-recent__state--<?php echo esc_attr( $draft['tone'] ); ?>"><?php echo esc_html( $draft['state'] ); ?></span>

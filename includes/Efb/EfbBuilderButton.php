@@ -39,7 +39,8 @@ final class EfbBuilderButton {
 		}
 
 		wp_enqueue_style( 'wsaisa-efb', WSAISA_URL . 'assets/admin/efb-copilot.css', array(), WSAISA_VERSION );
-		wp_enqueue_script( 'wsaisa-efb', WSAISA_URL . 'assets/admin/efb-copilot.js', array(), WSAISA_VERSION, true );
+		AdminMenu::enqueue_shell();
+		wp_enqueue_script( 'wsaisa-efb', WSAISA_URL . 'assets/admin/efb-copilot.js', array( 'wsaisa-shell' ), WSAISA_VERSION, true );
 
 		wp_localize_script(
 			'wsaisa-efb',
@@ -105,7 +106,6 @@ final class EfbBuilderButton {
 					// Results, notes and fallbacks the Copilot builds in the browser (T03).
 					'invalidResponse'                => __( 'Invalid server response.', 'whitestudio-ai-site-assistant' ),
 					'genericError'                   => __( 'Sorry, something went wrong.', 'whitestudio-ai-site-assistant' ),
-					'sessionExpired'                 => __( 'Your session on this page has expired. Copy your message, then reload the page and sign in again if WordPress asks you to.', 'whitestudio-ai-site-assistant' ),
 					'requestFailed'                  => __( 'The request could not be completed.', 'whitestudio-ai-site-assistant' ),
 					'createFailed'                   => __( 'The form could not be created. Please try again.', 'whitestudio-ai-site-assistant' ),
 					'openFormFirst'                  => __( 'Open a form in the editor first (create one here, or open Easy Form Builder → Forms and edit a form), then ask me to change it.', 'whitestudio-ai-site-assistant' ),

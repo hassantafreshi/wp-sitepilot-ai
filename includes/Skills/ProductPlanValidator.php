@@ -4,6 +4,7 @@ namespace WSAISA\Skills;
 
 defined( 'ABSPATH' ) || exit;
 
+use WSAISA\Support\HandoffContact;
 use WSAISA\Support\Text;
 
 /**
@@ -234,13 +235,18 @@ final class ProductPlanValidator {
 		return null === $value || '' === $value || ( is_scalar( $value ) && ! is_bool( $value ) && $this->price->is_canonical( (string) $value ) );
 	}
 
+	/** A number in Persian or Arabic digits and separators as PHP reads it: ٬ stands between thousands and ٫ is the decimal sign. */
+	private static function latin_number( string $text ): string {
+		return str_replace( '٫', '.', (string) preg_replace( '/(?<=[0-9])٬(?=[0-9]{3}(?![0-9]))/u', '', HandoffContact::latin_digits( $text ) ) );
+	}
+
 	/**
 	 * A whole number of units, also when the AI wrote it as text; null when it is not one.
 	 *
 	 * @param mixed $value
 	 */
 	private function quantity( $value ): ?int {
-		return 1 === preg_match( '/^([0-9]{1,9})(?:\.0+)?$/', trim( AiValue::text( $value ) ), $match ) ? (int) $match[1] : null;
+		return 1 === preg_match( '/^([0-9]{1,9})(?:\.0+)?$/', trim( self::latin_number( AiValue::text( $value ) ) ), $match ) ? (int) $match[1] : null;
 	}
 
 	/**
@@ -248,6 +254,7 @@ final class ProductPlanValidator {
 	 * "500 g" and read it in its own unit. "1,500" is left out: it can mean 1500 or 1.5.
 	 */
 	private function weight( string $raw ): string {
+		$raw = self::latin_number( $raw );
 		if ( 1 !== preg_match( '/^([0-9]+(?:[.,][0-9]+)?)\s*(\p{L}*)\.?$/u', trim( $raw ), $match ) || 1 === preg_match( '/^[1-9][0-9]{0,2},[0-9]{3}$/', $match[1] ) ) {
 			return '';
 		}

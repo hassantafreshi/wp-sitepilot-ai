@@ -150,7 +150,7 @@ final class EfbEditionTest extends TestCase {
 		$add  = static fn( string $label, string $type = 'text', string $ref = '' ): array => array( 'op' => 'add_field', 'step_ref' => $ref, 'field' => array( 'type' => $type, 'label' => $label ) );
 		$step = static fn( string $label, string $ref ): array => array( 'op' => 'add_step', 'label' => $label, 'step_ref' => $ref );
 		$read = static fn( array $ops ): array => array_map(
-			static fn( array $op ): string => ( $op['label'] ?? $op['target'] ?? $op['field']['label'] ) . ( isset( $op['replaces'] ) ? '<' . implode( ',', $op['replaces'] ) : '' ),
+			static fn( array $op ): string => ( $op['label'] ?? $op['target'] ?? $op['field']['label'] ) . ( isset( $op['replaces'] ) ? '<' . implode( ',', $op['replaces'] ) : '' ) . ( empty( $op['beside'] ) ? '' : '~' ),
 			$ops
 		);
 
@@ -160,7 +160,18 @@ final class EfbEditionTest extends TestCase {
 			'two at once'                      => array( array( 'C<A', 'D<B' ), array( $rm( 'A' ), $rm( 'B' ), $add( 'C' ), $add( 'D' ) ) ),
 			'one after the other'              => array( array( 'C<A', 'D<B' ), array( $rm( 'A' ), $add( 'C' ), $rm( 'B' ), $add( 'D' ) ) ),
 			'two become one'                   => array( array( 'C<A,B' ), array( $rm( 'A' ), $rm( 'B' ), $add( 'C' ) ) ),
-			'next to an extra field'           => array( array( 'Extra', 'C<A' ), array( $add( 'Extra' ), $rm( 'A' ), $add( 'C' ) ) ),
+			'a split, removal first'           => array( array( 'First<A', 'Last~' ), array( $rm( 'A' ), $add( 'First' ), $add( 'Last' ) ) ),
+			'a split, removal last'            => array( array( 'First<A', 'Last~' ), array( $add( 'First' ), $add( 'Last' ), $rm( 'A' ) ) ),
+			'a split, removal between'         => array( array( 'First<A', 'Last~' ), array( $add( 'First' ), $rm( 'A' ), $add( 'Last' ) ) ),
+			'a split in three'                 => array( array( 'C<A', 'D~', 'E~' ), array( $add( 'C' ), $add( 'D' ), $rm( 'A' ), $add( 'E' ) ) ),
+			'two splits, removals last'        => array( array( 'C<A', 'D~', 'E<B', 'F~' ), array( $add( 'C' ), $add( 'D' ), $rm( 'A' ), $add( 'E' ), $add( 'F' ), $rm( 'B' ) ) ),
+			'two splits, removals first'       => array( array( 'C<A', 'D~', 'E<B', 'F~' ), array( $rm( 'A' ), $add( 'C' ), $add( 'D' ), $rm( 'B' ), $add( 'E' ), $add( 'F' ) ) ),
+			'other changes in between'         => array( array( 'First<A', 'First', 'Last~', 'B' ), array( $add( 'First' ), array( 'op' => 'set_field', 'target' => 'First', 'prop' => 'required', 'value' => true ), $add( 'Last' ), array( 'op' => 'set_field', 'target' => 'B', 'prop' => 'required', 'value' => true ), $rm( 'A' ) ) ),
+			'next to an extra field'           => array( array( 'Extra', 'C<A', 'D<B' ), array( $add( 'Extra' ), $rm( 'A' ), $rm( 'B' ), $add( 'C' ), $add( 'D' ) ) ),
+			'a split before a new step'        => array( array( 'First<A', 'Last~', 'S', 'City' ), array( $add( 'First' ), $add( 'Last' ), $step( 'S', 's' ), $add( 'City', 'text', 's' ), $rm( 'A' ) ) ),
+			'a split after a new step'         => array( array( 'S', 'City', 'First<A', 'Last~' ), array( $step( 'S', 's' ), $add( 'City', 'text', 's' ), $rm( 'A' ), $add( 'First' ), $add( 'Last' ) ) ),
+			'a new step without a reference'   => array( array( 'S', 'City', 'Zip', 'C<A' ), array( $step( 'S', '' ), $add( 'City' ), $add( 'Zip' ), $rm( 'A' ), $add( 'C' ) ) ),
+			'a new step after the split'       => array( array( 'First<A', 'Last~', 'S', 'City' ), array( $rm( 'A' ), $add( 'First' ), $add( 'Last' ), $step( 'S', '' ), $add( 'City' ) ) ),
 			'a removal after a replacement'    => array( array( 'C<A', 'B' ), array( $rm( 'A' ), $add( 'C' ), $rm( 'B' ) ) ),
 			'a step sent as a field between'   => array( array( 'C<A' ), array( $rm( 'A' ), $add( 'Step', 'step' ), $add( 'C' ) ) ),
 			'the field without a step first'   => array( array( 'S', 'City', 'C<A' ), array( $step( 'S', 's' ), $rm( 'A' ), $add( 'City', 'text', 's' ), $add( 'C' ) ) ),
@@ -175,6 +186,26 @@ final class EfbEditionTest extends TestCase {
 			$this->assertSame( array( 'set_form_name' ), array_column( $result['ops'], 'op' ) );
 			$this->assertSame( array( 'op' => 'remove_field', 'reason' => 'replacement_refused', 'target' => 'Old' ), $result['dropped'][1] );
 		}
+		// The new fields of one split stay together in every order, also with a new step among the operations.
+		$ops = array( $rm( 'A' ), $add( 'First' ), $add( 'Last' ), array( 'op' => 'set_form_name', 'value' => 'X' ), $step( 'S', 's' ), $add( 'City', 'text', 's' ) );
+		foreach ( range( 0, 6 ** 6 - 1 ) as $n ) {
+			$order = array_map( 'intval', str_split( str_pad( base_convert( (string) $n, 10, 6 ), 6, '0', STR_PAD_LEFT ) ) );
+			if ( 6 !== count( array_unique( $order ) ) ) {
+				continue;
+			}
+			$split = array();
+			foreach ( $this->validate( array_map( static fn( int $i ): array => $ops[ $i ], $order ), 1 )['ops'] as $op ) {
+				if ( in_array( $op['field']['label'] ?? '', array( 'First', 'Last' ), true ) ) {
+					$split[] = array( $op['replaces'] ?? array(), ! empty( $op['beside'] ), $op['step_ref'] ?? '' );
+				}
+			}
+			$this->assertSame( array( array( array( 'A' ), false, '' ), array( array(), true, '' ) ), $split, implode( ',', $order ) );
+		}
+
+		// Without the field that takes the old place there is nothing to stand beside.
+		$split = $this->validate( array( $add( 'New', 'esign' ), $add( 'Other' ), $rm( 'Old' ) ), 2 );
+		$this->assertSame( array( 'Other' ), $read( $split['ops'] ) );
+		$this->assertSame( 'replacement_refused', $split['dropped'][1]['reason'] );
 		$partly = $this->validate( array( $rm( 'A' ), $rm( 'B' ), $add( 'C' ), $add( 'D', 'esign' ) ), 2 );
 		$this->assertSame( array( 'C<A' ), $read( $partly['ops'] ) );
 		$this->assertSame( 'B', $partly['dropped'][1]['target'] );

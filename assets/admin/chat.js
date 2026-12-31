@@ -58,7 +58,7 @@
 		}
 		return fetch( url, init ).then( function ( r ) {
 			return r.json().catch( function () { return {}; } ).then( function ( d ) {
-				return { status: r.status, data: d || {} };
+				return { status: r.status, data: window.WSAISAShell.session( d || {} ) };
 			} );
 		} );
 	}
@@ -295,7 +295,7 @@
 		if ( extra.clarify && extra.clarify.length ) {
 			var choices = el( 'div', { class: 'sp-msg__choices' } );
 			extra.clarify.forEach( function ( option ) {
-				var choice = el( 'button', { type: 'button', class: 'sp-chat__chip', text: String( option ) } );
+				var choice = el( 'button', { type: 'button', class: 'sp-chat__chip', dir: 'auto', text: String( option ) } );
 				choice.addEventListener( 'click', function () { prefill( String( option ) ); } );
 				choices.appendChild( choice );
 			} );
@@ -415,7 +415,7 @@
 					errorTitle: true,
 					actions: 'usage_cap_reached' === data.code
 						? [ linkAction( conf.usageUrl, t( 'openUsage', 'Open Usage & Cost' ) ) ]
-						: [ retryButton( question ) ],
+						: ( data.expired ? [] : [ retryButton( question ) ] ),
 				} );
 			}
 			loadConversations();
@@ -522,7 +522,7 @@
 			renderConversations( Array.isArray( res.data.conversations ) ? res.data.conversations : [] );
 		} ).catch( function () {
 			list.textContent = '';
-			list.appendChild( note( t( 'listFailed', 'Could not load conversations.' ) ) );
+			list.appendChild( note( window.WSAISAShell.failure( t( 'listFailed', 'Could not load conversations.' ) ) ) );
 		} ).then( function () {
 			list.setAttribute( 'aria-busy', 'false' );
 		} );
@@ -555,7 +555,7 @@
 			} );
 		} ).catch( function () {
 			if ( token !== loadToken ) { return; }
-			addMessage( 'assistant', t( 'openFailed', 'Could not open this conversation. Please try again.' ), { tone: 'error' } );
+			addMessage( 'assistant', window.WSAISAShell.failure( t( 'openFailed', 'Could not open this conversation. Please try again.' ) ), { tone: 'error' } );
 		} );
 	}
 
@@ -593,7 +593,7 @@
 				var newButton = $( 'sp-chat-new' );
 				if ( newButton ) { newButton.focus(); }
 			} ).catch( function () {
-				toast( t( 'deleteFailed', 'Could not delete the conversation. Please try again.' ) );
+				toast( window.WSAISAShell.failure( t( 'deleteFailed', 'Could not delete the conversation. Please try again.' ) ) );
 			} );
 		} );
 	}

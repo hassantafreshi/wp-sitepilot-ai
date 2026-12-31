@@ -69,10 +69,11 @@
 
 ### اسکریپت‌ها و ترجمهٔ آن‌ها
 
-- **`shell.js`:** روی هر صفحه بار می‌شود و این API را می‌دهد:
+- **`shell.js`:** روی هر صفحه و در ویرایشگر Easy Form Builder بار می‌شود (`AdminMenu::enqueue_shell()`) و این API را می‌دهد:
   - `WSAISAShell.toast(message)`
-  - `WSAISAShell.job(...)` برای نوار کار طولانی
   - `WSAISAShell.confirm({ title, body, confirmLabel, cancelLabel, danger })`، که `Promise<boolean>` برمی‌گرداند
+  - `WSAISAShell.session(data)`: هر helper درخواست، پاسخ JSON سرور را از آن می‌گذراند. وقتی نشست کاربر پایان یافته است (`rest_cookie_invalid_nonce` یا 401)، پیام به جملهٔ مشترک `sessionExpired` عوض می‌شود. `WSAISAShell.failure(message)` همان جمله را به صفحه‌ای می‌دهد که متن خطای خودش را نشان می‌دهد.
+  - `WSAISAShell.readable(background, wanted, minimum)`: رنگ متن خوانا روی یک زمینه، همان قاعدهٔ `Settings::readable_color()`
 
   متن‌های پوسته در `WSAISAShellConfig` محلی‌سازی می‌شوند.
 - **`AdminMenu::SCREEN_SCRIPTS`:** هر slug را به فهرست `[فایل، نام شیء محلی]` نگاشت می‌کند. شیء محلی شامل `restUrl`، `nonce` (`wp_rest`)، `usage` (هشدار آستانه) و `i18n` از `script_strings()` است.

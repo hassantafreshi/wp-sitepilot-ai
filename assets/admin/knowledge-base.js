@@ -69,7 +69,7 @@
 			},
 			body: JSON.stringify( body || {} ),
 		} ).then( function ( r ) {
-			return r.json().then( function ( data ) { return { status: r.status, data: data }; } );
+			return r.json().then( function ( data ) { return { status: r.status, data: window.WSAISAShell.session( data ) }; } );
 		} ).catch( unreachable );
 	}
 
@@ -80,7 +80,7 @@
 			// WordPress honours _locale=user only for JSON requests, so server-built labels match the admin language.
 			headers: { 'X-WP-Nonce': cfg.nonce, Accept: 'application/json' },
 		} ).then( function ( r ) {
-			return r.json().then( function ( data ) { return { status: r.status, data: data }; } );
+			return r.json().then( function ( data ) { return { status: r.status, data: window.WSAISAShell.session( data ) }; } );
 		} ).catch( unreachable );
 	}
 
@@ -145,6 +145,18 @@
 		} );
 	}
 
+	/** The buttons that start a pass stand below a long list; its progress and a refusal are shown above that list. */
+	function revealProgress() {
+		var progress = $( 'sp-kb-progress' );
+		if ( ! progress ) { return; }
+		progress.setAttribute( 'tabindex', '-1' );
+		progress.focus( { preventScroll: true } );
+		progress.scrollIntoView( {
+			block: 'center',
+			behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth',
+		} );
+	}
+
 	/* ── Indexing Flow ── */
 	function startIndexing( fullReindex, filters, resume ) {
 		if ( indexing ) { return; }
@@ -185,6 +197,7 @@
 		}
 
 		setProgress( resuming ? latestPercent : 0, resuming ? t( 'resuming' ) : randomAiMsg() );
+		revealProgress();
 
 		var chain = Promise.resolve();
 
@@ -333,7 +346,7 @@
 		var box = el( 'div', { class: 'sp-kb-load-error', role: 'alert', 'data-sp-kb-list-error': '' } );
 		box.appendChild( el( 'span', { class: 'sp-kb-load-error__icon', 'aria-hidden': 'true', html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 8v5M12 17h.01M10.3 3.9 2.5 17.4a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>' } ) );
 		box.appendChild( el( 'p', { class: 'sp-kb-load-error__title', text: t( 'listFailed', 'The list could not be loaded' ) } ) );
-		box.appendChild( el( 'p', { class: 'sp-kb-load-error__text', text: t( 'listFailedBody', 'The request to your site failed. Nothing was removed from the index.' ) } ) );
+		box.appendChild( el( 'p', { class: 'sp-kb-load-error__text', text: window.WSAISAShell.failure( t( 'listFailedBody', 'The request to your site failed. Nothing was removed from the index.' ) ) } ) );
 		var retry = el( 'button', { type: 'button', class: 'sp-btn sp-btn--r8 sp-kb-load-error__retry', 'data-sp-kb-list-retry': '', text: t( 'tryAgain', 'Try again' ) } );
 		retry.addEventListener( 'click', function () { loadTable( currentPage ); } );
 		box.appendChild( retry );
@@ -755,7 +768,10 @@
 			renderAnswers( res.data.items || [] );
 		} ).catch( function () {
 			var error = section.querySelector( '[data-sp-kb-answers-error]' );
-			if ( error ) { error.hidden = false; }
+			if ( error ) {
+				error.textContent = window.WSAISAShell.failure( error.textContent );
+				error.hidden = false;
+			}
 		} );
 	}
 
@@ -842,7 +858,7 @@
 					return loadAnswers().then( function () { focusAnswer( '' ); } );
 				} ).catch( function () {
 					del.disabled = false;
-					toast( t( 'deleteFailed', 'Could not delete the saved answer. Please try again.' ) );
+					toast( window.WSAISAShell.failure( t( 'deleteFailed', 'Could not delete the saved answer. Please try again.' ) ) );
 				} );
 			} );
 		} );

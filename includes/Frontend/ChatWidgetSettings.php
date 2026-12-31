@@ -70,9 +70,8 @@ final class ChatWidgetSettings {
 
 		$brand         = sanitize_hex_color( (string) ( $w['color'] ?? '' ) ) ?: '#202a8d';
 		$theme         = 'dark' === ( $w['theme'] ?? 'light' ) ? 'dark' : 'light';
-		$derived       = Settings::widget_derived_colors( $brand, $theme );
 		$custom        = ! empty( $w['custom_colors'] );
-		$colors        = $custom ? array_merge( $derived, (array) ( $w['colors'] ?? array() ) ) : $derived;
+		$colors        = Settings::widget_colors( $w );
 		$icons         = (array) ( $w['icons'] ?? array() );
 		$position      = array_key_exists( (string) ( $w['position'] ?? '' ), self::POSITIONS ) ? (string) $w['position'] : 'bottom-right';
 		$recording     = ! empty( $w['conversation_logging_enabled'] );
@@ -611,8 +610,9 @@ final class ChatWidgetSettings {
 	 * @param array<string, mixed>  $icons
 	 */
 	private function preview( array $w, array $colors, array $icons, string $position, string $theme, bool $recording, int $bubble_radius ): void {
+		$text  = Settings::widget_text_colors( $colors, $theme );
 		$style = sprintf(
-			'--wc-panel:%s;--wc-msgs:%s;--wc-border:%s;--wc-ai-bg:%s;--wc-ai-text:%s;--wc-user:%s;--wc-send:%s;--wc-handoff:%s;--wc-bubble:%s;--wc-input:%s;--wc-head-from:%s;--wc-head-to:%s;--wc-mic:%s;--wc-muted:%s;--wp-radius:%dpx;--wp-msg-radius:%dpx;--wp-bubble-radius:%dpx',
+			'--wc-panel:%s;--wc-msgs:%s;--wc-border:%s;--wc-ai-bg:%s;--wc-ai-text:%s;--wc-user:%s;--wc-send:%s;--wc-handoff:%s;--wc-bubble:%s;--wc-input:%s;--wc-head-from:%s;--wc-head-to:%s;--wc-mic:%s;--wc-muted:%s;--wc-input-text:%s;--wc-user-text:%s;--wc-handoff-text:%s;--wp-radius:%dpx;--wp-msg-radius:%dpx;--wp-bubble-radius:%dpx',
 			esc_attr( $colors['panel'] ),
 			esc_attr( $colors['msgs'] ),
 			esc_attr( $colors['border'] ),
@@ -625,8 +625,12 @@ final class ChatWidgetSettings {
 			esc_attr( $colors['input'] ),
 			esc_attr( $colors['head_from'] ),
 			esc_attr( $colors['head_to'] ),
-			'dark' === $theme ? '#374151' : '#ffffff',
-			'dark' === $theme ? '#9ca3af' : '#6b7280',
+			'#ffffff' === Settings::readable_color( $colors['msgs'], array() ) ? '#374151' : '#ffffff',
+			esc_attr( $text['msgs_secondary'] ),
+			esc_attr( $text['input_secondary'] ),
+			esc_attr( $text['user_text'] ),
+			// The button stands for the owner's colour, but the preview must show it: like the widget, light on a dark background.
+			esc_attr( Settings::readable_color( $colors['msgs'], array( $colors['handoff'], '#e5e7eb' ), 3 ) ),
 			(int) $w['panel_radius'],
 			(int) $w['msg_radius'],
 			$bubble_radius

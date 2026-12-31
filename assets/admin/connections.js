@@ -151,7 +151,7 @@
 		} ).then( function ( response ) {
 			return response.json().catch( function () {
 				return {};
-			} ).then( function ( data ) {
+			} ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data || ! data.ok || ! data.report ) {
 					var error = new Error( ( data && data.message ) || t( 'failed', 'Health checks could not be completed. Please try again.' ) );
 					error.data = data;

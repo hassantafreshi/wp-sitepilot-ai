@@ -125,7 +125,7 @@
 
 	function responseData( response ) {
 		return response.json().catch( function () { return {}; } ).then( function ( data ) {
-			return { ok: response.ok, data: data };
+			return { ok: response.ok, data: window.WSAISAShell.session( data ) };
 		} );
 	}
 
@@ -136,7 +136,7 @@
 	function kvRow( key, value, valueNode ) {
 		return h( 'div', { class: 'sp-kv__row' }, [
 			h( 'span', { class: 'sp-kv__k', text: key } ),
-			valueNode || h( 'span', { class: 'sp-kv__v', text: value } )
+			valueNode || h( 'span', { class: 'sp-kv__v' }, [ h( 'bdi', { text: value } ) ] )
 		] );
 	}
 
@@ -273,7 +273,7 @@
 			if ( ! row[1] ) { return; }
 			col.appendChild( card( 'sp-card--16 sp-card--flat', [
 				h( 'h3', { class: 'sp-h3', text: t( row[0] ) } ),
-				h( 'p', { class: 'sp-help', text: row[1] } )
+				h( 'p', { class: 'sp-help', dir: 'auto', text: row[1] } )
 			] ) );
 		} );
 
@@ -301,8 +301,8 @@
 		var form = h( 'form', { class: 'sp-preview__form', onsubmit: 'return false' } );
 		form.addEventListener( 'submit', function ( e ) { e.preventDefault(); } );
 		form.appendChild( h( 'div', {}, [
-			h( 'h3', { class: 'sp-preview__title', text: plan.title || '' } ),
-			plan.description ? h( 'p', { class: 'sp-preview__lede', text: plan.description } ) : null
+			h( 'h3', { class: 'sp-preview__title', dir: 'auto', text: plan.title || '' } ),
+			plan.description ? h( 'p', { class: 'sp-preview__lede', dir: 'auto', text: plan.description } ) : null
 		] ) );
 
 		( plan.fields || [] ).forEach( function ( field, index ) { form.appendChild( previewField( field, index ) ); } );
@@ -333,7 +333,7 @@
 			options.forEach( function ( option, i ) {
 				control.appendChild( h( 'label', { class: 'sp-check' }, [
 					h( 'input', { type: field.type, name: id, id: id + '-' + i, disabled: true } ),
-					h( 'span', { text: option } )
+					h( 'bdi', { text: option } )
 				] ) );
 			} );
 		} else {
@@ -343,7 +343,7 @@
 
 		return h( choice ? 'div' : 'label', { class: 'sp-preview__field', for: choice ? null : id }, [
 			h( 'span', { class: 'sp-preview__label' }, [
-				h( 'span', { text: field.label || '' } ),
+				h( 'bdi', { text: field.label || '' } ),
 				field.required ? h( 'span', { class: 'sp-preview__req', text: ' *' } ) : null
 			] ),
 			control
@@ -358,7 +358,7 @@
 			}
 			return h( 'div', { class: 'sp-fieldspec' }, [
 				h( 'div', { class: 'sp-fieldspec__head' }, [
-					h( 'span', { class: 'sp-fieldspec__name', text: field.label || '' } ),
+					h( 'span', { class: 'sp-fieldspec__name', dir: 'auto', text: field.label || '' } ),
 					h( 'span', { class: field.required ? 'sp-tag sp-tag--err' : 'sp-tag sp-tag--off', text: field.required ? t( 'required' ) : t( 'optional' ) } )
 				] ),
 				h( 'div', { class: 'sp-fieldspec__meta' }, meta )

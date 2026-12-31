@@ -80,6 +80,20 @@ try {
 		);
 	}
 
+	// WordPress answers a person without the capability with an error page, so there is a sentence instead of a link.
+	$no_plugins = static fn( array $caps ): array => array_merge( $caps, array( 'install_plugins' => false, 'activate_plugins' => false ) );
+	add_filter( 'wsaisa_efb_available', '__return_false' );
+	$may_install = $render();
+	add_filter( 'user_has_cap', $no_plugins );
+	$may_not = $render();
+	remove_filter( 'user_has_cap', $no_plugins );
+	remove_filter( 'wsaisa_efb_available', '__return_false' );
+	$check(
+		1 === preg_match( '/plugin-install\.php|plugins\.php/', $may_install ) && ! str_contains( $may_install, 'data-sp-efb-no-install' )
+		&& 0 === preg_match( '/plugin-install\.php|plugins\.php/', $may_not ) && str_contains( $may_not, 'data-sp-efb-no-install' ) && str_contains( $may_not, 'Ask the person who manages the plugins of this site' ),
+		'Only a person who may install or activate plugins gets the button for it; anybody else reads who can do it'
+	);
+
 	if ( $ready ) {
 		Settings::update( array( 'efb_copilot_enabled' => false ) );
 		$off = $render();

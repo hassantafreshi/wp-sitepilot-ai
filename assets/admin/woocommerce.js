@@ -47,7 +47,7 @@
 		} ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
 				data.httpStatus = response.status;
-				return data;
+				return window.WSAISAShell.session( data );
 			} );
 		} );
 	}
@@ -125,10 +125,10 @@
 		if ( ! review || ! summary || ! fields ) { return; }
 
 		clear( summary );
-		appendText( summary, 'h3', 'sp-store-proposal__name', plan.name || '' );
-		if ( plan.short_description ) { appendText( summary, 'p', 'sp-store-proposal__short', readableText( plan.short_description ) ); }
-		if ( plan.description ) { appendText( summary, 'p', 'sp-store-proposal__body', readableText( plan.description ) ); }
-		( data.warnings || [] ).forEach( function ( warning ) { appendText( summary, 'p', 'sp-store-proposal__warning', warning ); } );
+		appendText( summary, 'h3', 'sp-store-proposal__name', plan.name || '' ).dir = 'auto';
+		if ( plan.short_description ) { appendText( summary, 'p', 'sp-store-proposal__short', readableText( plan.short_description ) ).dir = 'auto'; }
+		if ( plan.description ) { appendText( summary, 'p', 'sp-store-proposal__body', readableText( plan.description ) ).dir = 'auto'; }
+		( data.warnings || [] ).forEach( function ( warning ) { appendText( summary, 'p', 'sp-store-proposal__warning', warning ).dir = 'auto'; } );
 
 		clear( fields );
 		field( fields, 'type', plan.type || 'simple', t( 'note_simple', 'Simple product' ) );
@@ -296,7 +296,7 @@
 			if ( status ) { status.textContent = t( 'settings_saved', 'Store Assistant settings saved.' ); status.className = 'sp-status-text is-ok'; }
 		} ).catch( function () {
 			applySettings( previous );
-			if ( status ) { status.textContent = t( 'settings_failed', 'The Store Assistant settings could not be saved.' ); status.className = 'sp-status-text is-err'; }
+			if ( status ) { status.textContent = window.WSAISAShell.failure( t( 'settings_failed', 'The Store Assistant settings could not be saved.' ) ); status.className = 'sp-status-text is-err'; }
 		} ).finally( function () { setSettingsBusy( false ); } );
 	}
 

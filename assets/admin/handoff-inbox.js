@@ -70,7 +70,7 @@
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
 			body: JSON.stringify( body || {} ),
 		} ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( result ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( result ) {
 				if ( ! response.ok || ! result.ok ) { throw new Error( result.message || '' ); }
 				return result;
 			} );
@@ -333,7 +333,7 @@
 	function finishSaving( id, saved, failedKey, failedFallback ) {
 		saving = false;
 		if ( id !== openId ) { return; }
-		field( 'saving' ).textContent = saved ? '' : t( failedKey, failedFallback );
+		field( 'saving' ).textContent = saved ? '' : window.WSAISAShell.failure( t( failedKey, failedFallback ) );
 		renderStatus();
 	}
 
@@ -353,7 +353,7 @@
 			refreshCounts();
 			toast( t( 'marked', 'Marked as %s. Visitors do not see this.' ).replace( '%s', labels[ status ] || status ) );
 		} ).catch( function () {
-			toast( t( 'saveFailed', 'Could not update the status. Please try again.' ) );
+			toast( window.WSAISAShell.failure( t( 'saveFailed', 'Could not update the status. Please try again.' ) ) );
 		} ).then( function () {
 			finishSaving( id, saved, 'saveFailed', 'Could not update the status. Please try again.' );
 		} );
@@ -377,7 +377,7 @@
 			refreshCounts();
 			toast( thread.archived ? t( 'archivedToast', 'Archived. It no longer counts as waiting.' ) : t( 'restoredToast', 'Moved back to the inbox.' ) );
 		} ).catch( function () {
-			toast( t( 'archiveFailed', 'Could not archive this thread. Please try again.' ) );
+			toast( window.WSAISAShell.failure( t( 'archiveFailed', 'Could not archive this thread. Please try again.' ) ) );
 		} ).then( function () {
 			finishSaving( id, saved, 'archiveFailed', 'Could not archive this thread. Please try again.' );
 		} );
@@ -405,7 +405,7 @@
 				var count = Number( result.count || 0 );
 				toast( ( 1 === count ? t( 'archivedOne', '%s resolved thread archived.' ) : t( 'archivedMany', '%s resolved threads archived.' ) ).replace( '%s', String( count ) ) );
 			} ).catch( function () {
-				toast( t( 'archiveFailed', 'Could not archive this thread. Please try again.' ) );
+				toast( window.WSAISAShell.failure( t( 'archiveFailed', 'Could not archive this thread. Please try again.' ) ) );
 			} ).then( function () {
 				button.disabled = false;
 				// The button hides once nothing resolved is left; keep keyboard focus inside the inbox.

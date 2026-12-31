@@ -303,13 +303,24 @@ final class ChatWidget {
 			'--spw-send'         => $colors['send'] ?? '#202a8d',
 			'--spw-handoff'      => $colors['handoff'] ?? '#202a8d',
 			'--spw-float'        => $colors['bubble'] ?? '#202a8d',
-			'--spw-text'         => 'dark' === $theme ? '#f3f4f6' : '#1f2937',
-
 			'--spw-radius'       => (int) ( $w['panel_radius'] ?? 20 ) . 'px',
 			'--spw-msg-radius'   => (int) ( $w['msg_radius'] ?? 14 ) . 'px',
 			'--spw-float-radius' => (int) ( $w['bubble_radius'] ?? 30 ) . 'px',
 			// The panel size (--spw-w 392px, --spw-h 624px) is fixed in widget.css.
 		);
+		$text = Settings::widget_text_colors( $colors, $theme );
+
+		$map['--spw-user-text'] = $text['user_text'];
+		foreach ( array(
+			'panel' => '',
+			'msgs'  => 'msgs-',
+			'input' => 'input-',
+		) as $part => $prefix ) {
+			$map[ '--spw-' . $prefix . 'text' ]           = $text[ $part . '_text' ];
+			$map[ '--spw-' . $prefix . 'text-secondary' ] = $text[ $part . '_secondary' ];
+			$map[ '--spw-' . $prefix . 'faint' ]          = $text[ $part . '_faint' ];
+			$map[ '--spw-' . $prefix . 'accent' ]         = $text[ $part . '_accent' ];
+		}
 
 		$out = '';
 		foreach ( $map as $property => $value ) {

@@ -521,7 +521,67 @@ final class Settings {
 		$theme   = 'dark' === ( $widget['theme'] ?? 'light' ) ? 'dark' : 'light';
 		$derived = self::widget_derived_colors( $brand, $theme );
 
-		return empty( $widget['custom_colors'] ) ? $derived : array_merge( $derived, array_filter( (array) ( $widget['colors'] ?? array() ) ) );
+		return empty( $widget['custom_colors'] ) ? $derived : array_merge( $derived, array_filter( array_map( static fn( $color ) => is_string( $color ) ? sanitize_hex_color( $color ) : '', (array) ( $widget['colors'] ?? array() ) ) ) );
+	}
+
+	/**
+	 * Text colours for the parts whose background an owner can choose. The theme alone cannot decide them: a palette
+	 * saved with the light theme keeps its light backgrounds under the dark one. The colours of the theme come first,
+	 * so a widget that follows its theme looks the same.
+	 *
+	 * assets/admin/widget-settings.js draws its live preview by the same rules.
+	 *
+	 * @param array<string, string> $colors From widget_colors().
+	 * @return array<string, string> text, secondary, faint and accent for each of panel, msgs and input ("msgs_text"), and user_text.
+	 */
+	public static function widget_text_colors( array $colors, string $theme ): array {
+		$neutral = array(
+			'text'      => array( '#1f2937', '#f3f4f6' ),
+			'secondary' => array( '#5b5e7d', '#9ca3af' ),
+			'faint'     => array( '#686b8a', '#9098a6' ),
+		);
+
+		$out = array( 'user_text' => self::readable_color( $colors['user'], array( '#ffffff', '#1f2937' ) ) );
+		foreach ( array( 'panel', 'msgs', 'input' ) as $part ) {
+			foreach ( $neutral as $role => $wanted ) {
+				$out[ $part . '_' . $role ] = self::readable_color( $colors[ $part ], 'dark' === $theme ? array_reverse( $wanted ) : $wanted );
+			}
+			// A brand colour chosen for white disappears on a dark background.
+			$out[ $part . '_accent' ] = '#ffffff' === self::readable_color( $colors[ $part ], array() ) ? '#e5e7eb' : $colors['head_from'];
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The first of the wanted colours with enough contrast to the background, or else black or white, of which one always has it.
+	 *
+	 * @param string[] $wanted  Hex colours, best first.
+	 * @param float    $minimum Contrast ratio; WCAG asks 4.5 for text.
+	 */
+	public static function readable_color( string $background, array $wanted, float $minimum = 4.5 ): string {
+		$behind = self::luminance( $background );
+		foreach ( $wanted as $color ) {
+			$front = self::luminance( $color );
+			if ( ( max( $front, $behind ) + 0.05 ) / ( min( $front, $behind ) + 0.05 ) >= $minimum ) {
+				return $color;
+			}
+		}
+
+		return $behind > 0.179 ? '#000000' : '#ffffff';
+	}
+
+	/** Relative luminance of a hex colour (WCAG), 0 for black to 1 for white. */
+	private static function luminance( string $hex ): float {
+		$hex = ltrim( $hex, '#' );
+		$hex = 3 === strlen( $hex ) ? (string) preg_replace( '/./', '$0$0', $hex ) : $hex;
+		$sum = 0.0;
+		foreach ( array( 0.2126, 0.7152, 0.0722 ) as $i => $weight ) {
+			$part = hexdec( substr( $hex, 2 * $i, 2 ) ) / 255;
+			$sum += $weight * ( $part <= 0.04045 ? $part / 12.92 : ( ( $part + 0.055 ) / 1.055 ) ** 2.4 );
+		}
+
+		return $sum;
 	}
 
 	public static function widget_defaults(): array {

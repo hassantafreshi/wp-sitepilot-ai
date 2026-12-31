@@ -48,6 +48,54 @@
 		}, 4000 );
 	}
 
+	/** Relative luminance of a six-digit hex colour (WCAG). */
+	function luminance( hex ) {
+		return [ 0.2126, 0.7152, 0.0722 ].reduce( function ( sum, weight, i ) {
+			var part = parseInt( String( hex ).substr( 1 + 2 * i, 2 ), 16 ) / 255;
+			return sum + weight * ( part <= 0.04045 ? part / 12.92 : Math.pow( ( part + 0.055 ) / 1.055, 2.4 ) );
+		}, 0 );
+	}
+
+	/** The first wanted colour that reads well on the background, or black or white: Settings::readable_color(). */
+	function readable( background, wanted, minimum ) {
+		var behind = luminance( background );
+		var fits = wanted.filter( function ( color ) {
+			var front = luminance( color );
+			return ( Math.max( front, behind ) + 0.05 ) / ( Math.min( front, behind ) + 0.05 ) >= ( minimum || 4.5 );
+		} );
+		return fits[0] || ( behind > 0.179 ? '#000000' : '#ffffff' );
+	}
+
+	/*
+	 * WordPress refuses every request of a page whose login has ended ("Cookie check failed"), also after a new
+	 * login in another tab, because the page still holds the old nonce. Only a reload helps, so say that.
+	 */
+	var expired = false;
+
+	function expiredText() {
+		return string( 'sessionExpired', 'Your session on this page has expired. Copy the text you typed, then reload the page and sign in again if WordPress asks you to.' );
+	}
+
+	/**
+	 * Every request helper passes the decoded answer of the server through here.
+	 *
+	 * @param {Object} data
+	 * @return {Object} The same answer; for an ended login with `expired` and a message that says what to do.
+	 */
+	function session( data ) {
+		if ( data && ( 'rest_cookie_invalid_nonce' === data.code || ( data.data && 401 === data.data.status ) ) ) {
+			expired = true;
+			data.expired = true;
+			data.message = expiredText();
+		}
+		return data;
+	}
+
+	/** For a screen that shows its own sentence when a request fails. */
+	function failure( message ) {
+		return expired ? expiredText() : message;
+	}
+
 	/**
 	 * Banner dismissal: hide for this browser session only. The server keeps
 	 * deriving the banner from real state, so a fixed condition brings it back
@@ -206,6 +254,9 @@
 	window.WSAISAShell = {
 		toast: toast,
 		confirm: confirmDialog,
-		trapFocus: trapFocus
+		trapFocus: trapFocus,
+		readable: readable,
+		session: session,
+		failure: failure
 	};
 }() );

@@ -152,7 +152,7 @@
 .spw-root .spw-nudge__title { font-size: 13px; font-weight: 700; color: var(--spw-text); }
 .spw-root .spw-nudge__text { font-size: 12.5px; line-height: 1.5; color: var(--spw-text-secondary); }
 .spw-root:not(#_) .spw-nudge__close { display: flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 7px; color: var(--spw-faint); }
-.spw-root:not(#_) .spw-nudge__close:hover { color: var(--spw-text); background: #f2f4f8; }
+.spw-root:not(#_) .spw-nudge__close:hover { color: #1f2937; background: #f2f4f8; }
 .spw-root .spw-nudge__close svg { width: 13px; height: 13px; }
 .spw-root:not(#_) .spw-nudge button:focus-visible { outline: 2px solid var(--spw-accent); outline-offset: 2px; border-radius: 6px; }
 
@@ -251,6 +251,12 @@
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
+	/* Messages and the composer box have backgrounds of their own, so text on them has its own readable
+	   colours (Settings::widget_text_colors()). */
+	--spw-text: var(--spw-msgs-text);
+	--spw-text-secondary: var(--spw-msgs-text-secondary);
+	--spw-faint: var(--spw-msgs-faint);
+	--spw-accent: var(--spw-msgs-accent);
 	background: var(--spw-msgs);
 	scrollbar-width: thin;
 	scrollbar-color: rgba(120, 128, 140, .35) transparent;
@@ -279,7 +285,7 @@
 }
 
 .spw-root .spw-msg--ai { background: var(--spw-ai-bg); color: var(--spw-ai-text); border: 1px solid var(--spw-line); border-end-start-radius: 4px; }
-.spw-root .spw-msg--user { background: var(--spw-user); color: #fff; border-end-end-radius: 4px; }
+.spw-root .spw-msg--user { background: var(--spw-user); color: var(--spw-user-text, #fff); border-end-end-radius: 4px; }
 .spw-root .spw-msg--error { background: #fff6f7; border: 1px solid #f7ccd4; color: #a2233a; }
 .spw-root .spw-msg a { color: inherit; text-decoration: underline; }
 
@@ -396,6 +402,12 @@
 .spw-root .spw-composer { flex-shrink: 0; padding: 11px 12px calc(9px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--spw-line); background: var(--spw-bg); }
 
 .spw-root .spw-composer__box { display: flex; align-items: flex-end; gap: 8px; padding-block: 6px; padding-inline: 14px 6px; border: 1px solid var(--spw-border); border-radius: 14px; background: var(--spw-input-bg); transition: border-color .18s ease, box-shadow .18s ease; }
+.spw-root .spw-composer__box {
+	--spw-text: var(--spw-input-text);
+	--spw-text-secondary: var(--spw-input-text-secondary);
+	--spw-faint: var(--spw-input-faint);
+	--spw-accent: var(--spw-input-accent);
+}
 .spw-root .spw-composer__box:focus-within { border-color: var(--spw-accent); box-shadow: 0 0 0 3px rgba(32, 42, 141, .12); }
 
 .spw-root .spw-input {
@@ -557,9 +569,9 @@
 .spw-root .spw-panel--full .spw-side { display: flex; flex-direction: column; gap: 22px; flex: 0 0 270px; width: 270px; padding: 22px 20px; border-inline-start: 1px solid var(--spw-line); background: var(--spw-bg); overflow-y: auto; }
 .spw-root .spw-side__label { margin-bottom: 11px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--spw-faint); }
 .spw-root .spw-side__list { display: flex; flex-direction: column; gap: 8px; }
-.spw-root:not(#_) .spw-side__q { padding: 11px 13px; border: 1px solid var(--spw-line); border-radius: 11px; background: #f7f8fc; color: var(--spw-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.spw-root:not(#_) .spw-side__q { padding: 11px 13px; border: 1px solid var(--spw-line); border-radius: 11px; background: #f7f8fc; color: #1f2937; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
 .spw-root:not(#_) .spw-side__q:hover,
-.spw-root:not(#_) .spw-side__q:focus { border: 1px solid #ccd1f0; background: #eef0fb; color: var(--spw-text); }
+.spw-root:not(#_) .spw-side__q:focus { border: 1px solid #ccd1f0; background: #eef0fb; color: #1f2937; }
 .spw-root .spw-side__human { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--spw-line); }
 .spw-root .spw-side__human-title { font-size: 12.5px; font-weight: 700; color: var(--spw-text); }
 .spw-root .spw-side__human p { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--spw-text-secondary); }
@@ -589,7 +601,7 @@
 .spw-root:not(#_).spw--dark .spw-side__q { background: #1f2937; border-color: #374151; color: #e5e7eb; }
 .spw-root.spw--dark .spw-msg--error { background: #3f1d1d; border-color: #7f1d1d; color: #fca5a5; }
 .spw-root.spw--dark .spw-msg .spw-code { background: rgba(255, 255, 255, .14); }
-.spw-root:not(#_).spw--dark .spw-nudge__close:hover { background: #374151; }
+.spw-root:not(#_).spw--dark .spw-nudge__close:hover { background: #374151; color: #f3f4f6; }
 
 /* ── Launcher / panel positions ───────────────────────── */
 

@@ -8,6 +8,7 @@ defined( 'ABSPATH' ) || exit;
 use WSAISA\Efb\EfbFormModel;
 use WSAISA\Providers\ProviderInterface;
 use WSAISA\Skills\AiValue;
+use WSAISA\Support\HandoffContact;
 
 /**
  * Translates a plain-language customization command ("make phone required",
@@ -482,7 +483,7 @@ final class EfbCustomizeSkill {
 
 		// A replacement is one change: the browser puts the new field where the old
 		// one was, and an old field whose replacement was refused stays in the form.
-		$pairs = self::replacements( $ops );
+		list($pairs, $beside) = self::replacements( $ops );
 		foreach ( $keys as $i => $key ) {
 			if ( ! isset( $pairs[ $key ] ) ) {
 				continue;
@@ -503,6 +504,13 @@ final class EfbCustomizeSkill {
 			}
 			unset( $out[ $i ] );
 		}
+		// The other new fields of a split follow the one that takes the old place, when there is one.
+		foreach ( $keys as $i => $key ) {
+			$first = isset( $beside[ $key ] ) ? array_search( $beside[ $key ], $keys, true ) : false;
+			if ( false !== $first && ! empty( $out[ $first ]['replaces'] ) ) {
+				$out[ $i ]['beside'] = true;
+			}
+		}
 
 		// A field of a step that was not added goes into the last step.
 		foreach ( $out as $i => $op ) {
@@ -518,65 +526,79 @@ final class EfbCustomizeSkill {
 	}
 
 	/**
-	 * Which new field takes the place of which removed one. A removed field belongs to
-	 * the add_field after it, or to the one before it when none follows; several
-	 * removed fields are shared out in order. A field for a new step is a replacement
-	 * only when no other new field can be one.
+	 * Which new field takes the place of which removed one, and which other new fields stay beside it.
+	 *
+	 * A removed field belongs to the add_field operations after it, or to those before it when none follows
+	 * the last removed one; several removed fields are shared out in order. When only one field is removed,
+	 * every new field without a step of its own belongs to it: "First name" and "Last name" instead of "Name"
+	 * stay together in whatever order the AI wrote the three operations. A field for a new step is a
+	 * replacement only when no other new field can be one.
 	 *
 	 * @param array<mixed> $ops
-	 * @return array<int|string,int|string> Key of the remove_field => key of the add_field.
+	 * @return array{0:array<int|string,int|string>,1:array<int|string,int|string>} Key of the remove_field => key of the add_field that replaces it; key of another add_field => key of the one it stays beside.
 	 */
 	private static function replacements( array $ops ): array {
 		$new_steps = array();
+		$named     = array();
 		foreach ( $ops as $op ) {
-			if ( is_array( $op ) && 'add_step' === AiValue::text( $op['op'] ?? '' ) ) {
+			$name = is_array( $op ) ? AiValue::text( $op['op'] ?? '' ) : '';
+			if ( 'add_step' === $name ) {
 				$new_steps[] = self::clean_step_ref( $op['step_ref'] ?? '' );
+			} elseif ( 'add_field' === $name ) {
+				$named[] = self::clean_step_ref( $op['step_ref'] ?? '' );
 			}
 		}
 		$new_steps = array_filter( $new_steps );
 
-		$pairs   = array();
-		$removed = array();
-		$before  = array();
-		$after   = array();
-		$stepped = array();
-		$pair    = static function ( array $removed, array $added, array $stepped ): array {
-			$plain = array_diff( $added, $stepped );
-			$added = array_values( array() !== $plain ? $plain : $added );
-			$pairs = array();
-			foreach ( $removed as $i => $key ) {
-				$new = $added[ $i ] ?? end( $added );
-				if ( false !== $new ) {
-					$pairs[ $key ] = $new;
-				}
-			}
-
-			return $pairs;
-		};
-
+		// Runs of removed fields; $added[ $i ] are the new fields before run $i, $added[ $i + 1 ] those after it.
+		$removed    = array();
+		$added      = array( array() );
+		$plain      = array();
+		$fills_step = false;
 		foreach ( $ops as $key => $op ) {
 			$name = is_array( $op ) ? AiValue::text( $op['op'] ?? '' ) : '';
-			if ( 'remove_field' === $name ) {
-				if ( array() !== $after ) {
-					$pairs  += $pair( $removed, $after, $stepped );
-					$before  = array_diff( $after, $pairs );
-					$removed = array();
-					$after   = array();
+			$ref  = self::clean_step_ref( is_array( $op ) ? $op['step_ref'] ?? '' : '' );
+			if ( 'add_step' === $name ) {
+				// The fields after a new step fill it, unless the AI names the step's fields itself.
+				$fills_step = '' === $ref || ! in_array( $ref, $named, true );
+			} elseif ( 'remove_field' === $name ) {
+				if ( array() === $removed || array() !== end( $added ) ) {
+					$removed[] = array();
+					$added[]   = array();
 				}
-				$removed[] = $key;
+				$removed[ count( $removed ) - 1 ][] = $key;
 			} elseif ( 'add_field' === $name && 'steps' !== EfbFormModel::resolve_field_type( AiValue::text( $op['field']['type'] ?? '' ) ) ) {
-				if ( in_array( self::clean_step_ref( $op['step_ref'] ?? '' ), $new_steps, true ) ) {
-					$stepped[] = $key;
-				}
-				if ( array() !== $removed ) {
-					$after[] = $key;
-				} else {
-					$before[] = $key;
+				$added[ count( $added ) - 1 ][] = $key;
+				if ( ! $fills_step && ! in_array( $ref, $new_steps, true ) ) {
+					$plain[] = $key;
 				}
 			}
 		}
 
-		return $pairs + $pair( $removed, array() !== $after ? $after : array_slice( $before, -count( $removed ) ), $stepped );
+		$pairs     = array();
+		$beside    = array();
+		$is_single = 1 === count( $removed ) && 1 === count( $removed[0] );
+		// "Add, remove, add, remove": every removed field belongs to what stands before it.
+		$add_first = array() === end( $added ) && ( 1 === count( $removed ) || array() !== array_intersect( $added[0], $plain ) );
+		foreach ( $removed as $i => $old ) {
+			$new = $added[ $add_first ? $i : $i + 1 ];
+			$own = array_intersect( $is_single ? array_merge( $added[0], $added[1] ) : $new, $plain );
+			$all = array_values( array() !== $own ? $own : $new );
+			if ( $add_first && ( array() === $own || count( $old ) > 1 ) ) {
+				$all = array_slice( $all, -count( $old ) );
+			}
+			if ( array() === $all ) {
+				continue;
+			}
+			foreach ( $old as $n => $key ) {
+				$pairs[ $key ] = $all[ $n ] ?? end( $all );
+			}
+			if ( array() !== $own ) {
+				$beside += array_fill_keys( array_slice( $all, count( $old ) ), $pairs[ end( $old ) ] );
+			}
+		}
+
+		return array( $pairs, $beside );
 	}
 
 	private function system_prompt(): string {
@@ -791,6 +813,10 @@ final class EfbCustomizeSkill {
 				'ok'    => true,
 				'value' => self::to_bool( $raw ),
 			);
+		}
+
+		if ( is_string( $raw ) && in_array( $type, array( 'integer', 'number_or_date' ), true ) ) {
+			$raw = HandoffContact::latin_digits( $raw );
 		}
 
 		if ( 'integer' === $type ) {

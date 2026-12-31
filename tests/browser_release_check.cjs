@@ -373,7 +373,9 @@ async function knowledgeHealthy( page ) {
 	// Indexed content: a refused list request shows the error with Try again instead of an endless loading state.
 	// The refusal is answered with HTTP 200 and ok:false so the check exercises the UI path without an HTTP failure.
 	let refuseList = true;
-	const kbListRoute = ( route ) => route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( refuseList ? { ok: false, message: 'Refused' } : { ok: true, items: [], page: 1, pages: 1, total: 0 } ) } );
+	let kbRows = [];
+	const kbTruncateRoute = ( route ) => route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: false, message: 'Budget used up' } ) } );
+	const kbListRoute = ( route ) => route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( refuseList ? { ok: false, message: 'Refused' } : { ok: true, items: kbRows, page: 1, pages: 1, total: kbRows.length } ) } );
 	await page.route( '**/wsaisa/v1/kb/list**', kbListRoute );
 	try {
 		await page.goto( knowledgeUrl + '&tab=entries', { waitUntil: 'domcontentloaded', timeout: 20000 } );
@@ -389,7 +391,22 @@ async function knowledgeHealthy( page ) {
 		await retried;
 		await page.waitForFunction( () => ! document.querySelector( '[data-sp-kb-list-error]' ) && ! document.querySelector( '[data-sp-kb-list-loading]' ) );
 		check( 0 === await page.locator( '[data-sp-kb-list-error]' ).count(), 'Try again reloads the list and clears the error' );
+
+		// The button stands below the list and the only message above it.
+		kbRows = Array.from( { length: 20 }, ( item, i ) => ( { id: i + 1, post_id: i + 1, title: 'Entry ' + ( i + 1 ), summary: '', post_type: 'post', category: '', keywords: [], status: 'indexed' } ) );
+		await page.route( '**/wsaisa/v1/kb/truncate**', kbTruncateRoute );
+		await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
+		await page.waitForFunction( () => document.querySelectorAll( '#sp-kb-rows > *' ).length > 19 );
+		await page.locator( '#sp-kb-reindex' ).click();
+		await page.locator( '[data-sp-confirm-dialog] .sp-modal__foot button' ).last().click();
+		const seen = await page.waitForFunction( () => {
+			const node = document.querySelector( '#sp-kb-progress' );
+			const box = node.getBoundingClientRect();
+			return node.textContent.includes( 'Budget used up' ) && box.top >= 0 && box.bottom <= window.innerHeight && document.activeElement === node;
+		}, undefined, { timeout: 8000 } ).then( () => true, () => false );
+		check( seen, 'A refused "Clear and re-index" scrolls to its message and focuses it' );
 	} finally {
+		await page.unroute( '**/wsaisa/v1/kb/truncate**', kbTruncateRoute );
 		await page.unroute( '**/wsaisa/v1/kb/list**', kbListRoute );
 	}
 	if ( !skipScreenshots ) {
@@ -3150,6 +3167,18 @@ async function widgetCustomiseHealthy( page ) {
 			&& '#aa3355' === await stageVar( '--wc-user' )
 			&& ( await hint.innerText() ).trim() === ( ( await hint.getAttribute( 'data-custom-text' ) ) || '' ).trim(),
 			'Adjusting one part switches to a custom palette and says so'
+		);
+		const partsOf = ( theme ) => page.evaluate( ( name ) => {
+			const node = document.querySelector( 'input[name="widget[theme]"][value="' + name + '"]' );
+			node.click();
+			return [ 'user', 'input', 'panel' ].map( ( key ) => document.querySelector( '[data-sp-color="' + key + '"]' ).value ).join( ' ' );
+		}, theme );
+		const lightParts = await partsOf( 'light' );
+		const lightTyped = await stageVar( '--wc-input-text' );
+		const darkParts = await partsOf( 'dark' );
+		check(
+			'#aa3355 #f9fafb #ffffff' === lightParts && '#5b5e7d' === lightTyped && '#aa3355 #111827 #1f2937' === darkParts && '#9ca3af' === await stageVar( '--wc-input-text' ),
+			'Changing the theme keeps the colour the owner chose and repaints every other part, with text that suits it'
 		);
 		await page.locator( '#sp-w-reset-colors' ).click();
 		check(

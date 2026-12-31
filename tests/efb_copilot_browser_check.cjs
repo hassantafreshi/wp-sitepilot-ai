@@ -93,7 +93,7 @@ async function login( page ) {
 		newField( 'qa_city', 'City' ),
 		{ ...newField( 'qa_note', 'Note' ), step_ref: 'a' },
 		{ ...newField( 'qa_first', 'First' ), replaces: [ 'Work email' ] },
-		newField( 'qa_last', 'Last' ),
+		{ ...newField( 'qa_last', 'Last' ), beside: true },
 		// A replacement the editor cannot add: the old field has to stay.
 		{ ...newField( 'qa_city', 'City again' ), replaces: [ 'Message' ] },
 	];
@@ -332,7 +332,7 @@ async function login( page ) {
 		await page.locator( '#wsaisa-efb-input' ).fill( EXPIRED_COMMAND );
 		await page.locator( '#wsaisa-efb-send' ).click();
 		await page.waitForFunction( () => ! document.querySelector( '#wsaisa-efb-send' ).disabled, undefined, { timeout: 15000 } );
-		check( '' !== ( await page.locator( '#wsaisa-efb-messages .wsaisa-efb-msg--ai' ).last().innerText() ).trim() && EXPIRED_COMMAND === await page.locator( '#wsaisa-efb-input' ).inputValue(), 'an expired session is explained and keeps the typed request' );
+		check( await page.evaluate( () => document.querySelector( '#wsaisa-efb-messages .wsaisa-efb-msg--ai:last-of-type' ).innerText.includes( window.WSAISAShellConfig.sessionExpired ) ) && EXPIRED_COMMAND === await page.locator( '#wsaisa-efb-input' ).inputValue(), 'an expired session is explained and keeps the typed request' );
 		await page.locator( '#wsaisa-efb-input' ).fill( '' );
 
 		const beforeVoiceRequests = chatRequests.length;

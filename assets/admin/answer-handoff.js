@@ -180,7 +180,7 @@
 			},
 			body: JSON.stringify( values )
 		} ).catch( offline ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( data ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) {
 					refused = data.field || '';
 					throw new Error( data.message || '' );
@@ -213,7 +213,7 @@
 			credentials: 'same-origin',
 			headers: { 'X-WP-Nonce': config.nonce }
 		} ).catch( offline ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( data ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );
@@ -309,7 +309,7 @@
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce },
 			body: JSON.stringify( { fields: fields } )
 		} ).catch( offline ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( data ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );

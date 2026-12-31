@@ -300,6 +300,20 @@ final class AdminMenu {
 		self::SLUG_FORM_STUDIO   => array( array( 'form-builder.js', 'WSAISAAI' ) ),
 	);
 
+	/** Shared helpers (toast, banner dismissal, confirm dialog, expired session) for every screen, and for the assistant in the Easy Form Builder editor. */
+	public static function enqueue_shell(): void {
+		wp_enqueue_script( 'wsaisa-shell', WSAISA_URL . 'assets/admin/shell.js', array(), WSAISA_VERSION, true );
+		wp_localize_script(
+			'wsaisa-shell',
+			'WSAISAShellConfig',
+			array(
+				'dismiss'        => __( 'Dismiss', 'whitestudio-ai-site-assistant' ),
+				'cancel'         => __( 'Cancel', 'whitestudio-ai-site-assistant' ),
+				'sessionExpired' => __( 'Your session on this page has expired. Copy the text you typed, then reload the page and sign in again if WordPress asks you to.', 'whitestudio-ai-site-assistant' ),
+			)
+		);
+	}
+
 	public function enqueue_assets( string $hook ): void {
 		unset( $hook ); // Slug is resolved from the request, not the hook suffix (which is ambiguous across our slugs).
 		$slug = $this->current_screen_slug();
@@ -312,16 +326,7 @@ final class AdminMenu {
 		wp_enqueue_style( 'wsaisa-fonts', WSAISA_URL . 'assets/fonts/fonts.css', array(), WSAISA_VERSION );
 		wp_enqueue_style( 'wsaisa-ui', WSAISA_URL . 'assets/admin/wsaisa-ui.css', array( 'wsaisa-fonts' ), WSAISA_VERSION );
 
-		// Shared shell helpers (toast, banner dismissal, job bar) on every screen.
-		wp_enqueue_script( 'wsaisa-shell', WSAISA_URL . 'assets/admin/shell.js', array(), WSAISA_VERSION, true );
-		wp_localize_script(
-			'wsaisa-shell',
-			'WSAISAShellConfig',
-			array(
-				'dismiss' => __( 'Dismiss', 'whitestudio-ai-site-assistant' ),
-				'cancel'  => __( 'Cancel', 'whitestudio-ai-site-assistant' ),
-			)
-		);
+		self::enqueue_shell();
 
 		$conf = array(
 			'restUrl' => rest_url( RestRoutes::NAMESPACE . '/' ),
@@ -345,7 +350,7 @@ final class AdminMenu {
 		foreach ( $scripts as $script ) {
 			list($file, $object) = $script;
 			$handle              = 'wsaisa-' . pathinfo( $file, PATHINFO_FILENAME );
-			wp_enqueue_script( $handle, WSAISA_URL . 'assets/admin/' . $file, array(), WSAISA_VERSION, true );
+			wp_enqueue_script( $handle, WSAISA_URL . 'assets/admin/' . $file, array( 'wsaisa-shell' ), WSAISA_VERSION, true );
 			wp_localize_script( $handle, $object, $conf );
 		}
 	}

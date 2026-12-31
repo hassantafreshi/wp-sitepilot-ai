@@ -304,6 +304,12 @@ final class Ui {
 		<?php
 	}
 
+	/** What to do about a missing plugin, for people WordPress does not let install or activate one: a link would end at an error page. */
+	public static function plugin_manager_note( string $plugin ): string {
+		/* translators: %s: plugin name, such as WooCommerce. */
+		return sprintf( __( 'Ask the person who manages the plugins of this site to install and activate %s.', 'whitestudio-ai-site-assistant' ), $plugin );
+	}
+
 	/**
 	 * Custom properties with the widget's saved colours, for the small previews of it. Empty for the light
 	 * standard look, which the stylesheet draws itself.
@@ -318,17 +324,19 @@ final class Ui {
 		}
 
 		$colors = \WSAISA\Core\Settings::widget_colors( $widget );
+		$text   = \WSAISA\Core\Settings::widget_text_colors( $colors, $dark ? 'dark' : 'light' );
 		// Without a custom palette these three follow the accent colour, which the Widget tab changes in place.
 		if ( ! $custom ) {
 			unset( $colors['head_from'], $colors['head_to'], $colors['user'] );
 		}
-		// The colours the dark widget gives its suggested questions and hints; no setting changes them.
+		$colors['user_text'] = $text['user_text'];
+		$colors['hint']      = $text['input_secondary'];
+		// The colours the dark widget gives its suggested questions; no setting changes them.
 		if ( $dark ) {
 			$colors += array(
 				'chip'        => '#1f2937',
 				'chip_border' => '#374151',
 				'chip_text'   => '#e5e7eb',
-				'hint'        => '#9ca3af',
 			);
 		}
 

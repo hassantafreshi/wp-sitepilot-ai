@@ -32,7 +32,7 @@
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
 				return {
 					ok: response.ok && !! data.ok,
-					data: data || {},
+					data: window.WSAISAShell.session( data || {} ),
 				};
 			} );
 		} );

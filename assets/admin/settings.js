@@ -185,7 +185,7 @@
 		} ).catch( function () {
 			throw new Error( t( 'networkError', 'Network error. Please try again.' ) );
 		} ).then( function ( r ) {
-			return r.json().then( function ( data ) {
+			return r.json().then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! r.ok ) {
 					var err = new Error( data && data.message ? data.message : t( 'networkError', 'Network error. Please try again.' ) + ' (HTTP ' + r.status + ')' );
 					err.status = r.status;
