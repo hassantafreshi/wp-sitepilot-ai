@@ -5,9 +5,20 @@ use WSAISA\Core\Settings;
 use WSAISA\Logging\Logger;
 
 class HandoffTwilio {
-	public const API_BASE   = 'https://api.twilio.com/2010-04-01/Accounts';
-	public const MAX_LENGTH = 1600;
-	public const TIMEOUT    = 15;
+	public const API_BASE = 'https://api.twilio.com/2010-04-01/Accounts';
+	public const TIMEOUT  = 15;
+
+	/**
+	 * What two SMS segments hold: 153 units each in the GSM alphabet, 67 in any other script. Twilio bills every
+	 * segment and an anonymous visitor supplies the text, so this is the most one handoff may cost.
+	 */
+	private const MAX_GSM   = 306;
+	private const MAX_OTHER = 134;
+
+	/** The GSM 03.38 alphabet and its extension table, whose characters take two units each. */
+	private const GSM_BASIC    = "@£\$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+	private const GSM_EXTENDED = '^{}\\[~]|€';
+
 	private Logger $logger;
 
 	public function __construct() {
@@ -45,96 +56,125 @@ class HandoffTwilio {
 		$token  = $this->get_token();
 		$from   = $this->get_from();
 		$to     = $this->get_to();
-		$chunks = $this->split_message( $text );
 		$result = array(
 			'ok'           => true,
 			'message_sids' => array(),
 		);
-		foreach ( $chunks as $i => $chunk ) {
-			try {
-				$body     = array(
-					'To'   => $to,
-					'From' => $from,
-					'Body' => mb_substr( $chunk, 0, 1600 ),
-				);
-				$auth     = base64_encode( "{$sid}:{$token}" );
-				$response = wp_remote_post(
-					self::API_BASE . "/{$sid}/Messages.json",
-					array(
-						'timeout'            => self::TIMEOUT,
-						'headers'            => array(
-							'Authorization' => "Basic {$auth}",
-							'Content-Type'  => 'application/x-www-form-urlencoded',
-						),
-						'body'               => $body,
-						'redirection'        => 0,
-						'reject_unsafe_urls' => true,
-					)
-				);
-				if ( is_wp_error( $response ) ) {
-					throw new \RuntimeException( $response->get_error_message() );}
-				$code    = wp_remote_retrieve_response_code( $response );
-				$raw     = wp_remote_retrieve_body( $response );
-				$decoded = json_decode( $raw, true );
-				if ( 401 === $code ) {
-					return array(
-						'ok'    => false,
-						'error' => 'Twilio: invalid Account SID or Auth Token.',
-					);}
-				if ( 400 === $code ) {
-					$msg = isset( $decoded['message'] ) ? $decoded['message'] : 'Bad request.';
-					$this->logger->error( 'handoff_twilio', $msg );
-					return array(
-						'ok'    => false,
-						'error' => "Twilio: {$msg}",
-					);}
-				if ( 403 === $code ) {
-					return array(
-						'ok'    => false,
-						'error' => 'Twilio: account suspended or number not verified.',
-					);}
-				if ( 429 === $code ) {
-					$this->logger->info( 'handoff_twilio', 'Twilio rate limited the handoff request.' );
-					return array(
-						'ok'    => false,
-						'error' => 'Twilio is temporarily rate-limiting delivery.',
-					);}
-				if ( $code < 200 || $code >= 300 ) {
-					throw new \RuntimeException( "HTTP {$code}: " . substr( $raw, 0, 200 ) );}
-				if ( isset( $decoded['sid'] ) ) {
-					$result['message_sids'][] = $decoded['sid'];}
-				$this->logger->info( 'handoff_twilio', "Message {$i} sent: {$decoded['sid']}" );
-			} catch ( \Throwable $e ) {
-				$this->logger->error( 'handoff_twilio', $e->getMessage() );
-				$result['ok']    = false;
-				$result['error'] = $e->getMessage();}
-		}
+		try {
+			$body     = array(
+				'To'   => $to,
+				'From' => $from,
+				'Body' => self::clip( $text, self::limit( $text ) ),
+			);
+			$auth     = base64_encode( "{$sid}:{$token}" );
+			$response = wp_remote_post(
+				self::API_BASE . "/{$sid}/Messages.json",
+				array(
+					'timeout'            => self::TIMEOUT,
+					'headers'            => array(
+						'Authorization' => "Basic {$auth}",
+						'Content-Type'  => 'application/x-www-form-urlencoded',
+					),
+					'body'               => $body,
+					'redirection'        => 0,
+					'reject_unsafe_urls' => true,
+				)
+			);
+			if ( is_wp_error( $response ) ) {
+				throw new \RuntimeException( $response->get_error_message() );}
+			$code    = wp_remote_retrieve_response_code( $response );
+			$raw     = wp_remote_retrieve_body( $response );
+			$decoded = json_decode( $raw, true );
+			if ( 401 === $code ) {
+				return array(
+					'ok'    => false,
+					'error' => 'Twilio: invalid Account SID or Auth Token.',
+				);}
+			if ( 400 === $code ) {
+				$msg = isset( $decoded['message'] ) ? $decoded['message'] : 'Bad request.';
+				$this->logger->error( 'handoff_twilio', $msg );
+				return array(
+					'ok'    => false,
+					'error' => "Twilio: {$msg}",
+				);}
+			if ( 403 === $code ) {
+				return array(
+					'ok'    => false,
+					'error' => 'Twilio: account suspended or number not verified.',
+				);}
+			if ( 429 === $code ) {
+				$this->logger->info( 'handoff_twilio', 'Twilio rate limited the handoff request.' );
+				return array(
+					'ok'    => false,
+					'error' => 'Twilio is temporarily rate-limiting delivery.',
+				);}
+			if ( $code < 200 || $code >= 300 ) {
+				throw new \RuntimeException( "HTTP {$code}: " . substr( $raw, 0, 200 ) );}
+			if ( isset( $decoded['sid'] ) ) {
+				$result['message_sids'][] = $decoded['sid'];}
+			$this->logger->info( 'handoff_twilio', 'Message sent: ' . ( $decoded['sid'] ?? '' ) );
+		} catch ( \Throwable $e ) {
+			$this->logger->error( 'handoff_twilio', $e->getMessage() );
+			$result['ok']    = false;
+			$result['error'] = $e->getMessage();}
 		return $result;
 	}
 
-	public function split_message( string $text ): array {
-		if ( mb_strlen( $text ) <= self::MAX_LENGTH ) {
-			return array( $text );}
-		$chunks  = array();
-		$lines   = explode( "\n", $text );
-		$current = '';
-		foreach ( $lines as $line ) {
-			if ( mb_strlen( $line ) > self::MAX_LENGTH ) {
-				if ( '' !== $current ) {
-					$chunks[] = $current;
-					$current  = '';
-				}$chunks = array_merge( $chunks, str_split( $line, self::MAX_LENGTH ) );
-				continue;}
-			$candidate = '' === $current ? $line : $current . "\n" . $line;
-			if ( mb_strlen( $candidate ) > self::MAX_LENGTH ) {
-				$chunks[] = $current;
-				$current  = $line;
-			} else {
-				$current = $candidate;}
+	/**
+	 * One short SMS: the site, how to reach the visitor, the start of the last question and where to read the rest.
+	 * The full conversation stays in the Handoff Inbox and the email.
+	 *
+	 * @param array<string,string>           $contact  name, email, phone and website, empty when not left.
+	 * @param array<int,array<string,mixed>> $messages Plain-text transcript.
+	 */
+	public static function build_message( string $site, array $contact, array $messages, string $inbox_url ): string {
+		$question = '';
+		foreach ( $messages as $message ) {
+			if ( 'assistant' !== ( $message['role'] ?? 'user' ) ) {
+				$question = trim( (string) preg_replace( '/\s+/u', ' ', (string) ( $message['content'] ?? '' ) ) );
+			}
 		}
-		if ( '' !== $current ) {
-			$chunks[] = $current;}
-		return $chunks;
+
+		$limit = self::limit( $site . implode( '', $contact ) . $question );
+		$who   = '';
+		foreach ( array( 'phone', 'email', 'name', 'website' ) as $key ) {
+			// Whole details only: half an email address or phone number is of no use.
+			$next = $who . ( '' !== $who ? ', ' : '' ) . ( $contact[ $key ] ?? '' );
+			if ( '' !== ( $contact[ $key ] ?? '' ) && self::units( $next ) <= $limit * 0.4 ) {
+				$who = $next;
+			}
+		}
+
+		$head = self::clip( $site, (int) ( $limit * 0.2 ) ) . ' - visitor: ' . ( '' !== $who ? $who : 'see the inbox' );
+		$rest = $inbox_url;
+		if ( self::units( $head . $rest ) + 25 > $limit ) {
+			$rest = 'More in the Handoff Inbox.';
+		}
+		$question = self::clip( $question, $limit - self::units( $head . $rest ) - 2 );
+
+		return implode( "\n", array_filter( array( $head, $question, $rest ), static fn( string $line ): bool => '' !== $line ) );
+	}
+
+	/** How many units two segments offer for this text. */
+	private static function limit( string $text ): int {
+		return 1 === preg_match( '/^[' . preg_quote( self::GSM_BASIC . self::GSM_EXTENDED, '/' ) . ']*$/u', $text ) ? self::MAX_GSM : self::MAX_OTHER;
+	}
+
+	/** Units a text takes: one per character, two for the GSM extension table and for characters outside the BMP. */
+	private static function units( string $text ): int {
+		return mb_strlen( $text ) + (int) preg_match_all( '/[' . preg_quote( self::GSM_EXTENDED, '/' ) . '\x{10000}-\x{10FFFF}]/u', $text );
+	}
+
+	/** The text, or its start with "..." when it takes more units than allowed. */
+	private static function clip( string $text, int $units ): string {
+		if ( self::units( $text ) <= $units ) {
+			return $text;
+		}
+		$length = min( mb_strlen( $text ), max( 0, $units - 3 ) );
+		while ( $length > 0 && self::units( mb_substr( $text, 0, $length ) ) > $units - 3 ) {
+			--$length;
+		}
+		return $length > 0 ? rtrim( mb_substr( $text, 0, $length ) ) . '...' : '';
 	}
 
 	public function test_connection(): array {

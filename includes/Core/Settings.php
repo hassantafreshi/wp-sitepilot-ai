@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace WSAISA\Core;
 use WSAISA\Security\KeyVault;
+use WSAISA\Support\HandoffEmail;
 
 final class Settings {
 	public const OPTION                = 'wsaisa_settings';
@@ -613,8 +614,7 @@ final class Settings {
 			return false;
 		}
 
-		$email        = sanitize_email( (string) ( $widget['handoff_email_to'] ?? get_option( 'admin_email', '' ) ) );
-		$has_email    = ! empty( $widget['handoff_email_enabled'] ) && '' !== $email && is_email( $email );
+		$has_email    = ! empty( $widget['handoff_email_enabled'] ) && false !== is_email( HandoffEmail::resolve_recipient( $widget ) );
 		$has_telegram = ! empty( $widget['handoff_telegram_enabled'] )
 			&& self::has_handoff_secret( 'handoff_telegram_token' )
 			&& '' !== trim( (string) ( $widget['handoff_telegram_chat'] ?? '' ) );
@@ -802,6 +802,28 @@ final class Settings {
 
 	public static function has_handoff_secret( string $key ): bool {
 		return '' !== self::get_handoff_secret( $key );
+	}
+
+	/**
+	 * Every credential configured on this site in plain text, so the log can blank it wherever it appears.
+	 *
+	 * The log viewer asks for this once per logged value, so the decrypted list is kept until a stored value changes.
+	 *
+	 * @return string[]
+	 */
+	public static function configured_secrets(): array {
+		static $source  = null;
+		static $secrets = array();
+
+		$stored = array( get_option( self::KEY_OPTION, '' ), get_option( self::EMBED_KEY_OPTION, '' ), self::handoff_secrets(), WpConnectors::get_api_key() );
+		if ( $stored !== $source ) {
+			$source  = $stored;
+			$secrets = array( self::get_api_key(), self::get_embedding_key(), WpConnectors::get_api_key() );
+			foreach ( self::HANDOFF_SECRET_KEYS as $key ) {
+				$secrets[] = self::get_handoff_secret( $key );
+			}
+		}
+		return $secrets;
 	}
 
 	/**

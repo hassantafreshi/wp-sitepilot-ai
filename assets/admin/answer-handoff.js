@@ -139,6 +139,10 @@
 			Array.prototype.forEach.call( form.querySelectorAll( 'input[type="password"]' ), function ( input ) {
 				if ( input.value ) { input.value = ''; }
 			} );
+			// "Remove saved …" is a one-time request: left ticked, the next save would remove the new credential.
+			Array.prototype.forEach.call( form.querySelectorAll( 'input[type="checkbox"][name^="clear_"]' ), function ( input ) {
+				input.checked = false;
+			} );
 		}
 	}
 

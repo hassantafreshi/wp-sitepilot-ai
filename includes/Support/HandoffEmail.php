@@ -11,10 +11,19 @@ class HandoffEmail {
 		$this->logger = new Logger(); }
 
 	public function get_recipient(): string {
-		$widget     = Settings::get( 'widget', array() );
-		$configured = is_array( $widget ) ? sanitize_email( (string) ( $widget['handoff_email_to'] ?? '' ) ) : '';
+		return self::resolve_recipient( (array) Settings::get( 'widget', array() ) );
+	}
+
+	/**
+	 * The one rule for the recipient: an empty "Send to" means the WordPress administration email.
+	 *
+	 * @param array<string,mixed> $widget Widget settings, saved or about to be saved.
+	 */
+	public static function resolve_recipient( array $widget ): string {
+		$configured = sanitize_email( (string) ( $widget['handoff_email_to'] ?? '' ) );
 		return '' !== $configured ? $configured : sanitize_email( (string) get_option( 'admin_email', '' ) );
 	}
+
 	public function is_configured(): bool {
 		return false !== is_email( $this->get_recipient() );}
 
@@ -77,7 +86,10 @@ class HandoffEmail {
 					'ok'    => false,
 					'error' => 'Invalid email: ' . $to,
 				);}
-			$headers  = array( 'Content-Type: text/html; charset=UTF-8', 'From: ' . get_bloginfo( 'name' ) . ' <' . get_option( 'admin_email' ) . '>' );
+			// WordPress stores the site name with HTML entities; a header is plain text. Without the angle brackets
+			// a name such as "I <3 Tea" would be read as the start of the address.
+			$name     = trim( str_replace( array( '<', '>', '"', "\r", "\n" ), '', wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ) );
+			$headers  = array( 'Content-Type: text/html; charset=UTF-8', 'From: ' . $name . ' <' . get_option( 'admin_email' ) . '>' );
 			$reply_to = sanitize_email( $reply_to );
 			if ( '' !== $reply_to && is_email( $reply_to ) ) {
 				$headers[] = 'Reply-To: ' . $reply_to;

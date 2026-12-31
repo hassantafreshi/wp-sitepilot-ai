@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WSAISA\Api;
 
 use WSAISA\Core\Settings;
+use WSAISA\Support\HandoffEmail;
 
 /**
  * Restricted, channel-scoped updates for the Answer Desk Human handoff tab.
@@ -167,19 +168,16 @@ final class AdminHandoffSettingsController {
 	}
 
 	private function update_secret( \WP_REST_Request $request, string $field, string $key ): ?\WP_REST_Response {
-		$clear = rest_sanitize_boolean( $request->get_param( 'clear_' . $field ) );
-		if ( $clear ) {
+		$value = $request->has_param( $field ) ? $this->text( $request->get_param( $field ), 512 ) : '';
+
+		// A credential typed in the same save replaces the old one, even when "Remove" is still ticked.
+		if ( '' === $value && rest_sanitize_boolean( $request->get_param( 'clear_' . $field ) ) ) {
 			if ( ! Settings::set_handoff_secret( $key, '' ) ) {
 				return $this->error( 'handoff_secret_clear_failed', __( 'Could not remove the saved credential.', 'whitestudio-ai-site-assistant' ) );
 			}
 			return null;
 		}
 
-		if ( ! $request->has_param( $field ) ) {
-			return null;
-		}
-
-		$value = $this->text( $request->get_param( $field ), 512 );
 		if ( '' !== $value && ! Settings::set_handoff_secret( $key, $value ) ) {
 			return $this->error(
 				'handoff_secret_save_failed',
@@ -192,8 +190,7 @@ final class AdminHandoffSettingsController {
 
 	/** @param array<string, mixed> $widget */
 	private function has_ready_channel( array $widget ): bool {
-		$email = sanitize_email( (string) ( $widget['handoff_email_to'] ?? get_option( 'admin_email', '' ) ) );
-		if ( ! empty( $widget['handoff_email_enabled'] ) && '' !== $email && is_email( $email ) ) {
+		if ( ! empty( $widget['handoff_email_enabled'] ) && false !== is_email( HandoffEmail::resolve_recipient( $widget ) ) ) {
 			return true;
 		}
 
@@ -217,11 +214,10 @@ final class AdminHandoffSettingsController {
 	private function channel_response( string $channel, array $widget ): array {
 		$enabled = ! empty( $widget[ self::ENABLE_KEYS[ $channel ] ] );
 		if ( 'email' === $channel ) {
-			$recipient = sanitize_email( (string) ( $widget['handoff_email_to'] ?? get_option( 'admin_email', '' ) ) );
 			return array(
 				'id'         => $channel,
 				'enabled'    => $enabled,
-				'configured' => '' !== $recipient && is_email( $recipient ),
+				'configured' => false !== is_email( HandoffEmail::resolve_recipient( $widget ) ),
 			);
 		}
 

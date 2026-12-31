@@ -19,7 +19,7 @@ use WSAISA\Logging\Logger;
  * Scenarios covered:
  * - Token validation (400/401 → disabled)
  * - Chat ID validation (403/404 → warn user)
- * - Long messages >4096 chars → auto-split into chunks
+ * - Long messages >4096 chars → auto-split into at most MAX_PARTS chunks
  * - HTML parse mode with escaping
  * - Rate limiting (Retry-After header)
  * - Network timeout (15s default)
@@ -29,6 +29,7 @@ class HandoffTelegram {
 
 	public const API_BASE   = 'https://api.telegram.org/bot';
 	public const MAX_LENGTH = 4096; // Telegram message limit
+	public const MAX_PARTS  = 3;    // An anonymous visitor supplies the text; the inbox keeps all of it.
 	public const TIMEOUT    = 15;
 
 	private Logger $logger;
@@ -91,15 +92,15 @@ class HandoffTelegram {
 			);
 		}
 
-		// 2. Split long messages.
-		$chunks = $this->split_message( $this->format_message( $text ) );
+		// 2. Split long messages. Telegram counts the characters after parsing, and splitting escaped text could cut an entity in half.
+		$chunks = array_slice( $this->split_message( $text ), 0, self::MAX_PARTS );
 
 		// 3. Send each chunk sequentially.
-		foreach ( $chunks as $i => $chunk ) {
+		foreach ( $chunks as $chunk ) {
 			try {
 				$body = array(
 					'chat_id'    => $chat,
-					'text'       => $chunk,
+					'text'       => $this->format_message( $chunk ),
 					'parse_mode' => 'HTML',
 				);
 
@@ -164,19 +165,35 @@ class HandoffTelegram {
 				if ( isset( $decoded['result']['message_id'] ) ) {
 					$result['message_ids'][] = (int) $decoded['result']['message_id'];
 				}
-
-				$this->logger->info( 'handoff_telegram', "Message {$i}/" . count( $chunks ) . ' sent.' );
-
 			} catch ( \Throwable $e ) {
 				$this->logger->error( 'handoff_telegram', $e->getMessage() );
-				$result['ok'] = false;
-				if ( empty( $result['error'] ) ) {
-					$result['error'] = $e->getMessage();
-				}
+				$result['ok']    = false;
+				$result['error'] = $e->getMessage();
+				// The next part would only wait for the same failure.
+				break;
 			}
 		}
 
+		if ( $result['ok'] ) {
+			$this->logger->info( 'handoff_telegram', 'Sent in ' . count( $chunks ) . ' message(s).' );
+		}
+
 		return $result;
+	}
+
+	/**
+	 * Cut a text that needs more than MAX_PARTS messages and say where the rest is.
+	 */
+	public function shorten( string $text, string $inbox_url ): string {
+		$chunks = $this->split_message( $text );
+		if ( count( $chunks ) <= self::MAX_PARTS ) {
+			return $text;
+		}
+		$chunks = array_slice( $chunks, 0, self::MAX_PARTS );
+		$note   = "\n\n[...] The rest is in the Handoff Inbox: " . $inbox_url;
+		$last   = mb_substr( (string) array_pop( $chunks ), 0, self::MAX_LENGTH - mb_strlen( $note ) );
+
+		return implode( "\n", $chunks ) . "\n" . $last . $note;
 	}
 
 	/**
@@ -200,7 +217,10 @@ class HandoffTelegram {
 					$chunks[] = $current;
 					$current  = '';
 				}
-				$chunks = array_merge( $chunks, str_split( $line, self::MAX_LENGTH ) );
+				$length = mb_strlen( $line );
+				for ( $offset = 0; $offset < $length; $offset += self::MAX_LENGTH ) {
+					$chunks[] = mb_substr( $line, $offset, self::MAX_LENGTH );
+				}
 				continue;
 			}
 
@@ -221,9 +241,9 @@ class HandoffTelegram {
 	}
 
 	private function format_message( string $text ): string {
-		// Plain text for HTML parse mode: escape once (existing entities such as a site name's &amp; stay single)
-		// and do not strip tags, which would drop everything after a "<" the visitor typed.
-		return htmlspecialchars( $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false );
+		// Plain text for HTML parse mode: escape it, and do not strip tags, which would drop everything after
+		// a "<" the visitor typed.
+		return htmlspecialchars( $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
 	}
 
 	/**
