@@ -60,7 +60,7 @@
 			return r.text().then( function ( text ) {
 				var data = {};
 				try { data = text ? JSON.parse( text ) : {}; } catch ( e ) { data = { ok: false, message: t( 'invalidResponse', 'Invalid server response.' ) }; }
-				return { status: r.status, data: data };
+				return { status: r.status, data: window.WSAISAShell.session( data ) };
 			} );
 		} );
 	}
@@ -70,7 +70,7 @@
 		data.append( 'duration_ms', String( duration ) );
 		data.append( 'language', cfg.language || 'en' );
 		return fetch( cfg.restUrl + 'efb/voice/transcribe', { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': cfg.nonce }, body: data } ).then( function ( r ) {
-			return r.json().catch( function () { return { ok: false, message: t( 'invalidResponse', 'Invalid server response.' ) }; } );
+			return r.json().catch( function () { return { ok: false, message: t( 'invalidResponse', 'Invalid server response.' ) }; } ).then( window.WSAISAShell.session );
 		} );
 	}
 	function makeTraceId() {
@@ -123,7 +123,7 @@
 		var box = el( 'div', { class: 'wsaisa-efb-chips', 'data-sp-efb-chips': kind } );
 		items.forEach( function ( it ) {
 			var label = typeof it === 'string' ? it : it.title;
-			var c = el( 'button', { type: 'button', class: 'wsaisa-efb-chip', 'data-sp-efb-chip': kind, text: label } );
+			var c = el( 'button', { type: 'button', class: 'wsaisa-efb-chip', 'data-sp-efb-chip': kind, dir: 'auto', text: label } );
 			c.addEventListener( 'click', function () { prefill( label ); } );
 			box.appendChild( c );
 		} );
@@ -381,8 +381,9 @@
 	function freedPlace( fields ) {
 		return fields.filter( function ( field ) { return ! stepHasField( stepOf( field ), fields ); } )[ 0 ] || fields[ 0 ];
 	}
-	// Returns the added field when it took the place of another one. `before` is the field such a call returned for
-	// the operation just before this one: "First name" and "Last name" instead of "Name" stay together.
+	// Returns the added field when it stands in the place of a replaced one. `before` is the last field such a call
+	// returned; the server marks the other new fields of a split with `beside`, so they follow it: "First name" and
+	// "Last name" instead of "Name" stay together.
 	function addFieldItems( op, report, index, requestedStep, before ) {
 		var items = Array.isArray( op.items ) ? op.items : [];
 		if ( ! items.length ) { failure( report, index, op, 'field_template_missing' ); return null; }
@@ -404,7 +405,7 @@
 		} );
 		var place = ! requestedStep && old.length ? freedPlace( old ) : null;
 		var step = requestedStep ? String( requestedStep ) : ( place ? stepOf( place ) : defaultStep() );
-		var beside = ! requestedStep && ! place && before && stepHasField( step, [] ) ? valj_efb.indexOf( before ) : -1;
+		var beside = ! requestedStep && ! place && op.beside && before ? valj_efb.indexOf( before ) : -1;
 		var at = place ? valj_efb.indexOf( place ) : endOfStep( step );
 		if ( beside !== -1 ) {
 			step = stepOf( before );
@@ -463,8 +464,6 @@
 		var replacing = null;
 		if ( ! Array.isArray( ops ) ) { return report; }
 		efbSafe( ops ).forEach( function ( op, index ) {
-			var before = replacing;
-			replacing = null;
 			try {
 				if ( ! op || ! op.op ) { failure( report, index, op || {}, 'invalid_operation' ); return; }
 				if ( op.op === 'set_form_name' ) { valj_efb[ 0 ].formName = op.value; report.applied.push( t( 'formRenamed', 'Renamed the form to “%s”', op.value ) ); report.changed = true; }
@@ -511,7 +510,11 @@
 					report.applied.push( formPropertyApplied( op.property, catalogValue( fd, op.value, true ) ) ); report.changed = true;
 				}
 				else if ( op.op === 'add_step' ) { var newStep = addStepItem( op, report, index ); if ( newStep && op.step_ref ) { stepRefs[ op.step_ref ] = newStep; } }
-				else if ( op.op === 'add_field' ) { replacing = addFieldItems( op, report, index, op.step_ref ? stepRefs[ op.step_ref ] : '', before ); }
+				else if ( op.op === 'add_field' ) {
+					// Other operations may stand between the fields of a split, so the place is kept until the next replacement.
+					var added = addFieldItems( op, report, index, op.step_ref ? stepRefs[ op.step_ref ] : '', replacing );
+					if ( added || op.replaces ) { replacing = added; }
+				}
 				else if ( op.op === 'remove_field' ) { var rf = findField( op.target ); if ( ! rf ) { failure( report, index, op, 'field_not_found' ); return; } removeField( rf, report, op.target ); }
 				else if ( op.op === 'add_option' ) {
 					var af = findField( op.target ); if ( ! af ) { failure( report, index, op, 'field_not_found' ); return; }
@@ -558,7 +561,7 @@
 		if ( data.reply ) { box.appendChild( el( 'div', { dir: 'auto', text: data.reply } ) ); }
 		var p = data.preview;
 		var card = el( 'div', { class: 'wsaisa-efb-card' } );
-		card.appendChild( el( 'h3', { text: p.title } ) );
+		card.appendChild( el( 'h3', { dir: 'auto', text: p.title } ) );
 		card.appendChild( el( 'div', { class: 'wsaisa-efb-meta' }, [
 			el( 'span', { class: 'wsaisa-efb-pill', text: p.connector } ),
 			el( 'span', { class: 'wsaisa-efb-pill wsaisa-efb-pill--muted', text: t( 'fieldsCount', '%s fields', p.field_count ) } )
@@ -567,7 +570,7 @@
 		table.appendChild( el( 'thead', {}, [ el( 'tr', {}, [ el( 'th', { text: t( 'label', 'Label' ) } ), el( 'th', { text: t( 'type', 'Type' ) } ), el( 'th', { text: t( 'requiredShort', 'Req.' ) } ), el( 'th', { text: t( 'widthShort', 'W' ) } ) ] ) ] ) );
 		var tb = el( 'tbody' );
 		p.fields.forEach( function ( f ) {
-			tb.appendChild( el( 'tr', {}, [ el( 'td', { text: f.label } ), el( 'td', {}, [ el( 'code', { text: f.type } ) ] ), el( 'td', { text: f.required ? '✓' : '' } ), el( 'td', { text: ( WIDTH[ f.width ] || '100' ) + '%' } ) ] ) );
+			tb.appendChild( el( 'tr', {}, [ el( 'td', {}, [ el( 'bdi', { text: f.label } ) ] ), el( 'td', {}, [ el( 'code', { text: f.type } ) ] ), el( 'td', { text: f.required ? '✓' : '' } ), el( 'td', { text: ( WIDTH[ f.width ] || '100' ) + '%' } ) ] ) );
 		} );
 		table.appendChild( tb );
 		card.appendChild( table );
@@ -601,7 +604,7 @@
 		}
 		var report = applyOps( data.operations || [] );
 		var box = el( 'div', {} );
-		box.appendChild( el( 'div', { text: data.reply || t( 'done', 'Done.' ) } ) );
+		box.appendChild( el( 'div', { dir: 'auto', text: data.reply || t( 'done', 'Done.' ) } ) );
 		// Server-side notes (e.g. a batch truncated at the op limit) must show here
 		// too, otherwise a partly-applied change still reads as a clean success.
 		( data.errors || [] ).forEach( function ( error ) { box.appendChild( note( error, 'server' ) ); } );
@@ -629,14 +632,14 @@
 	}
 	function renderHelp( data ) {
 		var box = el( 'div', {} );
-		if ( data.reply ) { box.appendChild( el( 'div', { text: data.reply } ) ); }
+		if ( data.reply ) { box.appendChild( el( 'div', { dir: 'auto', text: data.reply } ) ); }
 		if ( data.suggestions && data.suggestions.length ) {
 			box.appendChild( chips( data.suggestions, 'suggestion' ) );
 			addAi( box ); history.push( { role: 'assistant', text: data.reply || 'Suggested topics.' } ); return;
 		}
 		var card = el( 'div', { class: 'wsaisa-efb-card' } );
-		if ( data.title ) { card.appendChild( el( 'h3', { text: data.title } ) ); }
-		( data.answer || '' ).split( '\n\n' ).forEach( function ( para ) { if ( para.trim() ) { card.appendChild( el( 'p', { text: para.trim() } ) ); } } );
+		if ( data.title ) { card.appendChild( el( 'h3', { dir: 'auto', text: data.title } ) ); }
+		( data.answer || '' ).split( '\n\n' ).forEach( function ( para ) { if ( para.trim() ) { card.appendChild( el( 'p', { dir: 'auto', text: para.trim() } ) ); } } );
 		box.appendChild( card );
 		addAi( box, true );
 		history.push( { role: 'assistant', text: ( data.title || 'How-to' ) + ' answered.' } );
@@ -685,7 +688,6 @@
 					data.ok = false;
 					data.type = 'message';
 					data.reply = data.reply || data.message || t( 'requestFailed', 'The request could not be completed.' );
-					if ( data.code === 'rest_cookie_invalid_nonce' || res.status === 401 ) { data.reply = t( 'sessionExpired', 'Your session on this page has expired. Copy your message, then reload the page and sign in again if WordPress asks you to.' ); }
 				}
 				var context = { status: res.status, response_type: data.type || 'message', code: data.code || '', operation_count: Array.isArray( data.operations ) ? data.operations.length : 0 };
 				clientLog( traceId, data.ok === false ? 'chat_response_error' : 'chat_response', data.ok === false ? ( data.message || 'Chat endpoint returned an error.' ) : 'Chat response received.', context );
@@ -716,12 +718,12 @@
 				var duration = Date.now() - recorderStartedAt;
 				var blob = new Blob( recorderChunks, { type: recorder.mimeType || 'audio/webm' } );
 				if ( ! blob.size ) { voiceStatus( t( 'noAudio', 'No audio was captured.' ) ); return; }
-				if ( blob.size > 5000000 ) { addAi( t( 'audioLarge', 'That recording is too large. Please record a shorter message.' ) ); return; }
+				if ( blob.size > 5000000 ) { voiceStatus( '' ); addAi( t( 'audioLarge', 'That recording is too large. Please record a shorter message.' ) ); return; }
 				voiceStatus( t( 'transcribing', 'Transcribing…' ) );
 				uploadAudio( blob, duration ).then( function ( result ) {
-					if ( ! result.ok ) { addAi( result.message || t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); return; }
+					if ( ! result.ok ) { voiceStatus( '' ); addAi( result.message || t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); return; }
 					var input = $( 'wsaisa-efb-input' ); input.value = voiceInputPrefix + String( result.transcript || '' ).trim(); autoGrow(); input.focus(); voiceStatus( t( 'transcriptReady', 'Transcript ready. Review it, then send.' ) );
-				} ).catch( function () { addAi( t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); } );
+				} ).catch( function () { voiceStatus( '' ); addAi( t( 'transcriptionFail', 'Voice transcription failed. Please try again.' ) ); } );
 			};
 			recorder.start(); setVoiceButton( true ); voiceStatus( t( 'recording', 'Recording — the transcript appears in the message box when you stop. Stops after 45 seconds.' ) ); recorderTimer = setTimeout( stopVoice, 45000 );
 		} ).catch( function () { var message = t( 'micDenied', 'Microphone permission was denied. You can type your message instead.' ); voiceStatus( message ); addAi( message ); } );

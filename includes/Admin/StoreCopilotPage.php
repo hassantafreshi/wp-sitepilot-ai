@@ -156,6 +156,10 @@ final class StoreCopilotPage {
 
 	private function render_availability_notice( bool $active, bool $can_manage, bool $enabled ): void {
 		if ( ! $active ) {
+			if ( ! current_user_can( 'install_plugins' ) ) {
+				Ui::alert( 'warn', 'warning', esc_html( __( 'WooCommerce is not active. Store Assistant cannot read products, orders, or create drafts until it is active.', 'whitestudio-ai-site-assistant' ) . ' ' . Ui::plugin_manager_note( 'WooCommerce' ) ) );
+				return;
+			}
 			$install_url = admin_url( 'plugin-install.php?s=woocommerce&tab=search&type=term' );
 			Ui::alert(
 				'warn',

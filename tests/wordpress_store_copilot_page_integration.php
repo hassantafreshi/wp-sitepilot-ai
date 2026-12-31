@@ -78,6 +78,26 @@ try {
 	$products     = $render( 'products' );
 	$orders       = $render( 'orders' );
 
+	// The links to install WooCommerce, on this page and in the setup wizard, are for people who may install plugins.
+	$print = static function ( object $page, string $method, array $args ): string {
+		ob_start();
+		( new ReflectionMethod( $page, $method ) )->invoke( $page, ...$args );
+		return (string) ob_get_clean();
+	};
+	$card      = array( 'id' => 'store', 'name' => 'Store Assistant', 'icon' => 'cart', 'desc' => '', 'field' => 'woocommerce_enabled', 'on' => false, 'requires' => 'WooCommerce', 'install' => admin_url( 'plugin-install.php?s=woocommerce' ) );
+	$notices   = static fn(): array => array( $print( new StoreCopilotPage(), 'render_availability_notice', array( false, true, true ) ), $print( new \WSAISA\Admin\SettingsPage(), 'render_wizard_integration', array( $card ) ) );
+	$no_plugins = static fn( array $caps ): array => array_merge( $caps, array( 'install_plugins' => false ) );
+	$allowed   = $notices();
+	add_filter( 'user_has_cap', $no_plugins );
+	$refused = $notices();
+	remove_filter( 'user_has_cap', $no_plugins );
+	foreach ( array( 'Store Assistant', 'The setup wizard' ) as $i => $screen ) {
+		$check(
+			str_contains( $allowed[ $i ], 'plugin-install.php' ) && ! str_contains( $refused[ $i ], 'plugin-install.php' ) && str_contains( $refused[ $i ], 'Ask the person who manages the plugins of this site to install and activate WooCommerce.' ),
+			$screen . ' offers to install WooCommerce only where WordPress allows it, and otherwise says who can'
+		);
+	}
+
 	$new_at  = strpos( $new_product, 'data-sp-subtab="newproduct"' );
 	$caps_at = strpos( $new_product, 'data-sp-subtab="capabilities"' );
 	$prod_at = strpos( $new_product, 'data-sp-subtab="products"' );

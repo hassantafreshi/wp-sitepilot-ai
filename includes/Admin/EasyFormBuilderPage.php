@@ -109,7 +109,9 @@ final class EasyFormBuilderPage {
 							<?php endif; ?>
 							<p class="sp-efbx-status__text"><?php esc_html_e( 'The assistant works inside the Easy Form Builder editor, version 4.1 or newer. Simple forms still work with Form Studio.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</div>
-						<?php if ( $active ) : ?>
+						<?php if ( ! current_user_can( $installed || $active ? 'activate_plugins' : 'install_plugins' ) ) : ?>
+							<p class="sp-efbx-status__text" data-sp-efb-no-install><?php echo esc_html( $active ? __( 'Ask the person who manages the plugins of this site to update Easy Form Builder.', 'whitestudio-ai-site-assistant' ) : Ui::plugin_manager_note( 'Easy Form Builder' ) ); ?></p>
+						<?php elseif ( $active ) : ?>
 							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugins.php?s=easy+form+builder' ) ); ?>"><?php esc_html_e( 'Open Plugins to update it', 'whitestudio-ai-site-assistant' ); ?></a>
 						<?php elseif ( $installed ) : ?>
 							<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'plugins.php?s=easy+form+builder' ) ); ?>"><?php esc_html_e( 'Activate Easy Form Builder', 'whitestudio-ai-site-assistant' ); ?></a>

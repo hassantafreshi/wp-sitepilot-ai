@@ -445,6 +445,18 @@ try {
 		);
 		$swap = $customize( array( array( 'op' => 'add_step', 'label' => 'Two', 'step_ref' => 'b' ), array( 'op' => 'remove_field', 'target' => 'Work email' ), array( 'op' => 'add_field', 'field' => $text( 'Phone' ) ) ) );
 		$check( 'b' === $swap['operations'][1]['step_ref'], 'A new step that nothing else fills gets the replacement' );
+		$page   = array( 'op' => 'add_step', 'label' => 'More' );
+		$gone   = array( 'op' => 'remove_field', 'target' => 'Work email' );
+		$fields = array( array( 'op' => 'add_field', 'field' => $text( 'Rating' ) ), array( 'op' => 'add_field', 'field' => $text( 'Note' ) ) );
+		foreach ( array( 'removal first' => array( $gone, $page, ...$fields ), 'a reference on the step only' => array( $gone, $page + array( 'step_ref' => 'm' ), ...$fields ), 'removal second' => array( $page, $gone, ...$fields ), 'removal last' => array_merge( array( $page ), $fields, array( $gone ) ) ) as $order => $batch ) {
+			$swap  = $customize( $batch );
+			$new   = array_values( array_filter( $swap['operations'], static fn( array $op ): bool => 'add_field' === $op['op'] ) );
+			$steps = array_column( $swap['operations'], 'step_ref' );
+			$check(
+				in_array( 'remove_field', array_column( $swap['operations'], 'op' ), true ) && 2 === count( $new ) && 3 === count( $steps ) && 1 === count( array_unique( $steps ) ) && array() === array_column( $new, 'replaces' ),
+				'All fields of a new step go into it when the AI leaves out the reference and removes a field too: ' . $order
+			);
+		}
 
 		update_option( 'emsfb_pro', 3 );
 		$paid = $design( $long );

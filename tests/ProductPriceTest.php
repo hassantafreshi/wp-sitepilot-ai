@@ -208,6 +208,27 @@ final class ProductPriceTest extends TestCase {
 		$this->assertSame( array(), $result['errors'] );
 	}
 
+	/** @dataProvider quantities */
+	public function test_a_quantity_is_read_in_every_script_or_refused( $raw, ?int $quantity ): void {
+		$result = ( new \WSAISA\Skills\ProductPlanValidator( new ProductPrice(), 'kg' ) )->normalize( array( 'name' => 'Mug', 'regular_price' => 20, 'manage_stock' => true, 'stock_quantity' => $raw ) );
+		$this->assertCount( null === $quantity ? 1 : 0, $result['errors'] );
+		$this->assertSame( (int) $quantity, $result['plan']['stock_quantity'] );
+	}
+
+	public static function quantities(): array {
+		return array(
+			'number'            => array( 10, 10 ),
+			'text'              => array( '10', 10 ),
+			'persian'           => array( '۱۰', 10 ),
+			'arabic'            => array( '١٠', 10 ),
+			'persian thousands' => array( '۱٬۵۰۰', 1500 ),
+			'persian zeros'     => array( '۱۰٫۰', 10 ),
+			'persian half'      => array( '۱۰٫۵', null ),
+			'negative'          => array( '-۵', null ),
+			'words'             => array( 'ده', null ),
+		);
+	}
+
 	public static function weights(): array {
 		return array(
 			'plain number'        => array( 'kg', '0.5', '0.5', false ),
@@ -221,6 +242,11 @@ final class ProductPriceTest extends TestCase {
 			'store in kilos'      => array( 'kg', '1 lb', '0.4536', false ),
 			'ounces'              => array( 'g', '2 oz.', '56.699', false ),
 			'persian unit'        => array( 'kg', '500 گرم', '0.5', false ),
+			'persian digits'      => array( 'kg', '۵۰۰ گرم', '0.5', false ),
+			'arabic digits'       => array( 'kg', '٥٠٠ g', '0.5', false ),
+			'persian decimal'     => array( 'g', '۱٫۵ کیلوگرم', '1500', false ),
+			'persian thousands'   => array( 'g', '۱٬۵۰۰', '1500', false ),
+			'persian no group'    => array( 'g', '۱٬۵', '', true ),
 			'none'                => array( 'kg', '', '', false ),
 			'none in words'       => array( 'kg', 'N/A', '', false ),
 			'fraction sign'       => array( 'kg', '½', '', true ),

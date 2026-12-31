@@ -110,7 +110,7 @@
 			throw new Error( '' );
 		} ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
-				if ( ! response.ok ) { throw new Error( data.message || '' ); }
+				if ( ! response.ok ) { throw new Error( window.WSAISAShell.session( data ).message || '' ); }
 				return data;
 			} );
 		} ).then( function ( data ) {

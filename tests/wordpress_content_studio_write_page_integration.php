@@ -110,6 +110,20 @@ try {
 		&& false !== strpos( $html, 'data-content-recent aria-labelledby=' ),
 		'Write lists only actual marked Content Studio output and keeps the mockup recent-drafts surface'
 	);
+	remove_action( 'pre_get_posts', $query_filter );
+	$query_filter = static function ( WP_Query $query ): void {
+		if ( '_wsaisa_generated' === ( ( (array) $query->get( 'meta_query' ) )[0]['key'] ?? '' ) ) {
+			$query->set( 'post__in', array( 0 ) );
+		}
+	};
+	add_action( 'pre_get_posts', $query_filter );
+	ob_start();
+	( new CopilotPage() )->render();
+	$first_visit = (string) ob_get_clean();
+	$check(
+		1 === preg_match( '/<section[^>]* data-content-recent [^>]* hidden>/', $first_visit ) && 0 === preg_match( '/<section[^>]* data-content-recent [^>]* hidden>/', $html ),
+		'"Recent drafts" stays hidden until there is one'
+	);
 	$check(
 		false !== strpos( $html, 'data-content-preview hidden' )
 		&& false !== strpos( $html, 'Approve &amp; create draft' )

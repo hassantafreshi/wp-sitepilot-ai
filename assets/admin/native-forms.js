@@ -85,7 +85,7 @@
 				body: '{}'
 			} ).then( function ( response ) {
 				return response.json().catch( function () { return {}; } ).then( function ( data ) {
-					return { ok: response.ok && !! ( data && data.ok ), data: data || {} };
+					return { ok: response.ok && !! ( data && data.ok ), data: window.WSAISAShell.session( data || {} ) };
 				} );
 			} ).then( function ( result ) {
 				var message = result.data.message || ( result.ok ? t( 'deliveryOk', 'Test accepted.' ) : t( 'deliveryFail', 'Test failed.' ) );

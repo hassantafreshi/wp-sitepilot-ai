@@ -522,7 +522,8 @@ final class EfbCopilotController {
 	 * Give new steps stable per-response references and attach following fields
 	 * when the model omitted the reference. This preserves operation order and
 	 * lets the browser place "Address" in the Step just created above it. A field
-	 * that replaces another one stays in its place, unless the new Step would stay empty.
+	 * that replaces another one stays in its place, unless the new Step would stay empty,
+	 * and the other fields of a split stay beside it.
 	 *
 	 * @param array<int,array<string,mixed>> $ops
 	 * @return array<int,array<string,mixed>>
@@ -539,7 +540,7 @@ final class EfbCopilotController {
 				$op['step_ref'] = $active_ref;
 				$filled         = false;
 			} elseif ( 'add_field' === ( $op['op'] ?? '' ) && '' !== $active_ref ) {
-				if ( empty( $op['step_ref'] ) && ( empty( $op['replaces'] ) || ( ! $filled && ! self::is_filled_later( array_slice( $ops, $i + 1 ), $active_ref ) ) ) ) {
+				if ( empty( $op['step_ref'] ) && empty( $op['beside'] ) && ( empty( $op['replaces'] ) || ( ! $filled && ! self::is_filled_later( array_slice( $ops, $i + 1 ), $active_ref ) ) ) ) {
 					$op['step_ref'] = $active_ref;
 				}
 				$filled = $filled || ( $op['step_ref'] ?? '' ) === $active_ref;
@@ -561,7 +562,7 @@ final class EfbCopilotController {
 			if ( 'add_step' === ( $op['op'] ?? '' ) ) {
 				$is_last = false;
 			} elseif ( 'add_field' === ( $op['op'] ?? '' )
-				&& ( ( $op['step_ref'] ?? '' ) === $step_ref || ( $is_last && empty( $op['step_ref'] ) && empty( $op['replaces'] ) ) ) ) {
+				&& ( ( $op['step_ref'] ?? '' ) === $step_ref || ( $is_last && empty( $op['step_ref'] ) && empty( $op['replaces'] ) && empty( $op['beside'] ) ) ) ) {
 				return true;
 			}
 		}

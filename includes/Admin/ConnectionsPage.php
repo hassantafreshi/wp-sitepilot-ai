@@ -42,6 +42,7 @@ final class ConnectionsPage {
 				OverviewNavigation::render( OverviewNavigation::TAB_HEALTH );
 				?>
 				<div class="sp-pagebody">
+					<p class="screen-reader-text" id="sp-health-status" role="status" aria-live="polite"></p>
 					<div class="sp-health-card" id="sp-health-list" data-sp-health-list aria-live="polite">
 						<?php foreach ( $checks as $check ) : ?>
 							<?php
@@ -60,7 +61,6 @@ final class ConnectionsPage {
 							</div>
 						<?php endforeach; ?>
 					</div>
-					<p class="screen-reader-text" id="sp-health-status" role="status" aria-live="polite"></p>
 				</div>
 			</section>
 			<?php Ui::overlays(); ?>

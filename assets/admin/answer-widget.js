@@ -49,6 +49,9 @@
 		}
 		if ( preview ) {
 			preview.style.setProperty( '--sp-answer-widget-accent', nextColor );
+			if ( root.getAttribute( 'data-sp-widget-custom-colors' ) !== '1' ) {
+				preview.style.setProperty( '--sp-wp-user-text', window.WSAISAShell.readable( nextColor, [ '#ffffff', '#1f2937' ] ) );
+			}
 		}
 		Array.prototype.forEach.call( root.querySelectorAll( '[data-sp-widget-color]' ), function ( swatch ) {
 			var selected = swatch.getAttribute( 'data-sp-widget-color' ) === nextColor;
@@ -78,7 +81,7 @@
 			} ),
 		} )
 			.then( function ( response ) {
-				return response.json().catch( function () { return {}; } ).then( function ( body ) {
+				return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( body ) {
 					if ( ! response.ok || ! body.ok || ! body.widget ) {
 						throw new Error( body.message || 'widget_save_failed' );
 					}
@@ -90,7 +93,7 @@
 				setStatus( strings().widgetSaved || 'Saved.', 'saved' );
 			} )
 			.catch( function () {
-				setStatus( strings().widgetSaveFailed || 'Could not save the Widget setting. Please try again.', 'error' );
+				setStatus( window.WSAISAShell.failure( strings().widgetSaveFailed || 'Could not save the Widget setting. Please try again.' ), 'error' );
 			} )
 			.finally( function () {
 				setBusy( false );

@@ -158,20 +158,45 @@
 		if ( hint ) { hint.textContent = hint.getAttribute( on ? 'data-custom-text' : 'data-derived-text' ) || hint.textContent; }
 	}
 
-	/** Recompute every colour from brand and theme, unless parts have their own colours. */
+	/** Text on the coloured parts of the preview: Settings::widget_text_colors() and ChatWidgetSettings::preview(). */
+	function paintText( palette ) {
+		var readable = window.WSAISAShell.readable;
+		var muted = [ '#5b5e7d', '#9ca3af' ];
+		if ( currentTheme() === 'dark' ) { muted.reverse(); }
+		stage.style.setProperty( '--wc-mic', readable( palette.msgs, [] ) === '#ffffff' ? '#374151' : '#ffffff' );
+		stage.style.setProperty( '--wc-muted', readable( palette.msgs, muted ) );
+		stage.style.setProperty( '--wc-input-text', readable( palette.input, muted ) );
+		stage.style.setProperty( '--wc-user-text', readable( palette.user, [ '#ffffff', '#1f2937' ] ) );
+		stage.style.setProperty( '--wc-handoff-text', readable( palette.msgs, [ palette.handoff, '#e5e7eb' ], 3 ) );
+	}
+
+	/** The colours the preview shows now, by part. */
+	function currentPalette() {
+		var palette = derived( currentBrand(), currentTheme() );
+		each( '[data-sp-color]', function ( input ) { palette[ input.getAttribute( 'data-sp-color' ) ] = input.value; } );
+		return palette;
+	}
+
+	var paintedTheme = currentTheme();
+
+	/** Recompute every colour from brand and theme; parts with a colour of their own keep it. */
 	function repaint() {
 		var palette = derived( currentBrand(), currentTheme() );
+		var before = derived( currentBrand(), paintedTheme );
 		var custom = customOn();
+		paintedTheme = currentTheme();
 		stage.setAttribute( 'data-theme', currentTheme() );
 		Object.keys( palette ).forEach( function ( key ) {
 			var input = form.querySelector( '[data-sp-color="' + key + '"]' );
-			var value = custom && input ? input.value : palette[ key ];
-			if ( ! custom && input ) { input.value = palette[ key ]; }
+			// All parts are saved together, so one that still has the colour of the last theme was not chosen.
+			var own = custom && input && input.value.toLowerCase() !== before[ key ].toLowerCase();
+			var value = own ? input.value : palette[ key ];
+			if ( ! own && input ) { input.value = palette[ key ]; }
+			palette[ key ] = value;
 			setColor( key, value );
 			showHex( key, value );
 		} );
-		stage.style.setProperty( '--wc-mic', currentTheme() === 'dark' ? '#374151' : '#ffffff' );
-		stage.style.setProperty( '--wc-muted', currentTheme() === 'dark' ? '#9ca3af' : '#6b7280' );
+		paintText( palette );
 	}
 
 	function selectBrand( value ) {
@@ -239,6 +264,7 @@
 			setCustom( true );
 			setColor( key, input.value );
 			showHex( key, input.value );
+			paintText( currentPalette() );
 		} );
 	} );
 
@@ -503,8 +529,10 @@
 				headers: { 'X-WP-Nonce': config.nonce },
 			} )
 				.then( function ( response ) {
-					if ( ! response.ok ) { throw new Error( 'search_failed' ); }
-					return response.json();
+					return response.json().then( window.WSAISAShell.session ).then( function ( data ) {
+						if ( ! response.ok ) { throw new Error( 'search_failed' ); }
+						return data;
+					} );
 				} )
 				.then( function ( list ) {
 					if ( mine === latest ) { showResults( list ); }
@@ -512,7 +540,7 @@
 				.catch( function () {
 					if ( mine !== latest ) { return; }
 					results.hidden = true;
-					say( t( 'whereError', 'Search is not available right now. Try again.' ) );
+					say( window.WSAISAShell.failure( t( 'whereError', 'Search is not available right now. Try again.' ) ) );
 				} );
 		}
 

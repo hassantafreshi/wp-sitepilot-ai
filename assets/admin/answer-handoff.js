@@ -180,7 +180,7 @@
 			},
 			body: JSON.stringify( values )
 		} ).catch( offline ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( data ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) {
 					refused = data.field || '';
 					throw new Error( data.message || '' );
@@ -213,7 +213,7 @@
 			credentials: 'same-origin',
 			headers: { 'X-WP-Nonce': config.nonce }
 		} ).catch( offline ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( data ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );
@@ -237,7 +237,11 @@
 			}
 			// A closed form holds the stored values, not what the browser put back into it on the way Back.
 			if ( ! toggleCard.classList.contains( 'is-open' ) ) { toggleCard.querySelector( '[data-sp-handoff-form]' ).reset(); }
-			save( toggleCard, ! cardEnabled( toggleCard ) ).catch( function () {} );
+			save( toggleCard, ! cardEnabled( toggleCard ) ).catch( function () {
+				// The reason stands in the form, so a closed card opens to show it.
+				openCard( toggleCard, false );
+				statusElement( toggleCard ).scrollIntoView( { block: 'nearest' } );
+			} );
 			return;
 		}
 
@@ -309,7 +313,7 @@
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce },
 			body: JSON.stringify( { fields: fields } )
 		} ).catch( offline ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( data ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );

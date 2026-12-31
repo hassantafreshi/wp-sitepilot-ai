@@ -82,7 +82,7 @@
 			// The browser's own text is English; an empty message shows ours below.
 			throw new Error( '' );
 		} ).then( function ( response ) {
-			return response.json().catch( function () { return {}; } ).then( function ( data ) {
+			return response.json().catch( function () { return {}; } ).then( window.WSAISAShell.session ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );

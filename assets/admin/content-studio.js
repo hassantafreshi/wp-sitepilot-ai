@@ -47,7 +47,7 @@
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': api.nonce },
 			body: JSON.stringify(data)
 		}).catch(() => { throw new Error(message('networkError', 'Network error. Please try again.')); });
-		const payload = await response.json().catch(() => ({}));
+		const payload = window.WSAISAShell.session(await response.json().catch(() => ({})));
 		if (!response.ok || !payload.ok) {
 			const reasons = [payload.message].concat(payload.errors || []).filter(Boolean).join(' ');
 			const error = new Error(reasons || message('networkError', 'Network error. Please try again.'));
@@ -71,6 +71,7 @@
 		main.className = 'sp-content-recent__main';
 		const title = document.createElement('div');
 		title.className = 'sp-content-recent__title';
+		title.dir = 'auto';
 		title.textContent = draft.title || message('contentUntitledDraft', 'Untitled draft');
 		const meta = document.createElement('div');
 		meta.className = 'sp-content-recent__meta';
@@ -108,6 +109,7 @@
 			write('[data-content-meta]', latestPreview.meta_description);
 			metaBlock.querySelector('[data-content-meta-note]').hidden = !latestPreview.meta_description;
 			write('[data-content-body]', latestPreview.body);
+			root.querySelector('[data-content-body]').dir = window.WSAISAShell.direction(latestPreview.body);
 			write('[data-content-risk]', message(`contentRisk_${latestPreview.risk_level}`, latestPreview.risk_level));
 			write('[data-content-notes]', latestPreview.notes);
 			compose.hidden = true;
