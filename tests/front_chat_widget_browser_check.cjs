@@ -887,6 +887,95 @@ async function runMain( browser, view, reducedMotionDone ) {
 	}
 }
 
+/* ══ a visit over two pages: what is sent, what is kept, and a microphone that is let go ══ */
+
+async function runVisit( browser ) {
+	const tag = 'visit';
+	const context = await browser.newContext( { viewport: { width: 1440, height: 960 } } );
+	const page = await context.newPage();
+	const ctx = newCtx();
+	const asked = [];
+	const answers = [
+		null, // The first question never arrives.
+		'Second answer.',
+		'First answer.',
+		'Write to sales_team_eu@example.com, see https://example.com/my_price_list_2026 or quote AB_12_CD.\n\n1. Open the shop\n\n2. Pick a mug\n   - red\n\n3. Pay',
+		'It costs 9 dollars.',
+		'We open at 9.',
+	];
+	ctx.mockedRefusal = ( url ) => url.includes( '/wsaisa/v1/widget/ask' );
+	await instrument( page, ctx );
+	await mockRoutes( page, ctx );
+	await page.route( '**/wsaisa/v1/widget/ask**', async ( route ) => {
+		const request = route.request();
+		asked.push( { nonce: request.headers()[ 'x-wp-nonce' ], ...JSON.parse( request.postData() || '{}' ) } );
+		const answer = answers.shift();
+		if ( ! answer ) { await route.abort(); return; }
+		await route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, answer, sources: [], status: 'answered', clarify_options: [], handoff_offer: false } ) } );
+	} );
+	const open = async () => {
+		await page.goto( baseUrl, { waitUntil: 'domcontentloaded', timeout: 90000 } );
+		await page.locator( '#spw-toggle' ).click();
+		await page.locator( '#spw-panel.spw-panel--open' ).waitFor();
+	};
+	const say = async ( text, bubbles ) => {
+		await ask( page, text );
+		await page.waitForFunction( ( n ) => document.querySelectorAll( '#spw-msgs .spw-row--ai' ).length === n && ! document.querySelector( '#spw-typing' ), bubbles, { timeout: 15000 } );
+	};
+	const thread = () => page.$$eval( '#spw-msgs .spw-row .spw-msg:not(.spw-msg--error)', ( nodes ) => nodes.map( ( n ) => n.textContent ) );
+
+	await open();
+	await page.addStyleTag( { content: 'button:not(:hover):not(:active):not(.has-background) { background-color: rgb(1, 2, 3); color: rgb(4, 5, 6); border: 5px solid; padding: 30px; }' } );
+	const themed = await page.evaluate( () => Array.from( document.querySelectorAll( '.spw-root button' ) ).filter( ( b ) => {
+		const s = getComputedStyle( b );
+		return s.backgroundColor === 'rgb(1, 2, 3)' || s.color === 'rgb(4, 5, 6)' || s.borderTopWidth === '5px' || s.paddingTop === '30px';
+	} ).map( ( b ) => b.id || b.className ) );
+	check( themed.length === 0, `${ tag } a theme's button rule reaches none of the widget's buttons: ${ JSON.stringify( themed ) }` );
+
+	await say( 'First question', 2 );
+	await say( 'Second question', 3 );
+	await page.locator( '.spw-retry' ).click();
+	await page.waitForFunction( () => document.querySelectorAll( '.spw-retry' ).length === 0 && ! document.querySelector( '#spw-typing' ), null, { timeout: 15000 } );
+	check( asked.map( ( a ) => a.question ).join( '|' ) === 'First question|Second question|First question', `${ tag } "Try again" repeats the question it stands under: ${ JSON.stringify( asked.map( ( a ) => a.question ) ) }` );
+	check( asked.every( ( a ) => a.nonce === undefined ), `${ tag } a signed-out visitor's request carries no nonce header` );
+
+	await say( 'How do I order?', 4 );
+	const answer = await page.evaluate( () => {
+		const last = Array.from( document.querySelectorAll( '#spw-msgs .spw-row--ai .spw-msg' ) ).pop();
+		return { text: last.querySelector( '.spw-md-p' ).textContent, em: last.querySelectorAll( 'em' ).length, starts: Array.from( last.querySelectorAll( 'ol' ) ).map( ( l ) => l.start + ':' + l.children.length ) };
+	} );
+	check( answer.em === 0 && answer.text.includes( 'sales_team_eu@example.com' ) && answer.text.includes( 'my_price_list_2026' ) && answer.text.includes( 'AB_12_CD' ), `${ tag } addresses and codes keep their underscores: "${ answer.text }"` );
+	check( answer.starts.join( ' ' ) === '1:2 3:1', `${ tag } numbered steps go on counting across blank lines and bullets (${ answer.starts.join( ' ' ) })` );
+
+	const before = await thread();
+	await open();
+	const after = await thread();
+	check( before.length > 4 && JSON.stringify( before ) === JSON.stringify( after ), `${ tag } the chat is still there on the next page (${ after.length } of ${ before.length } bubbles)` );
+	await say( 'How much is it?', 5 );
+	const history = asked[ asked.length - 1 ].history || [];
+	check( history.length === 6 && history[ 4 ].content === 'How do I order?' && history[ 5 ].role === 'assistant', `${ tag } a follow-up is sent with the last six turns (${ history.length })` );
+	await page.locator( '.spw-chip' ).first().click();
+	await page.waitForFunction( () => document.querySelectorAll( '#spw-msgs .spw-row--ai' ).length === 6 && ! document.querySelector( '#spw-typing' ), null, { timeout: 15000 } );
+	check( ( asked[ asked.length - 1 ].history || [] ).length === 0, `${ tag } a question the owner wrote is sent on its own` );
+
+	await page.evaluate( () => { document.getElementById( 'spw-mic' ).click(); document.getElementById( 'spw-mic' ).click(); } );
+	await page.waitForFunction( () => window.__qa.started === 1, null, { timeout: 5000 } );
+	check( await page.evaluate( () => window.__qa.micAsked ) === 1, `${ tag } a double click opens the microphone once` );
+	await page.locator( '#spw-close' ).click();
+	await page.waitForFunction( () => window.__qa.tracksStopped === 1, null, { timeout: 5000 } ).catch( () => null );
+	const closed = await page.evaluate( () => ( { released: window.__qa.tracksStopped, recording: document.querySelectorAll( '.spw-mic--recording' ).length } ) );
+	check( closed.released === 1 && closed.recording === 0 && ctx.uploads === 0, `${ tag } closing the chat lets the microphone go and uploads nothing: ${ JSON.stringify( closed ) } uploads ${ ctx.uploads }` );
+	await page.locator( '#spw-toggle' ).click();
+	await page.locator( '#spw-input' ).fill( 'Order 12345:' );
+	await page.locator( '#spw-mic' ).click();
+	await page.waitForFunction( () => window.__qa.started === 2, null, { timeout: 5000 } );
+	await page.locator( '#spw-mic' ).click();
+	await page.waitForFunction( () => document.getElementById( 'spw-input' ).value !== 'Order 12345:', null, { timeout: 15000 } );
+	check( await page.locator( '#spw-input' ).inputValue() === 'Order 12345: ' + TRANSCRIPT, `${ tag } dictated words follow what was already typed` );
+	check( ctx.consoleErrors.length === 0, `${ tag } console/pageerror ${ JSON.stringify( ctx.consoleErrors ) }` );
+	await context.close();
+}
+
 /* ══ auto: read-aloud highlights the word being spoken (F-19) ══ */
 
 async function runAuto( browser ) {
@@ -982,6 +1071,7 @@ async function runQuiet( browser, view ) {
 				await runMain( browser, view, reduced );
 				reduced = true;
 			}
+			await runVisit( browser );
 		} else if ( scenario === 'auto' ) {
 			await runAuto( browser );
 		} else {

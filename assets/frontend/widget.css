@@ -198,7 +198,7 @@
 
 /* ── Header ───────────────────────────────────────────── */
 
-.spw-root .spw-header { display: flex; align-items: center; gap: 11px; padding: 15px 16px; background: linear-gradient(135deg, var(--spw-head-from), var(--spw-head-to)); color: #fff; flex-shrink: 0; }
+.spw-root .spw-header { display: flex; align-items: center; gap: 11px; padding: 15px 16px; background: var(--spw-head-from) linear-gradient(135deg, var(--spw-head-from), var(--spw-head-to)); color: #fff; flex-shrink: 0; }
 
 .spw-root .spw-avatar { position: relative; flex: 0 0 38px; width: 38px; height: 38px; }
 .spw-root .spw-avatar__icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: rgba(255, 255, 255, .14); color: #fff; overflow: hidden; }
