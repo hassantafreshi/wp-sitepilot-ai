@@ -148,6 +148,40 @@ final class FormPlanValidatorTest extends TestCase {
 		$this->assertStringNotContainsString( '<', $result->plan['fields'][0]['label'] );
 	}
 
+	public function test_entities_and_a_lone_less_than_sign_are_kept_as_text(): void {
+		$result = $this->validator->validate(
+			array(
+				'title'  => 'Sales &amp; Marketing <18',
+				'fields' => array(
+					array( 'type' => 'radio', 'label' => 'Budget (<5000)', 'options' => array( 'Sales &amp; Marketing', 'A & B', '<18', '18-65' ) ),
+					array( 'type' => 'text', 'label' => '<<b>script>x &lt;img src=x onerror=y' ),
+				),
+			)
+		);
+		$this->assertTrue( $result->ok, implode( ' ', $result->errors ) );
+		$this->assertSame( 'Sales & Marketing <18', $result->plan['title'] );
+		$this->assertSame( 'Budget (<5000)', $result->plan['fields'][0]['label'] );
+		$this->assertSame( array( 'Sales & Marketing', 'A & B', '<18', '18-65' ), $result->plan['fields'][0]['options'] );
+		$this->assertStringNotContainsString( '<', $result->plan['fields'][1]['label'], 'nothing that could start a tag is left' );
+	}
+
+	public function test_list_values_from_the_ai_are_ignored_without_a_warning(): void {
+		$result = $this->validator->validate(
+			array(
+				'title'                => 'Contact',
+				'notes'                => array(),
+				'risk_level'           => array( 'low' ),
+				'description'          => array( 'a' ),
+				'confirmation_message' => array( 'text' => 'Thanks' ),
+				'fields'               => array( array( 'type' => 'text', 'label' => 'Name', 'placeholder' => array( 'x' ), 'width' => array() ) ),
+			)
+		);
+		$this->assertTrue( $result->ok, implode( ' ', $result->errors ) );
+		$this->assertStringNotContainsString( 'Array', (string) json_encode( $result->plan ) );
+		$this->assertSame( '', $result->plan['notes'] );
+		$this->assertSame( 'medium', $result->plan['risk_level'] );
+	}
+
 	public function test_phone_alias_normalizes_to_tel(): void {
 		$result = $this->validator->validate(
 			array(

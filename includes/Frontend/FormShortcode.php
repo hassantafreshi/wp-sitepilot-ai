@@ -4,15 +4,19 @@ declare(strict_types=1);
 namespace WSAISA\Frontend;
 
 use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Core\Settings;
 use WSAISA\Forms\NativeFormSubmission;
 use WSAISA\Logging\Logger;
+use WSAISA\Security\RateLimiter;
 
 /**
  * Renders [wsaisa_form id="123"] and delivers submissions by email only.
  *
  * Submission values are validated in memory, sent with wp_mail(), then
  * discarded. AI Site Assistant never creates a submission post, post meta, log entry,
- * or option containing visitor-supplied values.
+ * or option containing visitor-supplied values. The one exception is a submission that
+ * was not sent: its values wait in a transient for ten minutes at most, so the visitor
+ * gets the form back filled in, and are deleted as soon as that page is opened.
  */
 final class FormShortcode {
 
@@ -20,14 +24,29 @@ final class FormShortcode {
 	private const RATE_LIMIT  = 5;
 	private const RATE_WINDOW = 600;
 
+	/** Cookie with the random token, and prefix of the transient, of a submission that was not sent. */
+	private const RETRY        = 'wsaisa_form_retry';
+	private const RETRY_TTL    = 600;
+	private const RETRY_LIMIT  = 10;
+	private const RETRY_BYTES  = 262144;
+
+	/** @var array<int, int> How often each form was rendered on this page. */
+	private array $renders = array();
+
+	/** @var array<string, mixed> The unsent submission this page shows again. */
+	private array $retry = array();
+
 	public function register(): void {
 		add_shortcode( 'wsaisa_form', array( $this, 'render' ) );
 		add_action( 'admin_post_nopriv_' . self::ACTION, array( $this, 'handle_submit' ) );
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_submit' ) );
+		// Late, so a canonical redirect does not use up the values before the page is shown.
+		add_action( 'template_redirect', array( $this, 'load_retry' ), 99 );
 		add_action(
 			'wp_enqueue_scripts',
 			static function (): void {
 				wp_register_style( 'wsaisa-form', WSAISA_URL . 'assets/frontend/form.css', array(), WSAISA_VERSION );
+				wp_register_script( 'wsaisa-form', WSAISA_URL . 'assets/frontend/form.js', array(), WSAISA_VERSION, true );
 			}
 		);
 	}
@@ -52,22 +71,41 @@ final class FormShortcode {
 			return '';
 		}
 
-		$submitted = isset( $_GET['sp_form_sent'] ) && (int) $_GET['sp_form_sent'] === $id; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only redirect state.
-		$error     = isset( $_GET['sp_form_error'] ) ? sanitize_key( (string) wp_unslash( $_GET['sp_form_error'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only redirect state.
+		// The same form can be on the page twice, so the result belongs to one form and one render of it.
+		$render = ( $this->renders[ $id ] ?? 0 ) + 1;
+		if ( ! doing_action( 'wp_head' ) ) {
+			// In wp_head an SEO plugin only reads the content for a description; no form is printed.
+			$this->renders[ $id ] = $render;
+		}
+		$answered   = max( 1, absint( self::query_value( 'sp_form_render' ) ) ) === $render;
+		$submitted  = $answered && absint( self::query_value( 'sp_form_sent' ) ) === $id;
+		$error      = $answered && absint( self::query_value( 'sp_form_id' ) ) === $id ? sanitize_key( self::query_value( 'sp_form_error' ) ) : '';
+		$retry      = '' !== $error && ( $this->retry['form_id'] ?? 0 ) === $id ? $this->retry : array();
+		$refused    = (array) ( $retry['fields'] ?? array() );
+		$element_id = self::element_id( $id, $render );
 
 		wp_enqueue_style( 'wsaisa-form' );
 
 		ob_start();
 		?>
 		<?php // Declared here so labels and inputs read correctly even in a theme that never sets dir on <html>. ?>
-		<div class="wsaisa-form" dir="<?php echo is_rtl() ? 'rtl' : 'ltr'; ?>">
+		<div id="<?php echo esc_attr( $element_id ); ?>" class="wsaisa-form" dir="<?php echo is_rtl() ? 'rtl' : 'ltr'; ?>">
 			<?php if ( $submitted ) : ?>
-				<div class="wsaisa-form__confirmation" role="status">
+				<div id="<?php echo esc_attr( $element_id ); ?>-result" class="wsaisa-form__confirmation" role="status" tabindex="-1">
 					<?php echo esc_html( (string) ( $plan['confirmation_message'] ?? __( 'Thank you.', 'whitestudio-ai-site-assistant' ) ) ); ?>
 				</div>
 			<?php else : ?>
 				<?php if ( '' !== $error ) : ?>
-					<div class="wsaisa-form__error" role="alert"><?php echo esc_html( $this->error_message( $error ) ); ?></div>
+					<div id="<?php echo esc_attr( $element_id ); ?>-result" class="wsaisa-form__error" role="alert" tabindex="-1">
+						<?php echo esc_html( array() === $refused ? $this->error_message( $error ) : __( 'Nothing was sent yet. Please correct the form and send it again.', 'whitestudio-ai-site-assistant' ) ); ?>
+						<?php if ( array() !== $refused ) : ?>
+							<ul>
+								<?php foreach ( $this->field_errors( (array) $plan['fields'], $refused ) as $message ) : ?>
+									<li><?php echo esc_html( $message ); ?></li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+					</div>
 				<?php endif; ?>
 				<?php if ( ! empty( $plan['description'] ) ) : ?>
 					<p class="wsaisa-form__desc"><?php echo esc_html( (string) $plan['description'] ); ?></p>
@@ -75,12 +113,15 @@ final class FormShortcode {
 				<form class="wsaisa-form__form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>" />
 					<input type="hidden" name="form_id" value="<?php echo esc_attr( (string) $id ); ?>" />
-					<?php wp_nonce_field( self::ACTION . '_' . $id, 'sp_nonce' ); ?>
+					<input type="hidden" name="sp_form_render" value="<?php echo esc_attr( (string) $render ); ?>" />
+					<?php // Not wp_nonce_field(): it prints an id, which would repeat with a second form on the page. ?>
+					<input type="hidden" name="sp_nonce" value="<?php echo esc_attr( wp_create_nonce( self::ACTION . '_' . $id ) ); ?>" />
+					<?php wp_referer_field(); ?>
 					<div class="wsaisa-form__honeypot" aria-hidden="true">
-						<label for="sp-website-<?php echo esc_attr( (string) $id ); ?>"><?php esc_html_e( 'Website', 'whitestudio-ai-site-assistant' ); ?></label>
-						<input id="sp-website-<?php echo esc_attr( (string) $id ); ?>" type="text" name="sp_website" tabindex="-1" autocomplete="off" />
+						<label for="<?php echo esc_attr( $element_id ); ?>-website"><?php esc_html_e( 'Website', 'whitestudio-ai-site-assistant' ); ?></label>
+						<input id="<?php echo esc_attr( $element_id ); ?>-website" type="text" name="sp_website" tabindex="-1" autocomplete="off" />
 					</div>
-					<?php echo wp_kses( $this->render_fields( (array) $plan['fields'] ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
+					<?php echo wp_kses( $this->render_fields( (array) $plan['fields'], $element_id, (array) ( $retry['values'] ?? array() ), $refused ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 					<button type="submit" class="wsaisa-form__submit">
 						<?php echo esc_html( (string) ( $plan['submit_button'] ?? __( 'Submit', 'whitestudio-ai-site-assistant' ) ) ); ?>
 					</button>
@@ -93,8 +134,10 @@ final class FormShortcode {
 
 	/**
 	 * @param array<int, array<string, mixed>> $fields
+	 * @param array<string, mixed>             $typed   What the visitor typed in the submission that was not sent.
+	 * @param array<string, string>            $refused Field key => reason.
 	 */
-	private function render_fields( array $fields ): string {
+	private function render_fields( array $fields, string $element_id, array $typed, array $refused ): string {
 		$html = '';
 		foreach ( $fields as $field ) {
 			$key      = sanitize_key( (string) ( $field['key'] ?? '' ) );
@@ -103,32 +146,38 @@ final class FormShortcode {
 			$required = ! empty( $field['required'] );
 			$ph       = esc_attr( (string) ( $field['placeholder'] ?? '' ) );
 			$name     = 'sp_field_' . $key;
-			$id_attr  = 'sp-' . $key;
+			$id_attr  = $element_id . '-f-' . $key;
 			$req_attr = $required ? ' required' : '';
+			$max_attr = ' maxlength="' . esc_attr( (string) NativeFormSubmission::max_length( $type ) ) . '"';
+			$value    = $typed[ $key ] ?? '';
+			$err_attr = isset( $refused[ $key ] ) ? ' aria-describedby="' . esc_attr( $element_id ) . '-result"' : '';
 			$req_mark = $required ? ' <span class="wsaisa-form__req" aria-hidden="true">*</span>' : '';
 
 			if ( '' === $key || '' === $label ) {
 				continue;
+			}
+			if ( '' !== $err_attr && 'radio' !== $type && 'checkbox' !== $type ) {
+				$req_attr .= ' aria-invalid="true"' . $err_attr;
 			}
 
 			$html .= '<div class="wsaisa-form__row">';
 			switch ( $type ) {
 				case 'textarea':
 					$html .= '<label for="' . esc_attr( $id_attr ) . '">' . $label . $req_mark . '</label>';
-					$html .= '<textarea id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '"' . $req_attr . '></textarea>';
+					$html .= '<textarea id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '"' . $max_attr . $req_attr . '>' . esc_textarea( is_string( $value ) ? $value : '' ) . '</textarea>';
 					break;
 				case 'select':
 					$html .= '<label for="' . esc_attr( $id_attr ) . '">' . $label . $req_mark . '</label>';
 					$html .= '<select id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '"' . $req_attr . '>';
 					$html .= '<option value="">' . esc_html__( '— Select —', 'whitestudio-ai-site-assistant' ) . '</option>';
 					foreach ( (array) ( $field['options'] ?? array() ) as $opt ) {
-						$html .= '<option value="' . esc_attr( (string) $opt ) . '">' . esc_html( (string) $opt ) . '</option>';
+						$html .= '<option value="' . esc_attr( (string) $opt ) . '"' . self::was_chosen( (string) $opt, $value, ' selected="selected"' ) . '>' . esc_html( (string) $opt ) . '</option>';
 					}
 					$html .= '</select>';
 					break;
 				case 'radio':
 				case 'checkbox':
-					$html .= $this->render_choice_field( $field, $name, $id_attr, $label, $required, $req_mark );
+					$html .= $this->render_choice_field( $field, $name, $id_attr, $label, $required, $req_mark, $err_attr, $value );
 					break;
 				case 'email':
 				case 'tel':
@@ -136,7 +185,7 @@ final class FormShortcode {
 				default:
 					$input_type = in_array( $type, array( 'email', 'tel' ), true ) ? $type : 'text';
 					$html      .= '<label for="' . esc_attr( $id_attr ) . '">' . $label . $req_mark . '</label>';
-					$html      .= '<input type="' . esc_attr( $input_type ) . '" id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '"' . $req_attr . ' />';
+					$html      .= '<input type="' . esc_attr( $input_type ) . '" id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '" value="' . self::typed_attr( $value ) . '"' . $max_attr . $req_attr . ' />';
 			}
 			$html .= '</div>';
 		}
@@ -144,15 +193,24 @@ final class FormShortcode {
 		return $html;
 	}
 
-	/** @param array<string,mixed> $field */
-	private function render_choice_field( array $field, string $name, string $id_attr, string $label, bool $required, string $req_mark ): string {
+	/**
+	 * @param array<string,mixed> $field
+	 * @param mixed               $typed The choices of the submission that was not sent.
+	 */
+	private function render_choice_field( array $field, string $name, string $id_attr, string $label, bool $required, string $req_mark, string $err_attr, $typed ): string {
 		$type    = (string) $field['type'];
 		$options = (array) ( $field['options'] ?? array() );
-		$html    = '<fieldset class="wsaisa-form__choices"><legend>' . $label . $req_mark . '</legend>';
+		if ( $required && 'checkbox' === $type && array() !== $options ) {
+			// HTML has no "at least one of these boxes", so form.js checks a required group before it is sent.
+			$required  = false;
+			$err_attr .= ' data-wsaisa-required="' . esc_attr__( 'Choose at least one option.', 'whitestudio-ai-site-assistant' ) . '"';
+			wp_enqueue_script( 'wsaisa-form' );
+		}
+		$html = '<fieldset class="wsaisa-form__choices"' . $err_attr . '><legend>' . $label . $req_mark . '</legend>';
 
 		if ( 'checkbox' === $type && array() === $options ) {
 			$html .= '<label class="wsaisa-form__check" for="' . esc_attr( $id_attr ) . '">';
-			$html .= '<input type="checkbox" id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" value="1"' . ( $required ? ' required' : '' ) . ' /> ';
+			$html .= '<input type="checkbox" id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" value="1"' . self::was_chosen( '1', $typed, ' checked="checked"' ) . ( $required ? ' required' : '' ) . ' /> ';
 			$html .= $label . '</label>';
 			return $html . '</fieldset>';
 		}
@@ -161,19 +219,121 @@ final class FormShortcode {
 		foreach ( $options as $index => $option ) {
 			$choice_id = $id_attr . '-' . (int) $index;
 			$html     .= '<label class="wsaisa-form__check" for="' . esc_attr( $choice_id ) . '">';
-			$html     .= '<input type="' . esc_attr( $type ) . '" id="' . esc_attr( $choice_id ) . '" name="' . esc_attr( $field_name ) . '" value="' . esc_attr( (string) $option ) . '" /> ';
+			$html     .= '<input type="' . esc_attr( $type ) . '" id="' . esc_attr( $choice_id ) . '" name="' . esc_attr( $field_name ) . '" value="' . esc_attr( (string) $option ) . '"' . self::was_chosen( (string) $option, $typed, ' checked="checked"' ) . ( $required ? ' required' : '' ) . ' /> ';
 			$html     .= esc_html( (string) $option ) . '</label>';
 		}
 
 		return $html . '</fieldset>';
 	}
 
+	/**
+	 * Escapes a typed value for an attribute. esc_attr() alone would show a typed "&amp;" as "&".
+	 *
+	 * @param mixed $value
+	 */
+	private static function typed_attr( $value ): string {
+		return is_string( $value ) ? esc_attr( str_replace( '&', '&amp;', $value ) ) : '';
+	}
+
+	/**
+	 * The given attribute when the option was chosen in the submission that was not sent.
+	 *
+	 * @param mixed $typed
+	 */
+	private static function was_chosen( string $option, $typed, string $attribute ): string {
+		return is_array( $typed ) && in_array( NativeFormSubmission::option_value( $option ), $typed, true ) ? $attribute : '';
+	}
+
+	/** Id of one rendered form; the ids of its fields and of its result start with it. */
+	private static function element_id( int $form_id, int $render ): string {
+		return 'wsaisa-form-' . $form_id . ( $render > 1 ? '-' . $render : '' );
+	}
+
+	/** One text parameter of the redirect after a submission; it only decides what is shown. */
+	private static function query_value( string $name ): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only redirect state.
+		return isset( $_GET[ $name ] ) && is_string( $_GET[ $name ] ) ? sanitize_text_field( wp_unslash( $_GET[ $name ] ) ) : '';
+	}
+
+	/**
+	 * Takes over what the visitor typed in a submission that was not sent. Runs before any output,
+	 * because the page then carries that visitor's own text: no cache may keep it.
+	 */
+	public function load_retry(): void {
+		if ( '' === self::query_value( 'sp_form_error' ) ) {
+			return;
+		}
+		nocache_headers();
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the name page cache plugins look for.
+		}
+		$token = isset( $_COOKIE[ self::RETRY ] ) && is_string( $_COOKIE[ self::RETRY ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::RETRY ] ) ) : '';
+		if ( '' === $token ) {
+			return;
+		}
+		$retry = get_transient( self::retry_key( $token ) );
+		delete_transient( self::retry_key( $token ) );
+		$this->send_retry_cookie( '', time() - DAY_IN_SECONDS );
+		$this->retry = is_array( $retry ) ? $retry : array();
+	}
+
+	/**
+	 * Keeps an unsent submission until the page is shown again. The token travels in a cookie that
+	 * scripts cannot read, so neither the values nor the token reach the URL, a log or a referrer.
+	 *
+	 * @param array<string,mixed>  $plan
+	 * @param array<string,mixed>  $input
+	 * @param array<string,string> $refused
+	 */
+	private function keep_for_retry( int $form_id, array $plan, array $input, array $refused ): void {
+		// Bounded per visitor, because everyone may post to this endpoint.
+		if ( headers_sent() || ! RateLimiter::allow( 'form_retry', self::RETRY_LIMIT, self::RETRY_TTL ) ) {
+			return;
+		}
+		$values = ( new NativeFormSubmission() )->typed_values( (array) $plan['fields'], $input );
+		if ( strlen( (string) wp_json_encode( $values ) ) > self::RETRY_BYTES ) {
+			$values = array();
+		}
+		$token = wp_generate_password( 43, false );
+		$retry = array(
+			'form_id' => $form_id,
+			'values'  => $values,
+			'fields'  => $refused,
+		);
+		if ( set_transient( self::retry_key( $token ), $retry, self::RETRY_TTL ) ) {
+			$this->send_retry_cookie( $token, time() + self::RETRY_TTL );
+		}
+	}
+
+	private static function retry_key( string $token ): string {
+		return self::RETRY . '_' . hash( 'sha256', $token );
+	}
+
+	private function send_retry_cookie( string $value, int $expires ): void {
+		if ( headers_sent() ) {
+			return;
+		}
+		setcookie(
+			self::RETRY,
+			$value,
+			array(
+				'expires'  => $expires,
+				'path'     => COOKIEPATH,
+				'domain'   => (string) COOKIE_DOMAIN,
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			)
+		);
+	}
+
 	/** Deliver a validated submission and redirect without persisting values. */
 	public function handle_submit(): void {
-		$form_id = isset( $_POST['form_id'] ) ? absint( wp_unslash( $_POST['form_id'] ) ) : 0;
-		$nonce   = isset( $_POST['sp_nonce'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['sp_nonce'] ) ) : '';
+		$form_id = isset( $_POST['form_id'] ) && is_string( $_POST['form_id'] ) ? absint( wp_unslash( $_POST['form_id'] ) ) : 0;
+		$nonce   = isset( $_POST['sp_nonce'] ) && is_string( $_POST['sp_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['sp_nonce'] ) ) : '';
+		$valid   = (bool) wp_verify_nonce( $nonce, self::ACTION . '_' . $form_id );
 
-		if ( $form_id <= 0 || ! wp_verify_nonce( $nonce, self::ACTION . '_' . $form_id ) ) {
+		if ( $form_id <= 0 ) {
 			wp_die( esc_html__( 'Invalid form submission.', 'whitestudio-ai-site-assistant' ), '', array( 'response' => 400 ) );
 		}
 
@@ -192,24 +352,40 @@ final class FormShortcode {
 		if ( ! empty( $_POST['sp_website'] ) ) {
 			$this->redirect( $form_id, 'sent' );
 		}
+
+		$input = (array) wp_unslash( $_POST );
+		// A page cache can serve a form for longer than its nonce lives. For a logged-out visitor the
+		// nonce protects nothing: the honeypot and the rate limit do. A logged-in user still needs it.
+		if ( ! $valid && is_user_logged_in() ) {
+			$this->keep_for_retry( $form_id, $plan, $input, array() );
+			$this->redirect( $form_id, 'expired' );
+		}
 		if ( $this->is_rate_limited( $form_id ) ) {
+			$this->keep_for_retry( $form_id, $plan, $input, array() );
 			$this->redirect( $form_id, 'rate_limited' );
 		}
 
-		$input  = wp_unslash( $_POST );
-		$result = ( new NativeFormSubmission() )->validate( (array) $plan['fields'], is_array( $input ) ? $input : array() );
+		$result = ( new NativeFormSubmission() )->validate( (array) $plan['fields'], $input );
 		if ( ! $result['ok'] ) {
+			$this->keep_for_retry( $form_id, $plan, $input, $result['fields'] );
 			$this->redirect( $form_id, 'invalid' );
 		}
 
-		$recipient = sanitize_email( (string) ( $plan['notification_email'] ?? '' ) );
+		// The address in Settings is the one "Your forms" shows and tests. The address stored with
+		// the form is as old as the form, so it is only a fallback.
+		$recipient = Settings::form_notification_email();
+		if ( '' === $recipient ) {
+			$recipient = sanitize_email( (string) ( $plan['notification_email'] ?? '' ) );
+		}
 		if ( '' === $recipient || ! is_email( $recipient ) ) {
 			$this->audit_delivery( 'form.delivery_config_invalid', $form_id );
+			$this->keep_for_retry( $form_id, $plan, $input, array() );
 			$this->redirect( $form_id, 'delivery' );
 		}
 
 		if ( ! wp_mail( $recipient, $this->email_subject( $plan ), $this->email_body( $plan, $result['values'] ), $this->email_headers( $plan, $result['values'] ) ) ) {
 			$this->audit_delivery( 'form.email_failed', $form_id );
+			$this->keep_for_retry( $form_id, $plan, $input, array() );
 			$this->redirect( $form_id, 'delivery' );
 		}
 
@@ -229,7 +405,7 @@ final class FormShortcode {
 		$lines = array(
 			__( 'New AI Site Assistant Form submission', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: the title of the submitted form. */
-			sprintf( __( 'Form: %s', 'whitestudio-ai-site-assistant' ), wp_strip_all_tags( (string) ( $plan['title'] ?? '' ) ) ),
+			sprintf( __( 'Form: %s', 'whitestudio-ai-site-assistant' ), NativeFormSubmission::line( (string) ( $plan['title'] ?? '' ) ) ),
 			'',
 		);
 		foreach ( (array) ( $plan['fields'] ?? array() ) as $field ) {
@@ -237,7 +413,7 @@ final class FormShortcode {
 			if ( '' === $key || ! isset( $values[ $key ] ) ) {
 				continue;
 			}
-			$label   = wp_strip_all_tags( (string) ( $field['label'] ?? $key ) );
+			$label   = NativeFormSubmission::line( (string) ( $field['label'] ?? $key ) );
 			$lines[] = $label . ': ' . $values[ $key ];
 		}
 		if ( 3 === count( $lines ) ) {
@@ -287,19 +463,60 @@ final class FormShortcode {
 		if ( ! is_string( $redirect ) || '' === $redirect ) {
 			$redirect = home_url();
 		}
-		$redirect = remove_query_arg( array( 'sp_form_sent', 'sp_form_error' ), $redirect );
-		$args     = 'sent' === $state ? array( 'sp_form_sent' => $form_id ) : array( 'sp_form_error' => sanitize_key( $state ) );
-		wp_safe_redirect( add_query_arg( $args, $redirect ) );
+		$render   = isset( $_POST['sp_form_render'] ) && is_string( $_POST['sp_form_render'] ) ? max( 1, absint( wp_unslash( $_POST['sp_form_render'] ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only decides where the result is shown.
+		$redirect = remove_query_arg( array( 'sp_form_sent', 'sp_form_error', 'sp_form_id', 'sp_form_render' ), (string) strtok( $redirect, '#' ) );
+		$args     = 'sent' === $state
+			? array( 'sp_form_sent' => $form_id )
+			: array(
+				'sp_form_error' => sanitize_key( $state ),
+				'sp_form_id'    => $form_id,
+			);
+		if ( $render > 1 ) {
+			$args['sp_form_render'] = $render;
+		}
+		// The fragment scrolls to the result and, because of its tabindex, moves the focus there.
+		wp_safe_redirect( add_query_arg( $args, $redirect ) . '#' . self::element_id( $form_id, $render ) . '-result' );
 		exit;
 	}
 
 	private function error_message( string $error ): string {
 		$messages = array(
+			'expired'      => __( 'This page was open for too long, so nothing was sent yet. Please send the form again.', 'whitestudio-ai-site-assistant' ),
 			'invalid'      => __( 'Please check the required fields and try again.', 'whitestudio-ai-site-assistant' ),
 			'rate_limited' => __( 'Too many submissions. Please wait a few minutes and try again.', 'whitestudio-ai-site-assistant' ),
 			'delivery'     => __( 'We could not send your submission. Please try again later.', 'whitestudio-ai-site-assistant' ),
 		);
 		return $messages[ $error ] ?? __( 'We could not process your submission. Please try again.', 'whitestudio-ai-site-assistant' );
+	}
+
+	/**
+	 * One sentence per refused field, with its label.
+	 *
+	 * @param array<int, array<string,mixed>> $fields
+	 * @param array<string,string>            $refused
+	 * @return string[]
+	 */
+	private function field_errors( array $fields, array $refused ): array {
+		$messages = array();
+		foreach ( $fields as $field ) {
+			$label  = (string) ( $field['label'] ?? '' );
+			$type   = (string) ( $field['type'] ?? '' );
+			$reason = $refused[ (string) ( $field['key'] ?? '' ) ] ?? '';
+			if ( 'required' === $reason ) {
+				/* translators: %s: label of a form field. */
+				$messages[] = sprintf( __( '“%s” is required.', 'whitestudio-ai-site-assistant' ), $label );
+			} elseif ( 'too_long' === $reason ) {
+				/* translators: 1: label of a form field, 2: number of characters. */
+				$messages[] = sprintf( __( '“%1$s” is too long. It can have up to %2$s characters.', 'whitestudio-ai-site-assistant' ), $label, number_format_i18n( NativeFormSubmission::max_length( $type ) ) );
+			} elseif ( 'invalid' === $reason && 'email' === $type ) {
+				/* translators: %s: label of a form field. */
+				$messages[] = sprintf( __( '“%s” needs a valid email address.', 'whitestudio-ai-site-assistant' ), $label );
+			} elseif ( '' !== $reason ) {
+				/* translators: %s: label of a form field. */
+				$messages[] = sprintf( __( '“%s” has a value that is not allowed.', 'whitestudio-ai-site-assistant' ), $label );
+			}
+		}
+		return $messages;
 	}
 
 	private function audit_delivery( string $event, int $form_id ): void {
