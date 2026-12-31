@@ -27,6 +27,9 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 	/** @var array<string,mixed> */
 	private array $options = array();
 
+	/** @var array<int,string> What the index remembers of the posts of this site. */
+	private array $hidden = array();
+
 	public function __construct() {
 		global $wpdb;
 		wp_set_current_user( 1 );
@@ -34,6 +37,8 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 		foreach ( $wpdb->get_results( "SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name LIKE '%wsaisa\\_%'" ) as $row ) {
 			$this->options[ $row->option_name ] = $row;
 		}
+		$this->hidden = array_column( (array) $wpdb->get_results( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_wsaisa_hidden'", ARRAY_A ), 'meta_value', 'post_id' );
+		delete_post_meta_by_key( '_wsaisa_hidden' );
 		delete_option( 'wsaisa_page_check_failing_since' ); // Here the site cannot open its own pages.
 		delete_transient( 'wsaisa_page_check_unreachable' );
 		add_filter( 'pre_http_request', array( $this, 'answer' ), PHP_INT_MAX, 3 );
@@ -110,6 +115,10 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 		foreach ( array_unique( $this->posts ) as $post_id ) {
 			wp_delete_post( $post_id, true );
 			$wpdb->delete( $wpdb->prefix . 'wsaisa_kb', array( 'post_id' => $post_id ) );
+		}
+		delete_post_meta_by_key( '_wsaisa_hidden' );
+		foreach ( $this->hidden as $post_id => $hidden ) {
+			add_post_meta( $post_id, '_wsaisa_hidden', $hidden );
 		}
 		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%wsaisa\\_%'" );
 		foreach ( $this->options as $row ) {

@@ -31,6 +31,9 @@ final class ContentHooks {
 	/** Seconds to wait before each new attempt after a failure. */
 	private const RETRY_DELAYS = array( 5 * MINUTE_IN_SECONDS, 30 * MINUTE_IN_SECONDS, 2 * HOUR_IN_SECONDS, 12 * HOUR_IN_SECONDS );
 
+	/** Seconds between two looks at a site that shows one page to everybody, such as "Coming soon". */
+	private const COVERED_DELAY = 2 * HOUR_IN_SECONDS;
+
 	private Logger $logger;
 
 	public function __construct( ?Logger $logger = null ) {
@@ -122,14 +125,15 @@ final class ContentHooks {
 		$indexer = new ContentIndexer();
 		$result  = $indexer->index_single( $post_id );
 
-		if ( 'paused' === $result['status'] ) {
-			// Nothing was sent, so this is no failed attempt. The budget starts again next month or when it is raised.
-			wp_schedule_single_event( time() + DAY_IN_SECONDS, self::CRON_ACTION, $attempt > 0 ? array( $post_id, $attempt ) : array( $post_id ) );
+		$covered = PageProbe::SITE_COVERED === ( $result['code'] ?? '' );
+		if ( 'paused' === $result['status'] || $covered ) {
+			// Nothing was sent, so this is no failed attempt. The budget starts again next month or when it is raised, and the site opens some day.
+			wp_schedule_single_event( time() + ( $covered ? self::COVERED_DELAY : DAY_IN_SECONDS ), self::CRON_ACTION, $attempt > 0 ? array( $post_id, $attempt ) : array( $post_id ) );
 		} elseif ( 'error' === $result['status'] && isset( self::RETRY_DELAYS[ $attempt ] )
 			&& ! in_array( $result['code'] ?? '', array( 'not_configured', 'storage_unavailable' ), true ) ) {
 			wp_schedule_single_event( time() + self::RETRY_DELAYS[ $attempt ], self::CRON_ACTION, array( $post_id, $attempt + 1 ) );
 		}
-		if ( 'skipped' === $result['status'] ) {
+		if ( 'skipped' === $result['status'] || $covered ) { // The latter every two hours, for weeks: that would push everything else out of the log.
 			return;
 		}
 

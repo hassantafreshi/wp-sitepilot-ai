@@ -23,6 +23,30 @@ final class KnowledgeBasePage {
 	 */
 	private const COLS = '2.2fr .9fr 1fr .8fr 1fr 84px';
 
+	/**
+	 * How many posts of one type there are, and how many of them the AI reads.
+	 *
+	 * @param array{slug:string, label:string, count:int, hidden:int} $type
+	 */
+	private static function counts( array $type, int $indexed ): string {
+		if ( $type['hidden'] > 0 ) {
+			return sprintf(
+				/* translators: 1: published content count, 2: indexed content count, 3: count of published content that was skipped because visitors cannot read it. */
+				__( '%1$s published · %2$s indexed · %3$s not readable by visitors', 'whitestudio-ai-site-assistant' ),
+				number_format_i18n( $type['count'] ),
+				number_format_i18n( $indexed ),
+				number_format_i18n( $type['hidden'] )
+			);
+		}
+
+		return sprintf(
+			/* translators: 1: published content count, 2: indexed content count. */
+			__( '%1$s published · %2$s indexed', 'whitestudio-ai-site-assistant' ),
+			number_format_i18n( $type['count'] ),
+			number_format_i18n( $indexed )
+		);
+	}
+
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
@@ -137,7 +161,7 @@ final class KnowledgeBasePage {
 					<?php
 					$slug      = (string) $type['slug'];
 					$indexed   = (int) ( $stats['post_types'][ $slug ] ?? 0 );
-					$available = (int) $type['count'];
+					$available = max( 0, (int) $type['count'] - (int) $type['hidden'] ); // Only what a pass can read.
 					$percent   = $available > 0 ? min( 100, (int) round( ( $indexed / $available ) * 100 ) ) : 0;
 					?>
 								<div class="sp-kb-coverage__row" data-sp-kb-coverage-row="<?php echo esc_attr( $slug ); ?>">
@@ -179,12 +203,7 @@ final class KnowledgeBasePage {
 										<strong><?php echo esc_html( (string) $type['label'] ); ?></strong>
 										<span><bdi>
 					<?php
-					printf(
-						/* translators: 1: published item count, 2: indexed item count. */
-						esc_html__( '%1$s published · %2$s indexed', 'whitestudio-ai-site-assistant' ),
-						esc_html( number_format_i18n( (int) $type['count'] ) ),
-						esc_html( number_format_i18n( $indexed ) )
-					);
+					echo esc_html( self::counts( $type, $indexed ) );
 					?>
 										</bdi></span>
 									</div>
@@ -262,12 +281,7 @@ final class KnowledgeBasePage {
 								<strong><?php echo esc_html( (string) $type['label'] ); ?></strong>
 								<span>
 				<?php
-				printf(
-					/* translators: 1: published content count, 2: indexed content count. */
-					esc_html__( '%1$s published · %2$s indexed', 'whitestudio-ai-site-assistant' ),
-					esc_html( number_format_i18n( (int) $type['count'] ) ),
-					esc_html( number_format_i18n( $indexed ) )
-				);
+				echo esc_html( self::counts( $type, $indexed ) );
 				?>
 								</span>
 							</div>
@@ -301,12 +315,7 @@ final class KnowledgeBasePage {
 								<strong><?php echo esc_html( (string) $type['label'] ); ?></strong>
 								<span><bdi>
 				<?php
-				printf(
-					/* translators: 1: published content count, 2: indexed content count. */
-					esc_html__( '%1$s published · %2$s indexed', 'whitestudio-ai-site-assistant' ),
-					esc_html( number_format_i18n( (int) $type['count'] ) ),
-					esc_html( number_format_i18n( $indexed ) )
-				);
+				echo esc_html( self::counts( $type, $indexed ) );
 				?>
 								</bdi></span>
 							</div>

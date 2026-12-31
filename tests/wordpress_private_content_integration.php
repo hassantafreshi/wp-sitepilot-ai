@@ -239,6 +239,7 @@ $answer   = static function ( string $url, string $key ) use ( &$template, &$aro
 $reason   = '';
 $visible  = static function ( int $id ) use ( &$reason ): string|false|null {
 	$reason = '';
+	delete_post_meta( $id, PageProbe::HIDDEN_META ); // What an earlier check found; see wordpress_hidden_posts_integration.php.
 	return PageProbe::visible_text( get_post( $id ), $reason );
 };
 $failing  = 'wsaisa_page_check_failing_since';
@@ -295,6 +296,7 @@ $t->check( '' === $bad, 'A PHP warning, a wrong byte, a stray quote or < and a h
 $other = static function ( int $code, array $headers = array(), bool $marked = true, string $body = '<html></html>' ) use ( $t, $visible, $long ): string|false|null {
 	$t->page_responder = static function ( string $url, string $key ) use ( $code, $headers, $marked, $body ): array {
 		unset( $url );
+		$body     = 0 === (int) $key && $marked ? '<p>The front page has other words.</p>' : $body; // Not the same page for everybody.
 		$headers += $marked ? array( 'X-Wsaisa-Page-Check' => substr( $key, 0, (int) strrpos( $key, '.' ) ) ) : array();
 		return array( 'headers' => $headers, 'body' => $body, 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 	};

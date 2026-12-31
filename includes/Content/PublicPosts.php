@@ -192,6 +192,11 @@ final class PublicPosts {
 		if ( is_callable( array( 'SwpmProtection', 'get_instance' ) ) && call_user_func( array( 'SwpmProtection', 'get_instance' ) )->is_protected( $id ) ) { // Simple Membership.
 			return true;
 		}
+		// ProfilePress. Older versions cannot be asked about a post.
+		$rules = is_callable( array( 'ProfilePress\\Core\\ContentProtection\\Frontend\\PostContent', 'get_instance' ) ) ? call_user_func( array( 'ProfilePress\\Core\\ContentProtection\\Frontend\\PostContent', 'get_instance' ) ) : null;
+		if ( is_callable( array( $rules, 'is_post_id_restricted' ) ) && false !== $rules->is_post_id_restricted( $id ) ) {
+			return true;
+		}
 		// Jetpack Newsletter. With its paywall block the text above that block stays public, see PostText.
 		if ( is_callable( array( 'Jetpack_Memberships', 'user_can_view_post' ) ) && ! has_block( 'jetpack/paywall', $post ) && ! call_user_func( array( 'Jetpack_Memberships', 'user_can_view_post' ), $id ) ) {
 			return true;

@@ -99,6 +99,9 @@ wsaisa_last_diagnostics, wsaisa_kb_schema, wsaisa_chats_schema,
 wsaisa_handoff_inbox_schema, wsaisa_widget_chat_schema,
 wsaisa_rebrand_migrated, and every wsaisa_action_claim_* replay lock.
 
+Post meta (deleted): _wsaisa_hidden, which marks the posts and pages that visitors
+cannot read, or cannot read completely, so that this text is never indexed.
+
 Anything else stored under the plugin's own wsaisa_ prefix is swept by
 prefix, so an install that was migrated from the plugin's former name does not
 leave rows behind.
@@ -288,6 +291,19 @@ No. AI Site Assistant validates each submission in memory, sends an email, and
 discards the visitor values. If a submission could not be sent, what the visitor
 typed is kept for about ten minutes so the form can be shown again filled in, and it
 is deleted as soon as it is shown.
+
+= My site is behind a proxy, and visitors are told to wait although they asked nothing. What can I do? =
+
+The limits on questions and forms count each visitor by IP address. Behind a proxy or
+load balancer that hides it, all visitors look like one; Health then shows a "Visitor
+addresses" note. The best solution is that your host restores the visitor's address
+(REMOTE_ADDR) in the web server. If that is not possible, tell the plugin which header
+your own proxy sets, for example in a small plugin of your own:
+
+`add_filter( 'wsaisa_client_ip', fn( $ip ) => $_SERVER['HTTP_X_REAL_IP'] ?? $ip );`
+
+Use only a header that your proxy always overwrites; otherwise a visitor can send it
+and get around the limits. A value that is not one valid IP address is ignored.
 
 = Can I make a payment, upload, login or multi-step form? =
 

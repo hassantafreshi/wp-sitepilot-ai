@@ -79,6 +79,7 @@
 | `wsaisa_kb_saved_answers` | پاسخ‌های ذخیره‌شدهٔ مدیر به تفکیک `SavedAnswers::key()`: `question`، `answer`، `created`، `updated`، `hits`، `last_used`. حداکثر 200. نوشتن با `OptionLock`. |
 | `wsaisa_kb_answer_cache` | کش پاسخ `ChatEngine`. با تغییر نسخهٔ دانش سایت باطل می‌شود. |
 | `wsaisa_page_check_failing_since` | `0` یعنی سایت آخرین بار توانسته صفحهٔ خودش را مثل بازدیدکننده باز کند؛ وگرنه زمان نخستین شکست پس از آن. نبودنش یعنی هرگز نتوانسته است. |
+| `wsaisa_rebrand_migrated` | زمان پایان مهاجرت از نام قدیمی؛ در سایتی که افزونهٔ قدیمی اجرا شده بود با `sitepilot-ai ` شروع می‌شود و shortcodeهای قدیمی را فعال نگه می‌دارد. |
 | `wsaisa_logs` | حداکثر 200 رویداد. نوشتن زیر قفل `GET_LOCK` است و متن از `Redactor` می‌گذرد. |
 | `wsaisa_health_diagnostics` | نتیجهٔ امن آخرین اجرای Health |
 | `wsaisa_kb_schema`، `wsaisa_chats_schema`، `wsaisa_widget_chat_schema`، `wsaisa_handoff_inbox_schema` | نسخهٔ schema هر جدول. `Schema::ensure()` آن را فقط وقتی ثبت می‌کند که جدول با همهٔ ستون‌ها در پایگاه داده دیده شده باشد؛ تا آن زمان `is_ready()` برابر false است و کلاس جدول هیچ پرس‌وجویی نمی‌فرستد |
@@ -111,6 +112,7 @@
 |---|---|---|
 | `wsaisa_form` | post type | فرم بومی با plan تأییدشده و تغییرناپذیر در meta (`NativeFormConnector::META_KEY`) |
 | `wsaisa_entry` | post type | ثبت می‌شود، اما مسیر فعلی ارسال فرم پاسخ را فقط ایمیل می‌کند و ذخیره نمی‌کند. |
+| `_wsaisa_hidden` | post meta | نوشتهٔ منتشرشده‌ای که بازدیدکننده نمی‌تواند بخواند: `page` (خود صفحه نشان داد) یا `post` (`PublicPosts` یا تنظیم صفحه‌ساز)؛ `part` یعنی صفحه بخشی از متن را نشان نمی‌دهد. با خوانا شدن نوشته یا حذف آن پاک می‌شود. |
 | `wsaisa_form_submit` | `admin_post` و `admin_post_nopriv` | ارسال فرم عمومی. اعتبارسنجی با `NativeFormSubmission` و ارسال با ایمیل. |
 | `wsaisa_export_logs` | `admin_post` | خروجی CSV لاگ |
 | `wsaisa_export_content_studio_history` | `admin_post` | خروجی CSV تاریخچهٔ Content Studio |
@@ -128,7 +130,7 @@
 | جدول‌ها | `{prefix}wsaisa_kb`، `{prefix}wsaisa_chats`، `{prefix}wsaisa_widget_chats` و `{prefix}wsaisa_handoffs` (دو تای آخر دادهٔ بازدیدکننده دارند). پیش از `DROP` با `DELETE` خالی می‌شوند، تا اگر کاربر پایگاه داده حق `DROP` نداشت دادهٔ کسی نماند. |
 | تنظیمات و اسرار | `wsaisa_settings`، `wsaisa_provider_key`، `wsaisa_embedding_key`، `wsaisa_handoff_secrets`، `wsaisa_wp_connector_key`، `wsaisa_provider_verified` |
 | لاگ و مصرف | `wsaisa_logs`، `wsaisa_usage_log`، `wsaisa_usage_totals`، `wsaisa_monthly_budget`، `wsaisa_usage_period`، `wsaisa_usage_period_contexts`، `wsaisa_usage_daily`، `wsaisa_usage_historical_totals`، `wsaisa_usage_historical_log`، `wsaisa_usage_period_archive`، `wsaisa_voice_usage_log` |
-| دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version`، `wsaisa_index_queue`، `wsaisa_page_check_failing_since` |
+| دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version`، `wsaisa_index_queue`، `wsaisa_page_check_failing_since` و post meta `_wsaisa_hidden` |
 | سلامت و schema | `wsaisa_health_diagnostics`، `wsaisa_kb_schema`، `wsaisa_chats_schema`، `wsaisa_handoff_inbox_schema`، `wsaisa_widget_chat_schema` |
 | قدیمی | `wsaisa_setup_step` (مکان‌نمای ویزارد نسخه‌های پیشین) و `wsaisa_last_diagnostics` (مهر صفحهٔ Connections در 1.0.4) |
 | مهاجرت | `wsaisa_rebrand_migrated` — عمداً پاک می‌شود تا نصب دوباره در کنار ردیف‌های قدیمی، مهاجرت را دوباره اجرا کند |
@@ -142,7 +144,7 @@
 
 **شبکهٔ چندسایته:** `uninstall.php` همین پاک‌سازی را برای تک‌تک سایت‌های شبکه اجرا می‌کند (`get_sites()` در دسته‌های 100تایی با `switch_to_blog()`). وقتی یک سایت از شبکه حذف می‌شود، فیلتر `wpmu_drop_tables` چهار جدول همان سایت را هم به فهرست حذف وردپرس اضافه می‌کند (`Schema::drop_with_site()`).
 
-**انتقال از نام قدیمی:** `RebrandMigrator` فقط وقتی کار می‌کند که option امضای افزونهٔ قدیمی (`sitepilot_ai_settings`) وجود داشته باشد، و فقط نام‌های ثابت `RebrandMigrator::OPTIONS` را منتقل می‌کند؛ optionهای دیگر با پیشوند `sitepilot_` مال افزونهٔ دیگری هستند و دست نمی‌خورند. اگر پایگاه داده تغییر نام جدولی را رد کند، جدول خالی به جای آن ساخته نمی‌شود (`awaits_rename()`)، همان جدول «ساخته‌نشده» گزارش می‌شود و مهاجرت باز می‌ماند تا تلاش بعدی.
+**انتقال از نام قدیمی:** `RebrandMigrator` فقط وقتی کار می‌کند که option امضای افزونهٔ قدیمی (`sitepilot_ai_settings`) وجود داشته باشد، و فقط نام‌های ثابت `RebrandMigrator::OPTIONS` را منتقل می‌کند؛ optionهای دیگر با پیشوند `sitepilot_` مال افزونهٔ دیگری هستند و دست نمی‌خورند. اگر پایگاه داده تغییر نام جدولی را رد کند، جدول خالی به جای آن ساخته نمی‌شود (`awaits_rename()`)، همان جدول «ساخته‌نشده» گزارش می‌شود و مهاجرت باز می‌ماند تا تلاش بعدی. کش نوشته‌هایی که نوع یا meta آن‌ها عوض شد پاک می‌شود. محتوای نوشته‌ها تغییر نمی‌کند؛ `RebrandMigrator::ran_here()` در همین سایت‌ها `[sitepilot_form]` و `[sitepilot_chat]` را هم ثبت می‌کند.
 
 ### عمداً می‌ماند
 
