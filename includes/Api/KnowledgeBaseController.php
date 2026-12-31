@@ -64,7 +64,7 @@ final class KnowledgeBaseController {
 		// The next step builds the index again through the AI provider, so the existing one is kept unless that works.
 		$provider_manager = new ProviderManager();
 		if ( ! $provider_manager->is_configured() ) {
-			return $this->respond( array( 'message' => __( 'AI provider is not configured. Please add your API key in Settings.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'not_configured' );
+			return $this->respond( array( 'message' => $provider_manager->missing_message() ), false, 400, 'not_configured' );
 		}
 		try {
 			$health = $provider_manager->make()->health_check();
@@ -165,7 +165,7 @@ final class KnowledgeBaseController {
 
 		$provider_manager = new ProviderManager();
 		if ( ! $provider_manager->is_configured() ) {
-			return $this->respond( array( 'message' => __( 'AI provider is not configured.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'not_configured' );
+			return $this->respond( array( 'message' => $provider_manager->missing_message() ), false, 400, 'not_configured' );
 		}
 
 		$kb      = new KnowledgeBase();

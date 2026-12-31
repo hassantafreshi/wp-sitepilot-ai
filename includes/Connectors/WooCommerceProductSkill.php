@@ -39,7 +39,7 @@ final class WooCommerceProductSkill {
 
 		$manager = new ProviderManager();
 		if ( ! $manager->is_configured() ) {
-			return $this->failure( 'provider_not_configured', __( 'AI provider not configured.', 'whitestudio-ai-site-assistant' ) );
+			return $this->failure( 'provider_not_configured', $manager->missing_message() );
 		}
 
 		// WordPress stores "Tea & Coffee" as "Tea &amp; Coffee"; the AI and the review get the name itself.

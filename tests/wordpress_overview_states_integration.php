@@ -95,7 +95,7 @@ try {
 		'Overview renders the connected-service recovery banner when no provider key exists'
 	);
 
-	$paused_settings                   = Settings::defaults();
+	$paused_settings                   = array_merge( Settings::defaults(), array( 'provider' => 'deepseek', 'base_url' => 'https://api.deepseek.com/v1', 'model' => 'deepseek-v4-flash' ) );
 	$paused_settings['key_management'] = 'keyvault';
 	update_option( Settings::OPTION, $paused_settings, false );
 	Settings::set_api_key( 'overview-state-test-key' );

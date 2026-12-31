@@ -136,7 +136,7 @@ final class ContentIndexer {
 				'items'     => array(),
 				'percent'   => 0,
 				'code'      => 'not_configured',
-				'error'     => __( 'AI provider is not configured. Please add your API key in Settings.', 'whitestudio-ai-site-assistant' ),
+				'error'     => $provider_manager->missing_message(),
 			);
 		}
 		if ( ( new UsageTracker() )->is_exhausted() ) {
@@ -370,7 +370,7 @@ final class ContentIndexer {
 			return array(
 				'status'  => 'error',
 				'code'    => 'not_configured',
-				'message' => __( 'AI provider not configured.', 'whitestudio-ai-site-assistant' ),
+				'message' => $provider_manager->missing_message(),
 			);
 		}
 		if ( ( new UsageTracker() )->is_exhausted() ) {

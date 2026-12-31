@@ -80,7 +80,7 @@ final class ChatEngine {
 		$manager = new ProviderManager();
 		if ( ! $manager->is_configured() ) {
 			return $this->result(
-				__( 'AI provider is not configured. Please add your API key in Settings.', 'whitestudio-ai-site-assistant' ),
+				$manager->missing_message(),
 				array(),
 				'not_configured'
 			);

@@ -64,6 +64,7 @@ try {
 	$stored_settings = (array) get_option( Settings::OPTION, array() );
 	unset( $stored_settings['prefer_efb'] );
 	update_option( Settings::OPTION, $stored_settings, false );
+	Settings::update( array( 'provider' => 'deepseek', 'base_url' => 'https://api.deepseek.com/v1', 'model' => 'deepseek-v4-flash' ) );
 	$before = Settings::all();
 	update_option( SettingsPage::VERIFIED_OPTION, 1234567, false );
 

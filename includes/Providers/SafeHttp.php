@@ -15,6 +15,23 @@ defined( 'ABSPATH' ) || exit;
 trait SafeHttp {
 
 	/**
+	 * The header that carries the key, as the preset's `auth` names it. Azure OpenAI expects `api-key`;
+	 * a Bearer header there means an Entra ID token, not an API key. Without a key there is no header:
+	 * a local server needs none, and others answer 401.
+	 *
+	 * @return array<string, string>
+	 */
+	protected static function key_header( string $auth, string $key ): array {
+		if ( '' === $key ) {
+			return array();
+		}
+
+		return in_array( $auth, array( 'api-key', 'x-api-key' ), true )
+			? array( $auth => $key )
+			: array( 'Authorization' => 'Bearer ' . $key );
+	}
+
+	/**
 	 * @param array<string, string> $headers
 	 * @param array<string, mixed>|null $body JSON body for POST; null for GET.
 	 * @return array<string, mixed>|\WP_Error

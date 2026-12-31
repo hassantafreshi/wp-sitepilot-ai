@@ -16,11 +16,16 @@ defined( 'ABSPATH' ) || exit;
 use WSAISA\Core\Settings;
 use WSAISA\Core\WpConnectors;
 use WSAISA\Providers\ProviderException;
+use WSAISA\Providers\ProviderManager;
+use WSAISA\Providers\SafeHttp;
 use WSAISA\Usage\UsageTracker;
 use WSAISA\Usage\VoiceUsageTracker;
 
 /** Short-lived, OpenAI/Whisper-compatible audio transcription. */
 final class VoiceTranscriber {
+
+	use SafeHttp;
+
 	public const MAX_BYTES       = 5_000_000;
 	public const MAX_DURATION_MS = 45_000;
 
@@ -91,9 +96,8 @@ final class VoiceTranscriber {
 		if ( ( new UsageTracker() )->is_exhausted() ) {
 			throw new ProviderException( 'usage_cap_reached', __( 'The monthly token budget is used up.', 'whitestudio-ai-site-assistant' ) );
 		}
-		$key  = WpConnectors::get_effective_api_key();
-		$base = rtrim( (string) Settings::get( 'base_url', '' ), '/' );
-		if ( '' === $key || '' === $base || ! $this->is_safe_endpoint( $base . '/audio/transcriptions' ) ) {
+		$endpoint = self::join_endpoint( (string) Settings::get( 'base_url', '' ), '/audio/transcriptions' );
+		if ( ! ( new ProviderManager() )->is_configured() || ! $this->is_safe_endpoint( $endpoint ) ) {
 			throw new ProviderException( 'provider_not_configured', __( 'Configure an AI provider before using voice input.', 'whitestudio-ai-site-assistant' ) );
 		}
 
@@ -112,13 +116,12 @@ final class VoiceTranscriber {
 		$body = $this->multipart( $boundary, $model, $filename, $mime, $contents );
 		unset( $contents );
 		$response = wp_remote_post(
-			$base . '/audio/transcriptions',
+			$endpoint,
 			array(
 				'timeout'            => 60,
-				'headers'            => array(
-					'Authorization' => 'Bearer ' . $key,
-					'Content-Type'  => 'multipart/form-data; boundary=' . $boundary,
-				),
+				// The same key header as a chat request to this provider.
+				'headers'            => self::key_header( (string) Settings::preset( (string) Settings::get( 'provider', '' ) )['auth'], WpConnectors::get_effective_api_key() )
+					+ array( 'Content-Type' => 'multipart/form-data; boundary=' . $boundary ),
 				'body'               => $body,
 				'redirection'        => 0,
 				'reject_unsafe_urls' => true,
@@ -129,11 +132,15 @@ final class VoiceTranscriber {
 		}
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-		$text = is_array( $data ) ? trim( (string) ( $data['text'] ?? '' ) ) : '';
-		if ( $code < 200 || $code >= 300 || '' === $text ) {
+		$text = is_array( $data ) && is_string( $data['text'] ?? null ) ? trim( $data['text'] ) : null;
+		if ( $code < 200 || $code >= 300 || null === $text ) {
 			throw new ProviderException( 'stt_failed', __( 'The speech-to-text provider could not transcribe this recording. Check that your provider supports /audio/transcriptions.', 'whitestudio-ai-site-assistant' ) );
 		}
 		( new VoiceUsageTracker() )->record( $duration_ms / 1000, $scope, $model );
+		// The service worked and was paid for, but the recording holds silence.
+		if ( '' === $text ) {
+			throw new ProviderException( 'no_speech', __( 'No speech was heard. Please try again.', 'whitestudio-ai-site-assistant' ) );
+		}
 		return array(
 			'transcript' => mb_substr( $text, 0, 2000 ),
 			'language'   => $language,
@@ -147,18 +154,5 @@ final class VoiceTranscriber {
 		$body .= '--' . $boundary . $eol . 'Content-Disposition: form-data; name="file"; filename="' . addcslashes( $filename, '\\"' ) . '"' . $eol;
 		$body .= 'Content-Type: ' . $mime . $eol . $eol . $contents . $eol . '--' . $boundary . '--' . $eol;
 		return $body;
-	}
-
-	private function is_safe_endpoint( string $endpoint ): bool {
-		$parts = wp_parse_url( $endpoint );
-		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! empty( $parts['user'] ) || ! empty( $parts['pass'] ) ) {
-			return false;
-		}
-
-		if ( 'https' === strtolower( (string) ( $parts['scheme'] ?? '' ) ) ) {
-			return true;
-		}
-
-		return (bool) apply_filters( 'wsaisa_allow_insecure_provider_url', false, $endpoint );
 	}
 }

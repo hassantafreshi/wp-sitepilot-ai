@@ -110,7 +110,7 @@ async function login( page ) {
 		return route.fulfill( {
 			status: 400,
 			contentType: 'application/json',
-			body: JSON.stringify( { ok: false, code: 'provider_not_configured', type: 'message', reply: 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.' } ),
+			body: JSON.stringify( { ok: false, code: 'provider_not_configured', type: 'message', reply: 'The API key of your AI provider is missing. Add it in AI Site Assistant → Setup & Connection.' } ),
 		} );
 	} );
 
@@ -306,7 +306,7 @@ async function login( page ) {
 		const providerBubble = ( await page.locator( '#wsaisa-efb-messages .wsaisa-efb-msg--ai' ).last().innerText() ).trim();
 		console.log( 'PROVIDER_STATE ' + JSON.stringify( providerBubble.slice( 0, 160 ) ) );
 		// The mocked body is this file's own English payload, so asserting it is locale-safe.
-		check( providerBubble.includes( 'Add your AI provider API key' ), 'the provider-not-configured reply is shown verbatim, with no invented answer' );
+		check( providerBubble.includes( 'The API key of your AI provider is missing' ), 'the provider-not-configured reply is shown verbatim, with no invented answer' );
 		check( ! providerBubble.includes( String.fromCharCode( 10003 ) ) && 0 === await page.locator( '#wsaisa-efb-messages [data-sp-efb-note="applied"]' ).count(), 'a failed request claims no applied change' );
 		check( ! await page.locator( '#wsaisa-efb-send' ).isDisabled(), 'the composer is usable again after the failed request' );
 

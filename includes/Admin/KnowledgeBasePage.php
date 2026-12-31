@@ -87,7 +87,7 @@ final class KnowledgeBasePage {
 			Ui::alert(
 				'warn',
 				'warning',
-				esc_html__( 'No AI provider is connected.', 'whitestudio-ai-site-assistant' ) . ' <a href="' . esc_url( $settings_url ) . '">' . esc_html__( 'Add your API key in Settings', 'whitestudio-ai-site-assistant' ) . '</a>.'
+				esc_html( $manager->missing_message() ) . ' <a href="' . esc_url( $settings_url ) . '">' . esc_html__( 'Open Setup', 'whitestudio-ai-site-assistant' ) . '</a>'
 			);
 			?>
 		<?php endif; ?>
