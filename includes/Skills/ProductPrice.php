@@ -28,16 +28,55 @@ final class ProductPrice {
 	public const AMBIGUOUS = 'ambiguous';
 	public const FOREIGN   = 'foreign';
 
-	/** Currencies that people also write with a word WooCommerce does not list, or with a letter before a shared symbol. */
+	/** What people also write for a currency beside the symbol WooCommerce lists for it. */
 	private const OTHER_WORDS = array(
 		'IRR' => array( 'ریال', 'ريال' ),
-		'SAR' => array( 'ريال', 'ریال' ),
-		'QAR' => array( 'ريال', 'ریال' ),
-		'OMR' => array( 'ريال', 'ریال' ),
+		'SAR' => array( 'ريال', 'ریال', '﷼' ),
+		'QAR' => array( 'ريال', 'ریال', '﷼' ),
+		'OMR' => array( 'ريال', 'ریال', '﷼' ),
 		'YER' => array( 'ريال', 'ریال' ),
+		// The dollar, with the letters used locally or without those WooCommerce puts before it.
 		'AUD' => array( 'A$' ),
+		'BBD' => array( 'Bds$' ),
+		'BMD' => array( 'BD$' ),
+		'BND' => array( 'B$' ),
+		'BRL' => array( 'BR$' ),
+		'BSD' => array( 'B$' ),
 		'CAD' => array( 'C$' ),
+		'COP' => array( 'COL$' ),
+		'DOP' => array( '$' ),
+		'GYD' => array( 'G$' ),
+		'JMD' => array( 'J$' ),
+		'KYD' => array( 'CI$' ),
+		'LRD' => array( 'L$' ),
+		'MXN' => array( 'MEX$' ),
+		'NAD' => array( '$' ),
+		'SBD' => array( 'SI$' ),
 		'SGD' => array( 'S$' ),
+		'TWD' => array( '$' ),
+		'WST' => array( 'WS$' ),
+		'XCD' => array( 'EC$' ),
+		// The pound.
+		'EGP' => array( 'E£', '£E', '£', 'LE' ),
+		'GBP' => array( 'UK£' ),
+		'LBP' => array( 'L£', '£L' ),
+		'SYP' => array( 'S£', '£' ),
+		// A symbol or code WooCommerce lists only for another currency, or not at all.
+		'AMD' => array( '֏' ),
+		'AWG' => array( 'ƒ' ),
+		'BTC' => array( '₿' ),
+		'BYN' => array( 'р.', 'р' ),
+		'CHF' => array( 'Fr.', 'Fr', 'SFr.', 'SFr' ),
+		'CNY' => array( 'RMB' ),
+		'CRC' => array( '¢' ),
+		'GHS' => array( '¢', 'GH¢' ),
+		'KES' => array( 'Sh' ),
+		'KGS' => array( '⃀' ),
+		'LKR' => array( '₨' ),
+		'MDL' => array( 'lei' ),
+		'RMB' => array( 'CNY' ),
+		'RUB' => array( 'р.', 'р' ),
+		'UGX' => array( 'USh', 'Sh' ),
 	);
 
 	private int $decimals;
@@ -77,21 +116,18 @@ final class ProductPrice {
 			return new self();
 		}
 		$own     = get_woocommerce_currency();
-		$words   = array();
+		$words   = self::words( $own, get_woocommerce_currency_symbol( $own ) );
 		$foreign = array();
 		foreach ( get_woocommerce_currency_symbols() as $code => $symbol ) {
-			$code   = (string) $code;
-			$symbol = html_entity_decode( (string) $symbol, ENT_QUOTES, 'UTF-8' );
-			// "kr." and "kr" are the same symbol.
-			$both = array_merge( array( $code, $symbol, rtrim( $symbol, '.' ) . '.', rtrim( $symbol, '.' ) ), self::OTHER_WORDS[ $code ] ?? array() );
+			$code = (string) $code;
 			if ( $own === $code ) {
-				// "US$" and "CA$" name the dollar that is meant.
-				$words = array_merge( $both, array( substr( $code, 0, 2 ) . $symbol ) );
-			} elseif ( 1 !== preg_match( '/^[A-Za-z]$/', $symbol ) ) {
-				$foreign = array_merge( $foreign, $both );
+				// A plugin can change or add the symbol of one currency, which this list does not show.
+				$words = array_merge( $words, self::words( $code, (string) $symbol ) );
+			} elseif ( 1 !== preg_match( '/^[A-Za-z]$/', (string) $symbol ) ) {
+				$foreign = array_merge( $foreign, self::words( $code, (string) $symbol ) );
 			} else {
 				// "1.5K" is an amount in thousands, not kina: a lone letter counts only in its own store.
-				$foreign[] = $code;
+				$foreign = array_merge( $foreign, array( $code ), self::OTHER_WORDS[ $code ] ?? array() );
 			}
 		}
 		$real    = static fn( string $word ): bool => '' !== trim( $word, '.' );
@@ -99,6 +135,32 @@ final class ProductPrice {
 		$foreign = array_filter( array_diff( array_unique( $foreign ), $words ), $real );
 
 		return new self( wc_get_price_decimals(), wc_get_price_decimal_separator(), wc_get_price_thousand_separator(), $words, $foreign, $own );
+	}
+
+	/**
+	 * What may stand beside an amount in this currency.
+	 *
+	 * @return string[]
+	 */
+	private static function words( string $code, string $symbol ): array {
+		$symbol = self::plain_spaces( html_entity_decode( $symbol, ENT_QUOTES, 'UTF-8' ) );
+		if ( '' === $symbol ) {
+			return array_merge( array( $code ), self::OTHER_WORDS[ $code ] ?? array() );
+		}
+		$country = substr( $code, 0, 2 );
+
+		// "kr." and "kr" are the same symbol, and "US$" or the French "$US" names the dollar that is meant.
+		return array_merge(
+			array( $code, $symbol, rtrim( $symbol, '.' ) . '.', rtrim( $symbol, '.' ), $country . $symbol, $symbol . $country ),
+			self::OTHER_WORDS[ $code ] ?? array()
+		);
+	}
+
+	/** The text without direction marks and with one ordinary space for every kind of space, such as the narrow one of French prices. */
+	private static function plain_spaces( string $text ): string {
+		$text = (string) preg_replace( '/[\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}]/u', '', $text );
+
+		return trim( (string) preg_replace( '/[\s\x{a0}\x{202f}\x{2009}]+/u', ' ', $text ) );
 	}
 
 	/** Code of the store's currency, such as USD. */
@@ -251,11 +313,10 @@ final class ProductPrice {
 				'＄' => '$',
 				'￡' => '£',
 				'￥' => '¥',
+				'￦' => '₩',
 			)
 		);
-		// Direction marks and every kind of space, such as the narrow one of French prices.
-		$text = (string) preg_replace( '/[\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}]/u', '', $text );
-		$text = trim( (string) preg_replace( '/[\s\x{a0}\x{202f}\x{2009}]+/u', ' ', $text ) );
+		$text = self::plain_spaces( $text );
 		// Twice, for "$29.99 USD".
 		$text = $this->without_word( $this->without_word( $text, $this->currency_words ), $this->currency_words );
 		if ( null === $this->foreign_words ) {

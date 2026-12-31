@@ -286,9 +286,9 @@
 				// An address, or a link that is not a web address, stays the text it is.
 				if (!wrap) continue;
 				addWords(parent, chunk.slice(done, match.index));
-				// Bold text can hold a link or italic text of its own.
-				if (marker) addInline(wrap, inner);
-				else addWords(wrap, inner);
+				// Bold text can hold a link or italic text of its own, and a link label can be bold.
+				if ('`' === part.charAt(0)) addWords(wrap, inner);
+				else addInline(wrap, inner);
 				parent.appendChild(wrap);
 				INLINE_MD.lastIndex = done = end;
 			}

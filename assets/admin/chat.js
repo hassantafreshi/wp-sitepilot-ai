@@ -104,7 +104,7 @@
 			} else if ( '`' === part.charAt( 0 ) ) {
 				out = '<code>' + escHtml( part.slice( 1, -1 ) ) + '</code>';
 			} else if ( link ) {
-				out = '<a href="' + escHtml( link[ 2 ] ) + '" target="_blank" rel="noopener noreferrer">' + escHtml( link[ 1 ] ) + '</a>';
+				out = '<a href="' + escHtml( link[ 2 ] ) + '" target="_blank" rel="noopener noreferrer">' + inlineMd( link[ 1 ] ) + '</a>';
 			} else {
 				continue;
 			}

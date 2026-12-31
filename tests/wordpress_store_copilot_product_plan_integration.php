@@ -134,7 +134,25 @@ try {
 			'DKK' => array( array( '89 kr.', '89 kr', 'kr. 89' ), array( '89 SEK' ) ),
 			'SEK' => array( array( '89 kr', '89 kr.' ), array( '89 DKK' ) ),
 			'JPY' => array( array( '¥89', '￥89' ), array( '€89' ) ),
+			'JMD' => array( array( 'J$89', 'JM$89', '$89', '89 JMD' ), array( 'US$89', 'EC$89' ) ),
+			'XCD' => array( array( 'EC$89', '$89' ), array( 'J$89', 'US$89' ) ),
+			'GYD' => array( array( 'G$89', 'GY$89' ), array( 'US$89' ) ),
+			'BSD' => array( array( 'B$89' ), array( 'Bds$89' ) ),
+			'BBD' => array( array( 'Bds$89', 'BBD 89' ), array( 'B$89' ) ),
+			'TWD' => array( array( '$89', 'NT$89' ), array( 'US$89', 'HK$89' ) ),
+			'NAD' => array( array( '$89', 'N$89' ), array( 'US$89', 'R89 ZAR' ) ),
+			'EGP' => array( array( 'E£89', 'LE 89', '£89', '89 EGP' ), array( '$89', '€89' ) ),
+			'BDT' => array( array( '৳89', '৳ 89', '89 ৳' ), array( '₹89' ) ),
+			'CHF' => array( array( 'Fr. 89', '89 Fr.', 'SFr. 89', 'CHF 89' ), array( '89 €' ) ),
+			'CNY' => array( array( '¥89', 'RMB 89', '89 RMB' ), array( 'HK$89' ) ),
+			'SAR' => array( array( '89 ر.س', '89 ﷼', '89 ريال' ), array( '89 د.إ' ) ),
+			// Added by a plugin, with the two filters WooCommerce documents for it.
+			'ABC' => array( array( '89 ABC', '₳89', 'ABC 89' ), array( '$89', '89 EUR' ) ),
+			'IRHT' => array( array( '۸۹ هزار تومان', '89 IRHT' ), array( '۸۹ تومان', '89 IRT' ) ),
+			'NOS' => array( array( '89 NOS' ), array( '$89' ) ),
 		);
+		add_filter( 'woocommerce_currencies', static fn( array $names ): array => $names + array( 'ABC' => 'My coin', 'IRHT' => 'Hezar Toman', 'NOS' => 'No symbol' ) );
+		add_filter( 'woocommerce_currency_symbol', static fn( string $symbol, string $code ): string => array( 'ABC' => '₳', 'IRHT' => 'هزار&nbsp;تومان' )[ $code ] ?? $symbol, 10, 2 );
 		foreach ( $currencies as $currency => [ $own, $foreign ] ) {
 			update_option( 'woocommerce_currency', $currency );
 			$wrong = array();
