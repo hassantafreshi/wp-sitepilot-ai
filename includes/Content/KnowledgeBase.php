@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WSAISA\Content;
 
 use WSAISA\Core\Schema;
+use WSAISA\Support\Text;
 
 /**
  * Knowledge Base storage layer.
@@ -336,22 +337,127 @@ final class KnowledgeBase {
 	 * the engine turn those numbers back into real post links — regardless of
 	 * the language the visitor asked in.
 	 *
+	 * @param string $question Entries that match its words come first; empty for the most recent entries only.
 	 * @return array{context:string, map:array<int, array{post_id:int, title:string}>}
 	 */
-	public function get_context_with_refs( int $max_entries = 40, int $max_chars = 12000 ): array {
+	public function get_context_with_refs( int $max_entries = 40, int $max_chars = 12000, string $question = '' ): array {
+		return $this->build_context_refs( $this->relevant_entries( $question, $max_entries ), $max_chars );
+	}
+
+	/**
+	 * Public entries for a question, best first: $first, then entries matching the
+	 * words of the question, then the most recent ones until $limit is reached.
+	 *
+	 * @param array<int, array<string, mixed>> $first Entries already found another way (semantic search).
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function relevant_entries( string $question, int $limit, array $first = array() ): array {
 		if ( ! $this->is_ready() ) {
-			return $this->build_context_refs( array(), $max_chars );
+			return array();
 		}
-		$table   = $this->table();
-		$entries = $this->db->get_results(
-			$this->db->prepare(
-				"SELECT post_id, title, post_type, summary, keywords, category, content_type FROM {$table} WHERE status = 'indexed' {$this->public_posts_clause()} ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$max_entries
-			),
+		$entries = array();
+		foreach ( array_merge( $first, $this->match_words( $question, $limit ) ) as $entry ) {
+			$entries[ (int) $entry['post_id'] ] ??= $entry;
+		}
+		if ( count( $entries ) < $limit ) {
+			$table  = $this->table();
+			$recent = $this->db->get_results(
+				$this->db->prepare(
+					"SELECT post_id, title, post_type, summary, keywords, category, content_type FROM {$table} WHERE status = 'indexed' {$this->public_posts_clause()} ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$limit
+				),
+				ARRAY_A
+			);
+			foreach ( is_array( $recent ) ? $recent : array() as $entry ) {
+				$entries[ (int) $entry['post_id'] ] ??= $entry;
+			}
+		}
+
+		return array_slice( array_values( $entries ), 0, $limit );
+	}
+
+	/**
+	 * Public entries that contain words of the question, best match first.
+	 *
+	 * A word found in few entries says more than one found in most of them, so
+	 * each word is weighted by its rarity on this site. That ranks out words such
+	 * as "how" or "the" in every language without a stop-word list.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function match_words( string $question, int $limit ): array {
+		$words = self::words( $question );
+		if ( array() === $words ) {
+			return array();
+		}
+		$table = $this->table();
+		$where = "status = 'indexed' {$this->public_posts_clause()}";
+		$likes = array_map( fn( string $word ): string => '%' . $this->db->esc_like( $word ) . '%', $words );
+
+		// How many entries contain each word.
+		$counts = implode( ', ', array_fill( 0, count( $likes ), "SUM(CASE WHEN CONCAT(title, ' ', keywords, ' ', summary) LIKE %s THEN 1 ELSE 0 END)" ) );
+		$found  = $this->db->get_row( $this->db->prepare( "SELECT COUNT(*), {$counts} FROM {$table} WHERE {$where}", ...$likes ), ARRAY_N ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- one placeholder per word.
+		if ( ! is_array( $found ) ) {
+			return array();
+		}
+
+		$score = array();
+		$any   = array();
+		$args  = array();
+		foreach ( $likes as $i => $like ) {
+			$in = (int) ( $found[ $i + 1 ] ?? 0 );
+			if ( 0 === $in ) {
+				continue;
+			}
+			$weight  = log( 1 + (int) $found[0] / $in );
+			$score[] = '(CASE WHEN title LIKE %s THEN 3 ELSE 0 END + CASE WHEN keywords LIKE %s THEN 2 ELSE 0 END + CASE WHEN summary LIKE %s THEN 1 ELSE 0 END) * %f';
+			$any[]   = 'title LIKE %s OR keywords LIKE %s OR summary LIKE %s';
+			array_push( $args, $like, $like, $like, $weight );
+		}
+		if ( array() === $score ) {
+			return array();
+		}
+		foreach ( $likes as $i => $like ) {
+			if ( (int) ( $found[ $i + 1 ] ?? 0 ) > 0 ) {
+				array_push( $args, $like, $like, $like );
+			}
+		}
+		$args[] = $limit;
+		$score  = implode( ' + ', $score );
+		$any    = implode( ' OR ', $any );
+		$rows   = $this->db->get_results(
+			$this->db->prepare( "SELECT post_id, title, post_type, summary, keywords, category, content_type, {$score} AS relevance FROM {$table} WHERE ({$any}) AND {$where} ORDER BY relevance DESC, updated_at DESC LIMIT %d", ...$args ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- one group of placeholders per word.
 			ARRAY_A
 		);
 
-		return $this->build_context_refs( is_array( $entries ) ? $entries : array(), $max_chars );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * The words of a question worth searching for, at most 16, longest first.
+	 *
+	 * Scripts written without spaces are cut into pairs of characters. A plural
+	 * "s" is dropped, because the search also finds a word inside a longer one.
+	 *
+	 * @return string[]
+	 */
+	public static function words( string $question ): array {
+		$words = array();
+		preg_match_all( '/[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]+|[\p{L}\p{N}\p{M}]+/u', Text::lower( $question ), $found );
+		foreach ( $found[0] as $word ) {
+			$length = mb_strlen( $word );
+			if ( preg_match( '/^[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]/u', $word ) ) {
+				for ( $i = 0; $i < max( 1, $length - 1 ); $i++ ) {
+					$words[] = mb_substr( $word, $i, 2 );
+				}
+			} elseif ( $length > 2 || preg_match( '/^\p{N}+$/u', $word ) ) {
+				$words[] = $length > 4 && str_ends_with( $word, 's' ) ? substr( $word, 0, -1 ) : $word;
+			}
+		}
+		$words = array_values( array_unique( $words ) );
+		usort( $words, static fn( string $a, string $b ): int => mb_strlen( $b ) <=> mb_strlen( $a ) );
+
+		return array_slice( $words, 0, 16 );
 	}
 
 	/**
@@ -370,6 +476,7 @@ final class KnowledgeBase {
 		}
 
 		$context = '';
+		$length  = 0;
 		$map     = array();
 		$n       = 0;
 
@@ -385,10 +492,11 @@ final class KnowledgeBase {
 				$entry['keywords'] ?? ''
 			);
 
-			if ( strlen( $context ) + strlen( $line ) > $max_chars ) {
+			if ( $length + mb_strlen( $line ) > $max_chars ) {
 				--$n;
 				break;
 			}
+			$length += mb_strlen( $line );
 
 			$context  .= $line;
 			$map[ $n ] = array(
@@ -449,79 +557,88 @@ final class KnowledgeBase {
 		);
 	}
 
+	/** How many indexed entries semantic search cannot find: without an embedding for this model. */
+	public function count_without_embeddings( string $model ): int {
+		if ( ! $this->is_ready() ) {
+			return 0;
+		}
+		$table = $this->table();
+
+		return (int) $this->db->get_var(
+			$this->db->prepare(
+				"SELECT COUNT(*) FROM {$table} WHERE status = 'indexed' AND (embedding IS NULL OR embedding = '' OR embedding_model <> %s)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$model
+			)
+		);
+	}
+
 	/**
-	 * Fetch indexed entries that carry an embedding, for in-PHP similarity search.
+	 * One batch of stored embeddings, in table order.
 	 *
-	 * @return array<int, array<string, mixed>> Each row includes a decoded 'vector'.
+	 * A vector takes tens of kilobytes, so a whole site's vectors do not fit into
+	 * the memory of one request: callers walk through them in batches and ask
+	 * get_by_post_ids() for the texts of the few entries they keep.
+	 *
+	 * @param int $after_id Row id of the last row of the previous batch.
+	 * @return array<int, array{id:string, post_id:string, embedding:string}> Rows with the embedding as JSON.
 	 */
-	public function get_vectors( string $model = '', int $limit = 2000 ): array {
+	public function get_vectors( string $model, int $after_id = 0, int $limit = 100 ): array {
 		if ( ! $this->is_ready() ) {
 			return array();
 		}
 		$table = $this->table();
 
-		$where = "status = 'indexed' AND embedding IS NOT NULL AND embedding <> '' " . $this->public_posts_clause();
-		$args  = array();
-		if ( '' !== $model ) {
-			$where .= ' AND embedding_model = %s';
-			$args[] = $model;
-		}
-		$args[] = $limit;
-
-		$sql  = "SELECT post_id, title, post_type, summary, keywords, content_type, embedding FROM {$table} WHERE {$where} ORDER BY updated_at DESC LIMIT %d"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $this->db->get_results(
-			$this->db->prepare( $sql, ...$args ), // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			ARRAY_A
-		);
-
-		if ( ! is_array( $rows ) ) {
-			return array();
-		}
-
-		$out = array();
-		foreach ( $rows as $row ) {
-			$vector = json_decode( (string) $row['embedding'], true );
-			if ( ! is_array( $vector ) || empty( $vector ) ) {
-				continue;
-			}
-			unset( $row['embedding'] );
-			$row['vector'] = $vector;
-			$out[]         = $row;
-		}
-
-		return $out;
-	}
-
-	/**
-	 * Get all indexed summaries as a compact context string for AI prompts.
-	 */
-	public function get_context_for_ai( int $max_entries = 50, int $max_chars = 12000 ): string {
-		if ( ! $this->is_ready() ) {
-			return '';
-		}
-		$table   = $this->table();
-		$entries = $this->db->get_results(
 			$this->db->prepare(
-				"SELECT title, post_type, summary, keywords, category FROM {$table} WHERE status = 'indexed' {$this->public_posts_clause()} ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$max_entries
+				"SELECT id, post_id, embedding FROM {$table} WHERE id > %d AND status = 'indexed' AND embedding <> '' AND embedding_model = %s {$this->public_posts_clause()} ORDER BY id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$after_id,
+				$model,
+				$limit
 			),
 			ARRAY_A
 		);
+		// wpdb would otherwise hold a second copy of the batch until the next query.
+		$this->db->flush();
 
-		if ( ! is_array( $entries ) || empty( $entries ) ) {
-			return '';
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Entries without their embeddings, in the order of the given post IDs.
+	 *
+	 * @param int[] $post_ids
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function get_by_post_ids( array $post_ids ): array {
+		if ( ! $this->is_ready() || array() === $post_ids ) {
+			return array();
 		}
+		$table = $this->table();
+		$list  = implode( ',', array_map( 'absint', $post_ids ) );
+		$rows  = $this->db->get_results( "SELECT post_id, title, post_type, summary, keywords, category, content_type FROM {$table} WHERE post_id IN ({$list})", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers only.
+		$rows  = is_array( $rows ) ? array_column( $rows, null, 'post_id' ) : array();
 
+		return array_values( array_filter( array_map( static fn( int $id ) => $rows[ $id ] ?? null, $post_ids ) ) );
+	}
+
+	/**
+	 * Get indexed summaries as a compact context string for AI prompts.
+	 *
+	 * @param string $question Entries that match its words come first; empty for the most recent entries only.
+	 */
+	public function get_context_for_ai( int $max_entries = 50, int $max_chars = 12000, string $question = '' ): string {
 		$context = '';
-		foreach ( $entries as $entry ) {
-			$line = sprintf(
+		$length  = 0;
+		foreach ( $this->relevant_entries( $question, $max_entries ) as $entry ) {
+			$line    = sprintf(
 				'[%s] %s: %s (keywords: %s)',
 				$entry['post_type'],
 				$entry['title'],
 				$entry['summary'],
 				$entry['keywords']
 			);
-			if ( strlen( $context ) + strlen( $line ) > $max_chars ) {
+			$length += mb_strlen( $line ) + 1;
+			if ( $length > $max_chars ) {
 				break;
 			}
 			$context .= $line . "\n";

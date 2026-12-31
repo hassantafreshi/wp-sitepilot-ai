@@ -101,7 +101,7 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 		global $wpdb;
 		foreach ( array_unique( $this->posts ) as $post_id ) {
 			wp_delete_post( $post_id, true );
-			$wpdb->delete( $wpdb->prefix . 'wsaisa_kb_entries', array( 'post_id' => $post_id ) );
+			$wpdb->delete( $wpdb->prefix . 'wsaisa_kb', array( 'post_id' => $post_id ) );
 		}
 		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '%wsaisa\\_%'" );
 		foreach ( $this->options as $row ) {

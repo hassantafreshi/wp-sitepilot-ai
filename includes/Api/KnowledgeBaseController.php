@@ -133,7 +133,7 @@ final class KnowledgeBaseController {
 		}
 
 		$kb      = new KnowledgeBase();
-		$context = $kb->get_context_for_ai( 50, 12000 );
+		$context = $kb->get_context_for_ai( 50, 12000, $question );
 
 		if ( '' === $context ) {
 			return $this->respond(

@@ -29,7 +29,7 @@ final class ChatEngine {
 	private KnowledgeBase $kb;
 	private Logger $logger;
 
-	/** Max KB entries to include as numbered context (recency fallback). */
+	/** Max KB entries to include as numbered context when semantic search does not cover the whole index. */
 	private const MAX_SOURCES = 40;
 
 	/** Top-K most relevant entries to include when semantic search is on. */
@@ -96,7 +96,7 @@ final class ChatEngine {
 		}
 
 		try {
-			// 2) Retrieve context — semantic (embeddings) when available, else recency.
+			// 2) Retrieve context — semantic (embeddings) when available, else by the words of the question.
 			$built   = $this->retrieve( $question );
 			$context = $built['context'];
 			$map     = $built['map'];
@@ -159,17 +159,19 @@ final class ChatEngine {
 	/**
 	 * Build the numbered context + reference map for a question.
 	 *
-	 * Prefers semantic (embeddings) retrieval — top-K most relevant entries —
-	 * and falls back to recency-based context when embeddings are off/unavailable.
+	 * Semantic (embeddings) retrieval alone is used only when it can find every
+	 * entry. Otherwise its results are completed with entries that match the
+	 * words of the question, and with recent ones.
 	 *
 	 * @return array{context:string, map:array<int,array{post_id:int,title:string}>}
 	 */
 	private function retrieve( string $question ): array {
+		$entries = array();
 		try {
 			$vector = new VectorSearch( $this->kb );
 			if ( $vector->is_ready() ) {
 				$entries = $vector->search( $question, self::VECTOR_TOP_K );
-				if ( ! empty( $entries ) ) {
+				if ( ! empty( $entries ) && $vector->covers_everything() ) {
 					return $this->kb->build_context_refs( $entries, self::MAX_CONTEXT_CHARS );
 				}
 			}
@@ -177,8 +179,7 @@ final class ChatEngine {
 			$this->logger->error( 'chat_retrieve', $e->getMessage() );
 		}
 
-		// Fallback: most-recent indexed content.
-		return $this->kb->get_context_with_refs( self::MAX_SOURCES, self::MAX_CONTEXT_CHARS );
+		return $this->kb->build_context_refs( $this->kb->relevant_entries( $question, self::MAX_SOURCES, $entries ), self::MAX_CONTEXT_CHARS );
 	}
 
 	/**

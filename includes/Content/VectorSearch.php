@@ -38,6 +38,14 @@ final class VectorSearch {
 	}
 
 	/**
+	 * Whether every indexed entry can be found this way. It is not the case right
+	 * after semantic search was turned on or the embedding model was changed.
+	 */
+	public function covers_everything(): bool {
+		return 0 === $this->kb->count_without_embeddings( $this->manager->embedding_model() );
+	}
+
+	/**
 	 * Rank KB entries by semantic similarity to the query.
 	 *
 	 * @return array<int, array<string, mixed>> Entries (with a 'score'), best first. Empty on failure.
@@ -64,31 +72,30 @@ final class VectorSearch {
 			return array();
 		}
 
-		$entries = $this->kb->get_vectors( $model );
-		if ( empty( $entries ) ) {
-			return array();
-		}
-
-		$scored = array();
-		foreach ( $entries as $entry ) {
-			$vec = $entry['vector'];
-			if ( count( $vec ) !== count( $q ) ) {
-				continue; // Dimension mismatch (model changed) — skip.
+		$limit  = max( 1, $limit );
+		$scores = array();
+		$last   = 0;
+		do {
+			$batch = $this->kb->get_vectors( $model, $last );
+			foreach ( $batch as $row ) {
+				$last = (int) $row['id'];
+				$vec  = json_decode( $row['embedding'], true );
+				if ( is_array( $vec ) && count( $vec ) === count( $q ) ) { // Another dimension: the model changed.
+					$scores[ (int) $row['post_id'] ] = $this->cosine( $q, $vec, $q_norm );
+				}
 			}
-			$score = $this->cosine( $q, $vec, $q_norm );
-			unset( $entry['vector'] );
-			$entry['score'] = $score;
-			$scored[]       = $entry;
+			// Only the best scores survive a batch, so memory does not grow with the site.
+			arsort( $scores );
+			$scores = array_slice( $scores, 0, $limit, true );
+		} while ( array() !== $batch );
+
+		$entries = $this->kb->get_by_post_ids( array_keys( $scores ) );
+		foreach ( $entries as &$entry ) {
+			$entry['score'] = $scores[ (int) $entry['post_id'] ];
 		}
+		unset( $entry );
 
-		usort(
-			$scored,
-			static function ( $a, $b ) {
-				return $b['score'] <=> $a['score'];
-			}
-		);
-
-		return array_slice( $scored, 0, max( 1, $limit ) );
+		return $entries;
 	}
 
 	/**

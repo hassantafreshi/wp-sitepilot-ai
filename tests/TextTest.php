@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
+use WSAISA\Content\KnowledgeBase;
 use WSAISA\Support\Text;
 
 final class TextTest extends TestCase {
@@ -12,6 +13,14 @@ final class TextTest extends TestCase {
 
 	public function test_lower(): void {
 		$this->assertSame( 'straße ünïcode سلام', Text::lower( 'Straße ÜNÏCODE سلام' ) );
+	}
+
+	public function test_words_of_a_question(): void {
+		$this->assertSame( array( 'parking', 'permit', 'much', 'does', 'cost', 'how', '47' ), KnowledgeBase::words( 'How much does a PARKING permit cost? 47 permits' ) );
+		$this->assertSame( array( 'مرجوع', 'کالا', 'روز', '۷' ), KnowledgeBase::words( 'کالا تا ۷ روز مرجوع؟ کالا' ) );
+		$this->assertContains( '退货', KnowledgeBase::words( '如何退货？' ) );
+		$this->assertSame( array(), KnowledgeBase::words( '?! a' ) );
+		$this->assertCount( 16, KnowledgeBase::words( implode( ' ', range( 100, 200 ) ) ) );
 	}
 
 	/** WordPress has no fallback for these functions, so a host without mbstring would stop with a fatal error. */
