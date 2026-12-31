@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 namespace WSAISA\Connectors;
+
+defined( 'ABSPATH' ) || exit;
 use WSAISA\Core\Settings;
 /**
  * WooCommerce Connector — detects WooCommerce, checks capabilities,

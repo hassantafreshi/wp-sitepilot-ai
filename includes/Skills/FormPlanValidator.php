@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Skills;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Validates and normalizes an AI-produced form plan.
  *
@@ -68,7 +70,7 @@ final class FormPlanValidator {
 
 		if ( count( $raw_fields ) > $this->max_fields ) {
 			$errors[]   = sprintf(
-				/* translators: 1: number of fields in the plan. 2: largest number of fields allowed. */
+				/* translators: 1: number of fields in the plan, 2: largest accepted number of fields. */
 				__( 'The plan has %1$d fields; one form accepts up to %2$d. Split it into smaller forms or remove some fields.', 'whitestudio-ai-site-assistant' ),
 				count( $raw_fields ),
 				$this->max_fields

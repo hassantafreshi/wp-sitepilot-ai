@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Connectors;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * A connector adapts the `form.create` capability to a real WordPress
  * implementation (built-in storage, Easy Form Builder, or others later).

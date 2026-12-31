@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Execution;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Content\KbGaps;
 use WSAISA\Logging\Logger;
 use WSAISA\Skills\ContentPlanValidator;

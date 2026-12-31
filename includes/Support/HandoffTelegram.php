@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace WSAISA\Support;
 
+defined( 'ABSPATH' ) || exit;
+
 /*
  * Exception messages here are never echoed: they travel back through the REST
  * layer as JSON, or are rendered by a caller with esc_html(). Escaping them at

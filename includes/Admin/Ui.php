@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Admin;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Rendering primitives shared by every AI Site Assistant admin screen.
  *

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace WSAISA\Connectors;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Logging\Logger;
 
 /**

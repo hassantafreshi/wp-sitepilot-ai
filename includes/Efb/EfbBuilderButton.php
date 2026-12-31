@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Efb;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Admin\AdminMenu;
 use WSAISA\Api\RestRoutes;
 use WSAISA\Core\Settings;

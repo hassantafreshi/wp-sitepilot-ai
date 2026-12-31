@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Usage;
 
+defined( 'ABSPATH' ) || exit;
+
 /** Records STT duration separately; audio and transcripts are never stored. */
 final class VoiceUsageTracker {
 	private const OPTION  = 'wsaisa_voice_usage_log';

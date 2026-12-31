@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Chat\ConversationManager;
 use WSAISA\Connectors\NativeFormConnector;
 use WSAISA\Content\KnowledgeBase;

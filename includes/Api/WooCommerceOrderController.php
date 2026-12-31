@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Connectors\WooCommerceOrderSkill;
 /**
  * REST handler for GET /woocommerce/orders/recent, the read-only recent

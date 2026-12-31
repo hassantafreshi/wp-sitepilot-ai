@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 namespace WSAISA\Support;
+
+defined( 'ABSPATH' ) || exit;
 use WSAISA\Core\Settings;
 use WSAISA\Logging\Logger;
 

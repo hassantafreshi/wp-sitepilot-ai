@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Tiny lazy service container. Not a full DI framework — just enough to share
  * singletons and keep classes decoupled.

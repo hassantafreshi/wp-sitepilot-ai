@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Skills;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * The contract for a native form plan.
  * Kept WordPress-free so it can be shared by the validator, prompt, and tests.

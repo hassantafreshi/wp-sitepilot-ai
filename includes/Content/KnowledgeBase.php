@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Content;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Core\Schema;
 use WSAISA\Support\Text;
 

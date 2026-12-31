@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Efb;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Converts a validated, clean form plan into a real EFB `form_structer` array.
  *

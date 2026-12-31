@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Chat;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Content\KbCache;
 use WSAISA\Content\KbGaps;
 use WSAISA\Content\KnowledgeBase;

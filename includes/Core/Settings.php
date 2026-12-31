@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 namespace WSAISA\Core;
+
+defined( 'ABSPATH' ) || exit;
 use WSAISA\Security\KeyVault;
 use WSAISA\Support\HandoffEmail;
 

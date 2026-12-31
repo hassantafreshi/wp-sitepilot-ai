@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Skills;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Result of validating an AI-produced form plan.
  */

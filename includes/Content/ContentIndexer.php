@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Content;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Logging\Logger;
 use WSAISA\Providers\ProviderException;
 use WSAISA\Providers\ProviderManager;

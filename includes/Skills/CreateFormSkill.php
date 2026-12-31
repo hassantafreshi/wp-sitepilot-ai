@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Skills;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Providers\ProviderInterface;
 
 /**

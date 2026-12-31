@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Skills;
 
+defined( 'ABSPATH' ) || exit;
+
 /** The safe, draft-only contract for Content Studio proposals. */
 final class ContentPlanSchema {
 

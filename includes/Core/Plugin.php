@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Admin\AdminMenu;
 use WSAISA\Api\RestRoutes;
 use WSAISA\Connectors\ConnectorRegistry;

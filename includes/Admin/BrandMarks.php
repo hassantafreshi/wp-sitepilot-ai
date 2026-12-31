@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Admin;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Provider marks for the AI provider picker.
  *

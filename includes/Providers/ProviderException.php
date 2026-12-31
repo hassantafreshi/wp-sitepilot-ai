@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Providers;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Provider error carrying a stable, safe code (never contains secrets).
  */

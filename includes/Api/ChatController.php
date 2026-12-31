@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Chat\ChatEngine;
 use WSAISA\Chat\ConversationManager;
 use WSAISA\Security\PlainText;

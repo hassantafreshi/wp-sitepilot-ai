@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 namespace WSAISA\Frontend;
+
+defined( 'ABSPATH' ) || exit;
 use WSAISA\Core\Settings;
 
 final class ChatWidget {

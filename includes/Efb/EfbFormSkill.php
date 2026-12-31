@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Efb;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Providers\ProviderInterface;
 use WSAISA\Skills\FormPlanValidator;
 use WSAISA\Skills\ValidationResult;

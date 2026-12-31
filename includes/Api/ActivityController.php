@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Activity\ActivityFeed;
 
 /** Authenticated, redacted activity feed for the redesigned Activity page. */

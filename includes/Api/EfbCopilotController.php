@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Connectors\ConnectorRegistry;
 use WSAISA\Core\Plugin;
 use WSAISA\Efb\EfbChatSkill;
@@ -549,11 +551,13 @@ final class EfbCopilotController {
 			} else {
 				$target  = (string) ( $d['target'] ?? '' );
 				$text    = $this->rejection_text( (string) strtok( $reason, ':' ) );
-				$notes[] = '' !== $target
+				if ( '' !== $target ) {
 					/* translators: 1: field label, 2: reason the change was not applied. */
-					? sprintf( __( 'Not applied to “%1$s”: %2$s', 'whitestudio-ai-site-assistant' ), $target, $text )
+					$notes[] = sprintf( __( 'Not applied to “%1$s”: %2$s', 'whitestudio-ai-site-assistant' ), $target, $text );
+				} else {
 					/* translators: %s: reason the change was not applied. */
-					: sprintf( __( 'Not applied: %s', 'whitestudio-ai-site-assistant' ), $text );
+					$notes[] = sprintf( __( 'Not applied: %s', 'whitestudio-ai-site-assistant' ), $text );
+				}
 			}
 		}
 

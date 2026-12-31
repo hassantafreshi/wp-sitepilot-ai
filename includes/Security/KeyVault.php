@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Security;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Encrypts/decrypts the local BYOK provider key at rest.
  *

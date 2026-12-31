@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Support;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Contact details a visitor leaves with a handoff request: name, email, mobile number and website.
  *

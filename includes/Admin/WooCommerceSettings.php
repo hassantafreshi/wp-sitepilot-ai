@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Admin;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Hidden alias for the legacy wsaisa-woocommerce URL; opens the Store
  * Assistant "What it can do" tab.

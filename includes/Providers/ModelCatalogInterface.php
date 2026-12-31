@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Providers;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * A provider that can report which models the current key may use.
  *

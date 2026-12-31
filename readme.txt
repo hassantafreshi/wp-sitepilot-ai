@@ -103,8 +103,10 @@ the fifteen-minute action preview, the provider-test record, the delivery
 test cooldown, the ten-minute cache of the Store Assistant insights and the
 five-minute pause between attempts to create a missing table
 (wsaisa_schema_retry). They hold no personal data (callers are stored as a keyed
-hash, never a raw IP address) and none of them lives longer than an hour. If your
-site uses a persistent object cache, transients are held there instead of in
+hash, never a raw IP address) and none of them lives longer than an hour. The one
+exception is a form submission that could not be sent: what the visitor typed is
+kept for at most ten minutes and deleted as soon as it is shown to them again. If
+your site uses a persistent object cache, transients are held there instead of in
 the options table; they are not reachable from the uninstall hook and expire on
 their own.
 
@@ -151,8 +153,9 @@ you or the visitor typed or dictated, the earlier messages of the same
 conversation, and - for answers and indexing - the title, date, categories, text
 and summary of your published, public posts and pages. When you ask the assistant to change an
 Easy Form Builder form, the fields and settings of that form are sent too; when
-you ask for a product draft, the names of your product categories are sent. Password-protected
-and private content is never indexed or sent. A voice recording is sent only
+you ask for a product draft, the names of your product categories, your store currency and
+your weight unit are sent. Password-protected and private content is never indexed or
+sent. A voice recording is sent only
 when its owner presses the microphone button, only to be transcribed, and is
 not stored. Values visitors type into the plugin's own email forms are never
 sent to any AI provider. The API key you saved is sent as the credential.
@@ -268,7 +271,9 @@ Setup step or in AI Site Assistant > Integrations.
 = Are form submissions stored in WordPress? =
 
 No. AI Site Assistant validates each submission in memory, sends an email, and
-discards the visitor values.
+discards the visitor values. If a submission could not be sent, what the visitor
+typed is kept for up to ten minutes so the form can be shown again filled in, and it
+is deleted as soon as it is shown.
 
 = Can I make a payment, upload, login or multi-step form? =
 

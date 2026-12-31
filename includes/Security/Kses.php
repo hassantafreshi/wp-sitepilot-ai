@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Security;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Allow-lists for wp_kses() on markup the plugin builds itself.
  *

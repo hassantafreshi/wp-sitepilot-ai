@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Support;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Read-modify-write of one array option under a named database lock.
  *

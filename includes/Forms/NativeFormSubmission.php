@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Forms;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Skills\FormPlanSchema;
 
 /**

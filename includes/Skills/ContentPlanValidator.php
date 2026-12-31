@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Skills;
 
+defined( 'ABSPATH' ) || exit;
+
 /** Validates untrusted model output before a WordPress draft can be proposed. */
 final class ContentPlanValidator {
 

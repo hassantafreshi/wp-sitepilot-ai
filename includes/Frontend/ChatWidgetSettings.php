@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Frontend;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Admin\AnswerDeskNavigation;
 use WSAISA\Admin\ConnectionChip;
 use WSAISA\Admin\Ui;

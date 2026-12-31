@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Chat\VisitorConversationStore;
 
 /** Protected read-only API for opt-in widget conversation records. */

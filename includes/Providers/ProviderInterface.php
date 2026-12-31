@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Providers;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Common contract for AI providers. The plugin calls the provider the site
  * owner configured directly, with the owner's own API key.

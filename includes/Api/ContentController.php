@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Content\KbGaps;
 use WSAISA\Core\Settings;
 use WSAISA\Execution\ActionStore;

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Content;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Read-only list of post/page drafts that Content Studio actually created.
  *

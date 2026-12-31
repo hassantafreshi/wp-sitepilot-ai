@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Keeps the initial assistant language aligned with the WordPress site while
  * allowing every conversation turn to follow the language the visitor uses.

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Admin;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Shared sub-navigation for Overview (D-23, 2026-09-17).
  *

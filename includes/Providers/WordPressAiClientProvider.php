@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Providers;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Security\Redactor;
 use WSAISA\Usage\UsageTracker;
 

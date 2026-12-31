@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Usage;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Support\OptionLock;
 
 /**

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Core\SiteLanguage;
 use WSAISA\Providers\ProviderException;
 use WSAISA\Security\RateLimiter;

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Frontend;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Connectors\NativeFormConnector;
 use WSAISA\Core\Settings;
 use WSAISA\Forms\NativeFormSubmission;

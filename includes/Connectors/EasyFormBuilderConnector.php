@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Connectors;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Efb\EfbFormConverter;
 use WSAISA\Efb\EfbFormModel;
 

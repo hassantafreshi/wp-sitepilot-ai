@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace WSAISA\Skills;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Allowed values for AI-generated product plans, enforced by
  * ProductPlanValidator.

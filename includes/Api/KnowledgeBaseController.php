@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Api;
 
+defined( 'ABSPATH' ) || exit;
+
 use WSAISA\Admin\ContentStudioNavigation;
 use WSAISA\Content\ContentIndexer;
 use WSAISA\Content\KnowledgeBase;
