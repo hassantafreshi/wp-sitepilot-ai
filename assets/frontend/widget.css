@@ -3,7 +3,10 @@
    Follows "Front Chat Widget.dc.html": launcher + nudge, docked panel,
    centred full screen with popular questions, in-thread handoff card.
    Every rule is scoped under .spw-root with a local reset so theme
-   button, textarea and link styles cannot repaint the widget.
+   button, textarea and link styles cannot repaint the widget. Rules for
+   buttons start with .spw-root:not(#_), which adds the weight of an id:
+   themes such as Twenty Twenty-One colour bare buttons with
+   button:not(:hover):not(:active):not(.has-background), and that beats two classes.
    ══════════════════════════════════════════════════════ */
 
 /* ── Variables ──
@@ -34,7 +37,7 @@
 
 	/* Per-part colours, all defaulting to the brand colour. */
 	--spw-head-from: var(--spw-primary);
-	--spw-head-to: #181f66;
+	--spw-head-to: var(--spw-primary);
 	--spw-user: var(--spw-primary);
 	--spw-ai-bg: #ffffff;
 	--spw-ai-text: #20224a;
@@ -43,6 +46,8 @@
 	--spw-send: var(--spw-primary);
 	--spw-handoff: var(--spw-primary);
 	--spw-float: var(--spw-primary);
+	/* Links, hovered icons and focus rings on the panel: the brand colour, unless the theme is dark. */
+	--spw-accent: var(--spw-primary);
 
 	font-family: var(--spw-font);
 }
@@ -53,7 +58,7 @@
 .spw-root *::before,
 .spw-root *::after { box-sizing: border-box; }
 
-.spw-root button {
+.spw-root:not(#_) button {
 	-webkit-appearance: none;
 	appearance: none;
 	margin: 0;
@@ -75,10 +80,10 @@
 	cursor: pointer;
 }
 
-.spw-root button:hover,
-.spw-root button:focus,
-.spw-root button:active { background: none; border: 0; box-shadow: none; color: inherit; }
-.spw-root button[hidden],
+.spw-root:not(#_) button:hover,
+.spw-root:not(#_) button:focus,
+.spw-root:not(#_) button:active { background: none; border: 0; box-shadow: none; color: inherit; }
+.spw-root:not(#_) button[hidden],
 .spw-root [hidden] { display: none !important; }
 .spw-root svg { display: block; flex-shrink: 0; }
 .spw-root img { display: block; max-width: 100%; }
@@ -92,7 +97,7 @@
 
 /* Placement is physical, not writing-direction relative: an administrator who
    picks "bottom right" expects the bottom right corner on an RTL site too. */
-.spw-root .spw-toggle {
+.spw-root:not(#_) .spw-toggle {
 	position: fixed;
 	bottom: max(26px, env(safe-area-inset-bottom, 0px));
 	right: 26px;
@@ -109,13 +114,13 @@
 	transition: transform .2s ease, box-shadow .2s ease;
 }
 
-.spw-root .spw-toggle:hover { background: var(--spw-float); color: #fff; transform: translateY(-2px); box-shadow: 0 18px 38px rgba(32, 42, 141, .5); }
-.spw-root .spw-toggle:focus-visible { outline: 3px solid var(--spw-float); outline-offset: 4px; }
+.spw-root:not(#_) .spw-toggle:hover { background: var(--spw-float); color: #fff; transform: translateY(-2px); box-shadow: 0 18px 38px rgba(32, 42, 141, .5); }
+.spw-root:not(#_) .spw-toggle:focus-visible { outline: 3px solid var(--spw-float); outline-offset: 4px; }
 .spw-root .spw-toggle__ico { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
 .spw-root .spw-toggle__ico svg { width: 27px; height: 27px; }
 .spw-root .spw-toggle__ico img { width: 100%; height: 100%; object-fit: cover; }
 .spw-root .spw-toggle__ring { position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--spw-float); animation: spwRing 2.8s ease-out infinite; pointer-events: none; }
-.spw-root.spw-root--open .spw-toggle { display: none; }
+.spw-root:not(#_).spw-root--open .spw-toggle { display: none; }
 
 @keyframes spwRing {
 	0% { transform: scale(.6); opacity: .55; }
@@ -143,13 +148,13 @@
 	animation: spwRise .3s ease;
 }
 
-.spw-root .spw-nudge__body { display: flex; flex-direction: column; gap: 2px; text-align: start; }
+.spw-root:not(#_) .spw-nudge__body { display: flex; flex-direction: column; gap: 2px; text-align: start; }
 .spw-root .spw-nudge__title { font-size: 13px; font-weight: 700; color: var(--spw-text); }
 .spw-root .spw-nudge__text { font-size: 12.5px; line-height: 1.5; color: var(--spw-text-secondary); }
-.spw-root .spw-nudge__close { display: flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 7px; color: var(--spw-faint); }
-.spw-root .spw-nudge__close:hover { color: var(--spw-text); background: #f2f4f8; }
+.spw-root:not(#_) .spw-nudge__close { display: flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 7px; color: var(--spw-faint); }
+.spw-root:not(#_) .spw-nudge__close:hover { color: var(--spw-text); background: #f2f4f8; }
 .spw-root .spw-nudge__close svg { width: 13px; height: 13px; }
-.spw-root .spw-nudge button:focus-visible { outline: 2px solid var(--spw-primary); outline-offset: 2px; border-radius: 6px; }
+.spw-root:not(#_) .spw-nudge button:focus-visible { outline: 2px solid var(--spw-accent); outline-offset: 2px; border-radius: 6px; }
 
 @keyframes spwRise {
 	from { opacity: 0; transform: translateY(10px); }
@@ -189,11 +194,11 @@
 }
 
 .spw-root .spw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.spw-root .spw-panel :focus-visible { outline: 2px solid var(--spw-primary); outline-offset: 2px; }
+.spw-root .spw-panel :focus-visible { outline: 2px solid var(--spw-accent); outline-offset: 2px; }
 
 /* ── Header ───────────────────────────────────────────── */
 
-.spw-root .spw-header { display: flex; align-items: center; gap: 11px; padding: 15px 16px; background: var(--spw-head-from); color: #fff; flex-shrink: 0; }
+.spw-root .spw-header { display: flex; align-items: center; gap: 11px; padding: 15px 16px; background: linear-gradient(135deg, var(--spw-head-from), var(--spw-head-to)); color: #fff; flex-shrink: 0; }
 
 .spw-root .spw-avatar { position: relative; flex: 0 0 38px; width: 38px; height: 38px; }
 .spw-root .spw-avatar__icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: rgba(255, 255, 255, .14); color: #fff; overflow: hidden; }
@@ -208,18 +213,18 @@
 .spw-root[dir="ltr"] .spw-header__title,
 .spw-root[dir="ltr"] .spw-header__sub,
 .spw-root[dir="ltr"] .spw-nudge__text,
-.spw-root[dir="ltr"] .spw-side__q { text-align: left; }
+.spw-root:not(#_)[dir="ltr"] .spw-side__q { text-align: left; }
 .spw-root[dir="rtl"] .spw-header__title,
 .spw-root[dir="rtl"] .spw-header__sub,
 .spw-root[dir="rtl"] .spw-nudge__text,
-.spw-root[dir="rtl"] .spw-side__q { text-align: right; }
+.spw-root:not(#_)[dir="rtl"] .spw-side__q { text-align: right; }
 .spw-root .spw-header__title { overflow: hidden; font-size: 14px; font-weight: 700; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
 .spw-root .spw-header__sub { overflow: hidden; font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; color: rgba(255, 255, 255, .72); }
 
-.spw-root .spw-hbtn { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: rgba(255, 255, 255, .13); color: #fff; transition: background .18s ease; }
-.spw-root .spw-hbtn:hover,
-.spw-root .spw-hbtn:focus { background: rgba(255, 255, 255, .24); color: #fff; }
-.spw-root .spw-hbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.spw-root:not(#_) .spw-hbtn { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: rgba(255, 255, 255, .13); color: #fff; transition: background .18s ease; }
+.spw-root:not(#_) .spw-hbtn:hover,
+.spw-root:not(#_) .spw-hbtn:focus { background: rgba(255, 255, 255, .24); color: #fff; }
+.spw-root:not(#_) .spw-hbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .spw-root .spw-hbtn svg { width: 16px; height: 16px; }
 .spw-root .spw-hbtn__label { display: none; font-size: 12.5px; font-weight: 700; }
 .spw-root .spw-hbtn__on,
@@ -227,7 +232,7 @@
 .spw-root .spw-hbtn__off { display: none; }
 .spw-root .spw-panel--full .spw-hbtn__on { display: none; }
 .spw-root .spw-panel--full .spw-hbtn__off { display: flex; }
-.spw-root .spw-hbtn.spw-mic--recording { background: #ff455f; animation: spwPulse 1.2s infinite; }
+.spw-root:not(#_) .spw-hbtn.spw-mic--recording { background: #ff455f; animation: spwPulse 1.2s infinite; }
 
 /* ── Message log ──────────────────────────────────────── */
 
@@ -282,10 +287,10 @@
 .spw-root .spw-source__icon { display: flex; }
 .spw-root .spw-source__icon svg { width: 12px; height: 12px; }
 .spw-root .spw-source a { color: var(--spw-faint); text-decoration: none; }
-.spw-root .spw-source a:hover { color: var(--spw-primary); text-decoration: underline; }
+.spw-root .spw-source a:hover { color: var(--spw-accent); text-decoration: underline; }
 
-.spw-root .spw-retry { align-self: flex-start; padding: 5px 11px; border: 1px solid #f7ccd4; border-radius: 8px; background: #fff; color: #a2233a; font-size: 12px; font-weight: 600; }
-.spw-root .spw-retry:hover { border: 1px solid #f7ccd4; background: #fff6f7; color: #a2233a; }
+.spw-root:not(#_) .spw-retry { align-self: flex-start; padding: 5px 11px; border: 1px solid #f7ccd4; border-radius: 8px; background: #fff; color: #a2233a; font-size: 12px; font-weight: 600; }
+.spw-root:not(#_) .spw-retry:hover { border: 1px solid #f7ccd4; background: #fff6f7; color: #a2233a; }
 
 /* ── Markdown inside an answer ────────────────────────────
    The engine answers in short Markdown; widget.js turns the subset it uses into
@@ -316,9 +321,9 @@
 /* ── Suggested questions ──────────────────────────────── */
 
 .spw-root .spw-chips { display: flex; flex-wrap: wrap; gap: 7px; }
-.spw-root .spw-chip { padding: 7px 13px; border: 1px solid #d9dcec; border-radius: 20px; background: #fff; color: var(--spw-primary); font-size: 12px; font-weight: 600; line-height: 1.35; text-align: start; transition: border-color .15s ease, background .15s ease; }
-.spw-root .spw-chip:hover,
-.spw-root .spw-chip:focus { border: 1px solid var(--spw-primary); background: #fff; color: var(--spw-primary); }
+.spw-root:not(#_) .spw-chip { padding: 7px 13px; border: 1px solid #d9dcec; border-radius: 20px; background: #fff; color: var(--spw-primary); font-size: 12px; font-weight: 600; line-height: 1.35; text-align: start; transition: border-color .15s ease, background .15s ease; }
+.spw-root:not(#_) .spw-chip:hover,
+.spw-root:not(#_) .spw-chip:focus { border: 1px solid var(--spw-primary); background: #fff; color: var(--spw-primary); }
 
 /* ── Typing indicator ─────────────────────────────────── */
 
@@ -334,8 +339,8 @@
 
 /* ── Jump to latest ───────────────────────────────────── */
 
-.spw-root .spw-jump { position: absolute; inset-block-end: 14px; inset-inline-end: 14px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--spw-border); background: var(--spw-bg); color: var(--spw-text); box-shadow: 0 6px 16px -6px rgba(16, 24, 40, .3); display: flex; align-items: center; justify-content: center; }
-.spw-root .spw-jump:hover { border: 1px solid var(--spw-primary); background: var(--spw-bg); color: var(--spw-primary); }
+.spw-root:not(#_) .spw-jump { position: absolute; inset-block-end: 14px; inset-inline-end: 14px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--spw-border); background: var(--spw-bg); color: var(--spw-text); box-shadow: 0 6px 16px -6px rgba(16, 24, 40, .3); display: flex; align-items: center; justify-content: center; }
+.spw-root:not(#_) .spw-jump:hover { border: 1px solid var(--spw-accent); background: var(--spw-bg); color: var(--spw-accent); }
 .spw-root .spw-jump svg { width: 16px; height: 16px; }
 
 /* ── Handoff card ─────────────────────────────────────── */
@@ -374,13 +379,13 @@
 .spw-root .spw-handoff__error[hidden] { display: none; }
 .spw-root .spw-handoff.is-sent .spw-handoff__input { border-color: #cfe8da; background: #fff; }
 .spw-root .spw-handoff__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
-.spw-root .spw-handoff__send { padding: 8px 14px; border-radius: 9px; background: var(--spw-handoff); color: #fff; font-size: 12px; font-weight: 700; }
-.spw-root .spw-handoff__send:hover,
-.spw-root .spw-handoff__send:focus { background: var(--spw-handoff); color: #fff; filter: brightness(1.1); }
-.spw-root .spw-handoff__later { padding: 7px 13px; border: 1px solid #dcc978; border-radius: 9px; color: #6b5a12; font-size: 12px; font-weight: 700; }
-.spw-root .spw-handoff__later:hover,
-.spw-root .spw-handoff__later:focus { border: 1px solid #c9b35a; color: #6b5a12; }
-.spw-root .spw-handoff button:disabled { opacity: .6; cursor: not-allowed; }
+.spw-root:not(#_) .spw-handoff__send { padding: 8px 14px; border-radius: 9px; background: var(--spw-handoff); color: #fff; font-size: 12px; font-weight: 700; }
+.spw-root:not(#_) .spw-handoff__send:hover,
+.spw-root:not(#_) .spw-handoff__send:focus { background: var(--spw-handoff); color: #fff; filter: brightness(1.1); }
+.spw-root:not(#_) .spw-handoff__later { padding: 7px 13px; border: 1px solid #dcc978; border-radius: 9px; color: #6b5a12; font-size: 12px; font-weight: 700; }
+.spw-root:not(#_) .spw-handoff__later:hover,
+.spw-root:not(#_) .spw-handoff__later:focus { border: 1px solid #c9b35a; color: #6b5a12; }
+.spw-root:not(#_) .spw-handoff button:disabled { opacity: .6; cursor: not-allowed; }
 .spw-root .spw-handoff__status { margin-top: 8px; font-size: 12px; font-weight: 600; color: #6b5a12; }
 .spw-root .spw-handoff__status:empty { display: none; }
 .spw-root .spw-handoff.is-sent { border-color: #cfe8da; background: #f4faf6; }
@@ -391,7 +396,7 @@
 .spw-root .spw-composer { flex-shrink: 0; padding: 11px 12px calc(9px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--spw-line); background: var(--spw-bg); }
 
 .spw-root .spw-composer__box { display: flex; align-items: flex-end; gap: 8px; padding-block: 6px; padding-inline: 14px 6px; border: 1px solid var(--spw-border); border-radius: 14px; background: var(--spw-input-bg); transition: border-color .18s ease, box-shadow .18s ease; }
-.spw-root .spw-composer__box:focus-within { border-color: var(--spw-primary); box-shadow: 0 0 0 3px rgba(32, 42, 141, .12); }
+.spw-root .spw-composer__box:focus-within { border-color: var(--spw-accent); box-shadow: 0 0 0 3px rgba(32, 42, 141, .12); }
 
 .spw-root .spw-input {
 	flex: 1;
@@ -418,29 +423,29 @@
 .spw-root .spw-input::placeholder { color: var(--spw-faint); opacity: 1; }
 @media (min-width: 481px) { .spw-root .spw-input { font-size: 13px; } }
 
-.spw-root .spw-send,
-.spw-root .spw-mic { display: flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; }
-.spw-root .spw-send { background: var(--spw-send); color: #fff; transition: filter .15s ease; }
-.spw-root .spw-send:hover,
-.spw-root .spw-send:focus { background: var(--spw-send); color: #fff; filter: brightness(1.12); }
+.spw-root:not(#_) .spw-send,
+.spw-root:not(#_) .spw-mic { display: flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; }
+.spw-root:not(#_) .spw-send { background: var(--spw-send); color: #fff; transition: filter .15s ease; }
+.spw-root:not(#_) .spw-send:hover,
+.spw-root:not(#_) .spw-send:focus { background: var(--spw-send); color: #fff; filter: brightness(1.12); }
 .spw-root .spw-send svg { width: 17px; height: 17px; }
 .spw-root .spw-send__ico,
 .spw-root .spw-send__stop { display: flex; }
 .spw-root .spw-send__stop { display: none; }
 .spw-root .spw-send--busy .spw-send__ico { display: none; }
 .spw-root .spw-send--busy .spw-send__stop { display: flex; }
-.spw-root .spw-send--busy,
-.spw-root .spw-send--busy:hover { background: #ff455f; }
+.spw-root:not(#_) .spw-send--busy,
+.spw-root:not(#_) .spw-send--busy:hover { background: #ff455f; }
 
 /* Its own timing, like the header buttons, so a theme's "transition: all" on bare buttons
    cannot fade the recording coral in slowly. */
-.spw-root .spw-mic { color: var(--spw-text-secondary); transition: background .18s ease, color .18s ease; }
-.spw-root .spw-mic:hover,
-.spw-root .spw-mic:focus { color: var(--spw-primary); background: rgba(32, 42, 141, .06); }
+.spw-root:not(#_) .spw-mic { color: var(--spw-text-secondary); transition: background .18s ease, color .18s ease; }
+.spw-root:not(#_) .spw-mic:hover,
+.spw-root:not(#_) .spw-mic:focus { color: var(--spw-accent); background: rgba(32, 42, 141, .06); }
 .spw-root .spw-mic svg { width: 18px; height: 18px; }
 .spw-root .spw-mic img { width: 18px; height: 18px; object-fit: contain; }
-.spw-root .spw-mic.spw-mic--recording,
-.spw-root .spw-mic.spw-mic--recording:hover { color: #fff; background: #ff455f; animation: spwPulse 1.2s infinite; }
+.spw-root:not(#_) .spw-mic.spw-mic--recording,
+.spw-root:not(#_) .spw-mic.spw-mic--recording:hover { color: #fff; background: #ff455f; animation: spwPulse 1.2s infinite; }
 
 @keyframes spwPulse {
 	0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 95, .45); }
@@ -467,9 +472,9 @@
 @keyframes spwBlink { 50% { opacity: .3; } }
 
 .spw-root .spw-footnote { margin-top: 7px; font-size: 10.5px; line-height: 1.45; text-align: center; color: var(--spw-faint); }
-.spw-root .spw-link { display: inline; padding: 0; font-weight: 600; font-size: inherit; color: var(--spw-primary); text-decoration: underline; text-underline-offset: 2px; }
-.spw-root .spw-link:hover,
-.spw-root .spw-link:focus { color: var(--spw-primary); text-decoration: none; }
+.spw-root:not(#_) .spw-link { display: inline; padding: 0; font-weight: 600; font-size: inherit; color: var(--spw-accent); text-decoration: underline; text-underline-offset: 2px; }
+.spw-root:not(#_) .spw-link:hover,
+.spw-root:not(#_) .spw-link:focus { color: var(--spw-accent); text-decoration: none; }
 .spw-root .spw-recording-notice { margin-top: 4px; font-size: 10.5px; line-height: 1.45; text-align: center; color: var(--spw-text-secondary); }
 
 /* The voice phase is already visible in the recording dot and the typing dots, so this
@@ -484,10 +489,10 @@
    than the gap to the next control, so two targets never overlap. Nothing that
    holds these buttons may clip overflow, or the extra area stops receiving
    clicks. */
-.spw-root .spw-hbtn,
-.spw-root .spw-send,
-.spw-root .spw-mic,
-.spw-root .spw-nudge__close { position: relative; }
+.spw-root:not(#_) .spw-hbtn,
+.spw-root:not(#_) .spw-send,
+.spw-root:not(#_) .spw-mic,
+.spw-root:not(#_) .spw-nudge__close { position: relative; }
 
 .spw-root .spw-hbtn::before,
 .spw-root .spw-send::before,
@@ -533,18 +538,18 @@
 .spw-root .spw-panel--full .spw-avatar__icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 12px; }
 .spw-root .spw-panel--full .spw-header__title { font-size: 16px; font-weight: 800; }
 .spw-root .spw-panel--full .spw-header__sub { font-size: 12px; }
-.spw-root .spw-panel--full .spw-hbtn { width: 38px; height: 38px; background: rgba(255, 255, 255, .14); }
-.spw-root .spw-panel--full .spw-hbtn--voice { width: auto; padding: 0 14px; }
+.spw-root:not(#_) .spw-panel--full .spw-hbtn { width: 38px; height: 38px; background: rgba(255, 255, 255, .14); }
+.spw-root:not(#_) .spw-panel--full .spw-hbtn--voice { width: auto; padding: 0 14px; }
 .spw-root .spw-panel--full .spw-hbtn--voice .spw-hbtn__label { display: inline; }
-.spw-root .spw-panel--full .spw-hbtn--close { display: none; }
+.spw-root:not(#_) .spw-panel--full .spw-hbtn--close { display: none; }
 .spw-root .spw-panel--full .spw-messages { padding-block: 24px; padding-inline: max(26px, calc((100% - 660px) / 2)); gap: 15px; }
 .spw-root .spw-panel--full .spw-row__stack { max-width: 76%; }
 .spw-root .spw-panel--full .spw-msg { padding: 12px 16px; font-size: 14px; line-height: 1.6; }
 .spw-root .spw-panel--full .spw-source { font-size: 12px; }
 .spw-root .spw-panel--full .spw-composer { padding: 16px 26px; }
 .spw-root .spw-panel--full .spw-composer__box { max-width: 660px; margin-inline: auto; padding-block: 7px; padding-inline: 16px 7px; border-radius: 15px; }
-.spw-root .spw-panel--full .spw-send,
-.spw-root .spw-panel--full .spw-mic { width: 40px; height: 40px; flex-basis: 40px; border-radius: 11px; }
+.spw-root:not(#_) .spw-panel--full .spw-send,
+.spw-root:not(#_) .spw-panel--full .spw-mic { width: 40px; height: 40px; flex-basis: 40px; border-radius: 11px; }
 .spw-root .spw-panel--full .spw-footnote,
 .spw-root .spw-panel--full .spw-recording-notice { max-width: 660px; margin-inline: auto; }
 .spw-root .spw-panel--full:has(.spw-side__list) .spw-chips { display: none; }
@@ -552,15 +557,15 @@
 .spw-root .spw-panel--full .spw-side { display: flex; flex-direction: column; gap: 22px; flex: 0 0 270px; width: 270px; padding: 22px 20px; border-inline-start: 1px solid var(--spw-line); background: var(--spw-bg); overflow-y: auto; }
 .spw-root .spw-side__label { margin-bottom: 11px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--spw-faint); }
 .spw-root .spw-side__list { display: flex; flex-direction: column; gap: 8px; }
-.spw-root .spw-side__q { padding: 11px 13px; border: 1px solid var(--spw-line); border-radius: 11px; background: #f7f8fc; color: var(--spw-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
-.spw-root .spw-side__q:hover,
-.spw-root .spw-side__q:focus { border: 1px solid #ccd1f0; background: #eef0fb; color: var(--spw-text); }
+.spw-root:not(#_) .spw-side__q { padding: 11px 13px; border: 1px solid var(--spw-line); border-radius: 11px; background: #f7f8fc; color: var(--spw-text); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.spw-root:not(#_) .spw-side__q:hover,
+.spw-root:not(#_) .spw-side__q:focus { border: 1px solid #ccd1f0; background: #eef0fb; color: var(--spw-text); }
 .spw-root .spw-side__human { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--spw-line); }
 .spw-root .spw-side__human-title { font-size: 12.5px; font-weight: 700; color: var(--spw-text); }
 .spw-root .spw-side__human p { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--spw-text-secondary); }
-.spw-root .spw-side__btn { width: 100%; margin-top: 11px; padding: 10px; border: 1px solid #d9dcec; border-radius: 10px; color: var(--spw-primary); font-size: 12.5px; font-weight: 700; text-align: center; }
-.spw-root .spw-side__btn:hover,
-.spw-root .spw-side__btn:focus { border: 1px solid var(--spw-primary); color: var(--spw-primary); }
+.spw-root:not(#_) .spw-side__btn { width: 100%; margin-top: 11px; padding: 10px; border: 1px solid #d9dcec; border-radius: 10px; color: var(--spw-accent); font-size: 12.5px; font-weight: 700; text-align: center; }
+.spw-root:not(#_) .spw-side__btn:hover,
+.spw-root:not(#_) .spw-side__btn:focus { border: 1px solid var(--spw-accent); color: var(--spw-accent); }
 
 /* ── Dark theme ───────────────────────────────────────── */
 
@@ -575,29 +580,31 @@
 	--spw-input-bg: #111827;
 	--spw-ai-bg: #1f2937;
 	--spw-ai-text: #f3f4f6;
+	/* A brand colour chosen for white disappears on this background. */
+	--spw-accent: #e5e7eb;
 	--spw-shadow: 0 24px 48px -12px rgba(0, 0, 0, .5), 0 8px 16px -8px rgba(0, 0, 0, .4);
 }
 
-.spw-root.spw--dark .spw-chip,
-.spw-root.spw--dark .spw-side__q { background: #1f2937; border-color: #374151; color: #e5e7eb; }
+.spw-root:not(#_).spw--dark .spw-chip,
+.spw-root:not(#_).spw--dark .spw-side__q { background: #1f2937; border-color: #374151; color: #e5e7eb; }
 .spw-root.spw--dark .spw-msg--error { background: #3f1d1d; border-color: #7f1d1d; color: #fca5a5; }
 .spw-root.spw--dark .spw-msg .spw-code { background: rgba(255, 255, 255, .14); }
-.spw-root.spw--dark .spw-nudge__close:hover { background: #374151; }
+.spw-root:not(#_).spw--dark .spw-nudge__close:hover { background: #374151; }
 
 /* ── Launcher / panel positions ───────────────────────── */
 
-.spw-root.spw--bottom-left .spw-toggle,
+.spw-root:not(#_).spw--bottom-left .spw-toggle,
 .spw-root.spw--bottom-left .spw-nudge { right: auto; left: 26px; }
 .spw-root.spw--bottom-left .spw-panel:not(.spw-panel--full) { right: auto; left: var(--spw-side); }
 
-.spw-root.spw--top-right .spw-toggle,
-.spw-root.spw--top-left .spw-toggle { top: max(26px, env(safe-area-inset-top, 0px)); bottom: auto; }
+.spw-root:not(#_).spw--top-right .spw-toggle,
+.spw-root:not(#_).spw--top-left .spw-toggle { top: max(26px, env(safe-area-inset-top, 0px)); bottom: auto; }
 .spw-root.spw--top-right .spw-nudge,
 .spw-root.spw--top-left .spw-nudge { top: calc(26px + var(--spw-bubble-size) + 12px); bottom: auto; }
 .spw-root.spw--top-right .spw-panel:not(.spw-panel--full),
 .spw-root.spw--top-left .spw-panel:not(.spw-panel--full) { top: max(var(--spw-bottom), env(safe-area-inset-top, 0px)); bottom: auto; }
 
-.spw-root.spw--top-left .spw-toggle,
+.spw-root:not(#_).spw--top-left .spw-toggle,
 .spw-root.spw--top-left .spw-nudge { right: auto; left: 26px; }
 .spw-root.spw--top-left .spw-panel:not(.spw-panel--full) { right: auto; left: var(--spw-side); }
 
@@ -624,7 +631,7 @@
 		border-radius: 0;
 	}
 
-	.spw-root .spw-hbtn--expand { display: none; }
+	.spw-root:not(#_) .spw-hbtn--expand { display: none; }
 	.spw-root .spw-panel--full .spw-side { display: none; }
 	/* Same :has() specificity as the rule that hides the chips beside the side column,
 	   otherwise the chips stay hidden here too and the questions disappear altogether. */
@@ -634,14 +641,14 @@
 
 	/* T17: on a touch sheet every text control is a 44px finger target, like the icon buttons.
 	   Desktop keeps the mockup's 32px chips: a pointer does not need the extra height. */
-	.spw-root .spw-chip,
-	.spw-root .spw-handoff__send,
-	.spw-root .spw-handoff__later { min-block-size: 44px; }
+	.spw-root:not(#_) .spw-chip,
+	.spw-root:not(#_) .spw-handoff__send,
+	.spw-root:not(#_) .spw-handoff__later { min-block-size: 44px; }
 	/* The handoff link sits inside the footnote sentence. Its hit area grows to 44px downwards
 	   only, so it never takes clicks from the composer just above it, and inside the layout (no
 	   negative bottom margin): content hanging out of the sheet let focus scrolling shift the
 	   whole sheet, header included, by a few pixels. The sheet gains that space at its foot. */
-	.spw-root .spw-footnote [data-spw-handoff] { display: inline-block; padding-block: 4px 26px; margin-block-start: -4px; }
+	.spw-root:not(#_) .spw-footnote [data-spw-handoff] { display: inline-block; padding-block: 4px 26px; margin-block-start: -4px; }
 }
 
 /* ── 641 to 768px: full screen is the whole viewport ──
@@ -678,7 +685,7 @@
 	.spw-root .spw-messages { scroll-behavior: auto; }
 	/* No pulsing ring and no lift on hover: nothing moves unless the visitor moves it. */
 	.spw-root .spw-toggle__ring { display: none; }
-	.spw-root .spw-toggle:hover { transform: none; }
+	.spw-root:not(#_) .spw-toggle:hover { transform: none; }
 }
 
 @media (prefers-contrast: more) {
@@ -688,4 +695,4 @@
 }
 
 /* ── Print ────────────────────────────────────────────── */
-@media print { .spw-root .spw-toggle, .spw-root .spw-panel, .spw-root .spw-nudge, .spw-root .spw-scrim { display: none !important; } }
+@media print { .spw-root:not(#_) .spw-toggle, .spw-root .spw-panel, .spw-root .spw-nudge, .spw-root .spw-scrim { display: none !important; } }
