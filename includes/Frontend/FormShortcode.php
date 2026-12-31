@@ -10,6 +10,7 @@ use WSAISA\Core\Settings;
 use WSAISA\Forms\NativeFormSubmission;
 use WSAISA\Logging\Logger;
 use WSAISA\Security\RateLimiter;
+use WSAISA\Support\Text;
 
 /**
  * Renders [wsaisa_form id="123"] and delivers submissions by email only.
@@ -17,10 +18,14 @@ use WSAISA\Security\RateLimiter;
  * Submission values are validated in memory, sent with wp_mail(), then
  * discarded. AI Site Assistant never creates a submission post, post meta, log entry,
  * or option containing visitor-supplied values. The one exception is a submission that
- * was not sent: its values wait in a transient that expires after ten minutes, so the
- * visitor gets the form back filled in, and are deleted as soon as that page is opened.
+ * was not sent: its values wait in a transient for ten minutes, so the visitor gets the
+ * form back filled in. They are deleted as soon as that page is opened, or by a cron event
+ * when the visitor does not come back.
  */
 final class FormShortcode {
+
+	/** Cron event that deletes the values of one unsent submission. */
+	public const FORGET_ACTION = 'wsaisa_forget_form_retry';
 
 	private const ACTION      = 'wsaisa_form_submit';
 	private const RATE_LIMIT  = 5;
@@ -44,6 +49,7 @@ final class FormShortcode {
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_submit' ) );
 		// Late, so a canonical redirect does not use up the values before the page is shown.
 		add_action( 'template_redirect', array( $this, 'load_retry' ), 99 );
+		add_action( self::FORGET_ACTION, array( self::class, 'forget_retry' ) );
 		add_action(
 			'wp_enqueue_scripts',
 			static function (): void {
@@ -277,8 +283,12 @@ final class FormShortcode {
 		if ( '' === $token ) {
 			return;
 		}
-		$retry = get_transient( self::retry_key( $token ) );
-		delete_transient( self::retry_key( $token ) );
+		$key   = self::retry_key( $token );
+		$retry = get_transient( $key );
+		if ( false !== $retry ) {
+			delete_transient( $key );
+			wp_clear_scheduled_hook( self::FORGET_ACTION, array( $key ) );
+		}
 		$this->send_retry_cookie( '', time() - DAY_IN_SECONDS );
 		$this->retry = is_array( $retry ) ? $retry : array();
 	}
@@ -306,9 +316,33 @@ final class FormShortcode {
 			'values'  => $values,
 			'fields'  => $refused,
 		);
-		if ( set_transient( self::retry_key( $token ), $retry, self::RETRY_TTL ) ) {
+		$key   = self::retry_key( $token );
+		// WordPress deletes an expired transient only when it is read or once a day, so the values are
+		// kept only when an event is there to delete them on time.
+		if ( wp_schedule_single_event( time() + self::RETRY_TTL, self::FORGET_ACTION, array( $key ) ) && set_transient( $key, $retry, self::RETRY_TTL ) ) {
 			$this->send_retry_cookie( $token, time() + self::RETRY_TTL );
 		}
+	}
+
+	/**
+	 * Deletes the values of an unsent submission whose visitor did not come back.
+	 *
+	 * @param mixed $key The transient, as keep_for_retry() named it.
+	 */
+	public static function forget_retry( $key ): void {
+		if ( is_string( $key ) && str_starts_with( $key, self::RETRY . '_' ) ) {
+			delete_transient( $key );
+		}
+	}
+
+	/** Deletes the values of every unsent submission and the events that wait for them. */
+	public static function forget_all_retries(): void {
+		foreach ( (array) _get_cron_array() as $hooks ) {
+			foreach ( is_array( $hooks ) ? (array) ( $hooks[ self::FORGET_ACTION ] ?? array() ) : array() as $event ) {
+				self::forget_retry( $event['args'][0] ?? '' );
+			}
+		}
+		wp_unschedule_hook( self::FORGET_ACTION );
 	}
 
 	private static function retry_key( string $token ): string {
@@ -351,6 +385,12 @@ final class FormShortcode {
 		$plan = get_post_meta( $form_id, NativeFormConnector::META_KEY, true );
 		if ( ! is_array( $plan ) || empty( $plan['fields'] ) ) {
 			wp_die( esc_html__( 'Form not found.', 'whitestudio-ai-site-assistant' ), '', array( 'response' => 404 ) );
+		}
+
+		// The form can be renamed after it was approved; the email names it as the screens do.
+		$title = NativeFormSubmission::line( wp_specialchars_decode( Text::without_tags( $post->post_title ), ENT_QUOTES ) );
+		if ( '' !== $title ) {
+			$plan['title'] = $title;
 		}
 
 		// A completed honeypot receives a harmless success redirect. No mail,
@@ -403,7 +443,7 @@ final class FormShortcode {
 	private function email_subject( array $plan ): string {
 		// WordPress stores the site name with HTML entities; a subject is plain text.
 		$site  = str_replace( array( "\r", "\n" ), '', wp_specialchars_decode( wp_strip_all_tags( (string) get_bloginfo( 'name' ) ), ENT_QUOTES ) );
-		$title = str_replace( array( "\r", "\n" ), '', wp_strip_all_tags( (string) ( $plan['title'] ?? __( 'Form', 'whitestudio-ai-site-assistant' ) ) ) );
+		$title = NativeFormSubmission::line( (string) ( $plan['title'] ?? __( 'Form', 'whitestudio-ai-site-assistant' ) ) );
 		return sprintf( '[%s] %s', $site, $title );
 	}
 

@@ -162,7 +162,7 @@ final class FormPlanValidatorTest extends TestCase {
 		$this->assertSame( 'Sales & Marketing <18', $result->plan['title'] );
 		$this->assertSame( 'Budget (<5000)', $result->plan['fields'][0]['label'] );
 		$this->assertSame( array( 'Sales & Marketing', 'A & B', '<18', '18-65' ), $result->plan['fields'][0]['options'] );
-		$this->assertStringNotContainsString( '<', $result->plan['fields'][1]['label'], 'nothing that could start a tag is left' );
+		$this->assertSame( '< script>x < img src=x onerror=y', $result->plan['fields'][1]['label'], 'nothing that could start a tag is left' );
 	}
 
 	public function test_list_values_from_the_ai_are_ignored_without_a_warning(): void {

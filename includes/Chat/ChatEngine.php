@@ -213,7 +213,7 @@ final class ChatEngine {
 			$options = array();
 			if ( isset( $decision['clarify_options'] ) && is_array( $decision['clarify_options'] ) ) {
 				foreach ( $decision['clarify_options'] as $opt ) {
-					$opt = trim( wp_strip_all_tags( Text::from_ai( $opt, ' ' ) ) );
+					$opt = trim( Text::without_tags( Text::from_ai( $opt, ' ' ) ) );
 					if ( '' !== $opt ) {
 						$options[] = mb_substr( $opt, 0, 120 );
 					}

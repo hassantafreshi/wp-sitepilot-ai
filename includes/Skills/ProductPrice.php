@@ -8,8 +8,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Reads the amount an AI wrote for a price and returns it as "1299.00".
  *
- * A JSON number is unambiguous. In a text, a currency symbol or code is ignored
- * and the separators are read in this order:
+ * A JSON number is unambiguous. In a text, a symbol or code of the store's own
+ * currency is ignored; one of another currency makes the price FOREIGN, because
+ * its number means another amount. A symbol that several currencies share, such as
+ * $, is the store's own where the store uses it. The separators are read in this order:
  * - a space, an apostrophe or ٬ separates thousands and ٫ is the decimal sign;
  * - with both . and , the last one is the decimal sign;
  * - one that repeats separates thousands;
@@ -24,21 +26,49 @@ final class ProductPrice {
 
 	public const INVALID   = 'invalid';
 	public const AMBIGUOUS = 'ambiguous';
+	public const FOREIGN   = 'foreign';
+
+	/** Currencies that people also write with a word WooCommerce does not list, or with a letter before a shared symbol. */
+	private const OTHER_WORDS = array(
+		'IRR' => array( 'ریال', 'ريال' ),
+		'SAR' => array( 'ريال', 'ریال' ),
+		'QAR' => array( 'ريال', 'ریال' ),
+		'OMR' => array( 'ريال', 'ریال' ),
+		'YER' => array( 'ريال', 'ریال' ),
+		'AUD' => array( 'A$' ),
+		'CAD' => array( 'C$' ),
+		'SGD' => array( 'S$' ),
+	);
 
 	private int $decimals;
 	private string $decimal_separator;
 	private string $thousand_separator;
 
-	/** @var string[] Currency symbols and codes, longest first. */
+	/** @var string[] Symbols and codes of the store's currency, longest first. */
 	private array $currency_words;
 
-	/** @param string[] $currency_words Currency symbols and codes that may stand beside an amount. */
-	public function __construct( int $decimals = 2, string $decimal_separator = '.', string $thousand_separator = ',', array $currency_words = array() ) {
+	/** @var string[]|null Symbols and codes of the other currencies, longest first; null when they are not known. */
+	private ?array $foreign_words;
+	private string $currency;
+
+	/**
+	 * @param string[]      $currency_words Symbols and codes of the store's currency, which may stand beside an amount.
+	 * @param string[]|null $foreign_words  Those of every other currency. Without them any currency is accepted.
+	 * @param string        $currency       Code of the store's currency.
+	 */
+	public function __construct( int $decimals = 2, string $decimal_separator = '.', string $thousand_separator = ',', array $currency_words = array(), ?array $foreign_words = null, string $currency = '' ) {
 		$this->decimals           = max( 0, $decimals );
 		$this->decimal_separator  = $decimal_separator;
 		$this->thousand_separator = $thousand_separator;
-		usort( $currency_words, static fn( string $a, string $b ): int => strlen( $b ) <=> strlen( $a ) );
+		$this->currency           = $currency;
+
+		$longest_first = static fn( string $a, string $b ): int => strlen( $b ) <=> strlen( $a );
+		usort( $currency_words, $longest_first );
 		$this->currency_words = $currency_words;
+		if ( null !== $foreign_words ) {
+			usort( $foreign_words, $longest_first );
+		}
+		$this->foreign_words = $foreign_words;
 	}
 
 	/** Read prices the way WooCommerce is set up to write them. */
@@ -46,18 +76,34 @@ final class ProductPrice {
 		if ( ! function_exists( 'wc_get_price_decimals' ) ) {
 			return new self();
 		}
-		$own   = get_woocommerce_currency();
-		$words = array();
+		$own     = get_woocommerce_currency();
+		$words   = array();
+		$foreign = array();
 		foreach ( get_woocommerce_currency_symbols() as $code => $symbol ) {
-			$symbol  = html_entity_decode( (string) $symbol, ENT_QUOTES, 'UTF-8' );
-			$words[] = (string) $code;
-			// "1.5K" is an amount in thousands, not kina: a lone letter counts only in its own store.
-			if ( $own === $code || 1 !== preg_match( '/^[A-Za-z]$/', $symbol ) ) {
-				$words[] = $symbol;
+			$code   = (string) $code;
+			$symbol = html_entity_decode( (string) $symbol, ENT_QUOTES, 'UTF-8' );
+			// "kr." and "kr" are the same symbol.
+			$both = array_merge( array( $code, $symbol, rtrim( $symbol, '.' ) . '.', rtrim( $symbol, '.' ) ), self::OTHER_WORDS[ $code ] ?? array() );
+			if ( $own === $code ) {
+				// "US$" and "CA$" name the dollar that is meant.
+				$words = array_merge( $both, array( substr( $code, 0, 2 ) . $symbol ) );
+			} elseif ( 1 !== preg_match( '/^[A-Za-z]$/', $symbol ) ) {
+				$foreign = array_merge( $foreign, $both );
+			} else {
+				// "1.5K" is an amount in thousands, not kina: a lone letter counts only in its own store.
+				$foreign[] = $code;
 			}
 		}
+		$real    = static fn( string $word ): bool => '' !== trim( $word, '.' );
+		$words   = array_filter( array_unique( $words ), $real );
+		$foreign = array_filter( array_diff( array_unique( $foreign ), $words ), $real );
 
-		return new self( wc_get_price_decimals(), wc_get_price_decimal_separator(), wc_get_price_thousand_separator(), array_filter( $words ) );
+		return new self( wc_get_price_decimals(), wc_get_price_decimal_separator(), wc_get_price_thousand_separator(), $words, $foreign, $own );
+	}
+
+	/** Code of the store's currency, such as USD. */
+	public function currency(): string {
+		return $this->currency;
 	}
 
 	/** Most digits after the decimal sign that a price may have. */
@@ -75,7 +121,7 @@ final class ProductPrice {
 	 * @return array{value:string,error:string} The amount, or an empty string when there is none.
 	 */
 	public function parse( $raw ): array {
-		if ( null === $raw || '' === $raw ) {
+		if ( null === $raw || false === $raw || '' === $raw ) {
 			return $this->result( '' );
 		}
 		if ( is_int( $raw ) || is_float( $raw ) ) {
@@ -92,6 +138,9 @@ final class ProductPrice {
 		}
 
 		$text = $this->number_text( $raw );
+		if ( null === $text ) {
+			return $this->result( '', self::FOREIGN );
+		}
 		if ( '' === $text ) {
 			return '' === trim( $raw ) ? $this->result( '' ) : $this->result( '', self::INVALID );
 		}
@@ -173,8 +222,8 @@ final class ProductPrice {
 		return $this->result( ( '' === $whole ? '0' : $whole ) . ( '' === $fraction ? '' : '.' . $fraction ) );
 	}
 
-	/** The text without currency words, in ASCII digits. Anything else in it stays and makes it invalid. */
-	private function number_text( string $raw ): string {
+	/** The text without currency words, in ASCII digits; null when it names another currency. Anything else in it stays and makes it invalid. */
+	private function number_text( string $raw ): ?string {
 		$text = strtr(
 			$raw,
 			array(
@@ -199,23 +248,40 @@ final class ProductPrice {
 				'٨' => '8',
 				'٩' => '9',
 				'’' => "'",
+				'＄' => '$',
+				'￡' => '£',
+				'￥' => '¥',
 			)
 		);
 		// Direction marks and every kind of space, such as the narrow one of French prices.
 		$text = (string) preg_replace( '/[\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}]/u', '', $text );
 		$text = trim( (string) preg_replace( '/[\s\x{a0}\x{202f}\x{2009}]+/u', ' ', $text ) );
-		foreach ( $this->currency_words as $word ) {
+		// Twice, for "$29.99 USD".
+		$text = $this->without_word( $this->without_word( $text, $this->currency_words ), $this->currency_words );
+		if ( null === $this->foreign_words ) {
+			// Without WooCommerce's list: any currency symbol, or a code such as USD.
+			return trim( (string) preg_replace( '/^(?:[A-Z]{3}(?![A-Za-z])|[A-Z]{0,3}\p{Sc})|(?:(?<![A-Za-z])[A-Z]{3}|\p{Sc})$/u', '', $text ) );
+		}
+
+		return $text !== $this->without_word( $text, $this->foreign_words ) || 1 === preg_match( '/^[A-Z]{0,3}\p{Sc}.*[0-9]|[0-9].*\p{Sc}$/u', $text ) ? null : $text;
+	}
+
+	/**
+	 * The text without the first of these words that stands at its start or end.
+	 *
+	 * @param string[] $words
+	 */
+	private function without_word( string $text, array $words ): string {
+		foreach ( $words as $word ) {
 			foreach ( array( '/^' . preg_quote( $word, '/' ) . '(?![\p{L}])/iu', '/(?<![\p{L}])' . preg_quote( $word, '/' ) . '$/iu' ) as $pattern ) {
 				$rest = preg_replace( $pattern, '', $text, 1, $count );
 				if ( null !== $rest && $count > 0 ) {
-					$text = $rest;
-					break 2;
+					return trim( $rest );
 				}
 			}
 		}
 
-		// Without WooCommerce's list: any currency symbol, or a code such as USD.
-		return trim( (string) preg_replace( '/^(?:[A-Z]{3}(?![A-Za-z])|[A-Z]{0,3}\p{Sc})|(?:(?<![A-Za-z])[A-Z]{3}|\p{Sc})$/u', '', $text ) );
+		return $text;
 	}
 
 	/** @return array{value:string,error:string} */

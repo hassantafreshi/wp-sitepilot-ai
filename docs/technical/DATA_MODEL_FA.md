@@ -92,7 +92,7 @@
 | `wsaisa_rate_<scope>_<hmac>` | تا پایان پنجرهٔ هر scope | شمارندهٔ rate limit به شکل `array( 'count' => …, 'reset' => … )`. فرم عمومی scope `form_<form>` دارد. شناسهٔ فرستنده فقط به‌صورت HMAC از IP ذخیره می‌شود، نه IP خام. |
 | `wsaisa_schema_retry` | 300 ثانیه | ساخت جدولی تازه رد شده است؛ تا پایان این مدت دوباره تلاش نمی‌شود |
 | `wsaisa_form_delivery_test_<user>` | 300 ثانیه | فاصلهٔ بین دو «آزمون تحویل ایمیل» در صفحهٔ فرم‌های بومی |
-| `wsaisa_form_retry_<sha256>` | 600 ثانیه | نوشته‌های بازدیدکننده در فرمی که فرستاده نشد، تا دوباره در فرم نشان داده شوند. **دادهٔ شخصی دارد.** با نخستین نمایش پاک می‌شود؛ اگر بازدیدکننده برنگردد، پاک‌سازی روزانهٔ transientهای منقضی در وردپرس ردیف را برمی‌دارد. کلید، هش توکن تصادفی cookie `wsaisa_form_retry` است (HttpOnly، SameSite=Lax). هر فرستنده حداکثر ۱۰ مورد در این مدت دارد (`wsaisa_rate_form_retry_*`). |
+| `wsaisa_form_retry_<sha256>` | 600 ثانیه | نوشته‌های بازدیدکننده در فرمی که فرستاده نشد، تا دوباره در فرم نشان داده شوند. **دادهٔ شخصی دارد.** با نخستین نمایش پاک می‌شود؛ اگر بازدیدکننده برنگردد، رویداد cron `wsaisa_forget_form_retry` پس از حدود ده دقیقه آن را پاک می‌کند. اگر رویداد زمان‌بندی نشود، چیزی نگه داشته نمی‌شود. کلید، هش توکن تصادفی cookie `wsaisa_form_retry` است (HttpOnly، SameSite=Lax). هر فرستنده حداکثر ۱۰ مورد در این مدت دارد (`wsaisa_rate_form_retry_*`). |
 
 ## جدول‌ها
 
@@ -113,16 +113,17 @@
 | `wsaisa_export_logs` | `admin_post` | خروجی CSV لاگ |
 | `wsaisa_export_content_studio_history` | `admin_post` | خروجی CSV تاریخچهٔ Content Studio |
 | `wsaisa_index_post` | cron تک‌رویداد، 5 ثانیه پس از ذخیره؛ پس از خطا حداکثر چهار بار دیگر با شمارهٔ تلاش در آرگومان دوم. با غیرفعال‌سازی و حذف افزونه پاک می‌شود. | ایندکس یک نوشته بدون مسدود کردن درخواست ذخیره |
+| `wsaisa_forget_form_retry` | cron تک‌رویداد، 600 ثانیه پس از ارسال ناموفق فرم؛ آرگومان آن نام transient است. با نمایش دوبارهٔ فرم، غیرفعال‌سازی و حذف افزونه پاک می‌شود. | حذف نوشته‌های بازدیدکننده‌ای که برنگشته است |
 
 ## حذف افزونه
 
-`uninstall.php` تنها مسیر پاک‌سازی است؛ غیرفعال کردن افزونه هیچ داده‌ای را حذف نمی‌کند. فهرست زیر در T21 (۲۰۲۶-۰۹-۲۰) با grep کامل `add_option`، `update_option`، `set_transient`، `CREATE TABLE`، `register_post_type` و کلیدهای meta در `includes/` بازساخته شد و `tests/UninstallInventoryTest.php` آن را نگه می‌دارد.
+`uninstall.php` تنها مسیر پاک‌سازی است؛ غیرفعال کردن افزونه فقط کارهای زمان‌بندی‌شده و فرم‌های فرستاده‌نشدهٔ منتظر (`wsaisa_form_retry_*`) را حذف می‌کند. فهرست زیر در T21 (۲۰۲۶-۰۹-۲۰) با grep کامل `add_option`، `update_option`، `set_transient`، `CREATE TABLE`، `register_post_type` و کلیدهای meta در `includes/` بازساخته شد و `tests/UninstallInventoryTest.php` آن را نگه می‌دارد.
 
 ### حذف می‌شود
 
 | دسته | موارد |
 |---|---|
-| جدول‌ها | `{prefix}wsaisa_kb`، `{prefix}wsaisa_chats`، `{prefix}wsaisa_widget_chats` و `{prefix}wsaisa_handoffs` (دو تای آخر دادهٔ بازدیدکننده دارند) |
+| جدول‌ها | `{prefix}wsaisa_kb`، `{prefix}wsaisa_chats`، `{prefix}wsaisa_widget_chats` و `{prefix}wsaisa_handoffs` (دو تای آخر دادهٔ بازدیدکننده دارند). پیش از `DROP` با `DELETE` خالی می‌شوند، تا اگر کاربر پایگاه داده حق `DROP` نداشت دادهٔ کسی نماند. |
 | تنظیمات و اسرار | `wsaisa_settings`، `wsaisa_provider_key`، `wsaisa_embedding_key`، `wsaisa_handoff_secrets`، `wsaisa_wp_connector_key`، `wsaisa_provider_verified` |
 | لاگ و مصرف | `wsaisa_logs`، `wsaisa_usage_log`، `wsaisa_usage_totals`، `wsaisa_monthly_budget`، `wsaisa_usage_period`، `wsaisa_usage_period_contexts`، `wsaisa_usage_daily`، `wsaisa_usage_historical_totals`، `wsaisa_usage_historical_log`، `wsaisa_usage_period_archive`، `wsaisa_voice_usage_log` |
 | دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version` |
@@ -132,7 +133,7 @@
 | قفل‌ها | هر `wsaisa_action_claim_*` با `DELETE ... LIKE` |
 | transientها | `_transient_wsaisa_%` و `_transient_timeout_wsaisa_%` با `DELETE ... LIKE` |
 | جاروی پایانی | هر ردیف باقی‌ماندهٔ `wsaisa_%` در جدول options |
-| cron | `wp_unschedule_hook( 'wsaisa_index_post' )`، چون هر رویداد شناسهٔ نوشته را به‌عنوان آرگومان دارد |
+| cron | `wp_unschedule_hook( 'wsaisa_index_post' )`، چون هر رویداد شناسهٔ نوشته را به‌عنوان آرگومان دارد؛ و `wp_unschedule_hook( 'wsaisa_forget_form_retry' )` |
 
 **چرا جاروی پایانی لازم است:** نسخه‌های پیشین می‌توانند ردیف‌های `wsaisa_*` نوشته باشند که نام‌شان در این نسخه اعلام نشده است و فهرست صریح به آن‌ها نمی‌رسد. پیشوند منجمد و مخصوص همین افزونه است، پس جارو به دادهٔ افزونهٔ دیگری نمی‌رسد.
 
@@ -152,5 +153,5 @@
 ### محدودیت‌های شناخته‌شده
 
 - افزونه **هیچ user meta و هیچ option شبکه‌ای (`update_site_option`) نمی‌نویسد**، پس چیزی برای پاک کردن در آن دو جا نیست.
-- با object cache پایدار، transientها در کش می‌نشینند نه در جدول options؛ از قلاب uninstall در دسترس نیستند و خودشان حداکثر تا یک ساعت (بلندترین پنجرهٔ rate limit) منقضی می‌شوند. جز `wsaisa_form_retry_*` (حداکثر ۶۰۰ ثانیه)، هیچ‌کدام دادهٔ شخصی ندارند.
+- با object cache پایدار، transientها در کش می‌نشینند نه در جدول options؛ از قلاب uninstall در دسترس نیستند و خودشان حداکثر تا یک ساعت (بلندترین پنجرهٔ rate limit) منقضی می‌شوند. جز `wsaisa_form_retry_*` (حدود ۶۰۰ ثانیه)، هیچ‌کدام دادهٔ شخصی ندارند.
 - افزونه `wp_cache_set`/`wp_cache_add` با کلید اختصاصی ندارد؛ تنها استفاده از object cache چند `wp_cache_delete` روی گروه `options` در `OptionLock` و `Schema` است که فقط کپی کهنهٔ خود وردپرس را می‌اندازد.

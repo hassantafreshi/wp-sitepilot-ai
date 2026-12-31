@@ -55,6 +55,9 @@
 		return -1 !== base.indexOf( '?' ) ? base + path.replace( '?', '&' ) : base + path;
 	}
 
+	// No connection, or an answer that is not JSON: the browser's own English text is no help.
+	function unreachable() { throw new Error( '' ); }
+
 	function api( path, body ) {
 		return fetch( restUrl( path ), {
 			method: 'POST',
@@ -66,7 +69,7 @@
 			body: JSON.stringify( body || {} ),
 		} ).then( function ( r ) {
 			return r.json().then( function ( data ) { return { status: r.status, data: data }; } );
-		} );
+		} ).catch( unreachable );
 	}
 
 	function apiGet( path ) {
@@ -77,7 +80,7 @@
 			headers: { 'X-WP-Nonce': cfg.nonce, Accept: 'application/json' },
 		} ).then( function ( r ) {
 			return r.json().then( function ( data ) { return { status: r.status, data: data }; } );
-		} );
+		} ).catch( unreachable );
 	}
 
 	/* ── AI-feeling messages ── */

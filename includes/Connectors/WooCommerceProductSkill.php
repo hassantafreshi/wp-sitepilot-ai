@@ -11,6 +11,7 @@ use WSAISA\Providers\ProviderException;
 use WSAISA\Providers\ProviderManager;
 use WSAISA\Skills\AiValue;
 use WSAISA\Skills\ProductPlanValidator;
+use WSAISA\Support\Text;
 
 /**
  * Store Assistant product workflow.
@@ -164,7 +165,7 @@ final class WooCommerceProductSkill {
 		$product->set_status( 'draft' );
 		$product->set_description( (string) ( $plan['description'] ?? '' ) );
 		$product->set_short_description( (string) ( $plan['short_description'] ?? '' ) );
-		$product->set_regular_price( (string) ( $plan['regular_price'] ?: $plan['price'] ) );
+		$product->set_regular_price( (string) ( $plan['regular_price'] ?? '' ) );
 		if ( '' !== (string) ( $plan['sale_price'] ?? '' ) ) {
 			$product->set_sale_price( (string) $plan['sale_price'] );
 		}
@@ -213,7 +214,7 @@ final class WooCommerceProductSkill {
 			if ( is_array( $category ) ) {
 				$category = $category['id'] ?? ( $category['name'] ?? '' );
 			}
-			$text = sanitize_text_field( AiValue::text( $category ) );
+			$text = trim( Text::without_tags( AiValue::text( $category ) ) );
 			if ( '' === $text ) {
 				continue;
 			}

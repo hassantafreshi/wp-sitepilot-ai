@@ -122,7 +122,7 @@
 			if ( ! line || list.children.length >= 4 ) { return; }
 			var chip = document.createElement( 'span' );
 			chip.className = 'sp-wwelcome__chip';
-			chip.textContent = line.slice( 0, 90 );
+			chip.textContent = Array.from( line ).slice( 0, 90 ).join( '' );
 			list.appendChild( chip );
 		} );
 	}

@@ -55,11 +55,17 @@ function wsaisa_uninstall_site(): void {
 	 * and there is nothing to cache on a teardown that runs once.
 	 */
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$wsaisa_errors = $wpdb->suppress_errors( true );
+	// A database user may delete rows but not drop tables. Then the tables stay, without anybody's data in them.
+	foreach ( array( 'wsaisa_kb', 'wsaisa_chats', 'wsaisa_widget_chats', 'wsaisa_handoffs' ) as $wsaisa_table ) {
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}{$wsaisa_table}" );
+	}
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_kb" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_chats" );
 	// Visitor conversations and handoff requests hold visitors' messages and contact details.
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_widget_chats" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_handoffs" );
+	$wpdb->suppress_errors( $wsaisa_errors );
 	// One-day replay locks of approved actions (ActionStore::claim_key()).
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'wsaisa_action_claim_' ) . '%' ) );
 	/*
@@ -84,6 +90,7 @@ function wsaisa_uninstall_site(): void {
 	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	// Each job carries the ID of its post; wp_clear_scheduled_hook() would leave every event that has arguments.
 	wp_unschedule_hook( 'wsaisa_index_post' );
+	wp_unschedule_hook( 'wsaisa_forget_form_retry' );
 }
 
 if ( is_multisite() ) {

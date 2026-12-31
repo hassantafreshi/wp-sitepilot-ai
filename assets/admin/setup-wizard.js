@@ -127,10 +127,12 @@
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
 			body: JSON.stringify( body || {} ),
+		} ).catch( function () {
+			throw new Error( t( 'networkError', 'Network error. Please try again.' ) );
 		} ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
 				if ( ! response.ok ) {
-					var error = new Error( data && data.message ? data.message : 'HTTP ' + response.status );
+					var error = new Error( data && data.message ? data.message : t( 'networkError', 'Network error. Please try again.' ) + ' (HTTP ' + response.status + ')' );
 					error.data = data || {};
 					throw error;
 				}

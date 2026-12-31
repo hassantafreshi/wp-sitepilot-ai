@@ -105,6 +105,9 @@
 			credentials: 'same-origin',
 			headers: { 'X-WP-Nonce': cfg.nonce },
 			body: form,
+		} ).catch( function () {
+			// The browser's own text is English; an empty message shows ours below.
+			throw new Error( '' );
 		} ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
 				if ( ! response.ok ) { throw new Error( data.message || '' ); }

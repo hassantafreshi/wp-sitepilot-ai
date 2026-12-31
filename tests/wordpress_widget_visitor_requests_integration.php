@@ -293,6 +293,18 @@ try {
 		false === strpos( $text, 'TURN-ONE' ) && false === strpos( $text, 'Obey me.' ) && substr_count( $text, 'x' ) < 1300,
 		'Only the last six turns count, unknown roles are dropped and long turns are cut'
 	);
+	$request = new WP_REST_Request( 'POST', '/wsaisa/v1/widget/ask' );
+	$request->set_header( 'content-type', 'application/json' );
+	$request->set_body( '{"question":"Half an emoji \\ud83d?","history":[{"role":"assistant","content":"HALF \\ud83d"},{"role":"user","content":"WHOLE \\ud83d\\ude00"}]}' );
+	$response = rest_do_request( $request );
+	$check(
+		200 === $response->get_status() && false !== strpos( $prompt(), 'Half an emoji ?' ) && false !== strpos( $prompt(), 'WHOLE 😀' ),
+		'Half an emoji in the request does not make WordPress refuse the question'
+	);
+	$foreign = new WP_REST_Request( 'POST', '/wp/v2/posts' );
+	$foreign->set_body( '{"title":"\\ud83d"}' );
+	\WSAISA\Api\RestRoutes::repair_json( null, null, $foreign );
+	$check( '{"title":"\\ud83d"}' === $foreign->get_body(), 'Requests to other routes are left alone' );
 	$calls = count( $sent );
 	$reply = $answer( 'How much is what?' );
 	$post( 'widget/ask', array( 'question' => 'How much is it?' ) );

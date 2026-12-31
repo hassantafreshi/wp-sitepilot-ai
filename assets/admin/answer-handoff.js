@@ -16,6 +16,9 @@
 	// Labels come translated from PHP; the English fallbacks only cover a missing string.
 	function text( key, fallback ) { return strings()[ key ] || fallback; }
 
+	// A lost connection rejects with the browser's own English text; an empty message shows ours instead.
+	function offline() { throw new Error( '' ); }
+
 	function state( enabled, configured ) {
 		if ( enabled && configured ) { return { key: 'ready', label: text( 'handoffReady', 'Ready' ) }; }
 		if ( enabled ) { return { key: 'needs-setup', label: text( 'handoffNeedsSetup', 'Needs setup' ) }; }
@@ -165,9 +168,9 @@
 				'X-WP-Nonce': config.nonce
 			},
 			body: JSON.stringify( values )
-		} ).then( function ( response ) {
+		} ).catch( offline ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
-				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || 'handoff_save_failed' ); }
+				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );
 		} ).then( function ( data ) {
@@ -192,9 +195,9 @@
 		window.fetch( url, {
 			credentials: 'same-origin',
 			headers: { 'X-WP-Nonce': config.nonce }
-		} ).then( function ( response ) {
+		} ).catch( offline ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
-				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || 'handoff_connection_failed' ); }
+				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );
 		} ).then( function ( data ) {
@@ -286,7 +289,7 @@
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': config.nonce },
 			body: JSON.stringify( { fields: fields } )
-		} ).then( function ( response ) {
+		} ).catch( offline ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
 				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;

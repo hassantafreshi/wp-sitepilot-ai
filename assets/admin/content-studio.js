@@ -46,7 +46,7 @@
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': api.nonce },
 			body: JSON.stringify(data)
-		});
+		}).catch(() => { throw new Error(message('networkError', 'Network error. Please try again.')); });
 		const payload = await response.json().catch(() => ({}));
 		if (!response.ok || !payload.ok) {
 			const reasons = [payload.message].concat(payload.errors || []).filter(Boolean).join(' ');

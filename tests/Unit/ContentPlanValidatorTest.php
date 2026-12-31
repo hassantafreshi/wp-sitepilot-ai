@@ -60,6 +60,18 @@ final class ContentPlanValidatorTest extends TestCase {
 		$this->assertStringContainsString( '30,000', $result->errors[0] );
 	}
 
+	public function test_a_lone_less_than_sign_does_not_cut_the_text(): void {
+		$result = $this->plan(
+			array( 'title' => '10 best laptops <$500 in <i>2026</i>', 'excerpt' => 'Price <5 and more', 'meta_description' => 'I <3 it', 'body' => '<p>Width <5 cm and height >3 cm</p>' ),
+			array( 'notes' => array( 'Check <10 items', 'Add a photo' ) )
+		);
+		$this->assertSame( '10 best laptops <$500 in 2026', $result->plan['title'] );
+		$this->assertSame( 'Price <5 and more', $result->plan['excerpt'] );
+		$this->assertSame( 'I <3 it', $result->plan['meta_description'] );
+		$this->assertSame( 'Check <10 items Add a photo', $result->plan['notes'], 'a list of notes is one text' );
+		$this->assertStringContainsString( 'Width &lt;5 cm and height', $result->plan['body'] );
+	}
+
 	/**
 	 * A list where a text belongs counts as missing; it must not become the word "Array".
 	 */

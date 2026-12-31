@@ -78,9 +78,12 @@
 				'X-WP-Nonce': config.nonce
 			},
 			body: JSON.stringify( values )
+		} ).catch( function () {
+			// The browser's own text is English; an empty message shows ours below.
+			throw new Error( '' );
 		} ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
-				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || 'voice_save_failed' ); }
+				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
 				return data;
 			} );
 		} ).then( function ( data ) {

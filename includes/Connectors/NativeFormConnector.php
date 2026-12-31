@@ -5,7 +5,9 @@ namespace WSAISA\Connectors;
 
 defined( 'ABSPATH' ) || exit;
 
+use WSAISA\Forms\NativeFormSubmission;
 use WSAISA\Skills\FormPlanSchema;
+use WSAISA\Support\Text;
 
 /**
  * Built-in form connector — the safe fallback that always works.
@@ -103,7 +105,8 @@ final class NativeFormConnector implements ConnectorInterface {
 				array(
 					'post_type'    => self::POST_TYPE,
 					'post_status'  => $status,
-					'post_title'   => sanitize_text_field( (string) $plan['title'] ),
+					// Not sanitize_text_field(): it would turn "<18" into "&lt;18" in the title box.
+					'post_title'   => NativeFormSubmission::line( Text::without_tags( (string) $plan['title'] ) ),
 					'post_content' => sanitize_textarea_field( (string) ( $plan['description'] ?? '' ) ),
 				)
 			),

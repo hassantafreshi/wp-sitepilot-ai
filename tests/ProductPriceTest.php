@@ -28,6 +28,7 @@ final class ProductPriceTest extends TestCase {
 			'int ending in zero'  => array( 1200, '1200' ),
 			'zero'                => array( 0, '0' ),
 			'none'                => array( null, '' ),
+			'false'               => array( false, '' ),
 			'empty'               => array( '  ', '' ),
 			'text'                => array( '29.99', '29.99' ),
 			'spaces around'       => array( '  29.99  ', '29.99' ),
@@ -105,6 +106,79 @@ final class ProductPriceTest extends TestCase {
 			'three decimals, dot separates'   => array( 3, ',', '.', '1.250', '' ),
 			'three decimals, no thousands'    => array( 3, '.', '', '1,250', '' ),
 		);
+	}
+
+	/** @dataProvider currencies */
+	public function test_another_currency_is_never_read_as_the_stores_own( string $raw, string $value ): void {
+		$price = new ProductPrice( 2, '.', ',', array( 'USD', '$', 'US$' ), array( 'EUR', '€', 'CAD', 'C$', 'GBP', '£', 'IRT', 'تومان', 'SEK', 'kr' ), 'USD' );
+		$this->assertSame( array( 'value' => $value, 'error' => '' === $value ? ProductPrice::FOREIGN : '' ), $price->parse( $raw ) );
+	}
+
+	public static function currencies(): array {
+		return array(
+			array( '$89', '89' ),
+			array( '89 USD', '89' ),
+			array( 'US$89', '89' ),
+			array( '$29.99 USD', '29.99' ),
+			array( '＄89', '89' ),
+			array( '89', '89' ),
+			array( '89 EUR', '' ),
+			array( 'eur 89', '' ),
+			array( '€89', '' ),
+			array( '29,99 €', '' ),
+			array( '￡10', '' ),
+			array( 'CA$20', '' ),
+			array( 'A$20', '' ),
+			array( '$20 CAD', '' ),
+			array( '500000 تومان', '' ),
+			array( '100 kr', '' ),
+			array( '₿1', '' ),
+		);
+	}
+
+	public function test_an_unknown_word_beside_a_price_is_refused_and_not_ignored(): void {
+		$price = new ProductPrice( 2, '.', ',', array( 'USD', '$' ), array( 'EUR', '€' ), 'USD' );
+		$this->assertSame( ProductPrice::INVALID, $price->parse( '89 VAT' )['error'] );
+		$this->assertSame( ProductPrice::INVALID, $price->parse( '1.5K' )['error'] );
+	}
+
+	/** @dataProvider plans */
+	public function test_the_plan_has_one_regular_price( array $raw, array $expected, int $warnings ): void {
+		$price  = new ProductPrice( 2, '.', ',', array( 'USD', '$' ), array( 'EUR', '€' ), 'USD' );
+		$result = ( new \WSAISA\Skills\ProductPlanValidator( $price ) )->normalize( $raw + array( 'name' => 'Cable <2m <b>black</b>' ) );
+		$this->assertSame( array(), $result['errors'] );
+		$this->assertSame( 'Cable <2m black', $result['plan']['name'] );
+		$this->assertSame( $expected, array( $result['plan']['regular_price'], $result['plan']['sale_price'] ) );
+		$this->assertCount( $warnings, $result['warnings'] );
+	}
+
+	public static function plans(): array {
+		return array(
+			'regular 0 beside a price'    => array( array( 'regular_price' => 0, 'price' => 29.99 ), array( '29.99', '' ), 0 ),
+			'regular 0.00'                => array( array( 'regular_price' => '0.00', 'price' => '29.99' ), array( '29.99', '' ), 0 ),
+			'only a price'                => array( array( 'price' => '29.99' ), array( '29.99', '' ), 0 ),
+			'free'                        => array( array( 'regular_price' => 0 ), array( '0', '' ), 0 ),
+			'sale false'                  => array( array( 'regular_price' => 20, 'sale_price' => false ), array( '20', '' ), 0 ),
+			'sale null'                   => array( array( 'regular_price' => 20, 'sale_price' => null ), array( '20', '' ), 0 ),
+			'sale none'                   => array( array( 'regular_price' => 20, 'sale_price' => 'None' ), array( '20', '' ), 0 ),
+			'sale n/a'                    => array( array( 'regular_price' => 20, 'sale_price' => ' N/A ' ), array( '20', '' ), 0 ),
+			'sale dash'                   => array( array( 'regular_price' => 20, 'sale_price' => '-' ), array( '20', '' ), 0 ),
+			'another currency'            => array( array( 'regular_price' => '89 EUR', 'price' => '89 EUR' ), array( '', '' ), 1 ),
+			'the number without its word' => array( array( 'regular_price' => '89 EUR', 'price' => 89, 'sale_price' => 79 ), array( '', '' ), 1 ),
+			'sale in another currency'    => array( array( 'regular_price' => '$89', 'sale_price' => '€79' ), array( '89', '' ), 1 ),
+		);
+	}
+
+	public function test_a_warning_names_both_currencies(): void {
+		$price  = new ProductPrice( 2, '.', ',', array( 'USD', '$' ), array( 'EUR', '€' ), 'USD' );
+		$result = ( new \WSAISA\Skills\ProductPlanValidator( $price ) )->normalize( array( 'name' => 'Shirt', 'regular_price' => '€89' ) );
+		$this->assertStringContainsString( '“€89”', $result['warnings'][0] );
+		$this->assertStringContainsString( 'USD', $result['warnings'][0] );
+	}
+
+	public function test_unreadable_sale_prices_are_still_refused(): void {
+		$result = ( new \WSAISA\Skills\ProductPlanValidator( new ProductPrice() ) )->normalize( array( 'name' => 'Shirt', 'regular_price' => 20, 'sale_price' => 'soon' ) );
+		$this->assertCount( 1, $result['errors'] );
 	}
 
 	public function test_currency_words_of_the_store_are_ignored(): void {

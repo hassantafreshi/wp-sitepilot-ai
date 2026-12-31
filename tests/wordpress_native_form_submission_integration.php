@@ -235,6 +235,51 @@ try {
 		'The submitted form comes back filled in'
 	);
 	$check( 0 === $stored() && '' === $typed( $open( $location, array( $second ) )[0] ), 'The kept values are deleted once shown' );
+	$waiting = static fn(): array => array_values( array_filter( array_map( static fn( $hooks ) => is_array( $hooks ) ? array_values( $hooks[ FormShortcode::FORGET_ACTION ] ?? array() ) : array(), (array) _get_cron_array() ) ) );
+	$check( array() === $waiting(), 'Showing the values also removes the event that would delete them' );
+	$submit( $second, $missed );
+	$event = $waiting()[0][0]['args'] ?? array();
+	$due   = (int) wp_next_scheduled( FormShortcode::FORGET_ACTION, $event ) - time();
+	$check( 1 === count( $waiting() ) && 590 < $due && 601 > $due && 1 === $stored(), 'One event waits for an unsent submission, ten minutes ahead' );
+	FormShortcode::forget_retry( 'siteurl' );
+	do_action_ref_array( FormShortcode::FORGET_ACTION, $event );
+	$check( 0 === $stored(), 'The event deletes the values of a visitor who does not come back' );
+	$submit( $second, $missed );
+	$submit( $first, array_diff_key( $valid, array( 'sp_field_name' => 1 ) ) );
+	FormShortcode::forget_all_retries();
+	$check( 0 === $stored() && array() === $waiting(), 'Deactivation deletes the values and their events' );
+	add_filter( 'pre_schedule_event', '__return_false' );
+	$submit( $second, $missed );
+	remove_filter( 'pre_schedule_event', '__return_false' );
+	$check( 0 === $stored(), 'Without an event to delete them the values are not kept' );
+
+	$renamed   = 'It\'s "50% off" & more \\o/ Kids <18 club';
+	wp_set_current_user( 1 ); // Without unfiltered_html WordPress itself stores &lt;, and the email decodes it.
+	$created[] = (int) ( new NativeFormConnector() )->execute_action( array( 'title' => $renamed ) + $plan, array( 'status' => 'publish' ) )['form_id'];
+	wp_set_current_user( 0 );
+	$third     = $created[2];
+	$subject   = static function () use ( &$mails ): string {
+		return (string) preg_replace( '/^\[.*?\] /', '', (string) ( $mails[0]['subject'] ?? '' ) );
+	};
+	$check( $renamed === get_post( $third )->post_title, 'The title of a new form is stored as it is written' );
+	$forget();
+	$submit( $third, $valid );
+	$check( $renamed === $subject() && false !== strpos( (string) $mails[0]['message'], 'Form: ' . $renamed . "\n" ), 'A "<" in the form title does not cut the subject' );
+	$titles = array(
+		'Careers'                             => 'Careers',
+		'Q&amp;A &lt;18 &#039;x&#039;'        => "Q&A <18 'x'",
+		'<b>Bold</b> <3 ' . str_repeat( 'ش', 200 ) => 'Bold <3 ' . str_repeat( 'ش', 200 ),
+		''                                    => $renamed,
+	);
+	foreach ( $titles as $stored_title => $expected ) {
+		$wpdb->update( $wpdb->posts, array( 'post_title' => $stored_title ), array( 'ID' => $third ) );
+		clean_post_cache( $third );
+		$forget();
+		$submit( $third, $valid );
+		$check( $expected === $subject() && false !== strpos( (string) $mails[0]['message'], 'Form: ' . $expected . "\n" ), 'The email uses the current title of the form: ' . mb_substr( $expected, 0, 30 ) );
+	}
+	$forget();
+
 	$location = $submit( $second, $missed );
 	$own      = $token;
 	$token    = 'someone-else';
@@ -290,6 +335,7 @@ try {
 } finally {
 	restore_error_handler();
 	wp_set_current_user( $original_user_id );
+	FormShortcode::forget_all_retries();
 	$forget();
 	foreach ( $created as $post_id ) {
 		wp_delete_post( $post_id, true );

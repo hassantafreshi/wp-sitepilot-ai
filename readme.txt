@@ -48,9 +48,10 @@ Features:
 * Form Studio: describe a form in text or by voice, review the exact fields
   and the masked delivery recipient, approve, and place the shortcode.
 * Native AI Site Assistant Forms: text, email, tel, textarea, select, radio and
-  checkbox fields, validated server-side and delivered by wp_mail(). Visitor
-  values are never stored in posts, meta, options or logs. A "Your forms" screen
-  lists every form you created.
+  checkbox fields, validated server-side and delivered by wp_mail(). A sent
+  submission is never stored in posts, meta, options or logs. One that could not
+  be sent is kept for about ten minutes, so the visitor gets the form back filled
+  in. A "Your forms" screen lists every form you created.
 * Easy Form Builder Assistant: a "Build with AI" button inside Easy Form Builder
   that creates and edits real EFB forms. Saving stays with EFB's own button.
 * Usage & cost tracking per period and per context. You can set your own
@@ -68,10 +69,12 @@ separate plugin that the assistant can also build forms in.
 
 == What deleting the plugin removes ==
 
-Deactivating removes nothing. Deleting the plugin from the Plugins screen runs
+Deactivating removes only waiting scheduled jobs and unsent form submissions.
+Deleting the plugin from the Plugins screen runs
 uninstall.php, which removes exactly this:
 
-Database tables (dropped):
+Database tables (emptied and dropped; where the database user may not drop
+tables, they stay behind empty):
 
 * {prefix}wsaisa_kb - the knowledge index.
 * {prefix}wsaisa_chats - administrator conversations.
@@ -105,12 +108,13 @@ five-minute pause between attempts to create a missing table
 (wsaisa_schema_retry). They hold no personal data (callers are stored as a keyed
 hash, never a raw IP address) and none of them lives longer than an hour. The one
 exception is a form submission that could not be sent: what the visitor typed is
-kept for at most ten minutes and deleted as soon as it is shown to them again. If
-your site uses a persistent object cache, transients are held there instead of in
+kept for about ten minutes and deleted as soon as it is shown to them again, or by
+a scheduled job (WP-Cron) when they do not come back. If your site uses a persistent object cache, transients are held there instead of in
 the options table; they are not reachable from the uninstall hook and expire on
 their own.
 
-Every scheduled indexing job (wsaisa_index_post) is unscheduled.
+Every scheduled job is unscheduled: the indexing jobs (wsaisa_index_post) and the
+jobs that delete an unsent form submission (wsaisa_forget_form_retry).
 
 On a multisite network, all of this is removed from every site of the network.
 While the plugin is network-active, deleting a single site also drops the
@@ -272,7 +276,7 @@ Setup step or in AI Site Assistant > Integrations.
 
 No. AI Site Assistant validates each submission in memory, sends an email, and
 discards the visitor values. If a submission could not be sent, what the visitor
-typed is kept for up to ten minutes so the form can be shown again filled in, and it
+typed is kept for about ten minutes so the form can be shown again filled in, and it
 is deleted as soon as it is shown.
 
 = Can I make a payment, upload, login or multi-step form? =
