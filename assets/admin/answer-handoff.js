@@ -81,6 +81,9 @@
 		return values;
 	}
 
+	// Keeps a phone number or chat ID readable inside a right-to-left sentence, as AnswerDeskHandoffPage::ltr() does.
+	function ltr( input ) { return '\u2066' + ( input ? input.value.trim() : '' ) + '\u2069'; }
+
 	function summary( card, channel ) {
 		var form = card.querySelector( '[data-sp-handoff-form]' );
 		if ( ! form || ! channel.configured ) { return text( 'handoffNotSetUp', 'Not set up yet' ); }
@@ -89,9 +92,9 @@
 			return recipient || text( 'handoffEmailAdmin', 'Uses the WordPress administration email' );
 		}
 		if ( channel.id === 'telegram' ) {
-			return text( 'handoffTelegramSummary', 'Credential stored securely; chat %s' ).replace( '%s', form.elements.telegram_chat ? form.elements.telegram_chat.value.trim() : '' );
+			return text( 'handoffTelegramSummary', 'Credential stored securely; chat %s' ).replace( '%s', ltr( form.elements.telegram_chat ) );
 		}
-		return text( 'handoffTwilioSummary', 'Credentials stored securely; sends to %s' ).replace( '%s', form.elements.twilio_to ? form.elements.twilio_to.value.trim() : '' );
+		return text( 'handoffTwilioSummary', 'Credentials stored securely; sends to %s' ).replace( '%s', ltr( form.elements.twilio_to ) );
 	}
 
 	// The inbox strip is rendered by the server; when availability changes in place, swap its state and text
@@ -136,12 +139,14 @@
 		if ( test ) { test.disabled = ! configured; }
 		var form = card.querySelector( '[data-sp-handoff-form]' );
 		if ( form ) {
-			Array.prototype.forEach.call( form.querySelectorAll( 'input[type="password"]' ), function ( input ) {
-				if ( input.value ) { input.value = ''; }
-			} );
-			// "Remove saved …" is a one-time request: left ticked, the next save would remove the new credential.
-			Array.prototype.forEach.call( form.querySelectorAll( 'input[type="checkbox"][name^="clear_"]' ), function ( input ) {
-				input.checked = false;
+			Array.prototype.forEach.call( form.querySelectorAll( '[data-sp-handoff-secret]' ), function ( input ) {
+				var stored = !!channel[ input.getAttribute( 'data-sp-handoff-secret' ) ];
+				var clear = form.elements[ 'clear_' + input.name ];
+				input.value = '';
+				input.placeholder = input.getAttribute( stored ? 'data-placeholder-saved' : 'data-placeholder-empty' );
+				// "Remove saved …" is a one-time request: left ticked, the next save would remove the new credential.
+				clear.checked = false;
+				clear.closest( 'label' ).hidden = ! stored;
 			} );
 		}
 	}

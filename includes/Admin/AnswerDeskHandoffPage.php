@@ -118,7 +118,7 @@ final class AnswerDeskHandoffPage {
 		$ready_body       = 'waiting' === $count_state
 			? __( 'Each request stays in the inbox with its conversation. Set its status so your team knows who has it.', 'whitestudio-ai-site-assistant' )
 			: __( 'The inbox keeps every earlier request with the conversation that led to it.', 'whitestudio-ai-site-assistant' );
-		$unavailable_body = __( 'Visitors are not offered a person until handoff is on and at least one channel below is ready. Earlier requests stay in the inbox.', 'whitestudio-ai-site-assistant' );
+		$unavailable_body = __( 'Visitors are not offered a person until at least one channel below is on and ready. Earlier requests stay in the inbox.', 'whitestudio-ai-site-assistant' );
 		$body             = $available ? $ready_body : $unavailable_body;
 		?>
 		<div class="sp-answer-handoff-inbox is-<?php echo esc_attr( $state ); ?>" data-sp-handoff-inbox-strip="<?php echo esc_attr( $state ); ?>" data-count-state="<?php echo esc_attr( $count_state ); ?>" data-body-ready="<?php echo esc_attr( $ready_body ); ?>" data-body-unavailable="<?php echo esc_attr( $unavailable_body ); ?>">
@@ -161,6 +161,22 @@ final class AnswerDeskHandoffPage {
 			</a>
 		</div>
 		<?php
+	}
+
+	/** Lets the script switch a credential field between "saved" and "empty" after a save, without a reload. */
+	private static function secret_attributes( string $flag, bool $saved, string $saved_text, string $empty_text ): void {
+		printf(
+			'placeholder="%1$s" data-sp-handoff-secret="%2$s" data-placeholder-saved="%3$s" data-placeholder-empty="%4$s"',
+			esc_attr( $saved ? $saved_text : $empty_text ),
+			esc_attr( $flag ),
+			esc_attr( $saved_text ),
+			esc_attr( $empty_text )
+		);
+	}
+
+	/** Keeps a phone number or chat ID readable inside a right-to-left sentence. */
+	private static function ltr( string $value ): string {
+		return "\u{2066}" . $value . "\u{2069}";
 	}
 
 	/** @param array<string, mixed> $widget */
@@ -206,7 +222,7 @@ final class AnswerDeskHandoffPage {
 			? sprintf(
 				/* translators: %s: configured Telegram chat identifier. */
 				__( 'Credential stored securely; chat %s', 'whitestudio-ai-site-assistant' ),
-				$chat
+				self::ltr( $chat )
 			)
 			: __( 'Not set up yet', 'whitestudio-ai-site-assistant' );
 
@@ -223,10 +239,8 @@ final class AnswerDeskHandoffPage {
 			<div class="sp-answer-handoff-fields">
 				<label class="sp-answer-handoff-field">
 					<span><?php esc_html_e( 'Bot token', 'whitestudio-ai-site-assistant' ); ?> <em><?php esc_html_e( 'Stored encrypted', 'whitestudio-ai-site-assistant' ); ?></em></span>
-					<input class="sp-input sp-input--sm sp-mono" type="password" autocomplete="new-password" name="telegram_token" value="" placeholder="<?php echo esc_attr( $has_token ? __( 'Saved securely - enter a new token to replace it', 'whitestudio-ai-site-assistant' ) : '123456789:ABC...' ); ?>" />
-				<?php if ( $has_token ) : ?>
-					<label class="sp-answer-handoff-clear"><input type="checkbox" name="clear_telegram_token" value="1" /> <?php esc_html_e( 'Remove saved token', 'whitestudio-ai-site-assistant' ); ?></label>
-				<?php endif; ?>
+					<input class="sp-input sp-input--sm sp-mono" type="password" autocomplete="new-password" name="telegram_token" value="" <?php self::secret_attributes( 'has_secret', $has_token, __( 'Saved securely - enter a new token to replace it', 'whitestudio-ai-site-assistant' ), '123456789:ABC...' ); ?> />
+					<label class="sp-answer-handoff-clear"<?php echo $has_token ? '' : ' hidden'; ?>><input type="checkbox" name="clear_telegram_token" value="1" /> <?php esc_html_e( 'Remove saved token', 'whitestudio-ai-site-assistant' ); ?></label>
 				</label>
 				<label class="sp-answer-handoff-field">
 					<span><?php esc_html_e( 'Chat ID', 'whitestudio-ai-site-assistant' ); ?></span>
@@ -248,7 +262,7 @@ final class AnswerDeskHandoffPage {
 			? sprintf(
 				/* translators: %s: configured recipient phone number. */
 				__( 'Credentials stored securely; sends to %s', 'whitestudio-ai-site-assistant' ),
-				$to
+				self::ltr( $to )
 			)
 			: __( 'Not set up yet', 'whitestudio-ai-site-assistant' );
 		?>
@@ -269,17 +283,13 @@ final class AnswerDeskHandoffPage {
 				<div class="sp-answer-handoff-fields">
 					<label class="sp-answer-handoff-field">
 						<span><?php esc_html_e( 'Account SID', 'whitestudio-ai-site-assistant' ); ?> <em><?php esc_html_e( 'Stored encrypted', 'whitestudio-ai-site-assistant' ); ?></em></span>
-						<input class="sp-input sp-input--sm sp-mono" type="text" autocomplete="off" name="twilio_sid" value="" placeholder="<?php echo esc_attr( $has_sid ? __( 'Saved securely - enter a new SID to replace it', 'whitestudio-ai-site-assistant' ) : 'AC...' ); ?>" />
-					<?php if ( $has_sid ) : ?>
-						<label class="sp-answer-handoff-clear"><input type="checkbox" name="clear_twilio_sid" value="1" /> <?php esc_html_e( 'Remove saved SID', 'whitestudio-ai-site-assistant' ); ?></label>
-					<?php endif; ?>
+						<input class="sp-input sp-input--sm sp-mono" type="text" autocomplete="off" name="twilio_sid" value="" <?php self::secret_attributes( 'has_sid', $has_sid, __( 'Saved securely - enter a new SID to replace it', 'whitestudio-ai-site-assistant' ), 'AC...' ); ?> />
+						<label class="sp-answer-handoff-clear"<?php echo $has_sid ? '' : ' hidden'; ?>><input type="checkbox" name="clear_twilio_sid" value="1" /> <?php esc_html_e( 'Remove saved SID', 'whitestudio-ai-site-assistant' ); ?></label>
 					</label>
 					<label class="sp-answer-handoff-field">
 						<span><?php esc_html_e( 'Auth token', 'whitestudio-ai-site-assistant' ); ?> <em><?php esc_html_e( 'Stored encrypted', 'whitestudio-ai-site-assistant' ); ?></em></span>
-						<input class="sp-input sp-input--sm sp-mono" type="password" autocomplete="new-password" name="twilio_token" value="" placeholder="<?php echo esc_attr( $has_token ? __( 'Saved securely - enter a new token to replace it', 'whitestudio-ai-site-assistant' ) : 'Token...' ); ?>" />
-					<?php if ( $has_token ) : ?>
-						<label class="sp-answer-handoff-clear"><input type="checkbox" name="clear_twilio_token" value="1" /> <?php esc_html_e( 'Remove saved token', 'whitestudio-ai-site-assistant' ); ?></label>
-					<?php endif; ?>
+						<input class="sp-input sp-input--sm sp-mono" type="password" autocomplete="new-password" name="twilio_token" value="" <?php self::secret_attributes( 'has_token', $has_token, __( 'Saved securely - enter a new token to replace it', 'whitestudio-ai-site-assistant' ), 'Token...' ); ?> />
+						<label class="sp-answer-handoff-clear"<?php echo $has_token ? '' : ' hidden'; ?>><input type="checkbox" name="clear_twilio_token" value="1" /> <?php esc_html_e( 'Remove saved token', 'whitestudio-ai-site-assistant' ); ?></label>
 					</label>
 					<label class="sp-answer-handoff-field">
 						<span><?php esc_html_e( 'From number', 'whitestudio-ai-site-assistant' ); ?></span>

@@ -473,7 +473,7 @@ final class Settings {
 			'conversation_notice'          => 'This conversation may be recorded to help our support team.',
 			'handoff_enabled'              => false,
 			'handoff_text'                 => 'Talk to a human',
-			'handoff_email_enabled'        => true,
+			'handoff_email_enabled'        => false,
 			'handoff_telegram_enabled'     => false,
 			'handoff_twilio_enabled'       => false,
 			'handoff_email_to'             => '',

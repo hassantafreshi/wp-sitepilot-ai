@@ -196,10 +196,24 @@ try {
 	$unavailable = $render_handoff();
 	$check(
 		false !== strpos( $unavailable, 'data-sp-handoff-inbox-strip="unavailable"' )
-		&& false !== strpos( $unavailable, 'Visitors are not offered a person until handoff is on and at least one channel below is ready.' )
+		&& false !== strpos( $unavailable, 'Visitors are not offered a person until at least one channel below is on and ready.' )
 		&& false === strpos( $unavailable, 'Requests are still kept in the inbox, but nobody is notified' )
 		&& 1 === preg_match( '/data-count-state="(waiting|quiet)" data-body-ready="[^"]+" data-body-unavailable="Visitors are not offered a person/', $unavailable ),
 		'Without a ready handoff the strip says visitors are not offered a person'
+	);
+
+	// A new site offers no person, so the Email card must not look ready; a saved choice is kept.
+	$email_card = static fn( string $html ): string => (string) ( preg_match( '/<article[^>]*data-sp-handoff-channel="email"[^>]*>/', $html, $card ) ? $card[0] : '' );
+	delete_option( Settings::OPTION );
+	$new_site = $render_handoff();
+	Settings::update( array( 'widget' => array( 'handoff_email_enabled' => true ) ) );
+	$saved_on = $render_handoff();
+	$check(
+		! Settings::answer_desk_handoff_available()
+		&& false !== strpos( $email_card( $new_site ), 'data-sp-handoff-enabled="0"' )
+		&& false !== strpos( $new_site, 'data-sp-handoff-inbox-strip="unavailable"' )
+		&& false !== strpos( $email_card( $saved_on ), 'data-sp-handoff-enabled="1"' ),
+		'On a new site the Email channel is off, and an owner who switched it on keeps it'
 	);
 } finally {
 	if ( array() !== $inserted ) {
