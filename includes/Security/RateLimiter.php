@@ -61,17 +61,36 @@ final class RateLimiter {
 		if ( $user_id > 0 && str_starts_with( $scope, 'admin_' ) ) {
 			$identity = 'user:' . $user_id;
 		} else {
-			/*
-			 * Do not trust X-Forwarded-For, X-Real-IP, or CDN-specific headers.
-			 * Those headers are client-controlled unless a site has explicitly
-			 * configured and validated trusted proxies. REMOTE_ADDR is the safe
-			 * default for a WordPress plugin.
-			 */
-			$ip       = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-			$ip       = false !== filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : 'unknown';
-			$identity = 'ip:' . $ip;
+			$ip       = self::client_ip();
+			$identity = 'ip:' . ( '' === $ip ? 'unknown' : $ip );
 		}
 
 		return hash_hmac( 'sha256', $identity, wp_salt( 'auth' ) );
+	}
+
+	/** The address this visitor is counted by; empty when the server gives none. */
+	public static function client_ip(): string {
+		/*
+		 * Do not trust X-Forwarded-For, X-Real-IP, or CDN-specific headers.
+		 * Those headers are client-controlled unless a site has explicitly
+		 * configured and validated trusted proxies. REMOTE_ADDR is the safe
+		 * default for a WordPress plugin.
+		 */
+		$ip = self::valid_ip( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+		/**
+		 * The address by which visitors are told apart for the limits on questions, handoff requests and forms.
+		 * For a site behind a proxy: return the address your own proxy writes, never one a visitor can send.
+		 *
+		 * @param string $ip REMOTE_ADDR. Anything but one valid IP address in its place is ignored.
+		 */
+		$own = self::valid_ip( apply_filters( 'wsaisa_client_ip', $ip ) );
+
+		return '' === $own ? $ip : $own;
+	}
+
+	private static function valid_ip( mixed $ip ): string {
+		$ip = is_string( $ip ) ? trim( $ip ) : '';
+
+		return false === filter_var( $ip, FILTER_VALIDATE_IP ) ? '' : $ip;
 	}
 }
