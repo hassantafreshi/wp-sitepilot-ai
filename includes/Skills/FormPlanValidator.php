@@ -55,7 +55,7 @@ final class FormPlanValidator {
 
 		$form = isset( $raw['form'] ) && is_array( $raw['form'] ) ? $raw['form'] : $raw;
 
-		$title = $this->clean_text( (string) ( $form['title'] ?? '' ), 120 );
+		$title = $this->clean_text( $form['title'] ?? '', 120 );
 		if ( '' === $title ) {
 			$errors[] = 'The form needs a title.';
 		}
@@ -82,9 +82,9 @@ final class FormPlanValidator {
 				continue;
 			}
 
-			$type  = strtolower( trim( (string) ( $raw_field['type'] ?? '' ) ) );
+			$type  = strtolower( trim( $this->scalar_text( $raw_field['type'] ?? '' ) ) );
 			$type  = $this->aliases[ $type ] ?? $type;
-			$label = $this->clean_text( (string) ( $raw_field['label'] ?? '' ), 120 );
+			$label = $this->clean_text( $raw_field['label'] ?? '', 120 );
 
 			if ( in_array( $type, $this->forbidden, true ) ) {
 				$errors[] = sprintf( 'Field "%s" uses a forbidden type (%s) and was rejected for safety.', '' !== $label ? $label : 'field ' . $index, $type );
@@ -109,8 +109,8 @@ final class FormPlanValidator {
 				'type'        => $type,
 				'label'       => $label,
 				'required'    => $this->to_bool( $raw_field['required'] ?? false ),
-				'placeholder' => $this->clean_text( (string) ( $raw_field['placeholder'] ?? '' ), 120 ),
-				'width'       => $this->normalize_width( (string) ( $raw_field['width'] ?? 'full' ) ),
+				'placeholder' => $this->clean_text( $raw_field['placeholder'] ?? '', 120 ),
+				'width'       => $this->normalize_width( $this->scalar_text( $raw_field['width'] ?? 'full' ) ),
 				'options'     => array(),
 				// Per-type settings (a date's earliest day, an upload's format…).
 				// Kept as clean scalars here; the connector decides which of them
@@ -140,7 +140,7 @@ final class FormPlanValidator {
 			return ValidationResult::failure( $errors );
 		}
 
-		$risk = strtolower( trim( (string) ( $raw['risk_level'] ?? 'medium' ) ) );
+		$risk = strtolower( trim( $this->scalar_text( $raw['risk_level'] ?? 'medium' ) ) );
 		if ( ! in_array( $risk, FormPlanSchema::RISK_LEVELS, true ) ) {
 			$risk = 'medium';
 		}
@@ -148,20 +148,45 @@ final class FormPlanValidator {
 		$plan = array(
 			'intent'               => 'create_form',
 			'title'                => $title,
-			'description'          => $this->clean_text( (string) ( $form['description'] ?? '' ), 300 ),
+			'description'          => $this->clean_text( $form['description'] ?? '', 300 ),
 			'fields'               => $fields,
-			'submit_button'        => $this->clean_text( (string) ( $form['submit_button'] ?? 'Submit' ), 40 ) ?: 'Submit',
-			'confirmation_message' => $this->clean_text( (string) ( $form['confirmation_message'] ?? 'Thank you. We received your submission.' ), 300 ),
+			'submit_button'        => $this->clean_text( $form['submit_button'] ?? 'Submit', 40 ) ?: 'Submit',
+			'confirmation_message' => $this->clean_text( $form['confirmation_message'] ?? 'Thank you. We received your submission.', 300 ),
 			'risk_level'           => $risk,
-			'notes'                => $this->clean_text( (string) ( $raw['notes'] ?? '' ), 300 ),
+			'notes'                => $this->clean_text( $raw['notes'] ?? '', 300 ),
 			'requires_approval'    => true,
 		);
 
 		return ValidationResult::success( $plan );
 	}
 
-	private function clean_text( string $value, int $max ): string {
-		$value = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $value ) ) ?? '' );
+	/**
+	 * The AI may answer with a list or an object where a text belongs.
+	 *
+	 * @param mixed $value
+	 */
+	private function scalar_text( $value ): string {
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Plain text without markup. Entities are decoded first, so "A &amp; B" is stored the way a
+	 * browser shows it and posts it back.
+	 *
+	 * @param mixed $value
+	 */
+	private function clean_text( $value, int $max ): string {
+		$value = html_entity_decode( $this->scalar_text( $value ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		// strip_tags() reads "<18" as an unfinished tag and drops the rest of the text. In HTML a tag
+		// starts with a letter, "/", "!" or "?", so any other "<" is kept as an ordinary character.
+		$value = str_replace( "\x01", '', $value );
+		$value = wp_strip_all_tags( preg_replace( '~<(?![a-z/!?])~i', "\x01", $value ) ?? '' );
+		$value = str_replace( "\x01", '<', $value );
+		if ( 1 === preg_match( '~<[a-z/!?]~i', $value ) ) {
+			// Removing a tag joined the pieces of another one.
+			$value = str_replace( '<', '', $value );
+		}
+		$value = trim( preg_replace( '/\s+/', ' ', $value ) ?? '' );
 
 		return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $max ) : substr( $value, 0, $max );
 	}
@@ -183,7 +208,7 @@ final class FormPlanValidator {
 			if ( '' === $name || ! preg_match( '/^[a-z0-9_]+$/', $name ) ) {
 				continue;
 			}
-			$out[ $name ] = is_bool( $value ) ? $value : $this->clean_text( (string) $value, 100 );
+			$out[ $name ] = is_bool( $value ) ? $value : $this->clean_text( $value, 100 );
 			if ( count( $out ) >= 10 ) {
 				break;
 			}
@@ -205,7 +230,7 @@ final class FormPlanValidator {
 			if ( is_array( $option ) ) {
 				$option = $option['label'] ?? ( $option['value'] ?? '' );
 			}
-			$clean = $this->clean_text( (string) $option, 80 );
+			$clean = $this->clean_text( $option, 80 );
 			if ( '' !== $clean && ! in_array( $clean, $out, true ) ) {
 				$out[] = $clean;
 			}

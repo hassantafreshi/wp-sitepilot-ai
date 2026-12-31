@@ -53,7 +53,7 @@ $fields = array(
 );
 $submission = new NativeFormSubmission();
 $valid_submission = $submission->validate( $fields, array( 'sp_field_name' => '<b>Ada</b>', 'sp_field_email' => 'ada@example.test', 'sp_field_topic' => 'Support', 'sp_field_consent' => '1' ) );
-$check( $valid_submission['ok'] && 'Ada' === $valid_submission['values']['name'], 'submission sanitizes values for email delivery' );
+$check( $valid_submission['ok'] && '<b>Ada</b>' === $valid_submission['values']['name'], 'submission keeps the visitor text as typed for the plain-text email' );
 $tampered_submission = $submission->validate( $fields, array( 'sp_field_name' => 'Ada', 'sp_field_email' => 'ada@example.test', 'sp_field_topic' => 'Admin access', 'sp_field_consent' => '1' ) );
 $check( ! $tampered_submission['ok'] && in_array( 'invalid_topic', $tampered_submission['errors'], true ), 'submission rejects values outside approved options' );
 

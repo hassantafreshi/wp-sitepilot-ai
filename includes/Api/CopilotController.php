@@ -274,10 +274,11 @@ final class CopilotController {
 			'fields'               => array_map(
 				static function ( array $f ): array {
 					return array(
-						'label'    => $f['label'],
-						'type'     => $f['type'],
-						'required' => (bool) $f['required'],
-						'options'  => $f['options'],
+						'label'       => $f['label'],
+						'type'        => $f['type'],
+						'required'    => (bool) $f['required'],
+						'placeholder' => $f['placeholder'],
+						'options'     => $f['options'],
 					);
 				},
 				$plan['fields']

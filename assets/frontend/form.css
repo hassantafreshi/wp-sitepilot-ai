@@ -81,6 +81,17 @@
 	margin-bottom: 1em;
 }
 
+.wsaisa-form__error ul {
+	margin: 6px 0 0;
+	padding-inline-start: 20px;
+}
+
+/* The redirect after a submission scrolls here; keep it clear of a sticky header. */
+.wsaisa-form__confirmation,
+.wsaisa-form__error {
+	scroll-margin-top: 120px;
+}
+
 .wsaisa-form__choices {
 	margin: 0;
 	padding: 0;

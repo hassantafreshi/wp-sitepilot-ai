@@ -149,7 +149,7 @@ final class AdminMenu {
 	 */
 	private const ALIAS_OWNERS = array(
 		self::SLUG_SETTINGS    => self::SLUG_SETUP,
-		self::SLUG_FORMS       => self::SLUG_FORM_BUILDER,
+		self::SLUG_FORMS       => self::SLUG_FORM_STUDIO,
 		self::SLUG_HISTORY     => self::SLUG_FORM_BUILDER,
 		self::SLUG_CHAT        => self::SLUG_KB,
 		self::SLUG_EFB         => self::SLUG_INTEGRATIONS,

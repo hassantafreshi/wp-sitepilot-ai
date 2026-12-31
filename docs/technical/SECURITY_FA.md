@@ -27,7 +27,7 @@
 | فرم سفارشی‌سازی ویجت | nonce `sp_widget_save` در `ChatWidgetSettings::save()` |
 | dialogهای Integrations | `manage_options` و nonce `wsaisa_integrations` |
 | خروجی CSV | `manage_options` و `check_admin_referer()` در `LogExport` و `ContentStudioHistoryExport` |
-| ارسال فرم عمومی | nonce مخصوص هر فرم (`wsaisa_form_submit_{id}`)، honeypot و rate limit (پایین) |
+| ارسال فرم عمومی | honeypot و rate limit (پایین)؛ برای کاربر واردشده nonce مخصوص هر فرم (`wsaisa_form_submit_{id}`) هم لازم است |
 
 همهٔ ورودی‌ها با `wp_unslash` و sanitize مناسب نوع خوانده می‌شوند و همهٔ خروجی‌ها escape می‌شوند. استثناهای `phpcs:ignore` دلیل مکتوب کنار همان خط دارند.
 
@@ -112,7 +112,8 @@
 ## فرم عمومی
 
 - **honeypot:** اگر فیلد پنهان `sp_website` پر باشد، redirect موفقِ بی‌اثر انجام می‌شود. ایمیل، لاگ یا وضعیت rate limit برای دادهٔ bot ساخته نمی‌شود.
-- **اعتبارسنجی:** `NativeFormSubmission::validate()` فقط فیلدهای plan ذخیره‌شده را می‌پذیرد. نوع، گزینهٔ مجاز و طول بیشینه را می‌سنجد و به WordPress وابسته نیست تا در PHPUnit آزموده شود.
+- **nonce:** فقط برای کاربر واردشده لازم است. بازدیدکنندهٔ ناشناس نشستی ندارد که nonce از آن محافظت کند، و در صفحهٔ کش‌شده nonce منقضی پیام او را از بین می‌برد.
+- **اعتبارسنجی:** `NativeFormSubmission::validate()` فقط فیلدهای plan ذخیره‌شده را می‌پذیرد. نوع، گزینهٔ مجاز و طول بیشینه را می‌سنجد و به WordPress وابسته نیست تا در PHPUnit آزموده شود. متنِ بلندتر از حد (500 نویسه برای یک خط و 10,000 برای متن چندخطی) رد می‌شود و هرگز بریده نمی‌شود. از متن فقط نویسه‌های کنترلی و بایت‌های نامعتبر UTF-8 برداشته می‌شوند.
 - **سربرگ ایمیل:** فقط از plan و دادهٔ معتبر ساخته می‌شوند تا تزریق header ممکن نباشد.
 
 ## زنجیرهٔ تأیید: `Execution\ActionStore`
