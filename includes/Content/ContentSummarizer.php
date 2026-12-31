@@ -34,14 +34,14 @@ final class ContentSummarizer {
 
 	/**
 	 * @param \WP_Post $post
+	 * @param string   $raw_content The text of the post that visitors can read.
 	 * @return array{title:string, summary:string, keywords:string, category:string, content_type:string, token_count:int}
 	 * @throws ProviderException
 	 */
-	public function summarize( \WP_Post $post ): array {
-		$raw_content = PostText::extract( $post );
-		$title       = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
-		$post_type   = get_post_type_object( $post->post_type );
-		$type_label  = $post_type ? $post_type->labels->singular_name : $post->post_type;
+	public function summarize( \WP_Post $post, string $raw_content ): array {
+		$title      = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
+		$post_type  = get_post_type_object( $post->post_type );
+		$type_label = $post_type ? $post_type->labels->singular_name : $post->post_type;
 
 		// Truncate very long content to keep token cost predictable.
 		if ( mb_strlen( $raw_content ) > self::MAX_CONTENT_CHARS ) {

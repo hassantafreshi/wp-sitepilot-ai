@@ -86,6 +86,7 @@ wsaisa_setup_step, wsaisa_logs, wsaisa_usage_log,
 wsaisa_usage_totals, wsaisa_monthly_budget,
 wsaisa_kb_gaps, wsaisa_kb_saved_answers,
 wsaisa_kb_answer_cache, wsaisa_kb_version, wsaisa_index_queue,
+wsaisa_page_check_failing_since,
 wsaisa_usage_period, wsaisa_usage_period_contexts,
 wsaisa_usage_daily, wsaisa_usage_historical_totals,
 wsaisa_usage_historical_log, wsaisa_usage_period_archive,
@@ -157,10 +158,10 @@ you ask for a product draft, the names of your product categories, your store cu
 your weight unit are sent. Password-protected and private content is never indexed or
 sent, nor is content the plugin can tell is hidden from visitors who are not signed in:
 pages a membership plugin hides from them, and text inside its shortcodes and blocks.
-To check this, your site opens its own page without signing in before the text is sent. If
-your server does not allow that, a plugin that restricts a page only while it is displayed
-may go unnoticed; keep such a page out with the wsaisa_can_index_post filter, or set it to
-private or password-protected in WordPress. After you restrict a page that is already
+To check this, your site opens its own page without signing in before the text is sent, and
+sends only the text found there. If your server does not allow that, a plugin that restricts
+a page or a part of it only while it is displayed may go unnoticed; keep such a page out with
+the wsaisa_can_index_post filter, or set it to private or password-protected in WordPress. After you restrict a page that is already
 indexed, index your content again. A voice recording is sent only
 when its owner presses the microphone button, only to be transcribed, and is
 not stored. Values visitors type into the plugin's own email forms are never

@@ -154,7 +154,8 @@ final class ContentIndexer {
 			$post_id = (int) $post->ID;
 			$title   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 
-			if ( ! in_array( $post_id, $public, true ) || false === PageProbe::shows( $post ) ) {
+			$text = in_array( $post_id, $public, true ) ? PageProbe::visible_text( $post ) : false;
+			if ( false === $text ) {
 				$this->remove_post( $post_id );
 				$items[] = array(
 					'post_id' => $post_id,
@@ -165,10 +166,20 @@ final class ContentIndexer {
 				++$processed;
 				continue;
 			}
+			if ( null === $text ) {
+				$items[] = array(
+					'post_id' => $post_id,
+					'title'   => $title,
+					'status'  => 'error',
+					'message' => $this->not_opened_message(),
+				);
+				++$processed;
+				continue;
+			}
 
 			try {
 				// Check if content changed since last index.
-				$content_hash = $this->compute_hash( $post );
+				$content_hash = $this->compute_hash( $post, $text );
 				$existing     = $this->kb->get_by_post_id( $post_id );
 
 				if ( $existing && $existing['content_hash'] === $content_hash ) {
@@ -197,7 +208,7 @@ final class ContentIndexer {
 				}
 
 				// Summarise via AI.
-				$summary = $summarizer->summarize( $post );
+				$summary = $summarizer->summarize( $post, $text );
 
 				// Store in KB.
 				$this->store( $post, $summary, $content_hash );
@@ -272,6 +283,10 @@ final class ContentIndexer {
 
 	private function not_public_message(): string {
 		return __( 'Skipped: visitors who are not signed in cannot read this content.', 'whitestudio-ai-site-assistant' );
+	}
+
+	private function not_opened_message(): string {
+		return __( 'Your site could not open this page the way a visitor does, so its text was not sent to the AI. Please try again later.', 'whitestudio-ai-site-assistant' );
 	}
 
 	private function storage_message(): string {
@@ -366,16 +381,23 @@ final class ContentIndexer {
 			);
 		}
 
-		if ( false === PageProbe::shows( $post ) ) {
+		$text = PageProbe::visible_text( $post );
+		if ( false === $text ) {
 			$this->remove_post( $post_id );
 			return array(
 				'status'  => 'skipped',
 				'message' => $this->not_public_message(),
 			);
 		}
+		if ( null === $text ) {
+			return array(
+				'status'  => 'error',
+				'message' => $this->not_opened_message(),
+			);
+		}
 
 		try {
-			$content_hash = $this->compute_hash( $post );
+			$content_hash = $this->compute_hash( $post, $text );
 			$existing     = $this->kb->get_by_post_id( $post_id );
 
 			if ( $existing && $existing['content_hash'] === $content_hash ) {
@@ -387,7 +409,7 @@ final class ContentIndexer {
 
 			$provider   = $provider_manager->make();
 			$summarizer = new ContentSummarizer( $provider );
-			$summary    = $summarizer->summarize( $post );
+			$summary    = $summarizer->summarize( $post, $text );
 
 			$this->store( $post, $summary, $content_hash );
 
@@ -493,12 +515,14 @@ final class ContentIndexer {
 
 	/**
 	 * Compute a SHA-256 hash of the post content for change detection.
+	 *
+	 * @param string $text What visitors can read of it.
 	 */
-	private function compute_hash( \WP_Post $post ): string {
+	private function compute_hash( \WP_Post $post, string $text ): string {
 		$material = $post->post_title . '|' . $post->post_content . '|' . $post->post_modified;
-		if ( PostText::uses_patterns( $post ) ) {
-			// Editing a synced pattern changes the page without saving the page.
-			$material .= '|' . PostText::extract( $post );
+		if ( PostText::uses_patterns( $post ) || PostText::extract( $post ) !== $text ) {
+			// Editing a synced pattern, or hiding a part from visitors, changes the page without saving the page.
+			$material .= '|' . $text;
 		}
 
 		return hash( 'sha256', $material );

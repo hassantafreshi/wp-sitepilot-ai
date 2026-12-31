@@ -102,7 +102,7 @@ remove_filter( 'wsaisa_layout_shortcodes', $allow );
 $p       = static fn( string $words ): string => "<!-- wp:paragraph --><p>$words</p><!-- /wp:paragraph -->";
 $cases   = array();
 $blocks  = array( 'groups/groups-group', 'groups/groups-member', 'pmpro/membership', 'passster/content-lock', 'woocommerce-memberships/member-content', 'premium-content/container', 'sensei-lms/conditional-content', 'user-registration/content-restriction-enhanced', 'learndash/ld-student', 'armember/armember-block-restriction' );
-$filters = array( '{"contentControls":{"enabled":true,"rules":{"user":{"userStatus":"logged_in"}}}}', '{"um_is_restrict":true}', '{"blockPermissionsCondition":"=","blockPermissionsType":"role"}', '{"visibilityBlockEnabled":true}', '{"metadata":{"blockVisibility":false}}', '{"blockVisibility":{"controlSets":[{"id":1}]}}', '{"rcpMembership":true}', '{"editorskit":{"desktop":true,"loggedin":true,"loggedout":false}}', '{"editorskit":{"loggedout":true,"acf_field":"field_1"}}', '{"blockOpts":{"state":"in"}}', '{"box":{"access":{"membership":[3]}}}', '{"otterConditions":[[{"type":"loggedInUser"}]]}' );
+$filters = array( '{"contentControls":{"enabled":true,"rules":{"user":{"userStatus":"logged_in"}}}}', '{"um_is_restrict":true}', '{"blockPermissionsCondition":"=","blockPermissionsType":"role"}', '{"visibilityBlockEnabled":true}', '{"metadata":{"blockVisibility":false}}', '{"blockVisibility":{"controlSets":[{"id":1}]}}', '{"rcpMembership":true}', '{"editorskit":{"desktop":true,"loggedin":true,"loggedout":false}}', '{"editorskit":{"loggedout":true,"acf_field":"field_1"}}', '{"blockOpts":{"state":"in"}}', '{"box":{"access":{"membership":[3]}}}', '{"otterConditions":[[{"type":"loggedInUser"}]]}', '{"blockLogic":"is_user_logged_in()"}', '{"advgbBlockControls":[{"control":"schedule","enabled":false},{"control":"user_role","enabled":true,"roles":[],"approach":"login"}]}', '{"contentVisibility":"shown","contentVisibilityRules":{"contentVisibilityRulesEnabled":true,"userAuthenticated":"logged-in"}}', '{"extended_widget_opts_block":{"id_base":-1,"roles":{"state":"in"}}}', '{"extended_widget_opts":{"id_base":-1,"class":{"logic":"is_user_logged_in()"}}}' );
 foreach ( $blocks as $name ) {
 	$cases[ $name ] = '<!-- wp:group --><div class="wp-block-group">' . $p( 'A' ) . "<!-- wp:$name --><div>" . $p( 'SECRET' ) . "</div><!-- /wp:$name -->" . $p( 'B' ) . '</div><!-- /wp:group -->';
 }
@@ -120,6 +120,7 @@ $bad = $leak(
 	array(
 		'layout' => '<!-- wp:kadence/rowlayout {"uniqueID":"1"} --><!-- wp:kadence/column --><div>' . $p( 'A' ) . '</div><!-- /wp:kadence/column --><!-- /wp:kadence/rowlayout --><!-- wp:essential-blocks/team-member --><p>B</p><!-- /wp:essential-blocks/team-member -->',
 		'kit'    => '<!-- wp:paragraph {"editorskit":{"devices":false,"desktop":true,"loggedin":true,"loggedout":true,"acf_visibility":"","acf_field":"","acf_condition":""}} --><p>A</p><!-- /wp:paragraph --><!-- wp:paragraph {"blockOpts":{"state":"","visibility":"hide"},"style":{"color":{"text":"#000"}}} --><p>B</p><!-- /wp:paragraph -->',
+		'off'    => '<!-- wp:paragraph {"blockLogic":"","advgbBlockControls":[{"control":"user_role","enabled":false,"roles":["editor"]}],"contentVisibilityRules":{"contentVisibilityRulesEnabled":false,"userAuthenticated":"logged-in"}} --><p>A</p><!-- /wp:paragraph --><!-- wp:paragraph {"extended_widget_opts_block":{"id_base":-1,"roles":{"state":""},"class":{"logic":"","title":"1"}}} --><p>B</p><!-- /wp:paragraph -->',
 		'unused' => '<!-- wp:paragraph {"contentControls":{"enabled":false,"rules":{"user":{"userStatus":"logged_in"}}}} --><p>A</p><!-- /wp:paragraph --><!-- wp:paragraph {"pmsContentRestriction":{"display_to":"all","subscription_plans":[]},"metadata":{"blockVisibility":{"viewport":{"mobile":false}}}} --><p>B</p><!-- /wp:paragraph -->',
 	)
 );
@@ -200,64 +201,128 @@ try {
 remove_filter( 'wsaisa_can_index_post', $throw );
 $t->check( 1 === get_current_user_id(), 'The current user is restored after an error too' );
 
-// 4) The site opens the page itself: both sides of that check.
-$answer = static function ( string $url ): array { // What a visitor gets at this address.
+// 4) The site opens the page itself: both sides of that check. The fixture prints a page the way WordPress does.
+$template = 'page.php';
+$around   = '';
+$answer   = static function ( string $url ) use ( &$template, &$around ): array { // What a visitor gets at this address.
 	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $_GET );
 	$globals = array( $GLOBALS['wp_query'], $GLOBALS['wp_the_query'], $GLOBALS['post'] ?? null, get_current_user_id() );
-	$die     = static fn(): callable => static function (): void {
-		throw new RuntimeException( 'end' );
-	};
 	wp_set_current_user( 0 );
 	$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'] = new WP_Query( array( 'p' => (int) $_GET['wsaisa_page_check'], 'post_type' => array( 'page', 'post' ) ) ); // phpcs:ignore
-	if ( ! have_posts() ) {
-		$GLOBALS['wp_query']->set_404();
-	}
-	add_filter( 'wp_doing_ajax', '__return_true' );
-	add_filter( 'wp_die_ajax_handler', $die );
-	remove_all_actions( 'template_redirect' );
-	remove_all_filters( 'template_include' );
+	$code     = have_posts() ? 200 : 404;
+	$shutdown = $GLOBALS['wp_filter']['shutdown'] ?? null;
+	$paged    = $GLOBALS['wp_filter']['content_pagination'] ?? null;
+	unset( $GLOBALS['wp_filter']['shutdown'] );
 	( new PageProbe() )->register();
 	ob_start();
-	try {
-		do_action( 'template_redirect' );
-		apply_filters( 'template_include', 'page.php' );
-		echo 'the page';
-	} catch ( RuntimeException $e ) {
-		unset( $e );
+	echo '<html><head><title>x</title><meta name="description" content="SECRET"></head><body>' . $around; // phpcs:ignore
+	if ( 'page.php' === apply_filters( 'template_include', $template ) ) {
+		while ( have_posts() ) {
+			the_post();
+			the_content();
+		}
+	} else {
+		echo 'Members only';
 	}
+	echo '</body></html>';
+	do_action( 'shutdown' );
 	$body = (string) ob_get_clean();
-	remove_filter( 'wp_doing_ajax', '__return_true' );
-	remove_filter( 'wp_die_ajax_handler', $die );
+	unset( $GLOBALS['wp_filter']['shutdown'], $GLOBALS['wp_filter']['content_pagination'] );
+	$GLOBALS['wp_filter'] += array_filter( array( 'shutdown' => $shutdown, 'content_pagination' => $paged ) ); // phpcs:ignore
 	list( $GLOBALS['wp_query'], $GLOBALS['wp_the_query'], $GLOBALS['post'], $user ) = $globals; // phpcs:ignore
 	wp_set_current_user( $user );
 	$_GET = array();
-	return array( 'headers' => array( 'X-Wsaisa-Page-Check' => '1' ), 'body' => $body, 'response' => array( 'code' => 200, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+	return array( 'headers' => array(), 'body' => $body, 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 };
-$shows  = static fn( int $id ): ?bool => PageProbe::shows( get_post( $id ) );
-$long   = $make( "It's \"open\" -- see https://www.youtube.com/watch?v=abcdefghijk now.\n\nWe repair bikes in two days, and the last words of this page are these.", array( 'post_type' => 'post' ) );
+$visible  = static fn( int $id ): string|false|null => PageProbe::visible_text( get_post( $id ) );
+$failing  = 'wsaisa_page_check_failing_since';
+$long     = $make( "It's \"open\" -- see https://www.youtube.com/watch?v=abcdefghijk now.\n\nWe repair bikes in two days, and the last words of this page are these.", array( 'post_type' => 'post' ) );
 $t->page_responder = $answer;
-$t->check( true === $shows( $long ) && true === $shows( $open ), 'A page that prints its text is shown to visitors' );
-$t->check( false === $shows( $closed ), 'A page restricted for visitors is not, although an administrator started the request' );
+$t->check( 'Open zebra page' === $visible( $open ) && '0' === get_option( $failing ), 'The text on the page is kept, and the site remembers that it can open its pages' );
+$t->check( false === $visible( $closed ), 'A page restricted for visitors is not, although an administrator started the request' );
+$samples = array(
+	'sizes'       => 'Photo print 10x15',
+	'more sizes'  => 'Steel plates cut to order. Stock: 100x200 mm, 100x300 mm, 150x300 mm.',
+	'typography'  => "It's \"fine\" -- we don't close... Acme(TM) & co :) :lol: caf\u{e9}",
+	'next page'   => "First part of it.\n<!--nextpage-->\nSecond part, long enough to matter.",
+	'link'        => 'Write to info@example.com or see https://example.com/a?b=1&c=2.',
+	'fa'          => "\u{633}\u{644}\u{627}\u{645} \u{62f}\u{646}\u{6cc}\u{627}. \u{645}\u{6cc}\u{200c}\u{6a9}\u{646}\u{6cc}\u{645} \u{6f2}\u{6f0}\u{66a}",
+	'one address' => 'https://example.com/file.zip',
+);
+$bad = '';
+foreach ( $samples as $name => $content ) {
+	$id   = $make( $content );
+	$want = PostText::extract( get_post( $id ) );
+	$got  = $visible( $id );
+	$bad .= $want === $got ? '' : " ($name: " . wp_json_encode( $got ) . ')';
+	wp_delete_post( $id, true );
+}
+$t->check( '' === $bad, 'A page that prints its text keeps all of it, however WordPress formats it' . $bad );
+
+$secret = $make( "Welcome to our bike shop.\n\nDealer code SECRET 4711 at https://example.com/secret\n\nWe repair bikes in two days, and the last words of this page are these. The shop on Main Street is open on every weekday from nine to five." );
+$hide   = static fn( string $html ): string => (string) preg_replace( '~<p>Dealer.*?</p>~s', '<p>Dealer area: please sign in.</p>', $html );
+add_filter( 'the_content', $hide, 99 );
+$read = (string) $visible( $secret );
+$t->check( str_starts_with( $read, 'Welcome to our bike shop. We repair' ) && str_ends_with( $read, 'nine to five.' ), 'A part in the middle that visitors do not get is left out: ' . $read );
+remove_filter( 'the_content', $hide, 99 );
+$teaser = static fn(): string => '<p>Welcome to our bike shop. Sign in to read on.</p>';
+add_filter( 'the_content', $teaser );
+$t->check( 'Welcome to our bike shop.' === $visible( $secret ), 'Of a teaser only the teaser is kept' );
+remove_filter( 'the_content', $teaser );
 foreach ( array( 'Please sign in.', "It's \"open\" -- see more. Please sign in to read on." ) as $instead ) {
 	$message = static fn(): string => $instead;
 	add_filter( 'the_content', $message );
-	$t->check( false === $shows( $long ), 'A page that prints something else is not: ' . $instead );
+	$t->check( false === $visible( $long ), 'A page that prints something else is hidden: ' . $instead );
 	remove_filter( 'the_content', $message );
 }
+$template = 'members-only.php';
+$t->check( false === $visible( $long ), 'So is a page for which a plugin loads another template' );
+$template = 'page.php';
+$bad      = '';
+foreach ( array( "\xEF\xBB\xBF", '<br /><b>Warning</b>: Undefined array key "x" in x.php', "<p>caf\xE9</p>", '<!-- cached -->' ) as $around ) {
+	$bad .= 'Open zebra page' !== $visible( $open ) ? ' ' . rawurlencode( $around ) : '';
+}
+$around = '';
+$t->check( '' === $bad, 'A PHP warning, a byte order mark or a wrong byte in the page changes nothing' . $bad );
+
+$other = static function ( int $code, array $headers = array(), bool $marked = true, string $body = '<html></html>' ) use ( $t, $visible, $long ): string|false|null {
+	$t->page_responder = static function ( string $url ) use ( $code, $headers, $marked, $body ): array {
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		$headers += $marked ? array( 'X-Wsaisa-Page-Check' => implode( '.', array_slice( explode( '.', $query['wsaisa_page_check'] ), 0, 2 ) ) ) : array();
+		return array( 'headers' => $headers, 'body' => $body, 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+	};
+	return $visible( $long );
+};
+$t->check( false === $other( 302, array( 'location' => '/wp-login.php' ) ) && false === $other( 302, array( 'location' => '/wp-login.php?redirect_to=%2Fpage%2F%3Fwsaisa_page_check%3D1' ) ) && false === $other( 403 ) && false === $other( 404 ) && false === $other( 200 ), 'A redirect to a sign-in page, an error page or a form in place of the page means hidden' );
+$t->check( null === $other( 401, array(), false ) && null === $other( 403, array(), false ) && null === $other( 200, array(), false ) && null === $other( 503 ), 'A server password, a firewall, a cached page or maintenance decides nothing' );
+$t->page_responder = static function ( string $url ) use ( $answer ): array {
+	return str_contains( $url, 'lang=en' ) ? $answer( $url ) : array( 'headers' => array( 'location' => $url . '&lang=en' ), 'body' => '', 'response' => array( 'code' => 301, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+};
+$t->check( str_contains( (string) $visible( $long ), 'last words of this page are these' ), 'A redirect that only corrects the address is followed' );
 $forged            = '';
 $t->page_responder = static function ( string $url ) use ( $answer, &$forged ): array {
 	$forged = $answer( $url . 'x' )['body'];
 	return $answer( $url );
 };
-$shows( $long );
-$t->check( 'the page' === $forged, 'An address with a wrong signature prints the page as usual' );
-$other = static function ( int $code, array $headers, string $body = '<html></html>' ) use ( $t, $shows, $long ): ?bool {
-	$t->page_responder = static fn(): array => array( 'headers' => $headers, 'body' => $body, 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
-	return $shows( $long );
-};
-$mark  = array( 'X-Wsaisa-Page-Check' => '1' );
-$t->check( false === $other( 302, $mark + array( 'location' => '/wp-login.php' ) ) && false === $other( 403, $mark ) && false === $other( 200, $mark ), 'A redirect, an error page or a sign-in form in place of the page means hidden' );
-$t->check( null === $other( 301, $mark + array( 'location' => '/page/?wsaisa_page_check=1' ) ) && null === $other( 401, array() ) && null === $other( 403, array() ) && null === $other( 503, $mark ), 'A corrected address, a server password, a firewall or maintenance decides nothing' );
+$visible( $long );
+$t->check( str_contains( $forged, 'last words' ) && ! str_contains( $forged, 'wsaisa_page_check' ), 'An address with a wrong signature prints the page as usual' );
+
+// The site cannot open its pages: at once a passing failure, later a fact.
+$other( 503 );
+$since = (int) get_option( $failing );
+$now   = $visible( $long );
+update_option( $failing, time() - DAY_IN_SECONDS );
+$later = $visible( $long );
+$t->check( $since > time() - 60 && null === $now && is_string( $later ) && str_contains( $later, 'last words' ), 'After a failure nothing is decided for some hours; if it stays, only the other checks count' );
+$bad = '';
+foreach ( array( '"enabled_visibility":"yes"', '"stax_visibility_enabled":"yes"', '"e_display_conditions":["[{}]"]' ) as $setting ) {
+	update_post_meta( $long, '_elementor_data', wp_slash( '[{"id":"a","settings":{' . $setting . '}}]' ) );
+	$bad .= false === $visible( $long ) ? '' : " $setting";
+}
+update_post_meta( $long, '_elementor_data', '[{"id":"a","settings":{"enabled_visibility":"","e_display_conditions":[]}}]' );
+$t->check( '' === $bad && is_string( $visible( $long ) ), 'Then an Elementor page with hidden sections is left out as a whole' . $bad );
+delete_post_meta( $long, '_elementor_data' );
+delete_option( $failing );
 $t->page_responder = null;
 
 // 5) Indexing.
@@ -280,11 +345,28 @@ $t->check( 'skipped' === $one['status'] && '' === $sent && null === $kb->get_by_
 PublicPosts::filter( array( $open ) );
 $unreachable = new ReflectionProperty( PageProbe::class, 'unreachable' );
 $unreachable->setValue( null, false );
-$t->page_responder = static fn(): array => array( 'headers' => array( 'X-Wsaisa-Page-Check' => '1', 'location' => '/wp-login.php' ), 'body' => '', 'response' => array( 'code' => 302, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+$other( 302, array( 'location' => '/wp-login.php' ) );
 $entry( $tail );
 $one   = $indexer->index_single( $tail );
 $batch = $indexer->process_batch( 0, array( 'post_types' => array( 'page' ) ) );
 $t->check( 'skipped' === $one['status'] && null === $kb->get_by_post_id( $tail ) && array( 'skipped' ) === array_values( array_unique( array_column( $batch['items'], 'status' ) ) ) && '' === $sent, 'A page that sends visitors to a sign-in form is not sent, alone or in a pass, and its entry is removed' );
+$other( 503 );
+$entry( $tail );
+$one   = $indexer->index_single( $tail );
+$batch = $indexer->process_batch( 0, array( 'post_types' => array( 'page' ) ) );
+$t->check( 'error' === $one['status'] && null !== $kb->get_by_post_id( $tail ) && array( 'error' ) === array_values( array_unique( array_diff( array_column( $batch['items'], 'status' ), array( 'skipped' ) ) ) ) && '' === $sent, 'While the page cannot be opened nothing is sent and an entry stays' );
+$t->page_responder = $answer;
+$one               = $indexer->index_single( $secret );
+$again             = $indexer->index_single( $secret );
+$first             = str_contains( $sent, 'SECRET' );
+$sent              = '';
+add_filter( 'the_content', $hide, 99 );
+$hidden = $indexer->index_single( $secret );
+remove_filter( 'the_content', $hide, 99 );
+$t->check( $first && 'indexed' === $one['status'] && 'skipped' === $again['status'] && 'indexed' === $hidden['status'] && str_contains( $sent, 'We repair bikes' ) && ! str_contains( $sent, 'SECRET' ) && ! str_contains( $sent, '4711' ), 'Once a part of a page is hidden from visitors it is indexed again without that part' );
+wp_delete_post( $secret, true );
+delete_option( $failing );
+$sent              = '';
 $t->page_responder = null;
 $entry( $closed );
 $offset = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_password = '' AND ID < %d", $open ) ); // phpcs:ignore
@@ -330,4 +412,16 @@ foreach ( WSAISA_Fake_Membership::PLUGINS as $plugin ) {
 }
 WSAISA_Fake_Membership::$active = '';
 $t->check( array() === $missed && array( $open ) === PublicPosts::filter( array( $open ) ), 'A page restricted by one of these plugins is not public; without a restriction it is: ' . implode( ', ', $missed ) );
+// WP Private Content Plus: one password for the whole site.
+$GLOBALS['wppcp'] = (object) array( 'private_posts_pages' => new stdClass() );
+$public           = static function ( array $change ) use ( $open ): bool {
+	$site  = $change + array( 'global_password_protect' => 'enabled_guest_users', 'global_protect_password' => 'x', 'allowed_urls' => '' ); // phpcs:ignore
+	$value = static fn(): array => array( 'general' => array( 'private_content_module_status' => '1' ), 'password_global' => $site ); // phpcs:ignore
+	add_filter( 'pre_option_wppcp_options', $value, 20 );
+	$is_public = array( $open ) === PublicPosts::filter( array( $open ) );
+	remove_filter( 'pre_option_wppcp_options', $value, 20 );
+	return $is_public;
+};
+$t->check( ! $public( array() ) && $public( array( 'global_password_protect' => 'disabled' ) ) && $public( array( 'global_protect_password' => '' ) ) && $public( array( 'allowed_urls' => "x\r\n" . get_permalink( $open ) ) ), 'A password for the whole site restricts every page but the listed ones' );
+unset( $GLOBALS['wppcp'] );
 $t->check( 1 === get_current_user_id() && ! isset( $GLOBALS['post'] ), 'Asking them leaves the current user and post alone' );

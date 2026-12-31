@@ -78,6 +78,7 @@
 | `wsaisa_kb_gaps` | پرسش‌های بی‌پاسخ به تفکیک hash: `question`، `language`، `count`، `first_seen`، `last_seen` (ISO)، `status`، `reason` (`no_context`، `model_not_found`، `empty_answer`، `no_citation` یا خالی)، `draft_post_id`. ورودی‌های قدیمی `first` و `last` دارند. پرسنده ثبت نمی‌شود. نوشتن با `OptionLock`. |
 | `wsaisa_kb_saved_answers` | پاسخ‌های ذخیره‌شدهٔ مدیر به تفکیک `SavedAnswers::key()`: `question`، `answer`، `created`، `updated`، `hits`، `last_used`. حداکثر 200. نوشتن با `OptionLock`. |
 | `wsaisa_kb_answer_cache` | کش پاسخ `ChatEngine`. با تغییر نسخهٔ دانش سایت باطل می‌شود. |
+| `wsaisa_page_check_failing_since` | `0` یعنی سایت آخرین بار توانسته صفحهٔ خودش را مثل بازدیدکننده باز کند؛ وگرنه زمان نخستین شکست پس از آن. نبودنش یعنی هرگز نتوانسته است. |
 | `wsaisa_logs` | حداکثر 200 رویداد. نوشتن زیر قفل `GET_LOCK` است و متن از `Redactor` می‌گذرد. |
 | `wsaisa_health_diagnostics` | نتیجهٔ امن آخرین اجرای Health |
 | `wsaisa_kb_schema`، `wsaisa_chats_schema`، `wsaisa_widget_chat_schema`، `wsaisa_handoff_inbox_schema` | نسخهٔ schema هر جدول. `Schema::ensure()` آن را فقط وقتی ثبت می‌کند که جدول با همهٔ ستون‌ها در پایگاه داده دیده شده باشد؛ تا آن زمان `is_ready()` برابر false است و کلاس جدول هیچ پرس‌وجویی نمی‌فرستد |
@@ -125,7 +126,7 @@
 | جدول‌ها | `{prefix}wsaisa_kb`، `{prefix}wsaisa_chats`، `{prefix}wsaisa_widget_chats` و `{prefix}wsaisa_handoffs` (دو تای آخر دادهٔ بازدیدکننده دارند) |
 | تنظیمات و اسرار | `wsaisa_settings`، `wsaisa_provider_key`، `wsaisa_embedding_key`، `wsaisa_handoff_secrets`، `wsaisa_wp_connector_key`، `wsaisa_provider_verified` |
 | لاگ و مصرف | `wsaisa_logs`، `wsaisa_usage_log`، `wsaisa_usage_totals`، `wsaisa_monthly_budget`، `wsaisa_usage_period`، `wsaisa_usage_period_contexts`، `wsaisa_usage_daily`، `wsaisa_usage_historical_totals`، `wsaisa_usage_historical_log`، `wsaisa_usage_period_archive`، `wsaisa_voice_usage_log` |
-| دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version`، `wsaisa_index_queue` |
+| دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version`، `wsaisa_index_queue`، `wsaisa_page_check_failing_since` |
 | سلامت و schema | `wsaisa_health_diagnostics`، `wsaisa_kb_schema`، `wsaisa_chats_schema`، `wsaisa_handoff_inbox_schema`، `wsaisa_widget_chat_schema` |
 | قدیمی | `wsaisa_setup_step` (مکان‌نمای ویزارد نسخه‌های پیشین) و `wsaisa_last_diagnostics` (مهر صفحهٔ Connections در 1.0.4) |
 | مهاجرت | `wsaisa_rebrand_migrated` — عمداً پاک می‌شود تا نصب دوباره در کنار ردیف‌های قدیمی، مهاجرت را دوباره اجرا کند |

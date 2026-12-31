@@ -35,19 +35,31 @@ final class PostText {
 		. '|^pmpro/membership$|/(?:.*-)?(?:members?-only|(?:non-)?member-content|premium-content|protected-content|conditional-content|paywall)$|^premium-content/~';
 
 	/** Attributes with which a plugin does the same for any block. */
-	private const RESTRICTING_BLOCK_ATTRIBUTES = '/restrict|permission|membership|condition|logged_?(?:in|out)|^contentControls$|^blockVisibility$|^visibilityBlock|^llms_visibility$/i';
+	private const RESTRICTING_BLOCK_ATTRIBUTES = '/restrict|permission|membership|condition|logged_?(?:in|out)|^contentControls$|^blockLogic$|^advgbBlockControls$|^blockVisibility$|^visibilityBlock|^llms_visibility$/i';
 
 	public static function extract( \WP_Post $post ): string {
+		return implode( ' ', self::lines( $post ) );
+	}
+
+	/** @return string[] The same text; what stands apart on the page is a line of its own. */
+	public static function lines( \WP_Post $post ): array {
 		$content = self::with_patterns( $post->post_content, array( (int) $post->ID ) );
 		$content = has_blocks( $content ) ? self::visible_blocks( parse_blocks( $content ) ) : $content;
 		$content = self::without_shortcodes( $content );
 
 		// Remove block comments.
 		$content = (string) preg_replace( '/<!--\s*\/?wp:[^>]*-->/s', '', $content );
-		$content = (string) preg_replace( '#</?(?:' . self::BLOCK_TAGS . ')\b[^>]*>#i', ' $0 ', $content );
-		$content = wp_strip_all_tags( $content, true );
 
-		return trim( (string) preg_replace( '/\s+/', ' ', $content ) );
+		return self::to_lines( (string) preg_replace( PublicPosts::LANGUAGE_MARKS, "\n", $content ) );
+	}
+
+	/** @return string[] The text in some HTML, without empty lines. */
+	public static function to_lines( string $html ): array {
+		$html  = (string) preg_replace( '#</?(?:' . self::BLOCK_TAGS . ')\b[^>]*>#i', "\n\$0\n", $html );
+		$lines = explode( "\n", str_replace( "\r", "\n", wp_strip_all_tags( $html ) ) );
+		$lines = array_map( static fn( string $line ): string => trim( (string) preg_replace( '/\s+/', ' ', $line ) ), $lines );
+
+		return array_values( array_filter( $lines, static fn( string $line ): bool => '' !== $line ) );
 	}
 
 	/** Whether the text of this post also depends on a synced pattern stored in another post. */
@@ -145,7 +157,17 @@ final class PostText {
 		if ( false === ( $kit['loggedout'] ?? true ) || 'in' === ( $old['state'] ?? '' ) || self::is_set( $kit['acf_field'] ?? $old['acf_field'] ?? '' ) ) {
 			return true;
 		}
-		unset( $attributes['editorskit'], $attributes['blockOpts'], $attributes['metadata'] );
+		// Content Visibility, and Widget Options with its two names, do not say so in the name either.
+		if ( ! empty( $attributes['contentVisibilityRules']['contentVisibilityRulesEnabled'] ) ) {
+			return true;
+		}
+		foreach ( array( 'extended_widget_opts', 'extended_widget_opts_block' ) as $name ) {
+			$options = $attributes[ $name ] ?? null;
+			if ( self::is_set( array( $options['roles']['state'] ?? '', $options['class']['logic'] ?? '', $options['class']['logic_snippet_id'] ?? '' ) ) ) {
+				return true;
+			}
+		}
+		unset( $attributes['editorskit'], $attributes['blockOpts'], $attributes['metadata'], $attributes['contentVisibilityRules'], $attributes['extended_widget_opts'], $attributes['extended_widget_opts_block'] );
 
 		foreach ( $attributes as $name => $value ) {
 			if ( 1 === preg_match( self::RESTRICTING_BLOCK_ATTRIBUTES, (string) $name ) ) {
@@ -193,7 +215,7 @@ final class PostText {
 		$layout = array_values( array_intersect( $used, $layout ) );
 		$other  = array_values( array_diff( $closed, $layout ) );
 		if ( array() !== $other ) {
-			$content = (string) preg_replace( '/' . get_shortcode_regex( $other ) . '/s', ' ', $content ); // On a regex error nothing is read, rather than hidden text.
+			$content = (string) preg_replace( '/' . get_shortcode_regex( $other ) . '/s', "\n", $content ); // On a regex error nothing is read, rather than hidden text.
 		}
 		$tags = array_merge( $layout, array_values( array_intersect( $used, array_map( 'strval', array_keys( (array) $shortcode_tags ) ) ) ) );
 		if ( array() === $tags ) {
@@ -208,9 +230,9 @@ final class PostText {
 		}
 		$names   = $pattern( $tags );
 		$quoted  = $tag( $names );
-		$content = preg_replace( $quoted, ' ', $content ) ?? $content;
+		$content = preg_replace( $quoted, "\n", $content ) ?? $content;
 
-		return preg_replace( '/\[\/?(?:' . $names . ')(?![\w-])[^\]]*+\]/', ' ', $content ) ?? $content;
+		return preg_replace( '/\[\/?(?:' . $names . ')(?![\w-])[^\]]*+\]/', "\n", $content ) ?? $content;
 	}
 
 	/** Remove layout shortcodes that are switched off or restricted, with what they enclose. */
@@ -232,7 +254,7 @@ final class PostText {
 				}
 			}
 			$end     = $depth > 0 ? strlen( $content ) : $end; // Closed too rarely: how much it hides is unknown.
-			$content = substr_replace( $content, ' ', $start, $end - $start );
+			$content = substr_replace( $content, "\n", $start, $end - $start );
 			$offset  = $start;
 		}
 

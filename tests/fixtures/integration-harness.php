@@ -34,6 +34,7 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 		foreach ( $wpdb->get_results( "SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name LIKE '%wsaisa\\_%'" ) as $row ) {
 			$this->options[ $row->option_name ] = $row;
 		}
+		delete_option( 'wsaisa_page_check_failing_since' ); // Here the site cannot open its own pages.
 		add_filter( 'pre_http_request', array( $this, 'answer' ), PHP_INT_MAX, 3 );
 		register_shutdown_function( array( $this, 'finish' ) );
 	}

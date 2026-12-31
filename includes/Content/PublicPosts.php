@@ -29,7 +29,7 @@ final class PublicPosts {
 	);
 
 	/** What qTranslate and WP Multilang put between the languages of one text. */
-	private const LANGUAGE_MARKS = '/\[:[a-z_-]*\]|<!--:[a-z_-]*-->|\{:[a-z_-]*\}/i';
+	public const LANGUAGE_MARKS = '/\[:[a-z_-]*\]|<!--:[a-z_-]*-->|\{:[a-z_-]*\}/i';
 
 	/**
 	 * Keep only the posts that are public right now.
@@ -118,7 +118,7 @@ final class PublicPosts {
 	}
 
 	/** Whether a language plugin keeps several languages in this text. */
-	public static function has_languages( string $content ): bool {
+	private static function has_languages( string $content ): bool {
 		return 1 === preg_match( self::LANGUAGE_MARKS, $content );
 	}
 
@@ -220,6 +220,12 @@ final class PublicPosts {
 		// WP Private Content Plus: 'none' means that the rule for all posts of the type decides.
 		$pages   = $GLOBALS['wppcp']->private_posts_pages ?? null;
 		$options = get_option( 'wppcp_options' );
+		$site    = is_array( $options['password_global'] ?? null ) ? $options['password_global'] : array(); // One password for all pages but the listed ones.
+		$listed  = array_map( static fn( string $url ): string => rtrim( $url, "/\r" ), explode( "\n", (string) ( $site['allowed_urls'] ?? '' ) ) );
+		if ( is_object( $pages ) && isset( $options['general']['private_content_module_status'] ) && 'disabled' !== ( $site['global_password_protect'] ?? 'disabled' )
+			&& '' !== (string) ( $site['global_protect_password'] ?? '' ) && ! in_array( rtrim( (string) get_permalink( $post ), '/' ), $listed, true ) ) {
+			return true;
+		}
 		if ( is_object( $pages ) && method_exists( $pages, 'protection_status' ) && method_exists( $pages, 'global_protection_status' ) && isset( $options['general']['private_content_module_status'] ) ) {
 			$allowed = $pages->protection_status( $id );
 			if ( ! ( 'none' === $allowed ? $pages->global_protection_status( $id ) : $allowed ) ) {
