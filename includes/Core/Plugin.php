@@ -120,7 +120,8 @@ final class Plugin {
 
 	public function enqueue_widget_assets(): void {
 
-		if ( ! Settings::answer_desk_enabled() ) {
+		// The same rule as the markup in the footer, so a page without the widget loads none of its files.
+		if ( ! ( new ChatWidget() )->should_render_widget() ) {
 			return;
 		}
 
@@ -133,7 +134,9 @@ final class Plugin {
 			'WSAISAWidget',
 			array(
 				'restUrl'      => rest_url( RestRoutes::NAMESPACE . '/' ),
-				'nonce'        => wp_create_nonce( 'wp_rest' ),
+				// Only a signed-in visitor gets a nonce. The widget's routes are public, and on a page kept in a
+				// cache for longer than a nonce lives, an expired one would make WordPress refuse every request.
+				'nonce'        => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 				'greeting'     => $copy['greeting'],
 				// The widget reads its voice settings here instead of asking the REST API on
 				// every page view (F-15): the panel is rendered from the same values.
@@ -183,6 +186,7 @@ final class Plugin {
 			'recording'        => __( 'Listening… tap the mic again to stop', 'whitestudio-ai-site-assistant' ),
 			// The placeholder while recording stays one line on a phone; the mic shows a stop square.
 			'listening'        => __( 'Listening…', 'whitestudio-ai-site-assistant' ),
+			'handoffNoMessage' => __( 'Please write your message in the box below, then press this button again.', 'whitestudio-ai-site-assistant' ),
 			'fieldRequired'    => __( 'Please fill this in.', 'whitestudio-ai-site-assistant' ),
 			'emailInvalid'     => __( 'Please provide a valid email address.', 'whitestudio-ai-site-assistant' ),
 			'phoneInvalid'     => __( 'Please enter a valid mobile number.', 'whitestudio-ai-site-assistant' ),

@@ -515,8 +515,8 @@ try {
 		'Small helper text uses one faint token that reaches 4.5:1 in the light and dark themes: day label, placeholder, source line, footnote and column label (T13 contrast)'
 	);
 	$check(
-		false !== strpos( $css, '.spw-root[dir="rtl"] .spw-side__q { text-align: right; }' )
-		&& false !== strpos( $css, '.spw-root[dir="ltr"] .spw-side__q { text-align: left; }' )
+		false !== strpos( $css, '.spw-root:not(#_)[dir="rtl"] .spw-side__q { text-align: right; }' )
+		&& false !== strpos( $css, '.spw-root:not(#_)[dir="ltr"] .spw-side__q { text-align: left; }' )
 		&& false !== strpos( $css, '.spw-root[dir="rtl"] .spw-header__title,' )
 		&& false === strpos( $css, 'text-align: match-parent' ),
 		'Owner copy with dir="auto" lines up on the widget side, keyed on the root dir because Chrome ignores match-parent (T13)'
@@ -792,16 +792,16 @@ try {
 		'setVoiceStatus() is the only writer of the region and announces recording, transcribing and transcript ready (F-16)'
 	);
 	$check(
-		7 === substr_count( $js, "setVoiceStatus('');" ),
-		'All six voice failure paths and the deliberate send clear the region, so no stale phase is left announced'
+		8 === substr_count( $js, "setVoiceStatus('');" ),
+		'All six voice failure paths, closing the chat and the deliberate send clear the region, so no stale phase is left announced'
 	);
 	$check(
 		1 === preg_match( '/function sendAudio\(blob, durationMs\) \{(.*?)
 	\}/s', $js, $audio )
 		// Comment lines are dropped first: they may name send() while the code never calls it.
 		&& false === strpos( (string) preg_replace( '/^\s*\/\/.*$/m', '', $audio[1] ), 'send(' )
-		&& false !== strpos( $audio[1], 'input.value = data.transcript;' ),
-		'A finished transcript only fills the composer: sendAudio() never calls send(), so the mic cannot ask a question on its own'
+		&& false !== strpos( $audio[1], "input.value = typed ? typed + ' ' + data.transcript : data.transcript;" ),
+		'A finished transcript only fills the composer, after what was already typed: sendAudio() never calls send(), so the mic cannot ask a question on its own'
 	);
 	$check(
 		false === stripos( $js, 'barge' )

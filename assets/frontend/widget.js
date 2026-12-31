@@ -26,13 +26,27 @@
 	// request again cannot pass an hourly limit, a spent budget or a length check.
 	var NO_RETRY = ['rate_limited', 'usage_cap_reached', 'question_too_long', 'empty', 'widget_disabled'];
 
+	// The conversation lives in sessionStorage: it follows the visitor from page to page in this
+	// tab and is gone when the tab closes. The address keeps two sites on one domain apart.
+	var CHAT_KEY = 'wsaisa_chat:' + apiRoot;
+	var CLOSED_KEY = 'wsaisa_chat_closed';
+	var MAX_TURNS = 40;
+	var TURN_CHARS = 5000;
+	// What a follow-up question brings along; the server applies the same limits.
+	var HISTORY_TURNS = 6;
+	var HISTORY_CHARS = 1200;
+
 	var convId = null;
+	var turns = [];
+	var restored = false;
 	var isOpen = false;
 	var isFull = false;
 	var isRecording = false;
 	var isProcessing = false;
 	var mediaRecorder = null;
-	var audioChunks = [];
+	var micStarting = false;
+	var micEpoch = 0;
+	var voiceCtl = null;
 	var synth = window.speechSynthesis;
 	var utterance = null;
 	var wordSpans = [];
@@ -72,27 +86,42 @@
 		return node;
 	}
 
-	function api(path, body, signal) {
+	/**
+	 * POST to one of the plugin's public routes.
+	 *
+	 * Only a signed-in visitor has a nonce, and the page can outlive it (a tab left open, a page
+	 * cache). WordPress then refuses the request although these routes need no login, so it is
+	 * sent once more without the nonce.
+	 */
+	function post(path, body, headers, signal) {
+		var sent = nonce;
+		if (sent) headers['X-WP-Nonce'] = sent;
 		return fetch(apiRoot + path, {
 			method: 'POST',
 			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
-			body: JSON.stringify(body || {}),
+			headers: headers,
+			body: body,
 			signal: signal,
-		}).then(function (r) { return r.json(); });
-	}
-
-	function upload(path, form) {
-		return fetch(apiRoot + path, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: nonce ? { 'X-WP-Nonce': nonce } : {},
-			body: form,
 		}).then(function (r) {
 			return r.json().then(function (data) {
-				if (!r.ok) throw new Error(data.message || str('errorGeneric', 'Something went wrong.'));
-				return data;
+				if (sent && data && data.code === 'rest_cookie_invalid_nonce') {
+					nonce = '';
+					delete headers['X-WP-Nonce'];
+					return post(path, body, headers, signal);
+				}
+				return { ok: r.ok, data: data };
 			});
+		});
+	}
+
+	function api(path, body, signal) {
+		return post(path, JSON.stringify(body || {}), { 'Content-Type': 'application/json' }, signal).then(function (reply) { return reply.data; });
+	}
+
+	function upload(path, form, signal) {
+		return post(path, form, {}, signal).then(function (reply) {
+			if (!reply.ok) throw new Error((reply.data && reply.data.message) || str('errorGeneric', 'Something went wrong.'));
+			return reply.data;
 		});
 	}
 
@@ -100,7 +129,7 @@
 		try {
 			if (value === undefined) return window.sessionStorage.getItem(key);
 			window.sessionStorage.setItem(key, value);
-		} catch (e) { /* private mode or blocked storage: the nudge simply shows again */ }
+		} catch (e) { /* private mode or blocked storage: the nudge shows again and the chat starts empty */ }
 		return null;
 	}
 
@@ -178,8 +207,14 @@
 
 	// ── the assistant's answer ───────────────────────────
 
-	/** Bold, italic, inline code and [label](url) inside one line of an answer. */
-	var INLINE_MD = /(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\))/;
+	/**
+	 * Inline code, [label](url), bold and italic inside one line of an answer. Web and e-mail addresses
+	 * are matched too, so that the underscores and asterisks inside them are not taken for markers.
+	 */
+	var INLINE_MD = /`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|(?:https?:\/\/|www\.)[^\s<>]+|[a-z0-9][\w.%+-]*@[a-z0-9.-]+|\*\*(?!\s)[^*\n]*[^*\s]\*\*|__(?!\s)[^_\n]*[^_\s]__|\*(?!\s)[^*\n]*[^*\s]\*|_(?!\s)[^_\n]*[^_\s]_/gi;
+
+	/** Whether a character belongs to a word: not a space, not punctuation, not the end of the line. */
+	function inWord(character) { return !!character && !/[\s!-\/:-@\[-^`{-~]/.test(character); }
 
 	/**
 	 * Render an answer written in Markdown into the bubble and return the plain text it reads as.
@@ -208,23 +243,37 @@
 		};
 
 		var addInline = function (parent, chunk) {
-			chunk.split(INLINE_MD).forEach(function (part) {
-				if (!part) return;
+			var done = 0;
+			var match;
+			INLINE_MD.lastIndex = 0;
+			while ((match = INLINE_MD.exec(chunk))) {
+				var part = match[0];
+				var end = match.index + part.length;
 				var wrap = null;
-				var inner = part;
-				if (/^(\*\*[^*\n]+\*\*|__[^_\n]+__)$/.test(part)) { wrap = el('strong'); inner = part.slice(2, -2); }
-				else if (/^(\*[^*\n]+\*|_[^_\n]+_)$/.test(part)) { wrap = el('em'); inner = part.slice(1, -1); }
-				else if (/^`[^`\n]+`$/.test(part)) { wrap = el('code', { class: 'spw-code' }); inner = part.slice(1, -1); }
-				else if (/^\[[^\]\n]+\]\([^)\s]+\)$/.test(part)) {
+				var inner = '';
+				var before = inWord(chunk.charAt(match.index - 1));
+				var after = inWord(chunk.charAt(end));
+				// An underscore inside a word ("order_id_7") belongs to it, and "2*3*4" is a calculation.
+				if ('_' === part.charAt(0) ? before || after : '*' === part.charAt(0) && before && after) {
+					INLINE_MD.lastIndex = match.index + (part.charAt(1) === part.charAt(0) ? 2 : 1);
+					continue;
+				}
+				if ('**' === part.slice(0, 2) || '__' === part.slice(0, 2)) { wrap = el('strong'); inner = part.slice(2, -2); }
+				else if ('*' === part.charAt(0) || '_' === part.charAt(0)) { wrap = el('em'); inner = part.slice(1, -1); }
+				else if ('`' === part.charAt(0)) { wrap = el('code', { class: 'spw-code' }); inner = part.slice(1, -1); }
+				else if ('[' === part.charAt(0)) {
 					var cut = part.lastIndexOf('](');
 					wrap = safeLink(part.slice(cut + 2, -1));
 					inner = part.slice(1, cut);
-					// Not a web address: the label and its markers stay as the text they are.
-					if (!wrap) inner = part;
 				}
-				addWords(wrap || parent, inner);
-				if (wrap) parent.appendChild(wrap);
-			});
+				// An address, or a link that is not a web address, stays the text it is.
+				if (!wrap) continue;
+				addWords(parent, chunk.slice(done, match.index));
+				addWords(wrap, inner);
+				parent.appendChild(wrap);
+				done = end;
+			}
+			addWords(parent, chunk.slice(done));
 		};
 
 		// One newline between blocks keeps the spoken string in step with the spans.
@@ -235,20 +284,23 @@
 
 		String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function (line) {
 			var trimmed = line.trim();
-			if ('' === trimmed) { list = null; para = null; return; }
+			// Steps are often written with an empty line between them; they are still one list.
+			if ('' === trimmed) { para = null; return; }
 
 			var bullet = /^[-*+]\s+(.*)$/.exec(trimmed);
-			var numbered = /^\d{1,3}[.)]\s+(.*)$/.exec(trimmed);
+			var numbered = /^(\d{1,3})[.)]\s+(.*)$/.exec(trimmed);
 			if (bullet || numbered) {
 				var tag = bullet ? 'ul' : 'ol';
 				if (!list || list.tagName.toLowerCase() !== tag) {
 					para = null;
 					list = el(tag, { class: 'spw-md-list' });
+					// Text or bullets between two steps end the list, so the next part goes on counting.
+					if (numbered && Number(numbered[1]) !== 1) list.setAttribute('start', String(Number(numbered[1])));
 					bubble.appendChild(list);
 				}
 				blockBreak();
 				var item = el('li');
-				addInline(item, (bullet || numbered)[1]);
+				addInline(item, bullet ? bullet[1] : numbered[2]);
 				list.appendChild(item);
 				return;
 			}
@@ -325,7 +377,8 @@
 	 * @param {string} role      'user' | 'assistant'
 	 * @param {string} content   Message text.
 	 * @param {Array}  sources   Optional [{title,url}].
-	 * @param {Object} options   { error: bool, retry: bool }
+	 * @param {Object} options   { error: bool, retry: bool, question: string, standalone: bool } — the last two
+	 *                           are what "Try again" sends.
 	 * @return {Object|null}     { stack, bubble, text } — text is the plain reading of the bubble.
 	 */
 	function addMessage(role, content, sources, options) {
@@ -371,8 +424,10 @@
 				text: str('retry', 'Try again'),
 			});
 			retry.addEventListener('click', function () {
+				if (isProcessing || !options.question) return;
 				row.remove();
-				if (lastQuestion) send(lastQuestion, true);
+				// When something else was asked in the meantime, this question is asked again at the end of the thread.
+				send(options.question, options.question === lastQuestion, options.standalone);
 			});
 			stack.appendChild(retry);
 		}
@@ -395,6 +450,39 @@
 	function addNote(kind, text) {
 		appendToLog(el('p', { class: 'spw-note', 'data-spw-note': kind, dir: 'auto', text: text }));
 		scrollToEnd(true);
+	}
+
+	// ── the conversation, kept for this tab ──────────────
+
+	function savedChat() { return JSON.stringify({ id: convId, turns: turns }); }
+
+	/** Keep one turn, so the next page shows it again and a follow-up question can bring it along. */
+	function remember(role, content, sources) {
+		turns.push({ role: role, content: String(content).slice(0, TURN_CHARS), sources: sources || [] });
+		turns = turns.slice(-MAX_TURNS);
+		storage(CHAT_KEY, savedChat());
+	}
+
+	/**
+	 * Show the conversation this tab had before the page changed.
+	 *
+	 * Every turn goes through addMessage() again, so stored text is rendered like a new answer
+	 * and never becomes markup.
+	 */
+	function restoreChat() {
+		var saved = null;
+		try { saved = JSON.parse(storage(CHAT_KEY) || 'null'); } catch (e) { /* not ours: start empty */ }
+		if (!saved || !Array.isArray(saved.turns)) return;
+		convId = typeof saved.id === 'string' ? saved.id : null;
+		turns = saved.turns.filter(function (turn) {
+			return turn && (turn.role === 'user' || turn.role === 'assistant') && typeof turn.content === 'string' && turn.content;
+		}).slice(-MAX_TURNS);
+		qsa('#spw-msgs .spw-row:not(#spw-welcome)').forEach(function (row) { row.remove(); });
+		turns.forEach(function (turn) {
+			addMessage(turn.role, turn.content, Array.isArray(turn.sources) ? turn.sources : null);
+		});
+		wordSpans = [];
+		restored = turns.length > 0;
 	}
 
 	function showTyping() {
@@ -491,15 +579,30 @@
 
 	// ── send ─────────────────────────────────────────────
 
-	function send(text, isRetry) {
+	/**
+	 * Ask a question.
+	 *
+	 * @param {string}  text       The question.
+	 * @param {boolean} isRetry    The question is already the last one in the thread.
+	 * @param {boolean} standalone One of the site owner's own questions. It is complete by itself, so nothing said
+	 *                             before is sent with it and the site can reuse the answer it already has.
+	 */
+	function send(text, isRetry, standalone) {
 		text = (text || '').trim();
 		if (!text || isProcessing) return;
 
 		var input = $('spw-input');
 		lastQuestion = text;
 
+		// The question itself is already the last turn when it is sent again.
+		var before = isRetry && turns.length && turns[turns.length - 1].role === 'user' ? turns.slice(0, -1) : turns;
+		var history = standalone ? [] : before.slice(-HISTORY_TURNS).map(function (turn) {
+			return { role: turn.role, content: turn.content.slice(0, HISTORY_CHARS) };
+		});
+
 		if (!isRetry) {
 			addMessage('user', text);
+			remember('user', text);
 			if (input) { input.value = ''; autoGrow(input); }
 		}
 
@@ -511,7 +614,7 @@
 
 		abortCtl = window.AbortController ? new AbortController() : null;
 
-		api('widget/ask', { question: text, conversation_id: convId }, abortCtl ? abortCtl.signal : undefined)
+		api('widget/ask', { question: text, conversation_id: convId, history: history }, abortCtl ? abortCtl.signal : undefined)
 			.then(function (data) {
 				hideTyping();
 				setBusy(false);
@@ -521,6 +624,7 @@
 				// text of its own (the 400 "empty" reply once did) and must not be read as one.
 				if (data && data.ok && data.answer) {
 					convId = data.conversation_id || convId;
+					remember('assistant', data.answer, data.sources);
 					var shown = addMessage('assistant', data.answer, data.sources);
 					// The engine named the topics the question could mean: offer them as prefills.
 					if (shown && Array.isArray(data.clarify_options) && data.clarify_options.length) {
@@ -536,6 +640,8 @@
 				addMessage('assistant', (data && data.message) || str('errorGeneric', 'Sorry, I could not answer that.'), null, {
 					error: true,
 					retry: NO_RETRY.indexOf(String((data && data.code) || '')) === -1,
+					question: text,
+					standalone: standalone,
 				});
 			})
 			.catch(function (error) {
@@ -547,6 +653,8 @@
 				addMessage('assistant', str('errorNetwork', 'Connection problem. Please try again.'), null, {
 					error: true,
 					retry: true,
+					question: text,
+					standalone: standalone,
 				});
 			});
 	}
@@ -595,7 +703,11 @@
 
 	// ── open / close / full screen ───────────────────────
 
-	function setOpen(open) {
+	/**
+	 * @param {boolean} open  Whether the panel shows.
+	 * @param {boolean} quiet The panel opens by itself: the visitor is busy with the page and keeps the focus there.
+	 */
+	function setOpen(open, quiet) {
 		var panel = $('spw-panel');
 		var btn = $('spw-toggle');
 		var box = root();
@@ -610,17 +722,30 @@
 
 		if (open) {
 			lastFocus = document.activeElement;
-			var input = $('spw-input');
-			if (input) input.focus({ preventScroll: true });
+			if (!quiet) {
+				var input = $('spw-input');
+				if (input) input.focus({ preventScroll: true });
+			} else if (isModal()) {
+				// A panel over the whole page has to hold the focus, but it does not raise the keyboard.
+				panel.focus({ preventScroll: true });
+			}
+			if (restored) { restored = false; scrollToEnd(true); }
 			syncJump();
 			return;
 		}
 
+		// The visitor closed it, so it does not open by itself again in this tab.
+		storage(CLOSED_KEY, '1');
+		var active = document.activeElement;
+		var elsewhere = active && active !== document.body && !panel.contains(active);
+
 		if (isFull) setFull(false);
 		if (utterance && synth) synth.cancel();
-		if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording();
+		cancelRecording();
 		stopGenerating();
-		// The launcher is visible again only once the panel closes; focus it next.
+		// The launcher is visible again only once the panel closes; focus it next. A visitor who was
+		// typing in the page beside the panel stays there.
+		if (elsewhere) return;
 		window.requestAnimationFrame(function () {
 			if (lastFocus && lastFocus !== document.body && lastFocus.focus && lastFocus.offsetParent !== null) lastFocus.focus({ preventScroll: true });
 			else btn.focus({ preventScroll: true });
@@ -795,45 +920,56 @@
 	}
 
 	function startRecording() {
-		if (isRecording) return;
+		// The browser may still be asking for the microphone: a second press must not open it twice.
+		if (isRecording || micStarting) return;
 		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
 			setVoiceStatus('');
 			addMessage('assistant', str('voiceUnsupported', 'Voice recording is not supported in this browser.'), null, { error: true });
 			return;
 		}
+		var epoch = micEpoch;
+		micStarting = true;
 		navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+			var release = function () { stream.getTracks().forEach(function (tr) { tr.stop(); }); };
+			// The chat was closed before the browser handed the microphone over.
+			if (epoch !== micEpoch) { release(); return; }
+			micStarting = false;
 			var preferred = MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
 				? 'audio/webm;codecs=opus'
 				: '';
+			// Everything about one recording stays in this call, so the next one cannot mix with it.
+			var recorder = null;
+			var chunks = [];
+			var startedAt = Date.now();
+			var stopTimer = null;
 			try {
-				mediaRecorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+				recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+				recorder.ondataavailable = function (e) { if (e.data.size > 0) chunks.push(e.data); };
+				recorder.onstop = function () {
+					if (stopTimer) window.clearTimeout(stopTimer);
+					release();
+					// Closing the chat discards the recording: it never leaves the browser.
+					if (epoch !== micEpoch) return;
+					sendAudio(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }), Math.max(0, Date.now() - startedAt));
+				};
+				recorder.start();
 			} catch (e) {
-				stream.getTracks().forEach(function (tr) { tr.stop(); });
+				release();
 				setVoiceStatus('');
 				addMessage('assistant', str('voiceUnsupported', 'Voice recording is not supported in this browser.'), null, { error: true });
 				return;
 			}
 
-			audioChunks = [];
-			var startedAt = Date.now();
-			var stopTimer = null;
-
-			mediaRecorder.ondataavailable = function (e) { if (e.data.size > 0) audioChunks.push(e.data); };
-			mediaRecorder.onstop = function () {
-				if (stopTimer) window.clearTimeout(stopTimer);
-				var blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-				stream.getTracks().forEach(function (tr) { tr.stop(); });
-				sendAudio(blob, Math.max(0, Date.now() - startedAt));
-			};
-
-			mediaRecorder.start();
+			mediaRecorder = recorder;
 			isRecording = true;
 			setRecordingUi(true);
 			setVoiceStatus(str('recording', 'Listening… tap the mic again to stop'));
 			stopTimer = window.setTimeout(function () {
-				if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording();
+				if (recorder.state === 'recording') stopRecording();
 			}, 45000);
 		}).catch(function () {
+			if (epoch !== micEpoch) return;
+			micStarting = false;
 			setVoiceStatus('');
 			addMessage('assistant', str('micDenied', 'Microphone access was denied.'), null, { error: true });
 		});
@@ -843,6 +979,16 @@
 		if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
 		isRecording = false;
 		setRecordingUi(false);
+	}
+
+	/** Closing the chat ends voice input: the microphone goes off, and nothing is uploaded or waited for. */
+	function cancelRecording() {
+		if (!isRecording && !micStarting && !voiceCtl) return;
+		micEpoch++;
+		micStarting = false;
+		if (isRecording) stopRecording();
+		if (voiceCtl) { voiceCtl.abort(); voiceCtl = null; }
+		setVoiceStatus('');
 	}
 
 	function sendAudio(blob, durationMs) {
@@ -858,14 +1004,19 @@
 		form.append('duration_ms', String(Math.min(45000, Math.max(0, durationMs || 0))));
 		form.append('language', document.documentElement.lang || '');
 
-		upload('public/voice', form).then(function (data) {
+		var ctl = window.AbortController ? new AbortController() : null;
+		voiceCtl = ctl;
+		upload('public/voice', form, ctl ? ctl.signal : undefined).then(function (data) {
+			if (voiceCtl === ctl) voiceCtl = null;
 			hideTyping();
 			if (data && data.ok && data.transcript) {
 				// The transcript lands in the field so it can be corrected before sending.
 				// Nothing is sent here: send() runs only from the Send button, Enter, or a chip.
 				var input = $('spw-input');
 				if (input) {
-					input.value = data.transcript;
+					// It follows whatever the visitor had already typed.
+					var typed = input.value.replace(/\s+$/, '');
+					input.value = typed ? typed + ' ' + data.transcript : data.transcript;
 					autoGrow(input);
 					input.focus();
 				}
@@ -875,6 +1026,8 @@
 			setVoiceStatus('');
 			addMessage('assistant', (data && data.message) || str('transcribeFailed', 'Could not transcribe that. Please try again.'), null, { error: true });
 		}).catch(function (error) {
+			if (error && error.name === 'AbortError') return;
+			if (voiceCtl === ctl) voiceCtl = null;
 			hideTyping();
 			setVoiceStatus('');
 			addMessage('assistant', error.message || str('transcribeFailed', 'Could not transcribe that. Please try again.'), null, { error: true });
@@ -969,6 +1122,21 @@
 		}
 	}
 
+	/** The turns in the thread as the team will read them, without the greeting, errors and notes. */
+	function transcript() {
+		var msgs = [];
+		qsa('#spw-msgs .spw-msg').forEach(function (node) {
+			if (node.classList.contains('spw-msg--greeting') || node.classList.contains('spw-msg--error')) return;
+			msgs.push({
+				role: node.classList.contains('spw-msg--user') ? 'user' : 'assistant',
+				// The rendered answer is the same text the visitor heard read aloud; its
+				// paragraphs and list items keep their line breaks for whoever reads the email.
+				content: typeof node.spwPlain === 'string' ? node.spwPlain : node.textContent,
+			});
+		});
+		return msgs;
+	}
+
 	function requestHandoff(card) {
 		var sendBtn = qs('[data-spw-handoff-send]', card);
 		var later = qs('[data-spw-handoff-dismiss]', card);
@@ -989,21 +1157,29 @@
 			return;
 		}
 
+		var msgs = transcript();
+		if (!msgs.some(function (message) { return message.role === 'user'; })) {
+			// Nothing was asked yet. What stands in the message box is the message for the team; without it there is nothing to send.
+			var composer = $('spw-input');
+			var draft = composer ? composer.value.trim() : '';
+			if (!draft) {
+				if (status) status.textContent = str('handoffNoMessage', 'Please write your message in the box below, then press this button again.');
+				if (composer) composer.focus();
+				return;
+			}
+			addMessage('user', draft);
+			remember('user', draft);
+			composer.value = '';
+			autoGrow(composer);
+			appendToLog(card);
+			scrollToEnd(true);
+			msgs = transcript();
+		}
+
 		sendBtn.disabled = true;
 		fields.forEach(function (input) { input.readOnly = true; });
 		if (later) later.disabled = true;
 		if (status) status.textContent = str('sending', 'Sending…');
-
-		var msgs = [];
-		qsa('#spw-msgs .spw-msg').forEach(function (node) {
-			if (node.classList.contains('spw-msg--greeting') || node.classList.contains('spw-msg--error')) return;
-			msgs.push({
-				role: node.classList.contains('spw-msg--user') ? 'user' : 'assistant',
-				// The rendered answer is the same text the visitor heard read aloud; its
-				// paragraphs and list items keep their line breaks for whoever reads the email.
-				content: typeof node.spwPlain === 'string' ? node.spwPlain : node.textContent,
-			});
-		});
 
 		body.messages = msgs;
 		api('widget/handoff', body).then(function (data) {
@@ -1099,7 +1275,7 @@
 			chip.addEventListener('click', function () {
 				// Same 768px threshold as the stylesheet: below it full screen has no side column.
 				if (isFull && chip.classList.contains('spw-side__q') && window.matchMedia && window.matchMedia('(max-width: 768px)').matches) setFull(false);
-				send(chip.getAttribute('data-spw-ask'));
+				send(chip.getAttribute('data-spw-ask'), false, true);
 			});
 		});
 
@@ -1127,8 +1303,23 @@
 		// view, even when the chat was never opened. The panel is rendered with this page and
 		// the runtime settings travel with it (F-15).
 		var autoOpen = box ? parseInt(box.getAttribute('data-spw-auto-open'), 10) || 0 : 0;
-		if (autoOpen > 0) window.setTimeout(function () { if (!isOpen) setOpen(true); }, autoOpen * 1000);
+		if (autoOpen > 0) {
+			window.setTimeout(function () {
+				if (isOpen || storage(CLOSED_KEY) === '1') return;
+				// On a phone the panel covers the page, so it stays closed while the visitor is typing there.
+				var active = document.activeElement;
+				var typing = active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(active.tagName));
+				if (typing && sheetQuery && sheetQuery.matches) return;
+				setOpen(true, true);
+			}, autoOpen * 1000);
+		}
 		scheduleNudge(autoOpen);
+
+		restoreChat();
+		window.addEventListener('pageshow', function (e) {
+			// The browser kept this page while the conversation went on on another one.
+			if (e.persisted && !isProcessing && storage(CHAT_KEY) !== savedChat()) restoreChat();
+		});
 
 		if (window.location.hash === '#wsaisa-chat') setOpen(true);
 	}

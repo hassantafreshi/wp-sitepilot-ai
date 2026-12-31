@@ -89,7 +89,7 @@ try {
 	$disabled_widget_controller = new ChatWidgetController();
 	$disabled_response          = $disabled_widget_controller->ask( new WP_REST_Request( 'POST' ) );
 	$disabled_settings          = $disabled_widget_controller->settings()->get_data();
-	$disabled_public_response   = ( new PublicChatController() )->ask( new WP_REST_Request( 'POST' ) );
+	$disabled_public_response   = ( new PublicChatController() )->transcribe( new WP_REST_Request( 'POST' ) );
 	$check(
 		! Settings::answer_desk_enabled()
 		&& ! ( new ChatWidget() )->should_render_widget()

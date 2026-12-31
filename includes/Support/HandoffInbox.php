@@ -62,6 +62,8 @@ final class HandoffInbox {
 	}
 
 	/**
+	 * Stores a request. The same request sent again after no channel accepted it updates its thread instead of adding a second one.
+	 *
 	 * @param array<int,array{role:string,content:string}> $messages
 	 * @param string                                        $phone   Already validated by the caller.
 	 * @param string                                        $website Already validated by the caller (http or https).
@@ -71,22 +73,52 @@ final class HandoffInbox {
 		if ( ! $this->is_ready() ) {
 			return 0;
 		}
-		$now = current_time( 'mysql', true );
+		$now     = current_time( 'mysql', true );
+		$request = array(
+			'visitor_name'    => mb_substr( sanitize_text_field( $name ), 0, 120 ),
+			'visitor_email'   => sanitize_email( $email ),
+			'visitor_phone'   => mb_substr( sanitize_text_field( $phone ), 0, 40 ),
+			'visitor_website' => mb_substr( esc_url_raw( $website, array( 'http', 'https' ) ), 0, 255 ),
+			'messages'        => (string) wp_json_encode( $messages, JSON_UNESCAPED_UNICODE ),
+		);
+		$failed  = $this->find_undelivered( $request );
+		if ( $failed > 0 ) {
+			$this->set_status( $failed, $status );
+			return $failed;
+		}
 		$this->db->insert(
 			$this->table(),
-			array(
-				'status'          => $this->valid_status( $status ),
-				'visitor_name'    => mb_substr( sanitize_text_field( $name ), 0, 120 ),
-				'visitor_email'   => sanitize_email( $email ),
-				'visitor_phone'   => mb_substr( sanitize_text_field( $phone ), 0, 40 ),
-				'visitor_website' => mb_substr( esc_url_raw( $website, array( 'http', 'https' ) ), 0, 255 ),
-				'messages'        => wp_json_encode( $messages, JSON_UNESCAPED_UNICODE ),
-				'created_at'      => $now,
-				'updated_at'      => $now,
+			$request + array(
+				'status'     => $this->valid_status( $status ),
+				'created_at' => $now,
+				'updated_at' => $now,
 			),
 			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 		);
 		return (int) $this->db->insert_id;
+	}
+
+	/**
+	 * A thread of the last day that no channel accepted and that holds exactly this request, or 0.
+	 *
+	 * @param array<string,string> $request Stored values by column.
+	 */
+	private function find_undelivered( array $request ): int {
+		$rows = $this->db->get_results(
+			$this->db->prepare(
+				'SELECT id, ' . implode( ', ', array_keys( $request ) ) . " FROM {$this->table()} WHERE status = 'failed' AND archived_at IS NULL AND created_at >= %s ORDER BY id DESC LIMIT 20", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- fixed internal table and column names.
+				gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS )
+			),
+			ARRAY_A
+		);
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$id = (int) $row['id'];
+			unset( $row['id'] );
+			if ( $row === $request ) {
+				return $id;
+			}
+		}
+		return 0;
 	}
 
 	/**

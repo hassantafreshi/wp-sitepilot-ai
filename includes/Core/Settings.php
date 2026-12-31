@@ -328,6 +328,15 @@ final class Settings {
 		return \WSAISA\Providers\WordPressAiClientProvider::API === self::preset( (string) self::get( 'provider', '' ) )['api'];
 	}
 
+	/**
+	 * Whether the connected provider can turn a recording into text. Recordings go to the OpenAI-compatible
+	 * /audio/transcriptions address with the plugin's own key: Anthropic has no such service, and with the
+	 * WordPress AI Client the plugin holds neither an address nor a key.
+	 */
+	public static function voice_input_supported(): bool {
+		return 'anthropic' !== self::provider_api() && ! self::uses_wp_ai_client();
+	}
+
 	public static function defaults(): array {
 		$p = self::presets()['deepseek'];
 		return array(
@@ -422,7 +431,8 @@ final class Settings {
 
 		return array(
 			'head_from' => $brand,
-			'head_to'   => '#181f66',
+			// The same colour as the start keeps the header plain until the owner picks a second one.
+			'head_to'   => $brand,
 			'user'      => $brand,
 			'send'      => $brand,
 			'bubble'    => $brand,
@@ -443,7 +453,7 @@ final class Settings {
 			'theme'                        => 'light',
 			'color'                        => '#202a8d',
 			'bg'                           => '#ffffff',
-			'title'                        => 'WhiteStudio AI Site Assistant',
+			'title'                        => 'Chat with us',
 			'subtitle'                     => 'AI Assistant',
 			'greeting'                     => 'Hi! How can I help you?',
 			'suggestions'                  => array(),
@@ -460,6 +470,7 @@ final class Settings {
 			'conversation_logging_enabled' => false,
 			'conversation_notice'          => 'This conversation may be recorded to help our support team.',
 			'handoff_enabled'              => false,
+			'handoff_text'                 => 'Talk to a human',
 			'handoff_email_enabled'        => true,
 			'handoff_telegram_enabled'     => false,
 			'handoff_twilio_enabled'       => false,
@@ -543,26 +554,27 @@ final class Settings {
 	 *
 	 * Keys match widget_defaults(), which keeps these strings in English.
 	 *
-	 * @return array{title:string, subtitle:string, greeting:string, conversation_notice:string}
+	 * @return array{title:string, subtitle:string, greeting:string, conversation_notice:string, handoff_text:string}
 	 */
 	public static function widget_default_copy(): array {
 		return array(
-			'title'               => __( 'WhiteStudio AI Site Assistant', 'whitestudio-ai-site-assistant' ),
+			'title'               => __( 'Chat with us', 'whitestudio-ai-site-assistant' ),
 			'subtitle'            => __( 'AI Assistant', 'whitestudio-ai-site-assistant' ),
 			'greeting'            => __( 'Hi! How can I help you?', 'whitestudio-ai-site-assistant' ),
 			'conversation_notice' => __( 'This conversation may be recorded to help our support team.', 'whitestudio-ai-site-assistant' ),
+			'handoff_text'        => __( 'Talk to a human', 'whitestudio-ai-site-assistant' ),
 		);
 	}
 
 	/**
-	 * The widget's header, greeting and recording notice as visitors should read them.
+	 * The widget's header, greeting, recording notice and handoff button as visitors should read them.
 	 *
 	 * The shipped defaults are stored in English, because Settings::update() writes them on every
 	 * save. A stored value equal to its default was therefore never written by anyone, so it is
 	 * shown in the current language. Anything the site owner typed comes back exactly as saved.
 	 *
 	 * @param array<string, mixed> $widget
-	 * @return array{title:string, subtitle:string, greeting:string, conversation_notice:string}
+	 * @return array{title:string, subtitle:string, greeting:string, conversation_notice:string, handoff_text:string}
 	 */
 	public static function widget_copy( array $widget ): array {
 		$defaults = self::widget_defaults();

@@ -284,6 +284,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $efb, 'plan' ),
 				'permission_callback' => array( $this, 'can_manage_efb_copilot' ),
+				'args'                => array(
+					'prompt' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -293,6 +296,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $efb, 'create' ),
 				'permission_callback' => array( $this, 'can_manage_efb_copilot' ),
+				'args'                => array(
+					'action_id' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -302,6 +308,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $efb, 'chat' ),
 				'permission_callback' => array( $this, 'can_manage_efb_copilot' ),
+				'args'                => array(
+					'message' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -311,6 +320,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $efb, 'help' ),
 				'permission_callback' => array( $this, 'can_manage_efb_copilot' ),
+				'args'                => array(
+					'question' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -320,6 +332,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $efb, 'customize' ),
 				'permission_callback' => array( $this, 'can_manage_efb_copilot' ),
+				'args'                => array(
+					'command' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -370,15 +385,6 @@ final class RestRoutes {
 			)
 		);
 		$public_chat = new PublicChatController();
-		register_rest_route(
-			self::NAMESPACE,
-			'/public/chat',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $public_chat, 'ask' ),
-				'permission_callback' => '__return_true',
-			)
-		);
 		register_rest_route(
 			self::NAMESPACE,
 			'/public/voice',
@@ -442,6 +448,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $kb, 'chat' ),
 				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'question' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -460,6 +469,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $kb, 'gaps_dismiss' ),
 				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'hash' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -475,6 +487,12 @@ final class RestRoutes {
 					'methods'             => 'POST',
 					'callback'            => array( $kb, 'answers_save' ),
 					'permission_callback' => array( $this, 'can_manage' ),
+					'args'                => array(
+						'gap'      => array( 'type' => 'string' ),
+						'question' => array( 'type' => 'string' ),
+						'answer'   => array( 'type' => 'string' ),
+						'id'       => array( 'type' => 'string' ),
+					),
 				),
 			)
 		);
@@ -485,6 +503,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $kb, 'answers_delete' ),
 				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'id' => array( 'type' => 'string' ),
+				),
 			)
 		);
 
@@ -540,6 +561,9 @@ final class RestRoutes {
 				'methods'             => 'POST',
 				'callback'            => array( $chat, 'create' ),
 				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'title' => array( 'type' => 'string' ),
+				),
 			)
 		);
 		register_rest_route(

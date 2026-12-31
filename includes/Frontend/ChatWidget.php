@@ -39,9 +39,10 @@ final class ChatWidget {
 		$title        = $copy['title'];
 		$greet        = $copy['greeting'];
 		$subtitle     = $copy['subtitle'];
-		$handoff_text = (string) ( $w['handoff_text'] ?? __( 'Talk to a human', 'whitestudio-ai-site-assistant' ) );
+		$handoff_text = $copy['handoff_text'];
 		$handoff_hook = (string) ( $w['handoff_hook'] ?? '' );
-		$voice        = ! empty( $w['voice_enabled'] );
+		// No microphone when the connected provider cannot transcribe: pressing it could only end in an error.
+		$voice        = ! empty( $w['voice_enabled'] ) && Settings::voice_input_supported();
 		$handoff      = Settings::answer_desk_handoff_available();
 		$handoff_asks = $handoff ? $this->handoff_asks() : array();
 		$recording    = ! empty( $w['conversation_logging_enabled'] );
@@ -295,7 +296,7 @@ final class ChatWidget {
 		$map = array(
 			'--spw-primary'      => $colors['head_from'] ?? '#202a8d',
 			'--spw-head-from'    => $colors['head_from'] ?? '#202a8d',
-			'--spw-head-to'      => $colors['head_to'] ?? '#181f66',
+			'--spw-head-to'      => $colors['head_to'] ?? '#202a8d',
 			'--spw-user'         => $colors['user'] ?? '#202a8d',
 			'--spw-ai-bg'        => $colors['ai_bg'] ?? '#ffffff',
 			'--spw-ai-text'      => $colors['ai_text'] ?? '#1f2937',
@@ -414,17 +415,21 @@ final class ChatWidget {
 	}
 
 	/**
-	 * Shortcode callback for the configurable public widget.
+	 * Shortcode callback of [wsaisa_chat]. It prints nothing where it stands.
 	 *
-	 * @param array<string,mixed> $attributes
+	 * The widget floats over the page and wp_footer prints it wherever should_render_widget() allows,
+	 * so a second copy inside the content would repeat its ids and leave the launcher on top without a
+	 * script. Printing it here and skipping the footer is no option: SEO, search and shop plugins run
+	 * shortcodes on content they never show, and the page would end up without a chat.
+	 *
+	 * The parameters have no types because WordPress before 6.5 passes '' when there are no attributes.
+	 *
+	 * @param array<string,mixed>|string $attributes
+	 * @param string|null                $content
+	 * @param string                     $tag
 	 */
-	public static function render_standalone( array $attributes = array(), ?string $content = null, string $tag = '' ): string {
-
+	public static function render_standalone( $attributes = array(), $content = null, $tag = '' ): string {
 		unset( $attributes, $content, $tag );
-		$widget = new self();
-		if ( ! $widget->should_render_widget() ) {
-			return '';
-		}
-		return '<div class="sp-widget-standalone">' . $widget->render() . '</div>';
+		return '';
 	}
 }

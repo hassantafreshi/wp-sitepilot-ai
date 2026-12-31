@@ -14,6 +14,7 @@ namespace WSAISA\Voice;
 use WSAISA\Core\Settings;
 use WSAISA\Core\WpConnectors;
 use WSAISA\Providers\ProviderException;
+use WSAISA\Usage\UsageTracker;
 use WSAISA\Usage\VoiceUsageTracker;
 
 /** Short-lived, OpenAI/Whisper-compatible audio transcription. */
@@ -80,6 +81,13 @@ final class VoiceTranscriber {
 		$error = self::validate_file( $file, $duration_ms );
 		if ( null !== $error ) {
 			throw new ProviderException( $error, __( 'The audio recording is invalid, too large, or too long.', 'whitestudio-ai-site-assistant' ) );
+		}
+		if ( ! Settings::voice_input_supported() ) {
+			throw new ProviderException( 'voice_unsupported', __( 'The connected AI provider cannot transcribe recordings.', 'whitestudio-ai-site-assistant' ) );
+		}
+		// A recording costs money like any other AI request, so it stops with them when the monthly budget is used up.
+		if ( ( new UsageTracker() )->is_exhausted() ) {
+			throw new ProviderException( 'usage_cap_reached', __( 'The monthly token budget is used up.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$key  = WpConnectors::get_effective_api_key();
 		$base = rtrim( (string) Settings::get( 'base_url', '' ), '/' );

@@ -33,7 +33,7 @@
 		var dark = theme === 'dark';
 		return {
 			head_from: brand,
-			head_to: '#181f66',
+			head_to: brand,
 			user: brand,
 			send: brand,
 			bubble: brand,

@@ -29,7 +29,7 @@ final class KbGaps {
 	 * Record an unanswered question (or bump its counter if already logged).
 	 */
 	public function record( string $question, string $language = '', string $reason = '' ): void {
-		$question = trim( wp_strip_all_tags( $question ) );
+		$question = trim( $question ); // Plain text, escaped by every output; stripping tags would cut it at a "<".
 		if ( '' === $question || mb_strlen( $question ) < 3 ) {
 			return;
 		}

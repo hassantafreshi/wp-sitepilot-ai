@@ -5,6 +5,7 @@ namespace WSAISA\Api;
 
 use WSAISA\Chat\ChatEngine;
 use WSAISA\Chat\ConversationManager;
+use WSAISA\Security\PlainText;
 
 /**
  * REST controller for chat conversations.
@@ -15,7 +16,7 @@ final class ChatController {
 	 * POST /chat/ask — Ask a question (with existing conversation context).
 	 */
 	public function ask( \WP_REST_Request $request ): \WP_REST_Response {
-		$question = trim( sanitize_textarea_field( (string) $request->get_param( 'question' ) ) );
+		$question = PlainText::clean( $request->get_param( 'question' ) );
 		if ( '' === $question || mb_strlen( $question ) > 2000 ) {
 			return $this->respond( array( 'message' => __( 'Please enter a question of up to 2,000 characters.', 'whitestudio-ai-site-assistant' ) ), false, 400 );
 		}
