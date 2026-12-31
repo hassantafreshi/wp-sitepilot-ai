@@ -584,7 +584,7 @@ final class SettingsPage {
 				<?php if ( in_array( ( new ProviderManager() )->missing(), array( 'server_key', 'stored_key' ), true ) ) : ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html( ( new ProviderManager() )->missing_message() ) ); ?>
 				<?php endif; ?>
-				<?php if ( WpConnectors::has_server_key() && WpConnectors::is_connector_mode() && 'wordpress_connectors' === WpConnectors::get_effective_api_key_source() ) : ?>
+				<?php if ( ! Settings::uses_wp_ai_client() && WpConnectors::has_server_key() && WpConnectors::is_connector_mode() && 'wordpress_connectors' === WpConnectors::get_effective_api_key_source() ) : ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html__( 'A WSAISA_API_KEY is set on your server, but AI still uses the key saved in Settings → Connectors. To use the key on your server, check the connection in step 3 and finish Setup.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
 				<?php if ( $this->key_removed ) : ?>
@@ -673,8 +673,9 @@ final class SettingsPage {
 							</label>
 						</div>
 						<?php if ( $wp_connectors ) : ?>
-							<p class="sp-wizard__foot-note" data-sp-connector-note <?php echo 'wp_connectors' === $key_mode ? '' : 'hidden'; ?>>
-								<?php if ( WpConnectors::has_server_key() ) : ?>
+							<?php $server_note = WpConnectors::has_server_key(); // WordPress AI never uses that key; setup-wizard.js follows the chosen service. ?>
+							<p class="sp-wizard__foot-note" data-sp-connector-note="<?php echo $server_note ? 'server' : ''; ?>" <?php echo 'wp_connectors' === $key_mode && ! ( $server_note && Settings::uses_wp_ai_client() ) ? '' : 'hidden'; ?>>
+								<?php if ( $server_note ) : ?>
 									<?php esc_html_e( 'A WSAISA_API_KEY is set on your server, so this choice uses it, and Settings → Connectors cannot change it. Check it in step 3.', 'whitestudio-ai-site-assistant' ); ?>
 								<?php else : ?>
 									<?php esc_html_e( 'Save the provider key in Settings → Connectors first, then come back and check it here.', 'whitestudio-ai-site-assistant' ); ?>

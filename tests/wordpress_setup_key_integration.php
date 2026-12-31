@@ -239,6 +239,20 @@ if ( WpConnectors::is_available() ) {
 	Settings::update( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default' ) );
 	$save( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default', 'key_management' => 'keyvault' ), false );
 	$t->check( '' === Settings::get( 'external_key_id' ), 'A save with WordPress AI claims no key' );
+
+	// It never uses a key of this plugin either, so there is none to take into use.
+	$begin();
+	$server();
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-openai-old' );
+	$connect( $connector + $openai );
+	$server( 'sk-openai-new' );
+	$told_before = $told();
+	Settings::update( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default' ) );
+	$t->check( $told_before && ! $told() && 'wp_connectors' === Settings::get( 'key_management' ), 'With WordPress AI Setup does not ask to take the server key into use' );
+	$note = static fn(): bool => 1 === preg_match( '/data-sp-connector-note="server"\s*>/', $render() );
+	$hides = ! $note();
+	Settings::update( $connector + $openai );
+	$t->check( $hides && $note(), 'Step 1 says that the server key is used only for a service that needs a key' );
 }
 
 // ── Updated sites that work with a key outside the vault ────────────────────

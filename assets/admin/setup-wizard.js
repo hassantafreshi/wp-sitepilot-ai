@@ -227,8 +227,6 @@
 		all( '[data-sp-key-mode]' ).forEach( function ( card ) {
 			card.classList.toggle( 'is-selected', card.getAttribute( 'data-sp-key-mode' ) === mode );
 		} );
-		var note = one( '[data-sp-connector-note]' );
-		if ( note ) { note.hidden = mode !== 'wp_connectors'; }
 		paintKeyPanel();
 	}
 
@@ -342,6 +340,8 @@
 
 		var wpAi = usesWpAi();
 		var serverKey = ! wpAi && usesServerKey();
+		var note = one( '[data-sp-connector-note]' );
+		if ( note ) { note.hidden = ! connector || ( wpAi && note.getAttribute( 'data-sp-connector-note' ) === 'server' ); }
 		all( '[data-sp-setup-key-field]' ).forEach( function ( node ) { node.hidden = wpAi; } );
 		var heading = one( '[data-sp-setup-key-heading]' );
 		if ( heading ) {

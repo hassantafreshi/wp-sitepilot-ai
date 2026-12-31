@@ -125,6 +125,15 @@ function check( ok, name, detail ) {
 			await page.click( '[data-sp-key-mode="wp_connectors"]' );
 			check( await page.locator( '#sp-api-key' ).evaluate( ( node ) => node.disabled && '' === node.placeholder && '' === node.value ), 'in Connector mode the key field names no saved vault key' );
 			await next();
+			const note = ( kind ) => page.locator( '[data-sp-connector-note]' ).evaluate( ( node, value ) => {
+				node.setAttribute( 'data-sp-connector-note', value );
+				document.getElementById( 'sp-base-url' ).dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				return ! node.hidden;
+			}, kind );
+			check( await note( 'server' ) && await note( '' ), 'step 1 explains where the key of DeepSeek comes from' );
+			await service( 'wordpress_ai' );
+			check( ! await note( 'server' ) && await note( '' ), 'step 1 does not say that WordPress AI uses the server key' );
+			await service( 'deepseek' );
 			await next();
 			test = { ok: false, diagnostic: 'provider_unauthorized' };
 			for ( const [ cases, wanted, name ] of [ [ '', /in Settings → Connectors, then check again/, 'the Connectors key' ], [ 'wp_connectors:saved', /WSAISA_API_KEY/, 'the server key' ] ] ) {
