@@ -91,13 +91,14 @@ $render( array( 'setup_wizard' => '1', 'provider' => '', 'base_url' => 'https://
 $t->check( '' === Settings::saved_provider() && ! Settings::has_api_key(), 'A Setup form without a service is not saved as DeepSeek' );
 
 // ── Update from an earlier version, which stored DeepSeek on activation ─────
-$old       = array_diff_key( array_merge( Settings::defaults(), $deepseek ), array( 'provider_revision' => 1 ) );
+$old       = array_diff_key( array_merge( Settings::defaults(), $deepseek ), array( 'provider_revision' => 1, 'key_revision' => 1 ) );
 $migrated  = static function ( array $change, ?callable $more = null ) use ( $clean, $old ): array {
 	$clean( array_merge( $old, $change ) );
 	if ( null !== $more ) {
 		$more();
 	}
 	Settings::migrate_default_provider();
+	Settings::migrate_key_records();
 	$manager = new ProviderManager();
 
 	return array( Settings::saved_provider(), (string) Settings::get( 'key_management' ), $manager->missing() );
@@ -165,7 +166,7 @@ Settings::update( $deepseek );
 $t->check( ! str_contains( $notice(), $told ), 'It disappears when a provider is chosen' );
 $t->check( array( 'deepseek', 'keyvault', '' ) === $migrated( array(), $verified ), 'Verified DeepSeek with the key on the server keeps working' );
 $t->check( array( '', 'keyvault', 'provider' ) === $migrated( array() ), 'A key on the server alone is no choice' );
-$t->check( array( 'openai', 'keyvault', '' ) === $migrated( array( 'provider' => 'openai', 'base_url' => 'https://api.openai.com/v1', 'model' => 'gpt-5.6-luna' ) ), 'Another provider is always a choice' );
+$t->check( array( 'openai', 'keyvault', 'server_key' ) === $migrated( array( 'provider' => 'openai', 'base_url' => 'https://api.openai.com/v1', 'model' => 'gpt-5.6-luna' ) ), 'Another provider is always a choice, but a server key that never worked with it waits for Setup' );
 putenv( 'WSAISA_API_KEY' );
 $clean( $deepseek + array( 'provider_revision' => 1 ) );
 Settings::migrate_default_provider();

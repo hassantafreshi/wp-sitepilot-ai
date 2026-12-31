@@ -26,7 +26,7 @@ final class ConnectionChip {
 		if ( '' !== $missing ) {
 			return array(
 				'tone'  => 'err',
-				'label' => in_array( $missing, array( 'key', 'connector_key' ), true ) ? __( 'API key missing', 'whitestudio-ai-site-assistant' ) : __( 'No AI service yet', 'whitestudio-ai-site-assistant' ),
+				'label' => in_array( $missing, array( 'key', 'connector_key', 'server_key' ), true ) ? __( 'API key missing', 'whitestudio-ai-site-assistant' ) : __( 'No AI service yet', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 

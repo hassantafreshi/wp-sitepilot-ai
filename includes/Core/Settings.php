@@ -410,8 +410,12 @@ final class Settings {
 			'temperature'              => 0.2,
 			'default_form_status'      => 'draft',
 			'key_management'           => 'keyvault',
-			// Which externally stored key was in use at the last save; see WpConnectors::saved_key_for().
+			// Which key kept outside the vault belongs to the saved provider; see WpConnectors::saved_key_for().
 			'external_key_id'          => '',
+			// Set when the vault key is removed: that key is then not used either until Setup is saved again.
+			'external_key_stopped'     => false,
+			// 1 once the settings record whose key is whose; see migrate_key_records().
+			'key_revision'             => 1,
 			'kb_post_types'            => array(),
 			'kb_auto_index'            => true,
 			'widget'                   => self::widget_defaults(),
@@ -921,10 +925,10 @@ final class Settings {
 		static $source  = null;
 		static $secrets = array();
 
-		$stored = array( get_option( self::KEY_OPTION, '' ), get_option( self::EMBED_KEY_OPTION, '' ), self::handoff_secrets(), WpConnectors::get_api_key() );
+		$stored = array( get_option( self::KEY_OPTION, '' ), get_option( self::EMBED_KEY_OPTION, '' ), self::handoff_secrets(), WpConnectors::get_api_key(), WpConnectors::get_stored_key() );
 		if ( $stored !== $source ) {
 			$source  = $stored;
-			$secrets = array( self::get_api_key(), self::get_embedding_key(), WpConnectors::get_api_key() );
+			$secrets = array( self::get_api_key(), self::get_embedding_key(), WpConnectors::get_api_key(), WpConnectors::get_stored_key() );
 			foreach ( self::HANDOFF_SECRET_KEYS as $key ) {
 				$secrets[] = self::get_handoff_secret( $key );
 			}
@@ -1058,6 +1062,43 @@ final class Settings {
 
 		$settings['provider_revision'] = 1;
 		update_option( self::OPTION, $settings, false );
+	}
+
+	/**
+	 * One-time record of the keys that earlier versions used without noting where they belong: the host
+	 * of the embedding key, and the key outside the vault that this site works with. Without it such a
+	 * site would need a new Setup, and its keys could go to another service.
+	 *
+	 * Every save in Setup needed a passed check, and removing the vault key deleted its record. So a key
+	 * on the server without that record took over after a removal: it stays unused until Setup is saved.
+	 *
+	 * Runs after migrate_default_provider(), which decides whether a provider was chosen at all.
+	 */
+	public static function migrate_key_records(): void {
+		$settings = get_option( self::OPTION, array() );
+		if ( ! is_array( $settings ) || array() === $settings || 1 === ( $settings['key_revision'] ?? 0 ) ) {
+			return;
+		}
+
+		$before = $settings;
+		if ( self::embedding_key_stored() && ! isset( $settings['embedding_key_host'] ) ) {
+			$settings['embedding_key_host'] = self::embedding_host();
+		}
+
+		$settings['key_revision'] = 1;
+		if ( ! in_array( (string) self::get( 'provider', '' ), array( '', \WSAISA\Providers\WordPressAiClientProvider::PRESET ), true ) && ( WpConnectors::is_connector_mode() || '' === self::get_api_key() ) ) {
+			$key    = WpConnectors::is_connector_mode() || WpConnectors::has_server_key() ? WpConnectors::get_api_key() : '';
+			$worked = (int) get_option( 'wsaisa_provider_verified', 0 ) > 0;
+			if ( '' === $key && $worked && 'cli' === PHP_SAPI ) {
+				// The connection worked, so the key may be a variable that only the web server has. Look again there.
+				$settings['key_revision'] = 0;
+			} else {
+				$settings['external_key_id'] = $worked || ! WpConnectors::has_server_key() ? WpConnectors::key_id( $key ) : '';
+			}
+		}
+		if ( $before !== $settings ) {
+			update_option( self::OPTION, $settings, false );
+		}
 	}
 
 	/**

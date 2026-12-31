@@ -143,7 +143,8 @@ the admin screens and the visitor widget need is bundled with the plugin. It
 contacts an external service only for a feature you configure and use: nothing
 is sent to an AI provider until you choose one in AI Site Assistant > Setup &
 Connection, and nothing is sent to Telegram or Twilio until you turn that
-handoff channel on.
+handoff channel on or press "Check connection" for it, which sends only the
+credentials you entered.
 
 **1. Your AI provider (needed for every AI feature)**
 
@@ -232,8 +233,8 @@ time, the contact details the visitor typed and the conversation they asked to
 hand over is sent to api.telegram.org for delivery to your chat. A long
 conversation is split into at most three messages; the rest stays in the inbox
 in wp-admin. Pressing
-"Check connection" sends the bot token to api.telegram.org to confirm it; no
-visitor data is sent then. Terms: https://telegram.org/tos Privacy:
+"Check connection" sends the bot token to api.telegram.org to confirm it, also
+while the handoff is turned off; no visitor data is sent then. Terms: https://telegram.org/tos Privacy:
 https://telegram.org/privacy
 
 **4. Twilio (optional)**
@@ -243,7 +244,8 @@ visitor asks for a person, one short text message is sent to api.twilio.com for
 delivery to the number you configured. It holds your site name, the contact
 details the visitor typed, the start of their last question and where to read
 the rest. The full conversation is not sent to Twilio. Pressing "Check connection" sends your Account SID and
-Auth Token to api.twilio.com to confirm them; no visitor data is sent then.
+Auth Token to api.twilio.com to confirm them, also while the handoff is turned
+off; no visitor data is sent then.
 Terms: https://www.twilio.com/legal/tos Privacy:
 https://www.twilio.com/legal/privacy
 

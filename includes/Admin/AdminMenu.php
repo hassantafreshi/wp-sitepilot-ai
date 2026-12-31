@@ -11,6 +11,7 @@ use WSAISA\Core\Schema;
 use WSAISA\Core\Settings;
 use WSAISA\Core\WpConnectors;
 use WSAISA\Frontend\ChatWidgetSettings;
+use WSAISA\Providers\ProviderManager;
 use WSAISA\Support\HandoffInbox;
 use WSAISA\Usage\UsageTracker;
 
@@ -236,6 +237,20 @@ final class AdminMenu {
 	public function provider_notice(): void {
 		$screen = get_current_screen();
 		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'update-core' ), true ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$manager = new ProviderManager();
+		if ( 'server_key' === $manager->missing() && (int) get_option( SettingsPage::VERIFIED_OPTION, 0 ) > 0 ) {
+			// A saved connection stopped without a decision of the owner, usually because the key on the server was replaced.
+			?>
+			<div class="notice notice-warning">
+				<p><strong><?php esc_html_e( 'WhiteStudio AI Site Assistant: AI features are stopped.', 'whitestudio-ai-site-assistant' ); ?></strong></p>
+				<p>
+					<?php echo esc_html( $manager->missing_message() ); ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG_SETUP ) ); ?>"><?php esc_html_e( 'Open Setup', 'whitestudio-ai-site-assistant' ); ?></a>
+				</p>
+			</div>
+			<?php
 			return;
 		}
 		if ( ! Settings::get( 'provider_cleared', false ) || '' !== Settings::saved_provider() || ! WpConnectors::has_api_key() ) {

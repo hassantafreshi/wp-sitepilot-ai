@@ -162,6 +162,7 @@ try {
 	update_option( Settings::KEY_OPTION, 'invalid-vault-ciphertext', false );
 	update_option( WpConnectors::WP_OPTION_KEY, 'health-connectors-fallback-secret', false );
 	putenv( 'WSAISA_API_KEY=health-server-fallback-secret' );
+	Settings::update( array( 'external_key_id' => WpConnectors::key_id( 'health-server-fallback-secret' ) ) );
 	$fallback_rows = ( new HealthDiagnostics() )->report()['checks'];
 	$fallback_key  = $find( $fallback_rows, 'key_storage' );
 	$fallback_source = WpConnectors::get_effective_api_key_source();

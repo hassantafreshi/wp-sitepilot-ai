@@ -553,6 +553,7 @@ final class SettingsPage {
 			data-verified="<?php echo $is_verified ? '1' : '0'; ?>"
 			data-wp-connectors="<?php echo $wp_connectors ? '1' : '0'; ?>"
 			data-has-vault-key="<?php echo $has_vault_key ? '1' : '0'; ?>"
+			data-server-key="<?php echo esc_attr( self::server_key_cases( $provider, (string) $settings['base_url'] ) ); ?>"
 			data-saved-provider="<?php echo esc_attr( $provider ); ?>"
 			data-saved-base-url="<?php echo esc_attr( (string) $settings['base_url'] ); ?>"
 			data-embedding-endpoint="<?php echo '' !== trim( (string) $settings['embedding_base_url'] ) ? '1' : '0'; ?>"
@@ -579,6 +580,9 @@ final class SettingsPage {
 				<?php $this->render_search_note(); ?>
 				<?php if ( 'connector_key' === ( new ProviderManager() )->missing() ) : ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html__( 'No key is saved in Settings → Connectors, so AI features are stopped. Save the key there and check the connection again, or let AI Site Assistant keep the key.', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php endif; ?>
+				<?php if ( 'server_key' === ( new ProviderManager() )->missing() ) : ?>
+					<?php Ui::alert( 'warn', 'warning', esc_html( ( new ProviderManager() )->missing_message() ) ); ?>
 				<?php endif; ?>
 				<?php if ( $this->key_removed ) : ?>
 					<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'The saved API key was removed.', 'whitestudio-ai-site-assistant' ) ); ?>
@@ -647,7 +651,7 @@ final class SettingsPage {
 											echo esc_html( sprintf( __( 'Needs WordPress 7.0 — this site runs %s', 'whitestudio-ai-site-assistant' ), $wp_version ) );
 											?>
 										</span>
-									<?php elseif ( WpConnectors::has_api_key() ) : ?>
+									<?php elseif ( 'wordpress_connectors' === WpConnectors::get_api_key_source() ) : ?>
 										<span class="sp-wizard-choice__req is-ok">
 											<?php echo wp_kses( Ui::icon( 'tick', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 											<?php esc_html_e( 'A key is already saved in Settings → Connectors', 'whitestudio-ai-site-assistant' ); ?>
@@ -964,6 +968,24 @@ final class SettingsPage {
 		Ui::json_script( 'sp-provider-catalog', $this->catalog() );
 	}
 
+	/**
+	 * When a blank key field means the key set on the server, as `<storage>:<saved or other endpoint>` words.
+	 * setup-wizard.js then says so before anything is sent.
+	 */
+	private static function server_key_cases( string $provider, string $base_url ): string {
+		$cases = array();
+		foreach ( array( 'keyvault', 'wp_connectors' ) as $mode ) {
+			if ( WpConnectors::uses_server_key( $provider, $base_url, $mode ) ) {
+				$cases[] = $mode . ':saved';
+			}
+			if ( WpConnectors::uses_server_key( '-', '', $mode ) ) {
+				$cases[] = $mode . ':other';
+			}
+		}
+
+		return implode( ' ', $cases );
+	}
+
 	private function render_search_note(): void {
 		if ( '' !== $this->search_note ) {
 			Ui::alert( 'warn', 'warning', esc_html( $this->search_note ) );
@@ -1184,7 +1206,9 @@ final class SettingsPage {
 			'loading'               => __( 'Loading models…', 'whitestudio-ai-site-assistant' ),
 			'saved'                 => __( 'Saved model', 'whitestudio-ai-site-assistant' ),
 			'removeKeyTitle'        => __( 'Remove the saved API key?', 'whitestudio-ai-site-assistant' ),
-			'removeKeyBody'         => __( 'AI features stop until you connect a key again.', 'whitestudio-ai-site-assistant' ),
+			'removeKeyBody'         => self::uses_vault_key()
+				? __( 'AI features stop until you connect a key again.', 'whitestudio-ai-site-assistant' )
+				: __( 'Your AI connection does not use this key, so it keeps working.', 'whitestudio-ai-site-assistant' ),
 			'removeKeyCta'          => __( 'Remove key', 'whitestudio-ai-site-assistant' ),
 			'endpoint'              => 'anthropic' === Settings::provider_api() ? 'messages' : 'chat/completions',
 			/* translators: {step}: current step number. */
@@ -1214,6 +1238,10 @@ final class SettingsPage {
 			'keyLeadVault'          => __( 'We store it encrypted on this site and never send it anywhere except {host}.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {host}: provider API host name. */
 			'keyLeadConnector'      => __( 'The key stays in Settings → Connectors. AI Site Assistant sends it only to {host}.', 'whitestudio-ai-site-assistant' ),
+			/* translators: 1: {provider} AI service name, 2: {host} provider API host name. */
+			'keyLeadServerVault'    => __( 'Leave the field empty to use the WSAISA_API_KEY set on your server. It is then sent to {provider} at {host}. A key you paste here is stored encrypted on this site and used instead.', 'whitestudio-ai-site-assistant' ),
+			/* translators: 1: {provider} AI service name, 2: {host} provider API host name. */
+			'keyLeadServer'         => __( 'The WSAISA_API_KEY set on your server is used, not a key from Settings → Connectors. It is sent to {provider} at {host}.', 'whitestudio-ai-site-assistant' ),
 			'yourEndpoint'          => __( 'your endpoint', 'whitestudio-ai-site-assistant' ),
 			'keyHint'               => __( 'Nothing is saved until the check passes.', 'whitestudio-ai-site-assistant' ),
 			'keySavedPlaceholder'   => __( '•••••••• saved — leave blank to keep it', 'whitestudio-ai-site-assistant' ),
@@ -1346,8 +1374,7 @@ final class SettingsPage {
 	private function save_advanced(): bool {
 		// Nonce and capability were verified by maybe_save(); each value is validated below.
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
-		$existing = Settings::all();
-		$update   = array();
+		$update = array();
 
 		foreach ( array( 'embeddings_enabled', 'voice_responses_enabled', 'public_assistant_enabled' ) as $switch ) {
 			if ( array_key_exists( $switch, $_POST ) ) {
@@ -1362,7 +1389,7 @@ final class SettingsPage {
 		}
 		if ( array_key_exists( 'voice_model', $_POST ) ) {
 			$voice_model           = mb_substr( sanitize_text_field( wp_unslash( $_POST['voice_model'] ) ), 0, 100 );
-			$update['voice_model'] = '' !== $voice_model ? $voice_model : (string) ( $existing['voice_model'] ?? 'whisper-1' );
+			$update['voice_model'] = '' !== $voice_model ? $voice_model : 'whisper-1';
 		}
 		if ( array_key_exists( 'default_form_status', $_POST ) ) {
 			$update['default_form_status'] = 'publish' === sanitize_key( wp_unslash( $_POST['default_form_status'] ) ) ? 'publish' : 'draft';
@@ -1397,10 +1424,29 @@ final class SettingsPage {
 		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['wsaisa_remove_key_nonce'] ) ), 'wsaisa_remove_key' ) ) {
 			return;
 		}
+		$vault             = Settings::get_api_key();
+		$in_use            = self::uses_vault_key();
+		$this->key_removed = true;
 		Settings::set_api_key( '' );
+		if ( ! $in_use ) {
+			return;
+		}
+
+		// AI stops here, also when a key is set on the server. The same key there still belongs to the saved service only.
+		$other = WpConnectors::get_api_key();
+		Settings::update(
+			array(
+				'external_key_id'      => '' === $vault ? (string) Settings::get( 'external_key_id', '' ) : ( $vault === $other ? WpConnectors::key_id( $other ) : '' ),
+				'external_key_stopped' => true,
+			)
+		);
 		delete_option( self::VERIFIED_OPTION );
 		delete_transient( self::provider_test_transient_key() );
-		$this->key_removed = true;
+	}
+
+	/** Whether AI requests depend on the vault key, so that removing it stops them. */
+	private static function uses_vault_key(): bool {
+		return ! WpConnectors::is_connector_mode() && ! Settings::uses_wp_ai_client();
 	}
 
 	private function maybe_save(): bool {
@@ -1539,7 +1585,13 @@ final class SettingsPage {
 			}
 		}
 
-		Settings::update( array( 'external_key_id' => 'keyvault' === WpConnectors::get_effective_api_key_source() ? '' : WpConnectors::external_key_id() ) );
+		$in_vault = 'keyvault' === $key_mgmt && '' !== Settings::get_api_key();
+		Settings::update(
+			array(
+				'external_key_id'      => $in_vault || ! Settings::preset_needs_key( $provider ) ? '' : WpConnectors::key_id( $submitted_config['api_key'] ),
+				'external_key_stopped' => false,
+			)
+		);
 
 		// A test of an unsaved key cannot certify the live provider. Only promote
 		// the check after the exact tested configuration has been persisted.

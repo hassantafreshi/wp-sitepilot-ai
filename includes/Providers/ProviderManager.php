@@ -25,7 +25,7 @@ final class ProviderManager {
 
 	/**
 	 * What is still missing before anything may be sent to an AI provider: `provider`, `connector_key`,
-	 * `key`, `details` or `wp_ai`; empty when AI requests can be made.
+	 * `server_key`, `key`, `details` or `wp_ai`; empty when AI requests can be made.
 	 *
 	 * The provider comes first. Until the site owner chose one, a key found in Settings → Connectors,
 	 * a constant or the environment is not used, because nobody said which company it belongs to.
@@ -38,6 +38,9 @@ final class ProviderManager {
 			return WordPressAiClientProvider::is_available() ? '' : 'wp_ai';
 		}
 		if ( '' === $this->resolve_api_key() ) {
+			if ( WpConnectors::has_server_key() ) {
+				return 'server_key';
+			}
 			return WpConnectors::is_connector_mode() ? 'connector_key' : 'key';
 		}
 
@@ -50,6 +53,7 @@ final class ProviderManager {
 			''              => '',
 			'provider'      => __( 'No AI provider is chosen yet. Choose one in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
 			'connector_key' => __( 'The AI provider key is missing in Settings → Connectors. Add it there, or choose where the key is kept again in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
+			'server_key'    => __( 'A WSAISA_API_KEY is set on your server, but it is not confirmed for your AI service, so nothing is sent. To use it, check the connection and save in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
 			'key'           => __( 'The API key of your AI provider is missing. Add it in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
 			'wp_ai'         => __( 'No AI provider that can generate text is connected in Settings → Connectors, or AI has been turned off on this site.', 'whitestudio-ai-site-assistant' ),
 			default         => __( 'The base URL or the model of your AI provider is missing. Add it in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),

@@ -48,6 +48,7 @@ final class Plugin {
 		Settings::migrate_legacy_handoff_secrets();
 		Settings::migrate_widget_defaults();
 		Settings::migrate_default_provider();
+		Settings::migrate_key_records();
 
 		$this->register_services();
 		add_action( 'init', array( $this, 'on_init' ) );

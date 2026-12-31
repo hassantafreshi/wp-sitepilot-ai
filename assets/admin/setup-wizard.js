@@ -110,6 +110,12 @@
 		}
 	}
 
+	// Whether a blank key field means the WSAISA_API_KEY set on the server.
+	function usesServerKey() {
+		var cases = ( root.getAttribute( 'data-server-key' ) || '' ).split( ' ' );
+		return cases.indexOf( keyMode() + ':' + ( onSavedEndpoint() ? 'saved' : 'other' ) ) !== -1;
+	}
+
 	function draft() {
 		var payload = {
 			provider: providerKey(),
@@ -335,6 +341,7 @@
 		var connector = keyMode() === 'wp_connectors';
 
 		var wpAi = usesWpAi();
+		var serverKey = ! wpAi && usesServerKey();
 		all( '[data-sp-setup-key-field]' ).forEach( function ( node ) { node.hidden = wpAi; } );
 		var heading = one( '[data-sp-setup-key-heading]' );
 		if ( heading ) {
@@ -345,6 +352,8 @@
 		var lead = one( '[data-sp-setup-key-lead]' );
 		if ( lead && wpAi ) {
 			lead.textContent = t( 'wpAiLead', 'Requests go through the AI provider connected in Settings → Connectors. This plugin stores no key in this mode.' );
+		} else if ( lead && serverKey ) {
+			lead.textContent = t( connector ? 'keyLeadServer' : 'keyLeadServerVault', '', { provider: label, host: host() } );
 		} else if ( lead ) {
 			lead.textContent = connector
 				? t( 'keyLeadConnector', 'The key stays in Settings → Connectors. AI Site Assistant sends it only to {host}.', { host: host() } )
@@ -372,7 +381,7 @@
 
 		var hint = one( '[data-sp-setup-key-source]' );
 		if ( hint ) {
-			hint.textContent = wpAi ? ( entry.note || '' ) : connector ? t( 'connectorKeyHint', 'This choice uses the key saved in Settings → Connectors.' ) : ( entry.note || t( 'keyHint', 'Nothing is saved until the check passes.' ) );
+			hint.textContent = wpAi ? ( entry.note || '' ) : connector && ! serverKey ? t( 'connectorKeyHint', 'This choice uses the key saved in Settings → Connectors.' ) : ( entry.note || t( 'keyHint', 'Nothing is saved until the check passes.' ) );
 		}
 
 		var toggle = one( '[data-sp-setup-endpoint-toggle]' );

@@ -53,7 +53,7 @@ try {
 	Settings::update(
 		array(
 			'embeddings_enabled'       => false,
-			'voice_model'              => 'whisper-1',
+			'voice_model'              => 'gpt-4o-transcribe',
 			'voice_responses_enabled'  => true,
 			'public_assistant_enabled' => true,
 			'default_form_status'      => 'draft',
@@ -163,7 +163,7 @@ try {
 	);
 	$check(
 		'whisper-1' === $after['voice_model'] && 'draft' === $after['default_form_status'] && '' === $after['form_notification_email'],
-		'An empty speech model keeps the saved one, an unknown form status falls back to draft and an invalid email is not stored'
+		'An empty speech model means whisper-1 as its placeholder says, an unknown form status falls back to draft and an invalid email is not stored'
 	);
 	$check(
 		$before['provider'] === $after['provider']

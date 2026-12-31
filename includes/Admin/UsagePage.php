@@ -154,7 +154,7 @@ final class UsagePage {
 				'saving'        => __( 'Saving...', 'whitestudio-ai-site-assistant' ),
 				'saved'         => __( 'Token budget saved.', 'whitestudio-ai-site-assistant' ),
 				'failed'        => __( 'Could not save the token budget.', 'whitestudio-ai-site-assistant' ),
-				'invalidBudget' => __( 'Enter a whole number of zero or more tokens.', 'whitestudio-ai-site-assistant' ),
+				'invalidBudget' => __( 'Enter a whole-number monthly token budget between 0 and 1,000,000,000.', 'whitestudio-ai-site-assistant' ),
 				'confirmWipe'   => __( 'Reset only this month\'s token usage? This cannot be undone.', 'whitestudio-ai-site-assistant' ),
 				'resetTitle'    => __( 'Reset this month\'s usage?', 'whitestudio-ai-site-assistant' ),
 				'resetBody'     => __( 'This month\'s recorded tokens go back to zero, which resumes AI requests straight away if your budget was used up. Your budget stays the same and earlier months are kept. This cannot be undone.', 'whitestudio-ai-site-assistant' ),

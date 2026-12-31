@@ -101,6 +101,18 @@ function check( ok, name, detail ) {
 		await service( 'deepseek' );
 		check( await page.locator( '[data-sp-embeddings]' ).evaluate( ( node ) => node.disabled && ! node.checked ) && await page.locator( '[data-sp-embeddings-warning]' ).evaluate( ( node ) => ! node.hidden && '' !== node.textContent ), 'DeepSeek does not, and the reason is shown' );
 
+		// A key set on the server is announced, with the service that receives it, before the check.
+		const lead = async ( cases ) => {
+			await page.locator( '[data-sp-setup-wizard]' ).evaluate( ( node, value ) => node.setAttribute( 'data-server-key', value ), cases );
+			await page.locator( '#sp-base-url' ).dispatchEvent( 'input' );
+			return text( '[data-sp-setup-key-lead]' );
+		};
+		await next();
+		const announced = await lead( 'keyvault:other' );
+		check( /WSAISA_API_KEY/.test( announced ) && /DeepSeek/.test( announced ) && /api\.deepseek\.com/.test( announced ), 'step 3 says that the server key will be used and for which service', announced );
+		check( ! /WSAISA_API_KEY/.test( await lead( 'keyvault:saved wp_connectors:other' ) ), 'it does not say so for a service that will not get it' );
+		await back();
+
 		const connector = page.locator( 'input[name="key_management"][value="wp_connectors"]' );
 		if ( await connector.isEnabled() ) {
 			// As on a site that saved this service with a key in the vault.

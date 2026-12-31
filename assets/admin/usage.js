@@ -127,7 +127,7 @@
 		saveBtn.addEventListener( 'click', function () {
 			var budget = budgetValue();
 			if ( null === budget ) {
-				setStatus( status, t( 'invalidBudget', 'Enter a whole number of zero or more tokens.' ), 'err' );
+				setStatus( status, t( 'invalidBudget', 'Enter a whole-number monthly token budget between 0 and 1,000,000,000.' ), 'err' );
 				if ( input ) { input.focus(); }
 				return;
 			}

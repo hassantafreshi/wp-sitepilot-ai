@@ -127,6 +127,11 @@ final class WpConnectors {
 			return $server;
 		}
 
+		return self::get_stored_key();
+	}
+
+	/** The key saved in Settings → Connectors. */
+	public static function get_stored_key(): string {
 		$stored = get_option( self::WP_OPTION_KEY, '' );
 
 		return is_string( $stored ) ? trim( $stored ) : '';
@@ -140,6 +145,20 @@ final class WpConnectors {
 		}
 
 		return defined( 'WSAISA_API_KEY' ) ? trim( (string) constant( 'WSAISA_API_KEY' ) ) : '';
+	}
+
+	public static function has_server_key(): bool {
+		return '' !== self::get_server_key();
+	}
+
+	/**
+	 * Whether the key set on the server is the one that was in use when Setup was last saved. Nobody
+	 * said which company a new or changed one belongs to, so it waits until the owner checks it there.
+	 */
+	private static function is_server_key_confirmed(): bool {
+		return self::has_server_key()
+			&& ! Settings::get( 'external_key_stopped', false )
+			&& self::key_id( self::get_server_key() ) === (string) Settings::get( 'external_key_id', '' );
 	}
 
 	/**
@@ -167,23 +186,21 @@ final class WpConnectors {
 	 * Return the source that actually supplied the effective provider key.
 	 *
 	 * A corrupt vault ciphertext can make get_effective_api_key() fall back to
-	 * a key set on the server. In that situation callers must describe that
+	 * a confirmed key set on the server. In that situation callers must describe that
 	 * source rather than falsely claiming that the active credential was read
 	 * from the encrypted vault.
 	 *
 	 * @return string 'keyvault'|'environment'|'constant'|'wordpress_connectors'|'none'
 	 */
 	public static function get_effective_api_key_source(): string {
-		if ( ! self::is_connector_mode() ) {
-			if ( '' !== Settings::get_api_key() ) {
-				return 'keyvault';
-			}
-			if ( '' === self::get_server_key() ) {
-				return 'none';
-			}
+		if ( ! self::is_connector_mode() && '' !== Settings::get_api_key() ) {
+			return 'keyvault';
+		}
+		if ( self::is_server_key_confirmed() ) {
+			return self::get_api_key_source();
 		}
 
-		return self::get_api_key_source();
+		return self::is_connector_mode() && '' !== self::get_stored_key() ? 'wordpress_connectors' : 'none';
 	}
 
 	/**
@@ -205,13 +222,13 @@ final class WpConnectors {
 	 */
 	public static function get_active_mode(): string {
 		if ( self::is_connector_mode() ) {
-			return self::has_api_key() ? 'wp_connectors' : 'none';
+			return '' !== self::get_effective_api_key() ? 'wp_connectors' : 'none';
 		}
 		if ( Settings::has_api_key() ) {
 			return 'keyvault';
 		}
 
-		return '' !== self::get_server_key() ? 'wp_connectors' : 'none';
+		return self::is_server_key_confirmed() ? 'wp_connectors' : 'none';
 	}
 
 	/**
@@ -222,18 +239,20 @@ final class WpConnectors {
 	 * - Vault: the encrypted key. Without one, the key set on the server, which
 	 *   is the only way to use it before WordPress 7.0. A key in Settings →
 	 *   Connectors is left alone, as that screen promises.
+	 *
+	 * In both cases the key set on the server counts only while it is the one saved in Setup.
 	 */
 	public static function get_effective_api_key(): string {
-		return self::key_in_mode( self::is_connector_mode() );
-	}
-
-	private static function key_in_mode( bool $connector ): string {
-		if ( $connector ) {
-			return self::get_api_key();
+		$connector = self::is_connector_mode();
+		$vault     = $connector ? '' : Settings::get_api_key();
+		if ( '' !== $vault ) {
+			return $vault;
 		}
-		$key = Settings::get_api_key();
+		if ( self::is_server_key_confirmed() ) {
+			return self::get_server_key();
+		}
 
-		return '' !== $key ? $key : self::get_server_key();
+		return $connector ? self::get_stored_key() : '';
 	}
 
 	/**
@@ -244,26 +263,48 @@ final class WpConnectors {
 	 * the saved provider and host. A key kept outside the vault (Settings →
 	 * Connectors, constant, environment) can be replaced without this plugin
 	 * noticing: it is refused for another provider only while it is still the
-	 * key that was in use at the last save.
+	 * key that was in use at the last save. Setup names the service that gets a
+	 * key set on the server; see uses_server_key().
 	 *
-	 * @param string $key_mode Key storage chosen in the form; empty for the saved one.
+	 * @param string $key_mode Key storage chosen in Setup. Without it only the key in use is returned.
 	 */
 	public static function saved_key_for( string $provider, string $base_url, string $key_mode = '' ): string {
-		$connector = '' !== $key_mode ? 'wp_connectors' === $key_mode : self::is_connector_mode();
-		$key       = self::key_in_mode( $connector );
-		if ( '' === $key || Settings::is_saved_endpoint( $provider, $base_url ) ) {
+		$connector = 'wp_connectors' === $key_mode;
+		$saved     = Settings::is_saved_endpoint( $provider, $base_url );
+		$in_use    = self::get_effective_api_key();
+		if ( '' === $key_mode ) {
+			return $saved ? $in_use : '';
+		}
+		if ( $saved && '' !== $in_use && self::is_connector_mode() === $connector ) {
+			return $in_use;
+		}
+
+		$vault = $connector ? '' : Settings::get_api_key();
+		$key   = $connector ? self::get_api_key() : ( '' !== $vault ? $vault : self::get_server_key() );
+		if ( $saved ) {
 			return $key;
 		}
-		$in_vault = ! $connector && '' !== Settings::get_api_key();
 
-		return ! $in_vault && self::external_key_id() !== (string) Settings::get( 'external_key_id', '' ) ? $key : '';
+		$known = '' !== $vault
+			|| self::key_id( $key ) === (string) Settings::get( 'external_key_id', '' )
+			|| ( ! self::is_connector_mode() && $key === $in_use );
+
+		return $known ? '' : $key;
 	}
 
-	/** Recognises the key kept outside the vault without storing it. */
-	public static function external_key_id(): string {
-		$key = self::get_api_key();
+	/** Whether saved_key_for() answers with the key set on the server, which Setup then tells the owner. */
+	public static function uses_server_key( string $provider, string $base_url, string $key_mode ): bool {
+		return self::has_server_key()
+			&& ( 'wp_connectors' === $key_mode || '' === Settings::get_api_key() )
+			&& self::saved_key_for( $provider, $base_url, $key_mode ) === self::get_server_key();
+	}
 
-		return '' === $key ? '' : hash_hmac( 'sha256', $key, wp_salt( 'auth' ) );
+	/**
+	 * Recognises a key kept outside the vault without storing it. It does not depend on the salts of
+	 * WordPress: replacing those would otherwise stop AI on a site that works with the server key.
+	 */
+	public static function key_id( string $key ): string {
+		return '' === $key ? '' : hash_hmac( 'sha256', $key, 'wsaisa_external_key' );
 	}
 
 	/**

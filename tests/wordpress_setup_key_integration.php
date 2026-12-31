@@ -79,3 +79,181 @@ $t->check( Settings::has_api_key(), 'A visitor without the capability removes no
 $html = $render( array( 'wsaisa_remove_key_nonce' => wp_create_nonce( 'wsaisa_remove_key' ) ) );
 $t->check( ! Settings::has_api_key() && false === get_option( SettingsPage::VERIFIED_OPTION, false ) && array() === $t->requests && str_contains( $html, 'sp-alert--ok' ), 'The key and its verification are removed without a connection check' );
 $t->check( 'openai' === Settings::get( 'provider' ) && ! str_contains( $html, 'form="sp-setup-remove-key"' ), 'The other settings stay and the button is gone' );
+
+// ── The key set on the server: used only while it is the one saved in Setup ─
+$anthropic = array( 'provider' => 'anthropic', 'base_url' => 'https://api.anthropic.com/v1', 'model' => 'claude-opus-5', 'key_management' => 'keyvault' );
+$server    = static fn( string $key = '' ) => putenv( 'WSAISA_API_KEY' . ( '' !== $key ? '=' . $key : '' ) );
+$keys      = static fn(): array => array_map( static fn( array $r ): string => str_replace( 'Bearer ', '', (string) ( $r['headers']['Authorization'] ?? $r['headers']['x-api-key'] ?? '' ) ), $t->requests );
+$cases     = static fn( string $html ): string => preg_match( '/data-server-key="([^"]*)"/', $html, $m ) ? $m[1] : 'absent';
+$missing   = static fn(): string => ( new WSAISA\Providers\ProviderManager() )->missing();
+$remove    = static fn(): string => $render( array( 'wsaisa_remove_key_nonce' => wp_create_nonce( 'wsaisa_remove_key' ) ) );
+$connect   = static function ( array $config ) use ( $t, $save ): bool {
+	$answer = $t->rest( 'POST', 'provider/test', $config );
+	$save( $config );
+	return 200 === $answer[0] && $config['provider'] === Settings::get( 'provider' );
+};
+$begin     = static function () use ( $t ): void {
+	foreach ( array( Settings::OPTION, Settings::KEY_OPTION, WpConnectors::WP_OPTION_KEY, SettingsPage::VERIFIED_OPTION ) as $option ) {
+		delete_option( $option );
+	}
+	Settings::update( array() );
+	$t->requests = array();
+};
+$chat      = static function (): void {
+	$manager = new WSAISA\Providers\ProviderManager();
+	if ( $manager->is_configured() ) {
+		$manager->make()->generate_text( 's', 'q' );
+	}
+};
+
+$begin();
+$server( 'sk-deepseek-server' );
+$t->check( 'keyvault:saved keyvault:other wp_connectors:saved wp_connectors:other' === $cases( $render() ) || ! WpConnectors::is_available(), 'Setup says that a new server key will be used, for any service' );
+$t->check( $connect( $deepseek ) && 'environment' === WpConnectors::get_effective_api_key_source() && '' === $missing(), 'A server key is in use after the check and the save' );
+$t->check( str_starts_with( $cases( $render() ), 'keyvault:saved' ) && ! str_contains( $cases( $render() ), 'other' ), 'Setup names it for the saved service only' );
+$t->requests = array();
+$t->check( ! $connect( $openai ) && array() === $t->requests, 'It is not sent to another service' );
+
+$connect( array( 'api_key' => 'sk-openai-vault' ) + $openai );
+$t->check( '' === $cases( $render() ) || ! str_contains( $cases( $render() ), 'keyvault' ), 'With a vault key Setup announces no server key' );
+$html        = $remove();
+$t->requests = array();
+$chat();
+$t->rest( 'POST', 'provider/test' );
+$t->check( array() === $t->requests && 'none' === WpConnectors::get_effective_api_key_source() && 'none' === WpConnectors::get_active_mode() && '' === WpConnectors::get_effective_api_key(), 'After the vault key is removed nothing is sent with the server key' );
+$t->check( 'server_key' === $missing() && str_contains( $html, 'WSAISA_API_KEY is set on your server, but it is not confirmed' ) && str_contains( $cases( $html ), 'keyvault:saved' ), 'Setup says that the server key is not used until it is checked and saved' );
+$t->check( $connect( $openai ) && array( 'sk-deepseek-server' ) === array_values( array_unique( $keys() ) ) && '' === $missing(), 'The owner can still take it into use there' );
+
+// The same key moved from the vault to the server belongs to the saved service.
+$begin();
+$server();
+$connect( array( 'api_key' => 'sk-openai-mine' ) + $openai );
+$server( 'sk-openai-mine' );
+$html        = $remove();
+$t->requests = array();
+$chat();
+$t->check( array() === $t->requests && 'server_key' === $missing(), 'A key moved to the server also waits for the owner' );
+$t->check( ! $connect( $anthropic ) && array() === $t->requests && ! str_contains( $cases( $html ), 'keyvault:other' ), 'It is not sent to another service' );
+$t->check( $connect( $openai ) && '' === $missing(), 'It works again for its own service after a save' );
+
+// A replaced server key.
+$notice = static function (): string {
+	set_current_screen( 'dashboard' );
+	ob_start();
+	do_action( 'admin_notices' );
+	return (string) ob_get_clean();
+};
+$t->check( ! str_contains( $notice(), 'AI features are stopped' ), 'A working site shows no notice' );
+$server( 'sk-replaced' );
+$t->requests = array();
+$chat();
+$t->check( array() === $t->requests && 'server_key' === $missing() && str_contains( $notice(), 'AI features are stopped' ), 'A replaced server key is not used and the Dashboard tells the owner' );
+$t->check( ! str_contains( $save( $openai ), 'data-saved="1"' ) && 'server_key' === $missing(), 'Saving without a new check does not take it into use' );
+$t->check( str_contains( $cases( $render() ), 'keyvault:other' ) && $connect( $deepseek ) && array( 'sk-replaced' ) === array_values( array_unique( $keys() ) ), 'It can be used for a new service, as Setup announces' );
+
+// New salts make the vault unreadable, but the server key is still the one of the last save.
+$t->check( '' === $missing(), 'The replaced key works' );
+$salt = static fn( string $salt ): string => 'new' . $salt;
+add_filter( 'salt', $salt );
+$t->check( '' === $missing(), 'New WordPress salts do not stop a site that works with the server key' );
+remove_filter( 'salt', $salt );
+
+// An unreadable vault key does not bring in the server key.
+$begin();
+$server();
+$connect( array( 'api_key' => 'sk-openai-mine' ) + $openai );
+update_option( Settings::KEY_OPTION, 'unreadable' );
+$server( 'sk-deepseek-server' );
+$t->requests = array();
+$chat();
+$t->check( array() === $t->requests && 'server_key' === $missing(), 'A server key does not replace an unreadable vault key by itself' );
+
+if ( WpConnectors::is_available() ) {
+	$begin();
+	$server();
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-connectors' );
+	Settings::set_api_key( 'sk-left-over' );
+	$connect( $connector + $openai );
+	$server( 'sk-deepseek-server' );
+	$t->requests = array();
+	$chat();
+	$t->check( array( 'sk-connectors' ) === $keys() && 'wordpress_connectors' === WpConnectors::get_effective_api_key_source() && 'wp_connectors' === WpConnectors::get_active_mode(), 'A server key added later does not replace the key of Settings → Connectors' );
+	$t->check( in_array( 'sk-connectors', Settings::configured_secrets(), true ) && in_array( 'sk-deepseek-server', Settings::configured_secrets(), true ), 'The log hides both' );
+	$t->check( ! str_contains( $cases( $render() ), 'wp_connectors:saved' ), 'Setup does not announce it for the saved service' );
+	$t->check( str_contains( $render(), 'Your AI connection does not use this key, so it keeps working.' ), 'The question before removing an unused vault key says that AI keeps working' );
+	$remove();
+	$t->requests = array();
+	$chat();
+	$t->check( ! Settings::has_api_key() && array( 'sk-connectors' ) === $keys() && (int) get_option( SettingsPage::VERIFIED_OPTION, 0 ) > 0, 'That is true' );
+	delete_option( WpConnectors::WP_OPTION_KEY );
+	$t->requests = array();
+	$chat();
+	$t->check( array() === $t->requests && 'server_key' === $missing(), 'Removing the key of Settings → Connectors stops requests too' );
+
+	// WordPress holds the connection, so the server key belongs to nobody yet.
+	$begin();
+	update_option( SettingsPage::VERIFIED_OPTION, time() );
+	Settings::update( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default' ) );
+	$save( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default', 'key_management' => 'keyvault' ), false );
+	$t->check( '' === Settings::get( 'external_key_id' ), 'A save with WordPress AI claims no key' );
+}
+
+// ── Updated sites that work with a key outside the vault ────────────────────
+$update = static function ( array $settings, string $stored = '', int $verified = 1 ) use ( $begin ): void {
+	$begin();
+	update_option( Settings::OPTION, array_diff_key( array_merge( Settings::defaults(), $settings ), array( 'provider_revision' => 1, 'external_key_id' => 1, 'external_key_stopped' => 1, 'key_revision' => 1 ) ) );
+	update_option( WpConnectors::WP_OPTION_KEY, $stored );
+	update_option( SettingsPage::VERIFIED_OPTION, $verified );
+	Settings::migrate_default_provider();
+	Settings::migrate_key_records();
+};
+$server( 'sk-server' );
+foreach ( array( $openai, $deepseek, array( 'key_management' => 'wp_connectors' ) + $openai ) as $config ) {
+	$update( $config );
+	$t->requests = array();
+	$chat();
+	$works = array( 'sk-server' ) === $keys() && '' === $missing();
+	$t->requests = array();
+	$t->check( $works && ! $connect( array( 'key_management' => $config['key_management'] ) + $anthropic ) && array() === $t->requests, 'An updated ' . $config['provider'] . ' site (' . $config['key_management'] . ') keeps working with the server key, which goes to no other service' );
+}
+$server( 'sk-changed' );
+Settings::migrate_key_records();
+$t->check( 'server_key' === $missing(), 'The update records the key once' );
+$update( $openai );
+Settings::set_api_key( 'sk-vault' );
+$settings = array_diff_key( get_option( Settings::OPTION ), array( 'key_revision' => 1, 'external_key_id' => 1 ) );
+update_option( Settings::OPTION, $settings );
+Settings::migrate_key_records();
+$t->check( '' === Settings::get( 'external_key_id' ), 'An updated site with a vault key records no server key' );
+$server();
+$update( $openai );
+Settings::update( array( 'temperature' => 0.3 ) );
+$waits = 0 === get_option( Settings::OPTION )['key_revision'];
+$server( 'sk-web-server-only' );
+Settings::migrate_key_records();
+$t->check( $waits && '' === $missing() && 1 === get_option( Settings::OPTION )['key_revision'], 'An update run by WP-CLI without the variable leaves the record to a request that has it' );
+$server();
+$update( $openai, '', 0 );
+$server( 'sk-later' );
+Settings::migrate_key_records();
+$t->check( 'server_key' === $missing(), 'A site that never worked does not take up a later server key' );
+$server( 'sk-deepseek-server' );
+$update( $openai, '', 0 );
+$t->requests = array();
+$chat();
+$t->check( array() === $t->requests && 'server_key' === $missing(), 'A server key that took over after the vault key was removed in an earlier version stops with the update' );
+$server();
+$update( $openai, 'sk-connectors' );
+$t->requests = array();
+$chat();
+$t->check( array( 'sk-connectors' ) === $keys() && ! $connect( array( 'key_management' => 'wp_connectors' ) + $anthropic ), 'The same for a key borrowed from Settings → Connectors' );
+
+$host = static fn() => get_option( Settings::OPTION )['embedding_key_host'] ?? null;
+$update( array( 'embedding_base_url' => 'https://api.openai.com/v1', 'embeddings_enabled' => true ) + $deepseek );
+Settings::set_embedding_key( 'sk-embedding' );
+update_option( Settings::OPTION, array_diff_key( get_option( Settings::OPTION ), array( 'embedding_key_host' => 1, 'key_revision' => 1 ) ) );
+Settings::migrate_key_records();
+$saved_host = $host();
+$works      = 'sk-embedding' === Settings::get_embedding_key();
+Settings::update( array( 'embedding_base_url' => 'https://api.mistral.ai/v1' ) );
+$t->check( 'api.openai.com' === $saved_host && $works && '' === Settings::get_embedding_key(), 'The update records the host of the embedding key, so it goes to no other host' );

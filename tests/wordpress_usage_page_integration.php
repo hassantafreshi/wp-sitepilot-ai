@@ -87,7 +87,8 @@ try {
 		&& false === strpos( $empty_html, 'Credit Health' )
 		&& false !== strpos( $empty_html, 'Token totals are recorded on this site; check your provider&#039;s dashboard for billing.' )
 		&& false === strpos( $empty_html, 'not available here' )
-		&& false === strpos( $empty_html, 'token cap' ),
+		&& false === strpos( $empty_html, 'token cap' )
+		&& false !== strpos( $empty_html, 'budget between 0 and 1,000,000,000.' ),
 		'Empty unlimited state keeps the exact two-card shell without invented prices or legacy panels'
 	);
 
