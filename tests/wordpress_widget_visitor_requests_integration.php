@@ -455,6 +455,14 @@ try {
 	list( $status, $data ) = $post( 'widget/ask', array( 'question' => 'Is a provider connected?' ) );
 	$check( 503 === $status && 'assistant_unavailable' === ( $data['code'] ?? '' ) && ! $for_owner( $data ), 'A site without a provider does not tell visitors to add an API key' );
 	$check( 404 === $post( 'public/chat', array( 'question' => 'Hello?' ) )[0], 'The unused public chat route is gone' );
+	wp_set_current_user( 1 );
+	$calls   = count( $sent );
+	$refused = array();
+	foreach ( array( 'kb/chat' => 'question', 'kb/answers' => 'question', 'kb/answers/delete' => 'id', 'chat/ask' => 'question', 'chat/create' => 'title' ) as $route => $field ) {
+		$refused[ $route ] = $post( $route, array( $field => array( 'a', 'b' ) ) )[0];
+	}
+	wp_set_current_user( 0 );
+	$check( array( 400 ) === array_values( array_unique( $refused ) ) && count( $sent ) === $calls, 'Admin routes refuse a list where a text belongs instead of asking the provider about "Array": ' . wp_json_encode( $refused ) );
 	$check( array() === $notices, 'No request raised a PHP warning' );
 } catch ( Throwable $error ) {
 	$check( false, 'The visitor request contract completes: ' . $error->getMessage() . ' at ' . basename( $error->getFile() ) . ':' . $error->getLine() );
