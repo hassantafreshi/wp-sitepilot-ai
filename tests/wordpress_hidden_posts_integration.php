@@ -38,11 +38,19 @@ $code     = 200;
 $lost_as  = 0; // What the cover answers at an address that does not exist, when it leaves WordPress that code.
 $instead  = array();
 $opened   = array();
+$fails    = 0; // How many requests for a page to compare with get no useful answer.
+$lost_goes_home = false; // As with a plugin that redirects every unknown address to the front page.
 $words_at = new ReflectionProperty( PageProbe::class, 'words_at' );
 $blocked  = new ReflectionProperty( PageProbe::class, 'unreachable' );
-$site     = static function ( string $url, string $key ) use ( &$cover, &$code, &$lost_as, &$instead, &$opened ): array {
+$site     = static function ( string $url, string $key ) use ( &$cover, &$code, &$lost_as, &$instead, &$opened, &$fails, &$lost_goes_home ): array {
 	$id       = (int) $key;
 	$opened[] = $id;
+	if ( 0 === $id && $fails-- > 0 ) {
+		return array( 'headers' => array( 'X-Wsaisa-Page-Check' => substr( $key, 0, (int) strrpos( $key, '.' ) ) ), 'body' => 'Busy', 'response' => array( 'code' => 503, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+	}
+	if ( $lost_goes_home && 0 === $id && str_contains( $url, 'p=2147483647' ) ) {
+		return array( 'headers' => array( 'X-Wsaisa-Page-Check' => substr( $key, 0, (int) strrpos( $key, '.' ) ), 'location' => home_url( '/' ) ), 'body' => '', 'response' => array( 'code' => 301, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+	}
 	$lost     = 0 === $id && str_contains( $url, 'p=2147483647' );
 	$post     = get_post( $id > 0 ? $id : null );
 	$page     = '' !== $cover ? $cover : '<header>My shop. Menu.</header>' . ( $instead[ $id ] ?? ( $lost ? 'Not found' : ( 0 === $id ? 'Latest news of the shop' : $post->post_content ) ) );
@@ -290,6 +298,31 @@ $one = $indexer->index_single( $club );
 $t->check( $had && 'skipped' === $one['status'] && null === $kb->get_by_post_id( $club ) && 'page' === get_post_meta( $club, PageProbe::HIDDEN_META, true ), 'A post in whose place visitors get the front page loses its entry' );
 unset( $instead[ $club ] );
 $next();
+
+// Under a cover: unknown addresses sent to the front page, a page with nothing but an address, and one request without an answer keep the entries.
+$contact = $make( 'Contact', '<a href="mailto:hello@bikes.example">hello@bikes.example</a>' );
+$indexer->index_single( $contact );
+$indexer->index_single( $about );
+$had   = null !== $kb->get_by_post_id( $contact ) && null !== $kb->get_by_post_id( $about );
+$sent  = '';
+$bad   = '';
+$cover = $pages['plain'][1];
+$code  = 200;
+foreach ( array( 'redirect' => array( true, 0, 0 ), 'code 404' => array( false, 404, 0 ), 'no answer' => array( false, 0, 1 ) ) as $name => list( $lost_goes_home, $lost_as, $failing_now ) ) {
+	foreach ( array( $about, $contact ) as $id ) {
+		$next();
+		$fails = $failing_now;
+		wp_update_post( array( 'ID' => $id, 'post_excerpt' => $name ) ); // phpcs:ignore
+		$one  = $indexer->index_single( $id );
+		$bad .= 'error' === $one['status'] && ( $failing_now || PageProbe::SITE_COVERED === ( $one['code'] ?? '' ) ) && null !== $kb->get_by_post_id( $id ) && '' === get_post_meta( $id, PageProbe::HIDDEN_META, true ) ? '' : " $name $id";
+	}
+}
+$cover          = '';
+$fails          = 0;
+$lost_as        = 0;
+$lost_goes_home = false;
+$next();
+$t->check( $had && '' === $bad && '' === $sent, 'A cover is recognised with redirected unknown addresses, for a page with only an address, and an unanswered comparison decides nothing' . $bad );
 
 // 4) A membership plugin that is off for a while: only the owner's own pass or an edit of the post sends its text.
 $make( 'Tour', 'This tour leads along the river to the old mill and back to our shop.' );

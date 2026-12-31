@@ -1167,9 +1167,13 @@ final class Settings {
 		}
 
 		$settings['key_revision'] = 1;
-		if ( ! WpConnectors::is_connector_mode() && '' !== self::get_api_key() && ! self::uses_wp_ai_client() && '' !== self::saved_provider() ) {
-			$settings['key_owners'] = array( WpConnectors::key_id( self::get_api_key() ) => WpConnectors::service( self::saved_provider(), (string) self::get( 'base_url', '' ) ) );
-		} elseif ( ! in_array( (string) self::get( 'provider', '' ), array( '', \WSAISA\Providers\WordPressAiClientProvider::PRESET ), true ) && ( WpConnectors::is_connector_mode() || '' === self::get_api_key() ) ) {
+		// Not saved_provider(): the presets are translated, and a theme adds its own, only later in the request.
+		$provider = (string) self::get( 'provider', '' );
+		$service  = WpConnectors::service( $provider, (string) self::get( 'base_url', '' ) );
+		$with_key = ! in_array( $provider, array( '', \WSAISA\Providers\WordPressAiClientProvider::PRESET ), true );
+		if ( $with_key && ! WpConnectors::is_connector_mode() && '' !== self::get_api_key() ) {
+			$settings['key_owners'] = array( WpConnectors::key_id( self::get_api_key() ) => $service );
+		} elseif ( $with_key ) {
 			$key    = WpConnectors::is_connector_mode() || WpConnectors::has_server_key() ? WpConnectors::get_api_key() : '';
 			$worked = (int) get_option( 'wsaisa_provider_verified', 0 ) > 0;
 			if ( ! WpConnectors::has_server_key() && $worked && 'cli' === PHP_SAPI ) {
@@ -1179,7 +1183,7 @@ final class Settings {
 				$settings['external_key_id']     = $worked || ! WpConnectors::has_server_key() ? WpConnectors::key_id( $key ) : '';
 				$settings['external_key_server'] = WpConnectors::has_server_key();
 				if ( '' !== $settings['external_key_id'] ) {
-					$settings['key_owners'] = array( $settings['external_key_id'] => WpConnectors::service( self::saved_provider(), (string) self::get( 'base_url', '' ) ) );
+					$settings['key_owners'] = array( $settings['external_key_id'] => $service );
 				}
 			}
 		}

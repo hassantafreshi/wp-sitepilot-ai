@@ -140,10 +140,14 @@ final class WpConnectors {
 	/**
 	 * The key saved in Settings → Connectors, unless a key set on the server was in use at the last save in
 	 * Setup. Once that one is replaced or removed, the saved key may belong to another company, so it waits
-	 * until the owner checks it in Setup.
+	 * until the owner checks it in Setup. So does a key that was confirmed for another service before.
 	 */
 	private static function get_usable_stored_key(): string {
 		$stored = self::get_stored_key();
+		$owner  = self::recorded_service( $stored );
+		if ( '' !== $owner && substr( $owner, (int) strrpos( $owner, '|' ) ) !== self::service( '', (string) Settings::get( 'base_url', '' ) ) ) {
+			return ''; // Confirmed for another address than the saved one.
+		}
 
 		return ! Settings::get( 'external_key_server', false ) || self::key_id( $stored ) === (string) Settings::get( 'external_key_id', '' ) ? $stored : '';
 	}
@@ -332,8 +336,18 @@ final class WpConnectors {
 		return $provider . '|' . strtolower( (string) wp_parse_url( $base_url, PHP_URL_HOST ) );
 	}
 
-	/** The service a key was confirmed for, or an empty string. */
+	/** The service a key was confirmed for, or an empty string. Like Settings::saved_provider(), `custom` when its preset no longer exists. */
 	public static function service_of( string $key ): string {
+		$owner = self::recorded_service( $key );
+		if ( '' === $owner ) {
+			return '';
+		}
+		$provider = (string) strstr( $owner, '|', true );
+
+		return ( isset( Settings::presets()[ $provider ] ) ? $provider : 'custom' ) . strstr( $owner, '|' );
+	}
+
+	private static function recorded_service( string $key ): string {
 		$owners = (array) Settings::get( 'key_owners', array() );
 
 		return '' === $key ? '' : (string) ( $owners[ self::key_id( $key ) ] ?? '' );

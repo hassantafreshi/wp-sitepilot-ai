@@ -37,12 +37,20 @@ final class IntegrationsPage {
 		$store_on      = $woo_available && ! empty( $woo['enabled'] );
 		$all_off       = ! $answer_on && ! $form_on && ! $content_on && ( ! $efb_available || ! $efb_on ) && ( ! $woo_available || ! $store_on );
 
-		$install_efb_url = current_user_can( 'install_plugins' )
+		// Installed but not active: no search among all plugins is needed.
+		$efb_waits = Ui::can_activate( 'Easy Form Builder' );
+		$woo_waits = Ui::can_activate( 'WooCommerce' );
+		/* translators: %s: required plugin name. */
+		$activate  = __( 'Activate %s', 'whitestudio-ai-site-assistant' );
+		$efb_label = $efb_waits ? sprintf( $activate, 'Easy Form Builder' ) : __( 'Install Easy Form Builder', 'whitestudio-ai-site-assistant' );
+		$woo_label = $woo_waits ? sprintf( $activate, 'WooCommerce' ) : __( 'Install WooCommerce', 'whitestudio-ai-site-assistant' );
+
+		$install_efb_url = $efb_waits ? admin_url( 'plugins.php?s=easy+form+builder' ) : ( current_user_can( 'install_plugins' )
 			? admin_url( 'plugin-install.php?s=easy+form+builder&tab=search&type=term' )
-			: admin_url( 'admin.php?page=' . AdminMenu::SLUG_EFB );
-		$install_woo_url = current_user_can( 'install_plugins' )
+			: admin_url( 'admin.php?page=' . AdminMenu::SLUG_EFB ) );
+		$install_woo_url = $woo_waits ? admin_url( 'plugins.php?s=woocommerce' ) : ( current_user_can( 'install_plugins' )
 			? admin_url( 'plugin-install.php?s=woocommerce&tab=search&type=term' )
-			: admin_url( 'admin.php?page=' . AdminMenu::SLUG_WC_DASHBOARD );
+			: admin_url( 'admin.php?page=' . AdminMenu::SLUG_WC_DASHBOARD ) );
 
 		$foundation = array(
 			array(
@@ -107,7 +115,7 @@ final class IntegrationsPage {
 				'enabled'      => $efb_on,
 				'toggle'       => $efb_available,
 				'action'       => $efb_available ? 'dialog' : 'link',
-				'action_label' => $efb_available ? __( 'Configure', 'whitestudio-ai-site-assistant' ) : __( 'Install Easy Form Builder', 'whitestudio-ai-site-assistant' ),
+				'action_label' => $efb_available ? __( 'Configure', 'whitestudio-ai-site-assistant' ) : $efb_label,
 				'action_url'   => $install_efb_url,
 			),
 			array(
@@ -142,7 +150,7 @@ final class IntegrationsPage {
 				'enabled'      => $store_on,
 				'toggle'       => $woo_available,
 				'action'       => 'link',
-				'action_label' => $woo_available ? __( 'Open settings', 'whitestudio-ai-site-assistant' ) : __( 'Install WooCommerce', 'whitestudio-ai-site-assistant' ),
+				'action_label' => $woo_available ? __( 'Open settings', 'whitestudio-ai-site-assistant' ) : $woo_label,
 				'action_url'   => $woo_available
 					? admin_url( 'admin.php?page=' . AdminMenu::SLUG_WC_DASHBOARD . '&tab=capabilities' )
 					: $install_woo_url,

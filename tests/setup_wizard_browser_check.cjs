@@ -118,6 +118,21 @@ function check( ok, name, detail ) {
 		check( ! /WSAISA_API_KEY/.test( await lead( 'keyvault:saved wp_connectors:other' ) ), 'it does not say so for a service that will not get it' );
 		await back();
 
+		// The browser writes an international host name in another way than PHP.
+		const owned = await page.locator( '[data-sp-setup-wizard]' ).evaluate( ( node ) => {
+			const field = document.getElementById( 'sp-base-url' );
+			const before = field.value;
+			node.setAttribute( 'data-vault-key-service', document.getElementById( 'sp-provider' ).value + '|ki.münchen.example' );
+			field.value = 'https://ki.münchen.example/v1';
+			field.dispatchEvent( new Event( 'input' ) );
+			const shown = document.getElementById( 'sp-api-key' ).placeholder;
+			node.setAttribute( 'data-vault-key-service', '' );
+			field.value = before;
+			field.dispatchEvent( new Event( 'input' ) );
+			return [ shown, document.getElementById( 'sp-api-key' ).placeholder ];
+		} );
+		check( /•/.test( owned[ 0 ] ) && ! /•/.test( owned[ 1 ] ), 'a saved key is announced for its own address only, also with letters like ü in it', owned );
+
 		const connector = page.locator( 'input[name="key_management"][value="wp_connectors"]' );
 		if ( await connector.isEnabled() ) {
 			// As on a site that saved this service with a key in the vault.
@@ -149,6 +164,12 @@ function check( ok, name, detail ) {
 				const fix = await text( '[data-sp-setup-fix-text]' );
 				check( wanted.test( fix ) && ( '' === cases ) === ( await page.locator( '[data-sp-setup-actions] a' ).count() === 1 ), 'a refused key names the place of ' + name, fix );
 			}
+			await page.locator( '[data-sp-setup-wizard]' ).evaluate( ( node ) => node.setAttribute( 'data-server-key-service', 'openai|api.openai.com' ) );
+			const elsewhere = await lead( '' );
+			test = { ok: false, code: 'no_api_key', diagnostic: 'no_api_key' };
+			await page.click( '#sp-test' );
+			await page.waitForFunction( () => /another service/.test( document.querySelector( '[data-sp-setup-fix-text]' ).textContent ) );
+			check( /another service/.test( elsewhere ) && await page.locator( '[data-sp-setup-actions] a' ).count() === 0, 'a server key of another service is named as the reason, not Settings → Connectors', elsewhere );
 		}
 	} catch ( error ) {
 		check( false, 'the wizard answers: ' + error.message );

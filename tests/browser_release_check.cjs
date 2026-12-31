@@ -587,9 +587,12 @@ async function answerWidgetHealthy( page ) {
 		'Answer Desk Widget updates the live preview after the persisted accent change'
 	);
 
+	const headText = () => page.locator( '.sp-answer-widget-preview__head' ).evaluate( ( node ) => getComputedStyle( node ).color );
+	const headLive = await headText();
 	await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	check( await root.getAttribute( 'data-sp-widget-color' ) === '#ff455f', 'Answer Desk Widget retains the accent after reload' );
+	check( headLive === await headText() && headLive !== 'rgb(255, 255, 255)', 'The header text of the live preview follows the accent at once, as after a reload (' + headLive + ')' );
 
 	const enabled = page.locator( 'button[data-sp-widget-enabled]' );
 	const hideSave = page.waitForResponse( ( response ) => response.url().includes( '/widget/admin-settings' ) && response.request().method() === 'POST' && response.ok() );

@@ -323,6 +323,11 @@ async function runMain( browser, view, reducedMotionDone ) {
 	await shot( page, `widget-launcher-${ tag }.png` );
 
 	// ── keyboard reaches the launcher, shows a ring and opens it with Enter ──
+	// The theme reset for focused buttons must not take the colours of the plugin's own.
+	const look = () => page.evaluate( () => { const s = getComputedStyle( document.getElementById( 'spw-toggle' ) ); return [ s.backgroundColor, s.color, s.boxShadow ].join( ' ' ); } );
+	await page.mouse.move( 5, 5 );
+	await settle( page );
+	const idleLook = await look();
 	const pageLock = await page.evaluate( () => [ document.documentElement.style.overflow, document.body.style.overflow ] );
 	let reached = false;
 	for ( let i = 0; i < 60 && ! reached; i++ ) {
@@ -332,6 +337,7 @@ async function runMain( browser, view, reducedMotionDone ) {
 	check( reached, `${ tag } Shift+Tab from the page reaches the launcher` );
 	const launcherFocus = await focusState( page );
 	check( launcherFocus.ring, `${ tag } the focused launcher shows a visible ring` );
+	check( idleLook === await look(), `${ tag } the focused launcher keeps its colours (${ idleLook } / ${ await look() })` );
 	await page.keyboard.press( 'Enter' );
 	await page.locator( '#spw-panel.spw-panel--open' ).waitFor();
 	await settle( page );

@@ -119,10 +119,24 @@
 		}
 	}
 
+	// PHP keeps the letters of an international host name; a browser writes it as xn--.
+	function belongsHere( attribute ) {
+		var owner = ( root.getAttribute( attribute ) || '' ).split( '|' );
+		try {
+			return owner.length === 2 && owner[ 0 ] + '|' + new URL( 'https://' + owner[ 1 ] ).hostname === service();
+		} catch ( e ) {
+			return false;
+		}
+	}
+
+	// In Connector mode the key on the server comes first, also where it may not be sent.
+	function serverKeyElsewhere() {
+		return keyMode() === 'wp_connectors' && ! usesWpAi() && !! root.getAttribute( 'data-server-key-service' ) && ! belongsHere( 'data-server-key-service' );
+	}
+
 	// Whether a blank key field means the WSAISA_API_KEY set on the server.
 	function usesServerKey() {
-		var owner = root.getAttribute( 'data-server-key-service' );
-		if ( owner ) { return owner === service() && ( keyMode() === 'wp_connectors' || root.getAttribute( 'data-has-vault-key' ) !== '1' ); }
+		if ( root.getAttribute( 'data-server-key-service' ) ) { return belongsHere( 'data-server-key-service' ) && ( keyMode() === 'wp_connectors' || root.getAttribute( 'data-has-vault-key' ) !== '1' ); }
 		var cases = ( root.getAttribute( 'data-server-key' ) || '' ).split( ' ' );
 		return cases.indexOf( keyMode() + ':' + ( onSavedEndpoint() ? 'saved' : 'other' ) ) !== -1;
 	}
@@ -365,6 +379,8 @@
 			lead.textContent = t( 'wpAiLead', 'Requests go through the AI provider connected in Settings → Connectors. This plugin stores no key in this mode.' );
 		} else if ( lead && serverKey ) {
 			lead.textContent = t( connector ? 'keyLeadServer' : 'keyLeadServerVault', '', { provider: label, host: host() } );
+		} else if ( lead && serverKeyElsewhere() ) {
+			lead.textContent = t( 'keyLeadServerOther', '', { provider: label } );
 		} else if ( lead ) {
 			lead.textContent = connector
 				? t( 'keyLeadConnector', 'The key stays in Settings → Connectors. AI Site Assistant sends it only to {host}.', { host: host() } )
@@ -383,7 +399,7 @@
 			if ( connector ) { input.value = ''; }
 			if ( connector ) {
 				input.placeholder = '';
-			} else if ( service() && root.getAttribute( 'data-vault-key-service' ) === service() ) {
+			} else if ( belongsHere( 'data-vault-key-service' ) ) {
 				input.placeholder = t( 'keySavedPlaceholder', '•••••••• saved — leave blank to keep it' );
 			} else {
 				input.placeholder = entry.keyPrefix ? entry.keyPrefix + '…' : t( 'keyPlaceholder', 'Paste your key' );
@@ -392,7 +408,7 @@
 
 		var hint = one( '[data-sp-setup-key-source]' );
 		if ( hint ) {
-			hint.textContent = wpAi ? ( entry.note || '' ) : connector && ! serverKey ? t( 'connectorKeyHint', 'This choice uses the key saved in Settings → Connectors.' ) : ( entry.note || t( 'keyHint', 'Nothing is saved until the check passes.' ) );
+			hint.textContent = wpAi ? ( entry.note || '' ) : connector && ! serverKey && ! serverKeyElsewhere() ? t( 'connectorKeyHint', 'This choice uses the key saved in Settings → Connectors.' ) : ( entry.note || t( 'keyHint', 'Nothing is saved until the check passes.' ) );
 		}
 
 		var toggle = one( '[data-sp-setup-endpoint-toggle]' );
@@ -520,8 +536,8 @@
 		}[ code ] || [ 'err', 'titleFailed', '', [ { label: t( 'checkAgain', 'Check again' ), run: testProvider } ] ];
 		// In connector mode the key field is disabled; the key is kept on the WordPress Connectors screen.
 		if ( 'wp_connectors' === keyMode() && ( 'no_api_key' === code || 'provider_unauthorized' === code ) ) {
-			copy = usesServerKey()
-				? [ copy[ 0 ], copy[ 1 ], 'fixServerKey', [ { label: t( 'checkAgain', 'Check again' ), run: testProvider } ] ]
+			copy = usesServerKey() || serverKeyElsewhere()
+				? [ copy[ 0 ], copy[ 1 ], serverKeyElsewhere() ? 'keyLeadServerOther' : 'fixServerKey', [ { label: t( 'checkAgain', 'Check again' ), run: testProvider } ] ]
 				: [ copy[ 0 ], copy[ 1 ], 'fixConnectorKey', openConnectors ];
 		}
 

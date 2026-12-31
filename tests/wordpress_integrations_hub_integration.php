@@ -51,6 +51,14 @@ $render_copilot = static function ( string $mode ): string {
 	return $html;
 };
 
+// Installed but not active: the cards lead to the Plugins screen, not to a search among all plugins.
+$inactive = static fn() => array();
+add_filter( 'pre_option_active_plugins', $inactive );
+$waiting = $render_hub();
+remove_filter( 'pre_option_active_plugins', $inactive );
+// The classes stay loaded in this request, so a card may still count its plugin as active; then it offers nothing to install either.
+$check( ! str_contains( $waiting, 'plugin-install.php' ), 'An installed plugin that is not active is not offered for installation' );
+
 $submit_hub = static function ( array $fields ) use ( $render_hub ): string {
 	$_SERVER['REQUEST_METHOD'] = 'POST';
 	$_POST                     = array_merge(

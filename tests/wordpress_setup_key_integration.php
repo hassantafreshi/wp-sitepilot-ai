@@ -284,6 +284,22 @@ if ( WpConnectors::is_available() ) {
 	$t->requests = array();
 	$t->check( $first && $second && $lost && ! $connect( $connected + $deepseek ) && ! $connect( $connected + $anthropic ) && array() === $t->requests && $connect( $connected + $openai ), 'A Connectors key keeps its service while a server key was used for another one' );
 
+	// A new Connectors key that Setup was only saved with, not checked, belongs to nobody yet.
+	$begin();
+	$server();
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-openai-conn' );
+	$first = $connect( $connected + $openai );
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-deepseek-conn' );
+	$save( $connected + $openai );
+	$t->check( $first && $connect( $connected + $deepseek ) && 'sk-deepseek-conn' === WpConnectors::get_effective_api_key(), 'A replaced Connectors key can be used for its own service after a save without a check' );
+
+	// The first key comes back while the second service is in use.
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-openai-conn' );
+	$t->requests = array();
+	$chat();
+	$t->check( array() === $t->requests && 'stored_key' === $missing() && str_contains( $notice(), 'was confirmed for another AI service' ), 'A Connectors key confirmed for another service is not sent in the background, and the owner is told' );
+	$t->check( $connect( $connected + $openai ) && '' === $missing(), 'It works for its own service again' );
+
 	// It never uses a key of this plugin either, so there is none to take into use.
 	$begin();
 	$server();
@@ -393,3 +409,24 @@ $t->check( $works && array( false, false ) === $quiet && array( true, true ) ===
 $connect( array( 'api_key' => 'sk-vault' ) + $openai );
 $remove();
 $t->check( array( false, false ) === $told(), 'They do not after the owner removed the vault key' );
+
+// The update runs before the theme adds its services and before translations may load.
+$begin();
+$server();
+$own_service = static fn( array $presets ): array => $presets + array( 'gw1' => array( 'label' => 'Gateway', 'baseUrl' => 'https://gw1.example.com/v1', 'model' => 'm' ) );
+$gateway     = array( 'provider' => 'gw1', 'base_url' => 'https://gw1.example.com/v1', 'model' => 'm' );
+update_option( Settings::OPTION, array_diff_key( array_merge( Settings::defaults(), $gateway ), array( 'key_revision' => 1 ) ) );
+Settings::set_api_key( 'sk-gw1' );
+$read  = 0;
+$count = static function ( array $presets ) use ( &$read ): array {
+	++$read;
+	return $presets;
+};
+add_filter( 'wsaisa_provider_presets', $count );
+Settings::migrate_key_records();
+remove_filter( 'wsaisa_provider_presets', $count );
+add_filter( 'wsaisa_provider_presets', $own_service );
+$with = WpConnectors::saved_key_for( 'gw1', 'https://gw1.example.com/v1', 'keyvault' );
+remove_filter( 'wsaisa_provider_presets', $own_service );
+$without = WpConnectors::saved_key_for( 'custom', 'https://gw1.example.com/v1', 'keyvault' );
+$t->check( 0 === $read && 'sk-gw1' === $with && 'sk-gw1' === $without && '' === WpConnectors::saved_key_for( 'custom', 'https://other.example.com/v1', 'keyvault' ), 'The key of a service added by the theme keeps it after the update, also once the theme is gone' );

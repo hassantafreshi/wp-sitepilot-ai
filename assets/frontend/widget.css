@@ -114,6 +114,9 @@
 	transition: transform .2s ease, box-shadow .2s ease;
 }
 
+/* The reset above is stronger than .spw-toggle alone; the chat returns the focus here when it closes. */
+.spw-root:not(#_) .spw-toggle:focus,
+.spw-root:not(#_) .spw-toggle:active { background: var(--spw-float); color: var(--spw-bubble-text, #fff); box-shadow: 0 14px 34px rgba(32, 42, 141, .42); }
 .spw-root:not(#_) .spw-toggle:hover { background: var(--spw-float); color: var(--spw-bubble-text, #fff); transform: translateY(-2px); box-shadow: 0 18px 38px rgba(32, 42, 141, .5); }
 .spw-root:not(#_) .spw-toggle:focus-visible { outline: 3px solid var(--spw-float); outline-offset: 4px; }
 .spw-root .spw-toggle__ico { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
@@ -346,6 +349,8 @@
 /* ── Jump to latest ───────────────────────────────────── */
 
 .spw-root:not(#_) .spw-jump { position: absolute; inset-block-end: 14px; inset-inline-end: 14px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--spw-border); background: var(--spw-bg); color: var(--spw-text); box-shadow: 0 6px 16px -6px rgba(16, 24, 40, .3); display: flex; align-items: center; justify-content: center; }
+.spw-root:not(#_) .spw-jump:focus,
+.spw-root:not(#_) .spw-jump:active { border: 1px solid var(--spw-border); background: var(--spw-bg); color: var(--spw-text); }
 .spw-root:not(#_) .spw-jump:hover { border: 1px solid var(--spw-accent); background: var(--spw-bg); color: var(--spw-accent); }
 .spw-root .spw-jump svg { width: 16px; height: 16px; }
 
@@ -551,6 +556,7 @@
 .spw-root .spw-panel--full .spw-header__title { font-size: 16px; font-weight: 800; }
 .spw-root .spw-panel--full .spw-header__sub { font-size: 12px; }
 .spw-root:not(#_) .spw-panel--full .spw-hbtn { width: 38px; height: 38px; background: rgba(255, 255, 255, .14); }
+.spw-root:not(#_) .spw-panel--full .spw-hbtn.spw-mic--recording { background: #ff455f; color: #fff; }
 .spw-root:not(#_) .spw-panel--full .spw-hbtn--voice { width: auto; padding: 0 14px; }
 .spw-root .spw-panel--full .spw-hbtn--voice .spw-hbtn__label { display: inline; }
 .spw-root:not(#_) .spw-panel--full .spw-hbtn--close { display: none; }

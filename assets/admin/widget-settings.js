@@ -171,6 +171,8 @@
 		stage.style.setProperty( '--wc-head-text', readable( [ palette.head_from, palette.head_to ], onColor ) );
 		stage.style.setProperty( '--wc-send-text', readable( palette.send, onColor, 3 ) );
 		stage.style.setProperty( '--wc-bubble-text', readable( palette.bubble, onColor, 3 ) );
+		stage.style.setProperty( '--wc-greeting', readable( palette.msgs, [ palette.ai_text ] ) );
+		stage.style.setProperty( '--wc-welcome-icon', readable( '#ffffff', [ palette.head_from, '#1f2937' ] ) );
 		stage.style.setProperty( '--wc-handoff-text', readable( palette.msgs, [ palette.handoff, '#e5e7eb' ], 3 ) );
 	}
 

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-31T19:43:56+00:00\n"
+"POT-Creation-Date: 2026-12-31T20:31:37+00:00\n"
 "Project-Id-Version: WhiteStudio AI Site Assistant 0.0.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/whitestudio-ai-site-assistant\n"
 "X-Domain: whitestudio-ai-site-assistant\n"
@@ -88,8 +88,8 @@ msgstr ""
 #: includes/Admin/CopilotPage.php:421
 #: includes/Admin/HistoryPage.php:50
 #: includes/Admin/HomePage.php:376
-#: includes/Admin/IntegrationsPage.php:116
-#: includes/Admin/IntegrationsPage.php:334
+#: includes/Admin/IntegrationsPage.php:124
+#: includes/Admin/IntegrationsPage.php:342
 #: includes/Admin/SettingsPage.php:1104
 msgid "Content Studio"
 msgstr ""
@@ -98,7 +98,7 @@ msgstr ""
 #: includes/Activity/ActivityTimeline.php:149
 #: includes/Admin/AdminMenu.php:78
 #: includes/Admin/HomePage.php:355
-#: includes/Admin/IntegrationsPage.php:132
+#: includes/Admin/IntegrationsPage.php:140
 #: includes/Admin/SettingsPage.php:1072
 #: includes/Admin/StoreCopilotPage.php:69
 msgid "Store Assistant"
@@ -116,8 +116,8 @@ msgstr ""
 #: includes/Activity/ActivityTimeline.php:152
 #: includes/Admin/AdminMenu.php:69
 #: includes/Admin/HomePage.php:341
-#: includes/Admin/IntegrationsPage.php:51
-#: includes/Admin/IntegrationsPage.php:292
+#: includes/Admin/IntegrationsPage.php:59
+#: includes/Admin/IntegrationsPage.php:300
 #: includes/Admin/KnowledgeBasePage.php:98
 #: includes/Admin/SettingsPage.php:1046
 msgid "Site Knowledge"
@@ -133,8 +133,8 @@ msgstr ""
 #: includes/Admin/AnswerDeskWidgetPage.php:55
 #: includes/Admin/HandoffInboxPage.php:36
 #: includes/Admin/HomePage.php:348
-#: includes/Admin/IntegrationsPage.php:67
-#: includes/Admin/IntegrationsPage.php:302
+#: includes/Admin/IntegrationsPage.php:75
+#: includes/Admin/IntegrationsPage.php:310
 #: includes/Admin/SettingsPage.php:1059
 #: includes/Frontend/ChatWidgetSettings.php:93
 msgid "Answer Desk"
@@ -142,8 +142,8 @@ msgstr ""
 
 #: includes/Activity/ActivityTimeline.php:160
 #: includes/Admin/HomePage.php:369
-#: includes/Admin/IntegrationsPage.php:97
-#: includes/Admin/IntegrationsPage.php:324
+#: includes/Admin/IntegrationsPage.php:105
+#: includes/Admin/IntegrationsPage.php:332
 #: includes/Admin/SettingsPage.php:1092
 msgid "Easy Form Builder Assistant"
 msgstr ""
@@ -152,8 +152,8 @@ msgstr ""
 #: includes/Admin/AdminMenu.php:85
 #: includes/Admin/CopilotPage.php:104
 #: includes/Admin/HomePage.php:362
-#: includes/Admin/IntegrationsPage.php:83
-#: includes/Admin/IntegrationsPage.php:312
+#: includes/Admin/IntegrationsPage.php:91
+#: includes/Admin/IntegrationsPage.php:320
 #: includes/Admin/SettingsPage.php:1084
 msgid "Form Studio"
 msgstr ""
@@ -191,7 +191,7 @@ msgid "Setup & Connection"
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:68
-#: includes/Admin/IntegrationsPage.php:157
+#: includes/Admin/IntegrationsPage.php:165
 #: includes/Admin/SettingsPage.php:543
 msgid "Integrations"
 msgstr ""
@@ -291,7 +291,7 @@ msgstr ""
 #: includes/Admin/AdminMenu.php:388
 #: includes/Admin/ChatPage.php:284
 #: includes/Admin/CopilotPage.php:534
-#: includes/Admin/SettingsPage.php:1339
+#: includes/Admin/SettingsPage.php:1341
 #: includes/Admin/StoreCopilotPage.php:109
 #: includes/Efb/EfbBuilderButton.php:89
 msgid "Network error. Please try again."
@@ -403,7 +403,7 @@ msgstr ""
 #: includes/Admin/AdminMenu.php:412
 #: includes/Admin/HandoffInboxPage.php:194
 #: includes/Admin/HandoffInboxPage.php:216
-#: includes/Admin/IntegrationsPage.php:393
+#: includes/Admin/IntegrationsPage.php:401
 #: includes/Efb/EfbBuilderButton.php:203
 msgid "Close"
 msgstr ""
@@ -482,13 +482,13 @@ msgstr ""
 #: includes/Admin/HomePage.php:363
 #: includes/Admin/HomePage.php:370
 #: includes/Admin/HomePage.php:377
-#: includes/Admin/IntegrationsPage.php:69
-#: includes/Admin/IntegrationsPage.php:85
-#: includes/Admin/IntegrationsPage.php:102
-#: includes/Admin/IntegrationsPage.php:118
-#: includes/Admin/IntegrationsPage.php:137
+#: includes/Admin/IntegrationsPage.php:77
+#: includes/Admin/IntegrationsPage.php:93
+#: includes/Admin/IntegrationsPage.php:110
+#: includes/Admin/IntegrationsPage.php:126
+#: includes/Admin/IntegrationsPage.php:145
 #: includes/Admin/SettingsPage.php:1130
-#: includes/Admin/SettingsPage.php:1342
+#: includes/Admin/SettingsPage.php:1344
 msgid "On"
 msgstr ""
 
@@ -579,7 +579,7 @@ msgid "Choose a key-storage option to continue."
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:457
-#: includes/Admin/SettingsPage.php:1494
+#: includes/Admin/SettingsPage.php:1496
 msgid "Choose an AI service to continue."
 msgstr ""
 
@@ -600,12 +600,12 @@ msgid "Run a short connection test before continuing."
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:462
-#: includes/Admin/SettingsPage.php:1287
+#: includes/Admin/SettingsPage.php:1289
 msgid "Add an API key"
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:463
-#: includes/Admin/SettingsPage.php:1288
+#: includes/Admin/SettingsPage.php:1290
 msgid "That key was rejected"
 msgstr ""
 
@@ -618,17 +618,17 @@ msgid "Provider is rate limiting"
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:466
-#: includes/Admin/SettingsPage.php:1291
+#: includes/Admin/SettingsPage.php:1293
 msgid "Your server could not reach the provider"
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:467
-#: includes/Admin/SettingsPage.php:1292
+#: includes/Admin/SettingsPage.php:1294
 msgid "Wrong endpoint or model"
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:468
-#: includes/Admin/SettingsPage.php:1293
+#: includes/Admin/SettingsPage.php:1295
 msgid "Connection details are incomplete"
 msgstr ""
 
@@ -637,7 +637,7 @@ msgid "The key works, but no models came back. Type a model name or enable model
 msgstr ""
 
 #: includes/Admin/AdminMenu.php:470
-#: includes/Admin/SettingsPage.php:1333
+#: includes/Admin/SettingsPage.php:1335
 msgid "This provider does not publish a model list. Type its model name above."
 msgstr ""
 
@@ -1030,14 +1030,14 @@ msgstr ""
 #: includes/Admin/HomePage.php:363
 #: includes/Admin/HomePage.php:370
 #: includes/Admin/HomePage.php:377
-#: includes/Admin/IntegrationsPage.php:69
-#: includes/Admin/IntegrationsPage.php:85
-#: includes/Admin/IntegrationsPage.php:102
-#: includes/Admin/IntegrationsPage.php:118
-#: includes/Admin/IntegrationsPage.php:137
+#: includes/Admin/IntegrationsPage.php:77
+#: includes/Admin/IntegrationsPage.php:93
+#: includes/Admin/IntegrationsPage.php:110
+#: includes/Admin/IntegrationsPage.php:126
+#: includes/Admin/IntegrationsPage.php:145
 #: includes/Admin/SettingsPage.php:911
 #: includes/Admin/SettingsPage.php:1130
-#: includes/Admin/SettingsPage.php:1343
+#: includes/Admin/SettingsPage.php:1345
 msgid "Off"
 msgstr ""
 
@@ -1075,7 +1075,7 @@ msgstr ""
 #: includes/Admin/CopilotPage.php:80
 #: includes/Admin/CopilotPage.php:284
 #: includes/Admin/SettingsPage.php:776
-#: includes/Admin/SettingsPage.php:1275
+#: includes/Admin/SettingsPage.php:1277
 msgid "Check connection"
 msgstr ""
 
@@ -1807,7 +1807,7 @@ msgstr ""
 
 #: includes/Admin/CopilotPage.php:140
 #: includes/Admin/EasyFormBuilderPage.php:119
-#: includes/Admin/IntegrationsPage.php:110
+#: includes/Admin/IntegrationsPage.php:45
 msgid "Install Easy Form Builder"
 msgstr ""
 
@@ -2958,7 +2958,7 @@ msgid "Choose an AI provider first."
 msgstr ""
 
 #: includes/Admin/HealthDiagnostics.php:368
-#: includes/Core/WpConnectors.php:364
+#: includes/Core/WpConnectors.php:378
 msgid "Managed by WordPress in Settings → Connectors. This plugin needs no key of its own."
 msgstr ""
 
@@ -3308,7 +3308,7 @@ msgid "Review it"
 msgstr ""
 
 #: includes/Admin/HomePage.php:342
-#: includes/Admin/IntegrationsPage.php:53
+#: includes/Admin/IntegrationsPage.php:61
 #: includes/Admin/SettingsPage.php:1125
 msgid "Always on"
 msgstr ""
@@ -3317,227 +3317,234 @@ msgstr ""
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:52
+#. translators: %s: required plugin name.
+#: includes/Admin/IntegrationsPage.php:44
+#: includes/Admin/SettingsPage.php:1165
+#, php-format
+msgid "Activate %s"
+msgstr ""
+
+#: includes/Admin/IntegrationsPage.php:46
+msgid "Install WooCommerce"
+msgstr ""
+
+#: includes/Admin/IntegrationsPage.php:60
 #: includes/Admin/SettingsPage.php:1048
 msgid "Keeps answers grounded in your published site content and its cited sources."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:60
-#: includes/Admin/IntegrationsPage.php:76
-#: includes/Admin/IntegrationsPage.php:92
-#: includes/Admin/IntegrationsPage.php:110
-#: includes/Admin/IntegrationsPage.php:125
+#: includes/Admin/IntegrationsPage.php:68
+#: includes/Admin/IntegrationsPage.php:84
+#: includes/Admin/IntegrationsPage.php:100
+#: includes/Admin/IntegrationsPage.php:118
+#: includes/Admin/IntegrationsPage.php:133
 msgid "Configure"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:68
+#: includes/Admin/IntegrationsPage.php:76
 #: includes/Admin/SettingsPage.php:1061
 msgid "Lets visitors ask grounded questions through the read-only public assistant."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:84
+#: includes/Admin/IntegrationsPage.php:92
 #: includes/Admin/SettingsPage.php:1086
 msgid "Creates reviewable native forms with email-only delivery and server-side validation."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:99
+#: includes/Admin/IntegrationsPage.php:107
 #: includes/Admin/SettingsPage.php:1095
 msgid "Adds an approved AI helper to a compatible Easy Form Builder editor."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:100
+#: includes/Admin/IntegrationsPage.php:108
 #: includes/Admin/SettingsPage.php:1096
 msgid "A compatible Easy Form Builder installation is required before this helper can run."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:103
+#: includes/Admin/IntegrationsPage.php:111
 msgid "Needs Easy Form Builder"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:117
+#: includes/Admin/IntegrationsPage.php:125
 #: includes/Admin/SettingsPage.php:1106
 msgid "Creates reviewable WordPress page and post drafts; publishing always stays with you."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:134
+#: includes/Admin/IntegrationsPage.php:142
 #: includes/Admin/SettingsPage.php:1075
 msgid "Creates reviewed simple-product drafts and shows store insights and recent orders."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:135
+#: includes/Admin/IntegrationsPage.php:143
 #: includes/Admin/SettingsPage.php:1076
 msgid "WooCommerce must be installed and active before Store Assistant can be used."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:138
+#: includes/Admin/IntegrationsPage.php:146
 msgid "Needs WooCommerce"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:145
+#: includes/Admin/IntegrationsPage.php:153
 msgid "Open settings"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:145
-msgid "Install WooCommerce"
-msgstr ""
-
-#: includes/Admin/IntegrationsPage.php:158
+#: includes/Admin/IntegrationsPage.php:166
 msgid "Each one is a job AI Site Assistant can do. Turn on only what you need."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:164
+#: includes/Admin/IntegrationsPage.php:172
 msgid "Integration settings saved."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:172
+#: includes/Admin/IntegrationsPage.php:180
 msgid "Foundation"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:173
+#: includes/Admin/IntegrationsPage.php:181
 msgid "Talking to visitors"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:174
+#: includes/Admin/IntegrationsPage.php:182
 msgid "Making things"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:175
+#: includes/Admin/IntegrationsPage.php:183
 msgid "Your store"
 msgstr ""
 
 #. translators: %s: integration name.
-#: includes/Admin/IntegrationsPage.php:245
+#: includes/Admin/IntegrationsPage.php:253
 #, php-format
 msgid "Turn %s off"
 msgstr ""
 
 #. translators: %s: integration name.
-#: includes/Admin/IntegrationsPage.php:250
+#: includes/Admin/IntegrationsPage.php:258
 #, php-format
 msgid "Turn %s on"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:271
+#: includes/Admin/IntegrationsPage.php:279
 msgid "Everything is switched off"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:272
+#: includes/Admin/IntegrationsPage.php:280
 msgid "Turn on the public assistant or one of the creation tools when you are ready to use it."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:279
+#: includes/Admin/IntegrationsPage.php:287
 msgid "Turn on Answer Desk"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:292
+#: includes/Admin/IntegrationsPage.php:300
 msgid "The core knowledge layer stays available. These controls only change how new content is indexed."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:295
+#: includes/Admin/IntegrationsPage.php:303
 msgid "Automatically index new published content"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:295
+#: includes/Admin/IntegrationsPage.php:303
 msgid "Schedules safe indexing only after a post is published."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:296
+#: includes/Admin/IntegrationsPage.php:304
 msgid "Content scope"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:296
+#: includes/Admin/IntegrationsPage.php:304
 msgid "Only published content is indexed."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:302
+#: includes/Admin/IntegrationsPage.php:310
 msgid "Control the read-only public assistant separately from its visual widget settings."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:305
+#: includes/Admin/IntegrationsPage.php:313
 msgid "Enable the public assistant"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:305
+#: includes/Admin/IntegrationsPage.php:313
 msgid "Allows visitors to ask grounded questions; it never edits site content."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:306
+#: includes/Admin/IntegrationsPage.php:314
 msgid "Customize the visitor widget"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:312
+#: includes/Admin/IntegrationsPage.php:320
 msgid "The form workflow creates proposals for review and keeps visitor submissions out of WordPress."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:315
+#: includes/Admin/IntegrationsPage.php:323
 msgid "Enable Form Studio"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:315
+#: includes/Admin/IntegrationsPage.php:323
 msgid "Makes the native-form planning and execution endpoints available to administrators."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:316
+#: includes/Admin/IntegrationsPage.php:324
 msgid "Submissions"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:316
+#: includes/Admin/IntegrationsPage.php:324
 msgid "Submissions are emailed to you; personal data is not stored in WordPress."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:317
+#: includes/Admin/IntegrationsPage.php:325
 msgid "Validation"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:317
+#: includes/Admin/IntegrationsPage.php:325
 msgid "Every submission is validated on the server."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:324
+#: includes/Admin/IntegrationsPage.php:332
 msgid "The helper appears only in a compatible Easy Form Builder editor."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:327
+#: includes/Admin/IntegrationsPage.php:335
 msgid "Enable Easy Form Builder Assistant"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:327
+#: includes/Admin/IntegrationsPage.php:335
 msgid "Allows the approved helper panel and its protected administrator routes."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:334
+#: includes/Admin/IntegrationsPage.php:342
 msgid "Keep the reviewed draft workflow available only when you need it."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:337
+#: includes/Admin/IntegrationsPage.php:345
 msgid "Enable Content Studio"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:337
+#: includes/Admin/IntegrationsPage.php:345
 msgid "Makes content planning and approved draft creation available to administrators."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:338
+#: includes/Admin/IntegrationsPage.php:346
 msgid "Publishing"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:338
+#: includes/Admin/IntegrationsPage.php:346
 msgid "Approved drafts are saved in WordPress for you to publish."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:339
+#: includes/Admin/IntegrationsPage.php:347
 msgid "Source"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:339
+#: includes/Admin/IntegrationsPage.php:347
 msgid "Drafts are written from your reviewed brief."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:353
+#: includes/Admin/IntegrationsPage.php:361
 msgid "Close dialog"
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:394
+#: includes/Admin/IntegrationsPage.php:402
 #: includes/Admin/SettingsPage.php:1241
 msgid "Done"
 msgstr ""
@@ -4502,8 +4509,8 @@ msgid "Managed by AI Site Assistant"
 msgstr ""
 
 #: includes/Admin/SettingsPage.php:631
-#: includes/Admin/SettingsPage.php:1328
-#: includes/Admin/SettingsPage.php:1350
+#: includes/Admin/SettingsPage.php:1330
+#: includes/Admin/SettingsPage.php:1352
 msgid "Recommended"
 msgstr ""
 
@@ -4554,7 +4561,7 @@ msgid "Save the provider key in Settings → Connectors first, then come back an
 msgstr ""
 
 #: includes/Admin/SettingsPage.php:689
-#: includes/Admin/SettingsPage.php:1319
+#: includes/Admin/SettingsPage.php:1321
 msgid "Open Connectors"
 msgstr ""
 
@@ -4609,7 +4616,7 @@ msgid "(opens in a new tab)"
 msgstr ""
 
 #: includes/Admin/SettingsPage.php:779
-#: includes/Admin/SettingsPage.php:1271
+#: includes/Admin/SettingsPage.php:1273
 msgid "Nothing is saved until the check passes."
 msgstr ""
 
@@ -4626,7 +4633,7 @@ msgid "Paste the base URL only, up to /v1 — not the full path and not a traili
 msgstr ""
 
 #: includes/Admin/SettingsPage.php:790
-#: includes/Admin/SettingsPage.php:1340
+#: includes/Admin/SettingsPage.php:1342
 msgid "Change the endpoint"
 msgstr ""
 
@@ -4791,12 +4798,6 @@ msgid "%s is not active on this site"
 msgstr ""
 
 #. translators: %s: required plugin name.
-#: includes/Admin/SettingsPage.php:1165
-#, php-format
-msgid "Activate %s"
-msgstr ""
-
-#. translators: %s: required plugin name.
 #: includes/Admin/SettingsPage.php:1172
 #, php-format
 msgid "Install %s"
@@ -4911,284 +4912,289 @@ msgstr ""
 msgid "Leave the field empty to use the WSAISA_API_KEY set on your server. It is then sent to {provider} at {host}. A key you paste here is stored encrypted on this site and used instead."
 msgstr ""
 
-#. translators: 1: {provider} AI service name, 2: {host} provider API host name.
+#. translators: {provider}: AI service name; keep it as it is.
 #: includes/Admin/SettingsPage.php:1269
+msgid "The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a {provider} key, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY."
+msgstr ""
+
+#. translators: 1: {provider} AI service name, 2: {host} provider API host name.
+#: includes/Admin/SettingsPage.php:1271
 msgid "The WSAISA_API_KEY set on your server is used, not a key from Settings → Connectors. It is sent to {provider} at {host}."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1270
+#: includes/Admin/SettingsPage.php:1272
 msgid "your endpoint"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1272
+#: includes/Admin/SettingsPage.php:1274
 msgid "•••••••• saved — leave blank to keep it"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1273
+#: includes/Admin/SettingsPage.php:1275
 msgid "Paste your key"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1274
+#: includes/Admin/SettingsPage.php:1276
 msgid "This choice uses the key saved in Settings → Connectors."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1276
+#: includes/Admin/SettingsPage.php:1278
 msgid "Checking"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1277
+#: includes/Admin/SettingsPage.php:1279
 msgid "Check again"
 msgstr ""
 
 #. translators: {label}: name of the check that failed.
-#: includes/Admin/SettingsPage.php:1279
+#: includes/Admin/SettingsPage.php:1281
 msgid "{label} — failed"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1280
+#: includes/Admin/SettingsPage.php:1282
 msgid "Checking your key…"
 msgstr ""
 
 #. translators: {host}: provider API host name.
-#: includes/Admin/SettingsPage.php:1282
+#: includes/Admin/SettingsPage.php:1284
 msgid "A short test request is on its way to {host}."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1283
+#: includes/Admin/SettingsPage.php:1285
 msgid "Connected"
 msgstr ""
 
 #. translators: {count}: number of models the key can use.
-#: includes/Admin/SettingsPage.php:1285
+#: includes/Admin/SettingsPage.php:1287
 msgid "Your key works and {count} models are available on this account."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1286
+#: includes/Admin/SettingsPage.php:1288
 msgid "Your key works. This provider does not publish a model list, so type the model you want below."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1289
+#: includes/Admin/SettingsPage.php:1291
 msgid "The key is valid, the account is empty"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1290
+#: includes/Admin/SettingsPage.php:1292
 msgid "Too many requests right now"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1294
+#: includes/Admin/SettingsPage.php:1296
 msgid "The key works, but no models came back"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1295
+#: includes/Admin/SettingsPage.php:1297
 msgid "The check did not pass"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1296
+#: includes/Admin/SettingsPage.php:1298
 msgid "Paste the key from your provider dashboard, then check again."
 msgstr ""
 
 #. translators: 1: {provider} AI service name, 2: {prefix} documented key prefix.
-#: includes/Admin/SettingsPage.php:1298
+#: includes/Admin/SettingsPage.php:1300
 msgid "Keys for {provider} start with {prefix}. Copy the whole line, including that prefix, and make sure no space slipped in at the end."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1299
+#: includes/Admin/SettingsPage.php:1301
 msgid "Correct the WSAISA_API_KEY in wp-config.php or in the environment of your server, then check again. Settings → Connectors cannot change it."
 msgstr ""
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1301
+#: includes/Admin/SettingsPage.php:1303
 msgid "Save or correct the {provider} key in Settings → Connectors, then check again."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1302
+#: includes/Admin/SettingsPage.php:1304
 msgid "Copy the key again from the provider dashboard — a trailing space is the usual cause."
 msgstr ""
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1304
+#: includes/Admin/SettingsPage.php:1306
 msgid "Add credit in your {provider} billing page, then check again. Nothing is wrong with your setup."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1305
+#: includes/Admin/SettingsPage.php:1307
 msgid "Wait a moment and check again. Your provider limits how many requests an account can send at once."
 msgstr ""
 
 #. translators: {host}: provider API host name.
-#: includes/Admin/SettingsPage.php:1307
+#: includes/Admin/SettingsPage.php:1309
 msgid "Usually a host firewall or WP_HTTP_BLOCK_EXTERNAL in wp-config.php. Ask your host to allow outbound HTTPS to {host}, or add it to WP_ACCESSIBLE_HOSTS."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1308
+#: includes/Admin/SettingsPage.php:1310
 msgid "Paste the base URL only, up to /v1 — not the full path and not a trailing slash. If the endpoint is right, pick a model this account can use."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1309
+#: includes/Admin/SettingsPage.php:1311
 msgid "Add the base URL and a model name, then check again."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1310
+#: includes/Admin/SettingsPage.php:1312
 msgid "Enable at least one chat model for this project in your provider dashboard, or type the model name by hand."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1311
+#: includes/Admin/SettingsPage.php:1313
 msgid "Paste it again"
 msgstr ""
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1313
+#: includes/Admin/SettingsPage.php:1315
 msgid "Open {provider} keys"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1314
+#: includes/Admin/SettingsPage.php:1316
 msgid "Pick another service"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1315
+#: includes/Admin/SettingsPage.php:1317
 msgid "Retry"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1316
+#: includes/Admin/SettingsPage.php:1318
 msgid "Run the full network test"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1317
+#: includes/Admin/SettingsPage.php:1319
 msgid "Edit the endpoint"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1318
+#: includes/Admin/SettingsPage.php:1320
 msgid "Type a model name"
 msgstr ""
 
 #. translators: {count}: number of models.
-#: includes/Admin/SettingsPage.php:1323
+#: includes/Admin/SettingsPage.php:1325
 msgid "{count} models available — we picked the one that fits a WordPress site"
 msgstr ""
 
 #. translators: {count}: number of models.
-#: includes/Admin/SettingsPage.php:1325
+#: includes/Admin/SettingsPage.php:1327
 msgid "{count} models available. Choose one below."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1326
+#: includes/Admin/SettingsPage.php:1328
 msgid "Models this service is known to offer. Refresh to read your account’s own list."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1327
+#: includes/Admin/SettingsPage.php:1329
 msgid "This service has no fixed list. Type the model or deployment name below."
 msgstr ""
 
 #. translators: {count}: number of models.
-#: includes/Admin/SettingsPage.php:1330
+#: includes/Admin/SettingsPage.php:1332
 msgid "Show all {count} models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1331
+#: includes/Admin/SettingsPage.php:1333
 msgid "Show fewer models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1332
+#: includes/Admin/SettingsPage.php:1334
 msgid "You picked a different model. Check the connection again to confirm this account can use it."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1334
+#: includes/Admin/SettingsPage.php:1336
 msgid "Low: the same question gets almost the same answer. Best for support replies."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1335
+#: includes/Admin/SettingsPage.php:1337
 msgid "Balanced: reliable for support, still varied enough for writing."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1336
+#: includes/Admin/SettingsPage.php:1338
 msgid "High: more inventive wording, and more likely to wander off."
 msgstr ""
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1338
+#: includes/Admin/SettingsPage.php:1340
 msgid "{provider} has no embeddings endpoint. Add a separate embedding key in advanced settings, or leave semantic search off and AI Site Assistant matches on keywords."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1341
+#: includes/Admin/SettingsPage.php:1343
 msgid "Hide the endpoint"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1353
+#: includes/Admin/SettingsPage.php:1355
 msgid "One key, many models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1370
+#: includes/Admin/SettingsPage.php:1372
 msgid "No key stored by this plugin"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1371
+#: includes/Admin/SettingsPage.php:1373
 msgid "Most widely supported"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1372
+#: includes/Admin/SettingsPage.php:1374
 msgid "Claude models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1373
+#: includes/Admin/SettingsPage.php:1375
 msgid "Google Gemini models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1374
+#: includes/Admin/SettingsPage.php:1376
 msgid "Reasoning focused"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1375
+#: includes/Admin/SettingsPage.php:1377
 msgid "Alibaba Cloud models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1376
+#: includes/Admin/SettingsPage.php:1378
 msgid "EU-hosted"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1377
+#: includes/Admin/SettingsPage.php:1379
 msgid "Fast inference"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1378
+#: includes/Admin/SettingsPage.php:1380
 msgid "One key, every vendor"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1379
+#: includes/Admin/SettingsPage.php:1381
 msgid "Answers from live web"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1380
+#: includes/Admin/SettingsPage.php:1382
 msgid "Your own Azure deployments"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1381
+#: includes/Admin/SettingsPage.php:1383
 msgid "1000+ models, one key"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1382
+#: includes/Admin/SettingsPage.php:1384
 msgid "Open-weight models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1383
+#: includes/Admin/SettingsPage.php:1385
 msgid "Multi-vendor gateway"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1384
+#: includes/Admin/SettingsPage.php:1386
 msgid "Any OpenAI-compatible API"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1392
+#: includes/Admin/SettingsPage.php:1394
 msgid "Provider gateway"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1393
+#: includes/Admin/SettingsPage.php:1395
 msgid "Direct provider endpoint"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1537
+#: includes/Admin/SettingsPage.php:1539
 msgid "Test this exact provider, key and model before saving Setup."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1542
+#: includes/Admin/SettingsPage.php:1544
 msgid "Enter the API key of the new AI service. The saved key belongs to another service."
 msgstr ""
 
@@ -6847,7 +6853,7 @@ msgstr ""
 #: includes/Core/Settings.php:728
 #: includes/Frontend/ChatWidget.php:49
 #: includes/Frontend/ChatWidgetSettings.php:309
-#: includes/Frontend/ChatWidgetSettings.php:695
+#: includes/Frontend/ChatWidgetSettings.php:698
 msgid "Talk to a human"
 msgstr ""
 
@@ -6867,27 +6873,27 @@ msgstr ""
 msgid "The AI provider key AI Site Assistant uses when Setup is set to WordPress Connector."
 msgstr ""
 
-#: includes/Core/WpConnectors.php:368
+#: includes/Core/WpConnectors.php:382
 msgid "AI Site Assistant Encrypted Vault"
 msgstr ""
 
-#: includes/Core/WpConnectors.php:369
+#: includes/Core/WpConnectors.php:383
 msgid "The WSAISA_API_KEY constant"
 msgstr ""
 
-#: includes/Core/WpConnectors.php:370
+#: includes/Core/WpConnectors.php:384
 msgid "The WSAISA_API_KEY environment variable"
 msgstr ""
 
-#: includes/Core/WpConnectors.php:371
+#: includes/Core/WpConnectors.php:385
 msgid "WordPress Connectors (Settings → Connectors)"
 msgstr ""
 
-#: includes/Core/WpConnectors.php:373
+#: includes/Core/WpConnectors.php:387
 msgid "Settings → Connectors, but no key is saved there"
 msgstr ""
 
-#: includes/Core/WpConnectors.php:374
+#: includes/Core/WpConnectors.php:388
 msgid "No API key configured"
 msgstr ""
 
@@ -7770,87 +7776,87 @@ msgstr ""
 msgid "(no title) #%d"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:682
+#: includes/Frontend/ChatWidgetSettings.php:685
 msgid "Do you ship to Shiraz?"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:711
+#: includes/Frontend/ChatWidgetSettings.php:714
 msgid "Type your message…"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:732
+#: includes/Frontend/ChatWidgetSettings.php:735
 msgid "Bottom Left"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:734
+#: includes/Frontend/ChatWidgetSettings.php:737
 msgid "Top Right"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:736
+#: includes/Frontend/ChatWidgetSettings.php:739
 msgid "Top Left"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:738
+#: includes/Frontend/ChatWidgetSettings.php:741
 msgid "Bottom Right"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:745
+#: includes/Frontend/ChatWidgetSettings.php:748
 msgid "Rounded"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:747
+#: includes/Frontend/ChatWidgetSettings.php:750
 msgid "Square"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:749
+#: includes/Frontend/ChatWidgetSettings.php:752
 msgid "Circle"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:758
+#: includes/Frontend/ChatWidgetSettings.php:761
 msgid "Header from"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:759
+#: includes/Frontend/ChatWidgetSettings.php:762
 msgid "Header to"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:760
+#: includes/Frontend/ChatWidgetSettings.php:763
 msgid "User bubble"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:761
+#: includes/Frontend/ChatWidgetSettings.php:764
 msgid "Assistant bubble"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:762
+#: includes/Frontend/ChatWidgetSettings.php:765
 msgid "Assistant text"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:763
+#: includes/Frontend/ChatWidgetSettings.php:766
 msgid "Panel background"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:764
+#: includes/Frontend/ChatWidgetSettings.php:767
 msgid "Messages background"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:765
+#: includes/Frontend/ChatWidgetSettings.php:768
 msgid "Border"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:766
+#: includes/Frontend/ChatWidgetSettings.php:769
 msgid "Input background"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:767
+#: includes/Frontend/ChatWidgetSettings.php:770
 msgid "Send button"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:768
+#: includes/Frontend/ChatWidgetSettings.php:771
 msgid "Handoff button"
 msgstr ""
 
-#: includes/Frontend/ChatWidgetSettings.php:769
+#: includes/Frontend/ChatWidgetSettings.php:772
 msgid "Floating button"
 msgstr ""
 

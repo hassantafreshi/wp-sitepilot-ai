@@ -557,7 +557,7 @@ final class SettingsPage {
 			data-saved="<?php echo $saved ? '1' : '0'; ?>"
 			data-verified="<?php echo $is_verified ? '1' : '0'; ?>"
 			data-wp-connectors="<?php echo $wp_connectors ? '1' : '0'; ?>"
-			data-has-vault-key="<?php echo $has_vault_key ? '1' : '0'; ?>"
+			data-has-vault-key="<?php echo '' !== $vault_key ? '1' : '0'; ?>"
 			data-vault-key-service="<?php echo esc_attr( $vault_service ); ?>"
 			data-server-key-service="<?php echo esc_attr( WpConnectors::server_key_service() ); ?>"
 			data-server-key="<?php echo esc_attr( self::server_key_cases( $provider, (string) $settings['base_url'] ) ); ?>"
@@ -1265,6 +1265,8 @@ final class SettingsPage {
 			'keyLeadConnector'      => __( 'The key stays in Settings → Connectors. AI Site Assistant sends it only to {host}.', 'whitestudio-ai-site-assistant' ),
 			/* translators: 1: {provider} AI service name, 2: {host} provider API host name. */
 			'keyLeadServerVault'    => __( 'Leave the field empty to use the WSAISA_API_KEY set on your server. It is then sent to {provider} at {host}. A key you paste here is stored encrypted on this site and used instead.', 'whitestudio-ai-site-assistant' ),
+			/* translators: {provider}: AI service name; keep it as it is. */
+			'keyLeadServerOther'    => __( 'The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a {provider} key, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY.', 'whitestudio-ai-site-assistant' ),
 			/* translators: 1: {provider} AI service name, 2: {host} provider API host name. */
 			'keyLeadServer'         => __( 'The WSAISA_API_KEY set on your server is used, not a key from Settings → Connectors. It is sent to {provider} at {host}.', 'whitestudio-ai-site-assistant' ),
 			'yourEndpoint'          => __( 'your endpoint', 'whitestudio-ai-site-assistant' ),
@@ -1619,13 +1621,12 @@ final class SettingsPage {
 
 		$in_vault = 'keyvault' === $key_mgmt && '' !== Settings::get_api_key();
 		$external = $in_vault || ! Settings::preset_needs_key( $provider ) ? '' : WpConnectors::key_id( $submitted_config['api_key'] );
-		if ( Settings::preset_needs_key( $provider ) ) {
-			WpConnectors::remember_service( $submitted_config['api_key'], $provider, (string) Settings::get( 'base_url', '' ) );
-		}
+		$server   = '' !== $external && WpConnectors::is_server_key( $submitted_config['api_key'] );
+		$known_id = (string) Settings::get( 'external_key_id', '' );
 		Settings::update(
 			array(
 				'external_key_id'      => $external,
-				'external_key_server'  => '' !== $external && WpConnectors::is_server_key( $submitted_config['api_key'] ),
+				'external_key_server'  => $server,
 				'external_key_stopped' => false,
 			)
 		);
@@ -1634,8 +1635,17 @@ final class SettingsPage {
 		// the check after the exact tested configuration has been persisted.
 		if ( self::consume_matching_provider_test( self::saved_provider_test_config() ) ) {
 			update_option( self::VERIFIED_OPTION, time(), false );
-		} elseif ( $config_changed ) {
-			delete_option( self::VERIFIED_OPTION );
+			if ( Settings::preset_needs_key( $provider ) ) {
+				WpConnectors::remember_service( $submitted_config['api_key'], $provider, (string) Settings::get( 'base_url', '' ) );
+			}
+		} else {
+			if ( $config_changed ) {
+				delete_option( self::VERIFIED_OPTION );
+			}
+			if ( ! $server && $external !== $known_id && '' === WpConnectors::service_of( $submitted_config['api_key'] ) ) {
+				// Replaced in Settings → Connectors and not checked since: nobody confirmed whose key it is.
+				Settings::update( array( 'external_key_id' => '' ) );
+			}
 		}
 
 		if ( ! empty( $_POST['clear_embedding_key'] ) ) {

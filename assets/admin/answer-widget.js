@@ -51,7 +51,7 @@
 			preview.style.setProperty( '--sp-answer-widget-accent', nextColor );
 			if ( root.getAttribute( 'data-sp-widget-custom-colors' ) !== '1' ) {
 				[ 'user', 'head' ].forEach( function ( part ) {
-					preview.style.setProperty( '--sp-wp-' + part + '-text', window.WSAISAShell.readable( nextColor, [ '#ffffff', '#1f2937' ] ) );
+					preview.querySelector( '.sp-answer-widget-preview__frame' ).style.setProperty( '--sp-wp-' + part + '-text', window.WSAISAShell.readable( nextColor, [ '#ffffff', '#1f2937' ] ) );
 				} );
 			}
 		}

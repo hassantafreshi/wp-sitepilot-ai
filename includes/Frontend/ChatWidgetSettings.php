@@ -612,7 +612,7 @@ final class ChatWidgetSettings {
 	private function preview( array $w, array $colors, array $icons, string $position, string $theme, bool $recording, int $bubble_radius ): void {
 		$text  = Settings::widget_text_colors( $colors, $theme );
 		$style = sprintf(
-			'--wc-panel:%s;--wc-msgs:%s;--wc-border:%s;--wc-ai-bg:%s;--wc-ai-text:%s;--wc-user:%s;--wc-send:%s;--wc-handoff:%s;--wc-bubble:%s;--wc-input:%s;--wc-head-from:%s;--wc-head-to:%s;--wc-mic:%s;--wc-muted:%s;--wc-input-text:%s;--wc-user-text:%s;--wc-handoff-text:%s;--wc-head-text:%s;--wc-send-text:%s;--wc-bubble-text:%s;--wp-radius:%dpx;--wp-msg-radius:%dpx;--wp-bubble-radius:%dpx',
+			'--wc-panel:%s;--wc-msgs:%s;--wc-border:%s;--wc-ai-bg:%s;--wc-ai-text:%s;--wc-user:%s;--wc-send:%s;--wc-handoff:%s;--wc-bubble:%s;--wc-input:%s;--wc-head-from:%s;--wc-head-to:%s;--wc-mic:%s;--wc-muted:%s;--wc-input-text:%s;--wc-user-text:%s;--wc-handoff-text:%s;--wc-head-text:%s;--wc-send-text:%s;--wc-bubble-text:%s;--wc-greeting:%s;--wc-welcome-icon:%s;--wp-radius:%dpx;--wp-msg-radius:%dpx;--wp-bubble-radius:%dpx',
 			esc_attr( $colors['panel'] ),
 			esc_attr( $colors['msgs'] ),
 			esc_attr( $colors['border'] ),
@@ -634,6 +634,9 @@ final class ChatWidgetSettings {
 			esc_attr( $text['head_text'] ),
 			esc_attr( $text['send_text'] ),
 			esc_attr( $text['bubble_text'] ),
+			// Here it stands on the conversation, in the widget in a bubble of the assistant.
+			esc_attr( Settings::readable_color( $colors['msgs'], array( $colors['ai_text'] ) ) ),
+			esc_attr( $text['chip_text'] ),
 			(int) $w['panel_radius'],
 			(int) $w['msg_radius'],
 			$bubble_radius

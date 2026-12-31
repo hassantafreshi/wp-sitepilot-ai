@@ -156,9 +156,12 @@ final class PageProbe {
 			$text = $html ? null : false;
 		}
 		// A page for everybody may share an address or a name with this post, or this post has no words of its own.
-		if ( ( false === $text || ( is_string( $text ) && 2 * strlen( $text ) <= strlen( implode( ' ', $lines ) ) ) ) && self::is_covered( $body, $url, $lines ) ) {
-			$reason = self::SITE_COVERED;
-			return null;
+		if ( false === $text || ( is_string( $text ) && 2 * strlen( $text ) <= strlen( implode( ' ', $lines ) ) ) ) {
+			$covered = self::is_covered( $body, $url, $lines );
+			if ( false !== $covered ) {
+				$reason = $covered ? self::SITE_COVERED : '';
+				return null;
+			}
 		}
 		if ( false === $text ) {
 			self::remember( $post->ID, self::ON_PAGE );
@@ -215,26 +218,32 @@ final class PageProbe {
 	 * Whether every visitor gets this same page at every address, as while the site is being built.
 	 *
 	 * @param string   $html  The page that came instead of the one at $url.
-	 * @param string[] $lines The text of the post. Without a word of its own, its page may look like a "Not found" of the same theme.
+	 * @param string[] $lines The text of the post. Without any of its own, its page may look like a "Not found" of the same theme.
+	 * @return bool|null Null when the page to compare with did not come.
 	 */
-	private static function is_covered( string $html, string $url, array $lines ): bool {
+	private static function is_covered( string $html, string $url, array $lines ): ?bool {
 		$words = self::words_without_numbers( $html );
 		if ( '' === $words ) {
 			return false;
 		}
-		$own    = '' !== self::words( implode( ' ', $lines ) );
-		$others = array( add_query_arg( 'p', '2147483647', home_url( '/' ) ) ); // No post has this number, so without such a page it is a "Not found".
-		if ( ! self::is_same_address( $url, home_url( '/' ) ) ) {
-			$others[] = home_url( '/' ); // Not enough alone: a membership plugin may show the front page in place of some posts.
-		}
-		foreach ( $others as $other ) {
+		$own      = 1 === preg_match( '/[\p{L}\p{N}]/u', implode( ' ', $lines ) );
+		$front    = home_url( '/' );
+		$is_front = self::is_same_address( $url, $front );
+		// The front page is not enough alone: a membership plugin may show it in place of some posts. No post has this
+		// number, so without a cover its address is a "Not found".
+		foreach ( array_merge( $is_front ? array() : array( $front ), array( add_query_arg( 'p', '2147483647', $front ) ) ) as $other ) {
 			if ( ! isset( self::$words_at[ $other ] ) ) {
-				$body    = '';
-				$refused = false === self::open( 0, $other, array(), $body );
-
-				self::$words_at[ $other ] = array( self::words_without_numbers( $body ), $refused );
+				$body   = '';
+				$answer = self::open( 0, $other, array(), $body );
+				if ( '' === $body && ( null === $answer || true === $answer ) ) {
+					return null;
+				}
+				self::$words_at[ $other ] = array( self::words_without_numbers( $body ), false === $answer );
 			}
 			list( $same, $refused ) = self::$words_at[ $other ];
+			if ( '' === $same && ! $is_front && $other !== $front ) {
+				continue; // Some plugins send every unknown address to the front page, which says nothing about a cover.
+			}
 			if ( $same !== $words || ( $refused && ! $own ) ) {
 				return false;
 			}
