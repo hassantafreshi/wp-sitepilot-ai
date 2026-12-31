@@ -37,7 +37,7 @@ trait SafeHttp {
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	protected function remote_json( string $method, string $endpoint, array $headers, ?array $body, int $timeout ) {
-		if ( ! $this->is_safe_endpoint( $endpoint ) ) {
+		if ( ! self::is_safe_endpoint( $endpoint ) ) {
 			return new \WP_Error( 'wsaisa_unsafe_endpoint', __( 'The provider URL is not allowed.', 'whitestudio-ai-site-assistant' ) );
 		}
 
@@ -60,7 +60,7 @@ trait SafeHttp {
 	/**
 	 * HTTPS only, and never a URL that smuggles credentials in the authority.
 	 */
-	protected function is_safe_endpoint( string $endpoint ): bool {
+	public static function is_safe_endpoint( string $endpoint ): bool {
 		$parts = wp_parse_url( $endpoint );
 		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! empty( $parts['user'] ) || ! empty( $parts['pass'] ) ) {
 			return false;
@@ -89,7 +89,7 @@ trait SafeHttp {
 	 * Azure OpenAI base URLs may end in `?api-version=…`, which a naive
 	 * concatenation would bury in the middle of the path.
 	 */
-	protected static function join_endpoint( string $base, string $path ): string {
+	public static function join_endpoint( string $base, string $path ): string {
 		$base  = rtrim( trim( $base ), '/' );
 		$query = '';
 

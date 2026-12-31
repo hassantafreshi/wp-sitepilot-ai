@@ -154,6 +154,7 @@ final class ProviderManager {
 			'provider' => __( 'Semantic search needs an AI provider. Choose one in AI Site Assistant → Setup & Connection first.', 'whitestudio-ai-site-assistant' ),
 			'model'    => __( 'Semantic search needs an embedding model. Enter one in Advanced settings first.', 'whitestudio-ai-site-assistant' ),
 			'key'      => __( 'Semantic search needs a key for the separate embedding endpoint. Enter it in Advanced settings first.', 'whitestudio-ai-site-assistant' ),
+			'address'  => __( 'Semantic search cannot use this embedding endpoint. It must start with https://, contain no user name or password, and be a public address on port 443 or 8080.', 'whitestudio-ai-site-assistant' ),
 			/* translators: %s: AI service name, such as DeepSeek. */
 			default    => sprintf( __( 'Semantic search needs an embeddings endpoint and %s has none. Add a separate endpoint and key in Advanced settings first.', 'whitestudio-ai-site-assistant' ), (string) Settings::preset( Settings::saved_provider() )['label'] ),
 		};

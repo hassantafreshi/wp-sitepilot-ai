@@ -84,6 +84,15 @@ function check( ok, name, detail ) {
 		await page.waitForFunction( () => /done/.test( document.querySelector( '[data-sp-setup-checklist]' ).innerHTML ) );
 		rows = await stages();
 		check( /done/.test( rows[ 0 ] ) && /failed/.test( rows[ 1 ] ), 'a refused key still shows that the provider was reached', rows );
+		for ( const code of [ 'provider_payment_required', 'provider_rate_limited' ] ) {
+			test = { ok: false, code, diagnostic: code, message: 'No.' };
+			const answered = page.waitForResponse( /provider(\/|%2F)test/ );
+			await page.click( '[data-sp-setup-test]' );
+			await answered;
+			await page.waitForFunction( () => /failed/.test( document.querySelector( '[data-sp-setup-checklist]' ).innerHTML ) );
+			rows = await stages();
+			check( /done/.test( rows[ 1 ] ) && /failed/.test( rows[ 2 ] ), code + ' does not blame the key', rows );
+		}
 		check( sent.every( ( body ) => body.provider === 'openai' && body.api_key === 'typed-for-openai' ), 'only the key of this service is sent', sent );
 
 		// Semantic search cannot be switched on where it does nothing.

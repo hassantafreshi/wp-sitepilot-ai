@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace WSAISA\Core;
 
 defined( 'ABSPATH' ) || exit;
+use WSAISA\Providers\OpenAiCompatibleProvider;
 use WSAISA\Security\KeyVault;
 use WSAISA\Support\HandoffEmail;
 
@@ -313,7 +314,7 @@ final class Settings {
 	}
 
 	/**
-	 * Why semantic search cannot work with these settings: `provider`, `model`, `endpoint` or `key`; empty when it can.
+	 * Why semantic search cannot work with these settings: `provider`, `model`, `endpoint`, `address` or `key`; empty when it can.
 	 *
 	 * @param array<string, mixed> $settings
 	 */
@@ -329,8 +330,23 @@ final class Settings {
 			return self::lacks_embeddings( $provider ) ? 'endpoint' : '';
 		}
 
+		if ( ! self::is_usable_endpoint( trim( (string) $settings['embedding_base_url'] ) ) ) {
+			return 'address';
+		}
+
 		// These two never lend a key to the separate endpoint.
 		return ! $has_key && 'openai' !== self::preset( $provider )['api'] ? 'key' : '';
+	}
+
+	/**
+	 * Whether a request to this embedding endpoint would be sent at all. WordPress refuses local addresses
+	 * and unusual ports. It is asked only about those, because its check looks up the host.
+	 */
+	private static function is_usable_endpoint( string $url ): bool {
+		$host  = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$local = null !== wp_parse_url( $url, PHP_URL_PORT ) || ! str_contains( $host, '.' ) || false !== filter_var( $host, FILTER_VALIDATE_IP );
+
+		return OpenAiCompatibleProvider::is_safe_endpoint( OpenAiCompatibleProvider::join_endpoint( $url, '/embeddings' ) ) && ( ! $local || false !== wp_http_validate_url( $url ) );
 	}
 
 	/** Whether these are the saved provider and the host the saved key was entered for. */
@@ -966,7 +982,9 @@ final class Settings {
 	 *
 	 * They shipped DeepSeek as the default, so finding it in the option does not mean that somebody
 	 * chose it. Setup alone writes the values checked here, so any of them proves a choice; that site
-	 * keeps its provider. Otherwise it is cleared and nothing is sent until one is chosen.
+	 * keeps its provider. Otherwise it is cleared and nothing is sent until one is chosen. A chosen
+	 * DeepSeek whose vault key was removed later leaves no trace, so AdminMenu::provider_notice()
+	 * tells the owner when a key exists that worked until now.
 	 */
 	public static function migrate_default_provider(): void {
 		$settings = get_option( self::OPTION, array() );
@@ -991,6 +1009,9 @@ final class Settings {
 
 		if ( ! $chosen ) {
 			unset( $settings['provider'], $settings['base_url'], $settings['model'] );
+			if ( WpConnectors::has_api_key() ) {
+				$settings['provider_cleared'] = true;
+			}
 		} elseif ( 'wordpress_connectors' === WpConnectors::get_api_key_source() && '' === self::get_api_key() ) {
 			// They also used the key in Settings → Connectors when the vault was empty. Name that place now.
 			$settings['key_management'] = 'wp_connectors';

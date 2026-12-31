@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 $t = require __DIR__ . '/fixtures/integration-harness.php';
 
+use WSAISA\Admin\AdminMenu;
 use WSAISA\Admin\SettingsPage;
 use WSAISA\Core\Settings;
 use WSAISA\Core\WpConnectors;
@@ -108,7 +109,26 @@ $t->check( ! array_key_exists( 'provider', get_option( Settings::OPTION ) ) && 1
 $t->check( array( 'deepseek', 'keyvault', '' ) === $migrated( array(), static fn() => Settings::set_api_key( 'sk-vault-0123456789' ) ), 'DeepSeek with a vault key keeps working' );
 $t->check( array( 'deepseek', 'wp_connectors', '' ) === $migrated( array(), static fn() => array( $connected(), $verified() ) ), 'Verified DeepSeek that borrowed the Connectors key keeps working and names that place' );
 $t->check( array( 'deepseek', 'wp_connectors', '' ) === $migrated( array( 'key_management' => 'wp_connectors' ), $connected ), 'DeepSeek in Connector mode keeps working' );
+$notice = static function ( string $screen = 'plugins' ): string {
+	set_current_screen( $screen );
+	ob_start();
+	do_action( 'admin_notices' );
+
+	return (string) ob_get_clean();
+};
+$told   = 'AI features are stopped until you choose an AI provider';
+$migrated( array() );
+$t->check( ! str_contains( $notice(), $told ), 'Without any key nothing stopped, so no notice appears' );
 putenv( 'WSAISA_API_KEY=sk-server-0123456789' );
+$migrated( array() );
+$t->check( str_contains( $notice(), $told ) && str_contains( $notice( 'dashboard' ), 'page=wsaisa-setup' ) && ! str_contains( $notice( 'edit-post' ), $told ), 'When the clean-up stops a site that has a key, the owner is told on Plugins and Dashboard' );
+Settings::update( array( 'kb_auto_index' => false ) );
+$t->check( str_contains( $notice(), $told ), 'Saving another setting keeps the notice' );
+wp_set_current_user( 0 );
+$t->check( ! str_contains( $notice(), $told ), 'Only somebody who can open Setup sees it' );
+wp_set_current_user( 1 );
+Settings::update( $deepseek );
+$t->check( ! str_contains( $notice(), $told ), 'It disappears when a provider is chosen' );
 $t->check( array( 'deepseek', 'keyvault', '' ) === $migrated( array(), $verified ), 'Verified DeepSeek with the key on the server keeps working' );
 $t->check( array( '', 'keyvault', 'provider' ) === $migrated( array() ), 'A key on the server alone is no choice' );
 $t->check( array( 'openai', 'keyvault', '' ) === $migrated( array( 'provider' => 'openai', 'base_url' => 'https://api.openai.com/v1', 'model' => 'gpt-5.6-luna' ) ), 'Another provider is always a choice' );
@@ -116,6 +136,7 @@ putenv( 'WSAISA_API_KEY' );
 $clean( $deepseek + array( 'provider_revision' => 1 ) );
 Settings::migrate_default_provider();
 $t->check( 'deepseek' === Settings::saved_provider(), 'DeepSeek chosen after the update is never cleared' );
+$t->check( ! str_contains( $notice(), $told ), 'A site that kept its provider sees no notice' );
 
 // ── The key comes only from the chosen place ────────────────────────────────
 $clean( array_merge( Settings::defaults(), $deepseek ) );
@@ -144,6 +165,36 @@ $t->check( true === Settings::get( 'embeddings_enabled' ) && ( new ProviderManag
 Settings::update( $deepseek + array( 'embeddings_enabled' => false ) );
 $html = $advanced( array( 'embedding_model' => 'text-embedding-3-small' ) );
 $t->check( false === Settings::get( 'embeddings_enabled' ) && str_contains( $html, 'DeepSeek has none' ), 'A service without embeddings needs a separate endpoint' );
+
+// ── An endpoint that is never called is refused too ─────────────────────────
+Settings::update( $openai );
+$save = static fn( string $url ): string => $advanced( array( 'embedding_model' => 'nomic-embed-text', 'embedding_base_url' => $url ) );
+foreach ( array( 'http://embeddings.example.com/v1', 'http://localhost:11434/v1', 'https://localhost:11434/v1', 'https://192.168.1.5/v1', 'https://user:pass@embeddings.example.com/v1' ) as $url ) {
+	$html = $save( $url );
+	$t->check( false === Settings::get( 'embeddings_enabled' ) && str_contains( $html, 'Semantic search cannot use this embedding endpoint.' ), 'Semantic search stays off with ' . $url . ' and the page says why' );
+}
+Settings::update( array( 'embeddings_enabled' => true, 'embedding_base_url' => 'http://localhost:11434/v1' ) );
+$t->check( ! ( new ProviderManager() )->embeddings_enabled(), 'A switch saved by an earlier version is treated as off' );
+$t->check( str_contains( (string) wp_json_encode( $t->rest( 'POST', 'health/diagnostics' )[1] ), 'Semantic search cannot use this embedding endpoint.' ), 'Health gives the reason' );
+$html = $save( 'https://embeddings.example.com/v1?api-version=1' );
+$t->check( true === Settings::get( 'embeddings_enabled' ) && ! str_contains( $html, 'Semantic search cannot use' ), 'An ordinary https:// address is saved' );
+$asked    = '';
+$insecure = static function ( bool $allow, string $endpoint ) use ( &$asked ): bool {
+	$asked = $endpoint;
+	return true;
+};
+$ports    = static fn(): array => array( 11434 );
+add_filter( 'wsaisa_allow_insecure_provider_url', $insecure, 10, 2 );
+$save( 'http://localhost:11434/v1' );
+$t->check( false === Settings::get( 'embeddings_enabled' ) && 'http://localhost:11434/v1/embeddings' === $asked, 'Allowing http:// alone is not enough for an address WordPress refuses' );
+add_filter( 'http_request_host_is_external', '__return_true' );
+add_filter( 'http_allowed_safe_ports', $ports );
+$save( 'http://localhost:11434/v1' );
+$t->check( true === Settings::get( 'embeddings_enabled' ) && ( new ProviderManager() )->embeddings_enabled(), 'A site that allows its private network can use it' );
+remove_filter( 'wsaisa_allow_insecure_provider_url', $insecure, 10 );
+remove_filter( 'http_request_host_is_external', '__return_true' );
+remove_filter( 'http_allowed_safe_ports', $ports );
+Settings::update( $deepseek + array( 'embeddings_enabled' => false ) );
 
 // ── The embedding key can always be removed ─────────────────────────────────
 $advanced( array( 'embedding_model' => 'text-embedding-3-small', 'embedding_base_url' => 'https://api.openai.com/v1', 'embedding_api_key' => 'embed-key-0123456789' ) );

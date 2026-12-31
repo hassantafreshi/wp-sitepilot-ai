@@ -17,7 +17,7 @@
 
 کلیدهای مهم `wsaisa_settings`:
 
-- **provider:** `provider` (خالی یعنی هنوز انتخاب نشده)، `base_url`، `model`، `temperature`، `key_management`، `provider_revision` (نشانهٔ اجرای `migrate_default_provider()`)
+- **provider:** `provider` (خالی یعنی هنوز انتخاب نشده)، `base_url`، `model`، `temperature`، `key_management`، `provider_revision` (نشانهٔ اجرای `migrate_default_provider()`)، `provider_cleared` (فقط وقتی همان تابع سرویس را پاک کرده و کلیدی وجود داشته است)
 - **embeddings:** `embeddings_enabled`، `embedding_model`، `embedding_base_url`
 - **صدا:** `voice_model`، `voice_responses_enabled`
 - **دستیار عمومی:** `public_assistant_enabled`

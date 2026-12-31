@@ -97,7 +97,7 @@ final class VoiceTranscriber {
 			throw new ProviderException( 'usage_cap_reached', __( 'The monthly token budget is used up.', 'whitestudio-ai-site-assistant' ) );
 		}
 		$endpoint = self::join_endpoint( (string) Settings::get( 'base_url', '' ), '/audio/transcriptions' );
-		if ( ! ( new ProviderManager() )->is_configured() || ! $this->is_safe_endpoint( $endpoint ) ) {
+		if ( ! ( new ProviderManager() )->is_configured() || ! self::is_safe_endpoint( $endpoint ) ) {
 			throw new ProviderException( 'provider_not_configured', __( 'Configure an AI provider before using voice input.', 'whitestudio-ai-site-assistant' ) );
 		}
 
