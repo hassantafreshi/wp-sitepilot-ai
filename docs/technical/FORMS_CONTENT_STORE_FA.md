@@ -14,7 +14,8 @@
 
 - **ذخیره:** `NativeFormConnector` plan تأییدشده را در post type `wsaisa_form` نگه می‌دارد. plan در meta تغییرناپذیر است و از آن رندر می‌شود.
 - **نمایش:** `FormShortcode` فرم را با `[wsaisa_form id="123"]` نمایش می‌دهد.
-- **ارسال:** به `admin-post.php` با action `wsaisa_form_submit` می‌رود. `NativeFormSubmission::validate()` پاسخ را با همان plan می‌سنجد و پاسخ فقط به `form_notification_email` یا ایمیل مدیریت فرستاده می‌شود. پاسخ در وردپرس ذخیره نمی‌شود.
+- **ارسال:** به `admin-post.php` با action `wsaisa_form_submit` می‌رود. `NativeFormSubmission::validate()` پاسخ را با همان plan می‌سنجد و پاسخ فقط به `form_notification_email` یا ایمیل مدیریت فرستاده می‌شود. این نشانی هنگام ارسال از تنظیمات خوانده می‌شود؛ نشانی ذخیره‌شده در plan فقط وقتی به کار می‌رود که تنظیمات نشانی معتبری نداشته باشد. متن بازدیدکننده همان‌طور که نوشته شده در ایمیل `text/plain` می‌آید. پاسخ فرستاده‌شده در وردپرس ذخیره نمی‌شود.
+- **ارسال ناموفق:** خطا فقط روی همان فرم نشان داده می‌شود و نوشته‌های بازدیدکننده به فرم برمی‌گردند. تا آن لحظه در transient `wsaisa_form_retry_*` هستند (حداکثر ۶۰۰ ثانیه) و با نخستین نمایش پاک می‌شوند. کلید آن در cookie `wsaisa_form_retry` است، نه در نشانی صفحه.
 - **صفحهٔ «Your forms»:** alias `wsaisa-forms` (`NativeFormsPage`) است. فرم‌ها، شمار فیلد، shortcode با دکمهٔ کپی و آزمون تحویل (`/forms/delivery/test`) را نشان می‌دهد.
 
 ## Form Studio (نام تازه؛ تا ۲۰۲۶-۰۹-۱۷ «Form Composer»)

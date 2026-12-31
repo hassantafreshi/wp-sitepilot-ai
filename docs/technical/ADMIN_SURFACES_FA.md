@@ -37,7 +37,7 @@ Usage & Cost، Health و Activity Log تا ۲۰۲۶-۰۹-۱۷ سه آیتم مس
 | slug | کلاس | مالک در منو | اسکریپت | کاربرد | آزمون |
 |---|---|---|---|---|---|
 | `wsaisa-settings` | `SettingsPage::render_advanced()` | Setup & Connection | `settings.js` | تنظیمات پیشرفته: جست‌وجوی معنایی، صدا، فرم‌ها و تحویل، دستیار عمومی. اتصال فقط‌خواندنی است. | `wordpress_advanced_settings_integration`، `advanced_settings_browser_matrix` |
-| `wsaisa-forms` | `NativeFormsPage` | Content Studio | `native-forms.js` | فهرست فرم‌های بومی، shortcode با دکمهٔ کپی، آزمون تحویل ایمیل. دکمهٔ «Create a form» به Form Studio می‌رود | `wordpress_phase1_integration` |
+| `wsaisa-forms` | `NativeFormsPage` | Form Studio | `native-forms.js` | فهرست فرم‌های بومی، shortcode با دکمهٔ کپی، آزمون تحویل ایمیل. دکمهٔ «Create a form» به Form Studio می‌رود | `wordpress_phase1_integration` |
 | `wsaisa-history` | `HistoryPage` | Content Studio | — | تاریخچهٔ پیش‌نویس‌های ساخته‌شده و خروجی CSV | `wordpress_content_studio_history_*_integration` |
 | `wsaisa-chat` | `ChatPage` | Site Knowledge | `chat.js`، `voice.js` | کنسول «Ask your knowledge base» برای آزمودن پاسخ‌ها | `wordpress_chat_console_integration`، `chat_console_browser_matrix` |
 | `wsaisa-efb` | `EasyFormBuilderPage` | Integrations | — | جزئیات Copilot فرم‌ساز EFB: عملیات مجاز، حوزه‌های ممنوع، آخرین تغییر | `wordpress_efb_details_integration`، `efb_details_browser_matrix` |
