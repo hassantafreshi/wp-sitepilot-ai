@@ -80,6 +80,7 @@
 
   پس «Do you ship to Canada?» با «do you ship to canada» جور می‌شود، اما «Can you ship to Canada?» جور نمی‌شود. متن رابط مدیر همین محدودیت را صریح می‌گوید.
 - **ذخیره از پرسش بی‌پاسخ:** `POST /kb/answers` با `gap`، متن پرسش را از سرور می‌گیرد و پس از ذخیره آن پرسش را dismiss می‌کند.
+- **پرسشی که پاسخ دارد:** ذخیرهٔ تازه بدون `id` پاسخ قبلی را بی‌خبر عوض نمی‌کند: سرور 409 `answer_exists` می‌دهد، صفحه پاسخ فعلی را نشان می‌دهد و فقط پس از تأیید مدیر با `replace` دوباره می‌فرستد.
 - **ویرایش:** با `id`. اگر متن پرسش عوض شود، پاسخ به کلید تازه منتقل می‌شود و `hits` و `created` حفظ می‌شوند. اگر کلید تازه مال پاسخ دیگری باشد، 400 `duplicate_question` برمی‌گردد.
 - **خطاها:** `invalid_question`، `invalid_answer`، `duplicate_question`، `saved_answers_full` و `gap_not_found`.
 - **رابط (Site Knowledge › Overview):**

@@ -192,7 +192,8 @@ class HandoffTelegram {
 			return $text;
 		}
 		$chunks = array_slice( $chunks, 0, self::MAX_PARTS );
-		$note   = "\n\n[...] The rest is in the Handoff Inbox: " . $inbox_url;
+		/* translators: %s: address of the Handoff Inbox in WordPress. */
+		$note   = "\n\n[...] " . sprintf( __( 'The rest is in the Handoff Inbox: %s', 'whitestudio-ai-site-assistant' ), $inbox_url );
 		$last   = mb_substr( (string) array_pop( $chunks ), 0, self::MAX_LENGTH - mb_strlen( $note ) );
 
 		return implode( "\n", $chunks ) . "\n" . $last . $note;

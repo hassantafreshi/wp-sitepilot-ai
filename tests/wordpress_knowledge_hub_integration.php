@@ -165,6 +165,57 @@ try {
 		'Overview links to the indexed content and the question console, and the indexed content links back'
 	);
 
+	$check(
+		1 === preg_match( '/<option value="post">' . preg_quote( esc_html( get_post_type_object( 'post' )->labels->name ), '/' ) . ' \(\d+\)<\/option>/', $entries )
+		&& false !== strpos( $entries, '**bold**' ) && false === strpos( $entries, 'Plain text, up to' ),
+		'The type filter shows the label of a type, and the answer hint says that formatting is shown'
+	);
+
+	$count_posts  = static fn(): int => array_column( $indexer->get_indexable_types_with_counts(), 'count', 'slug' )['post'];
+	$count_before = $count_posts();
+	$protected_id = (int) wp_insert_post(
+		array(
+			'post_type'     => 'post',
+			'post_status'   => 'publish',
+			'post_title'    => 'AI Site Assistant protected fixture',
+			'post_password' => 'secret',
+		)
+	);
+	$check( $protected_id > 0 && $count_before === $count_posts(), 'A password-protected post, which is never read, is not counted as missing' );
+	wp_delete_post( $protected_id, true );
+
+	$knowledge_base->upsert(
+		array(
+			'post_id'      => $post_id,
+			'post_type'    => 'post',
+			'title'        => 'What’s our “refund” policy – 2026…',
+			'summary'      => '',
+			'keywords'     => '',
+			'category'     => '',
+			'content_type' => 'article',
+			'content_hash' => 'fixture',
+			'token_count'  => 1,
+		)
+	);
+	$found = array_map(
+		static fn( string $search ): int => count( array_filter( $knowledge_base->get_all( 1, 20, $search )['items'], static fn( $item ): bool => (int) ( (array) $item )['post_id'] === $post_id ) ),
+		array( 'What\'s our "refund"', 'What’s our “refund”', 'policy - 2026...', 'What is our "refund"' )
+	);
+	$check( array( 1, 1, 1, 0 ) === $found, 'Straight quotes, a hyphen and three dots find a title with typographic ones' );
+
+	$finds = static function ( string $title, string $search ) use ( $knowledge_base, $post_id ): bool {
+		// The title as WordPress shows it, which is what the index reads.
+		$title = html_entity_decode( wptexturize( $title ), ENT_QUOTES, 'UTF-8' );
+		$knowledge_base->upsert( array( 'post_id' => $post_id, 'post_type' => 'post', 'title' => $title, 'summary' => '', 'keywords' => '', 'category' => '', 'content_type' => 'article', 'content_hash' => 'fixture', 'token_count' => 1 ) );
+		return in_array( $post_id, array_map( 'intval', array_column( $knowledge_base->get_all( 1, 20, $search )['items'], 'post_id' ) ), true );
+	};
+	$check(
+		$finds( 'Zorb care -- guide', 'Zorb care -- guide' ) && $finds( 'Zorb care --- guide', 'Zorb care --- guide' )
+		&& $finds( 'Zorb size 10x20 mats', '10x20 mats' ) && $finds( 'Zorb size 10x20 mats', '10×20 mats' )
+		&& ! $finds( 'Zorb size 10x20 mats', '10x30 mats' ) && ! $finds( 'Zorb size 10x20 mats', 'Zorb si_e' ),
+		'A title typed with two or three hyphens or with an x between digits is found the way it was typed'
+	);
+
 	Settings::update( array( 'kb_auto_index' => true ) );
 	$auto_sync_overview = $render();
 	$check(

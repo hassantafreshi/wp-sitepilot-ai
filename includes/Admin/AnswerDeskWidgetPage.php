@@ -23,11 +23,9 @@ final class AnswerDeskWidgetPage {
 		$widget       = array_merge( Settings::widget_defaults(), (array) Settings::get( 'widget', array() ) );
 		$copy         = Settings::widget_copy( $widget );
 		$brand        = sanitize_hex_color( (string) ( $widget['color'] ?? '' ) ) ?: '#202a8d';
-		$theme        = 'dark' === ( $widget['theme'] ?? 'light' ) ? 'dark' : 'light';
-		$derived      = Settings::widget_derived_colors( $brand, $theme );
 		$custom       = ! empty( $widget['custom_colors'] );
-		$colors       = $custom ? array_merge( $derived, (array) ( $widget['colors'] ?? array() ) ) : $derived;
-		$preview      = sanitize_hex_color( (string) ( $colors['head_from'] ?? '' ) ) ?: $brand;
+		$preview      = sanitize_hex_color( Settings::widget_colors( $widget )['head_from'] ) ?: $brand;
+		$palette      = Ui::widget_palette( $widget );
 		$integration  = ! empty( Settings::get( 'public_assistant_enabled', false ) );
 		$position     = (string) ( $widget['position'] ?? 'bottom-right' );
 		$position     = in_array( $position, array( 'bottom-right', 'bottom-left', 'top-right', 'top-left' ), true ) ? $position : 'bottom-right';
@@ -132,7 +130,7 @@ final class AnswerDeskWidgetPage {
 
 					<section class="sp-card sp-answer-widget-preview" data-sp-widget-preview aria-labelledby="sp-answer-widget-preview-title" style="--sp-answer-widget-accent:<?php echo esc_attr( $preview ); ?>">
 						<h2 class="sp-h3" id="sp-answer-widget-preview-title"><?php esc_html_e( 'Live preview', 'whitestudio-ai-site-assistant' ); ?></h2>
-						<figure class="sp-answer-widget-preview__frame" dir="<?php echo esc_attr( is_rtl() ? 'rtl' : 'ltr' ); ?>">
+						<figure class="sp-answer-widget-preview__frame<?php echo '' !== $palette ? ' sp-widget-palette' : ''; ?>" style="<?php echo esc_attr( $palette ); ?>" dir="<?php echo esc_attr( is_rtl() ? 'rtl' : 'ltr' ); ?>">
 							<div class="sp-answer-widget-preview__head">
 								<strong><?php echo esc_html( $copy['title'] ); ?></strong>
 								<span><?php echo esc_html( $copy['subtitle'] ); ?></span>

@@ -234,7 +234,8 @@ async function direction( page, rtl ) {
 
 async function removeSecrets( page ) {
 	await page.unroute( /handoff\/admin-settings/ );
-	for ( const [ channel, field ] of [ [ 'telegram', 'telegram_token' ], [ 'twilio', 'twilio_sid' ], [ 'twilio', 'twilio_token' ] ] ) {
+	const secrets = [ [ 'telegram', 'telegram_token', '123456789:qa-dummy' ], [ 'twilio', 'twilio_sid', 'AC' + '0'.repeat( 32 ) ], [ 'twilio', 'twilio_token', '0'.repeat( 32 ) ] ];
+	for ( const [ channel, field, value ] of secrets ) {
 		await open( page, 'wsaisa-conversations&tab=handoff' );
 		const card = page.locator( '[data-sp-handoff-channel="' + channel + '"]' );
 		const input = card.locator( '[name="' + field + '"]' );
@@ -253,7 +254,11 @@ async function removeSecrets( page ) {
 		await page.reload();
 		await card.locator( '[data-sp-handoff-edit]' ).click();
 		check( JSON.stringify( removed ) === JSON.stringify( await state() ), field + ': the page shows the same after a reload', await state() );
-		await input.fill( 'qa-dummy' );
+		await input.fill( 'not a credential' );
+		await card.locator( '[data-sp-handoff-save]' ).click();
+		await card.locator( '[data-sp-handoff-status][data-state="error"]' ).waitFor( { timeout: 10000 } );
+		check( await input.evaluate( ( node ) => node === document.activeElement ), field + ': a value of the wrong form is refused and its field gets the focus' );
+		await input.fill( value );
 		await save();
 		const again = await state();
 		check( before[ 0 ] === again[ 0 ] && again[ 1 ] && '' === await input.inputValue(), field + ': a new value can be removed without a reload', again );

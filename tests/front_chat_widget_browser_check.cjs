@@ -253,6 +253,10 @@ async function mockRoutes( page, ctx ) {
 	} );
 }
 
+async function focusedId( page ) {
+	return page.evaluate( () => ( document.activeElement ? document.activeElement.id : '' ) );
+}
+
 async function lastAi( page ) {
 	return page.evaluate( () => {
 		const rows = Array.from( document.querySelectorAll( '#spw-msgs .spw-row--ai' ) );
@@ -446,6 +450,7 @@ async function runMain( browser, view, reducedMotionDone ) {
 	ctx.ask = 'answer';
 	await page.locator( '#spw-chips .spw-chip' ).first().click();
 	await page.locator( '#spw-msgs .spw-row--ai .spw-md-list' ).first().waitFor( { timeout: 15000 } );
+	check( 'spw-panel' === await focusedId( page ), `${ tag } a clicked question leaves the focus in the panel, not on the page behind it` );
 	let turn = await lastAi( page );
 	check( ctx.requests.filter( ( r ) => r === 'POST widget/ask' ).length === 1, `${ tag } one press of a saved question sends exactly one request` );
 	check( turn.strong === 1 && turn.items === 2 && turn.code === 1 && ! turn.text.includes( '**' ) && ! turn.text.includes( '](' ), `${ tag } the Markdown answer becomes real elements with no raw markers` );
@@ -489,6 +494,16 @@ async function runMain( browser, view, reducedMotionDone ) {
 	await page.locator( '#spw-msgs .spw-msg--error' ).last().waitFor( { timeout: 15000 } );
 	turn = await lastAi( page );
 	check( turn.error && turn.retry === 1, `${ tag } a 503 is shown as an error with "try again" (retry ${ turn.retry })` );
+	ctx.ask = 'plain';
+	await page.locator( '#spw-msgs .spw-retry' ).last().press( 'Enter' );
+	await page.waitForFunction( () => ! document.querySelector( '#spw-msgs .spw-msg--error' ) && ! document.querySelector( '#spw-typing' ), null, { timeout: 15000 } );
+	check( 'spw-input' === await focusedId( page ), `${ tag } "try again" with the keyboard leaves the focus on the message box` );
+	await page.locator( '#spw-chips .spw-chip' ).first().press( 'Enter' );
+	check( 'spw-input' === await focusedId( page ), `${ tag } a suggested question sent with the keyboard moves the focus to the message box` );
+	await page.waitForFunction( () => ! document.querySelector( '#spw-typing' ) && document.getElementById( 'spw-chips' ).offsetParent, null, { timeout: 15000 } );
+	ctx.ask = 'unavailable';
+	await ask( page, persianRun ? 'کسی هست؟' : 'Is anyone there?' );
+	await page.locator( '#spw-msgs .spw-msg--error' ).last().waitFor( { timeout: 15000 } );
 	const errorRatio = await contrast( page, [ { name: 'error bubble', selector: '#spw-msgs .spw-msg--error', min: 4.5 } ] );
 	check( errorRatio[ 0 ].ratio >= 4.5, `${ tag } contrast of the error bubble is ${ errorRatio[ 0 ].ratio }:1 (at least 4.5:1)` );
 	ctx.ask = 'rateLimited';
@@ -621,10 +636,12 @@ async function runMain( browser, view, reducedMotionDone ) {
 		status: ( document.querySelector( '#spw-msgs .spw-handoff.is-sent .spw-handoff__status' ) || {} ).textContent || '',
 		role: ( document.querySelector( '#spw-msgs .spw-handoff.is-sent .spw-handoff__status' ) || { getAttribute: () => '' } ).getAttribute( 'role' ),
 		chips: !! document.getElementById( 'spw-chips' ).offsetParent,
+		focused: document.activeElement === document.querySelector( '#spw-msgs .spw-handoff.is-sent .spw-handoff__status' ),
 	} ) );
 	const body = ctx.handoffBodies[ 1 ] || {};
 	check( ctx.handoffBodies.length === 2 && body.email === 'visitor@example.invalid' && ! ( 'phone' in body ) && ! ( 'website' in body ), `${ tag } Enter in the field sends once, with only the details the owner asked for: ${ JSON.stringify( Object.keys( body ).filter( ( k ) => k !== 'messages' ) ) }` );
 	check( inLocale( sent.status, 'Sent — we will be in touch.' ) && sent.role === 'status' && sent.chips, `${ tag } the confirmation promises no operator or reply time ("${ sent.status }") and the chips come back` );
+	check( sent.focused, `${ tag } the focus stays in the card, on the confirmation` );
 	await settle( page );
 	await shot( page, `widget-handoff-sent-${ tag }.png` );
 

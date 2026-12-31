@@ -280,7 +280,7 @@ try {
 	$delivery_sent             = ! empty( $delivery_data['ok'] );
 	$delivery_recipient_exists = '' !== $delivery_recipient;
 	$delivery_recipient_match  = $delivery_recipient === (string) ( $delivery_mail['to'] ?? '' );
-	$delivery_data_free        = __( "This is a AI Site Assistant Forms delivery test.\n\nNo visitor data is included in this message.", 'whitestudio-ai-site-assistant' ) === (string) ( $delivery_mail['message'] ?? '' );
+	$delivery_data_free        = __( "This is an AI Site Assistant Forms delivery test.\n\nNo visitor data is included in this message.", 'whitestudio-ai-site-assistant' ) === (string) ( $delivery_mail['message'] ?? '' );
 	$check( $delivery_recipient_exists && $delivery_sent && $delivery_recipient_match && $delivery_data_free, 'delivery test sends a data-free message to the configured recipient' );
 	if ( ! ( $delivery_recipient_exists && $delivery_sent && $delivery_recipient_match && $delivery_data_free ) ) {
 		printf(

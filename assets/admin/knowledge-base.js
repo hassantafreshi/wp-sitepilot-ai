@@ -394,8 +394,11 @@
 
 		if ( pages <= 1 ) { return; }
 
+		// Browsers do not mirror arrow characters: in a right-to-left list the next page is on the left.
+		var rtl = 'rtl' === document.documentElement.dir;
+
 		if ( page > 1 ) {
-			var prev = el( 'button', { type: 'button', class: 'sp-btn sp-btn--ghost sp-btn--xs', text: '←', 'aria-label': t( 'previousPage', 'Previous page' ) } );
+			var prev = el( 'button', { type: 'button', class: 'sp-btn sp-btn--ghost sp-btn--xs', text: rtl ? '→' : '←', 'aria-label': t( 'previousPage', 'Previous page' ) } );
 			prev.addEventListener( 'click', function () { loadTable( page - 1 ); } );
 			wrap.appendChild( prev );
 		}
@@ -406,7 +409,7 @@
 		} ) );
 
 		if ( page < pages ) {
-			var next = el( 'button', { type: 'button', class: 'sp-btn sp-btn--ghost sp-btn--xs', text: '→', 'aria-label': t( 'nextPage', 'Next page' ) } );
+			var next = el( 'button', { type: 'button', class: 'sp-btn sp-btn--ghost sp-btn--xs', text: rtl ? '←' : '→', 'aria-label': t( 'nextPage', 'Next page' ) } );
 			next.addEventListener( 'click', function () { loadTable( page + 1 ); } );
 			wrap.appendChild( next );
 		}
@@ -614,6 +617,11 @@
 			opts.onSave( values ).then( function ( res ) {
 				if ( res && res.data && res.data.ok ) { return; }
 				save.disabled = false;
+				if ( res && res.kept ) {
+					status.textContent = '';
+					answer.focus();
+					return;
+				}
 				status.textContent = ( res && res.data && res.data.message ) || t( 'answerFailed', 'Could not save the answer. Please try again.' );
 			} ).catch( function () {
 				save.disabled = false;
@@ -624,6 +632,26 @@
 			( questionInput && ! questionInput.value ? questionInput : answer ).focus();
 		};
 		return form;
+	}
+
+	// The question may already have an answer: show it and ask before the new text takes its place.
+	function saveNewAnswer( values ) {
+		return api( 'kb/answers?_locale=user', values ).then( function ( res ) {
+			if ( ! res.data || 'answer_exists' !== res.data.code ) { return res; }
+			var current = Array.from( String( ( res.data.item && res.data.item.answer ) || '' ) );
+			current = current.length > 300 ? current.slice( 0, 299 ).join( '' ) + '…' : current.join( '' );
+			return confirmAction( {
+				title: t( 'replaceTitle', 'Replace the saved answer?' ),
+				// The isolates keep an answer in another script from reordering the sentence around it.
+				body: t( 'replaceBody', '%s' ).replace( '%s', function () { return '\u2068' + current + '\u2069'; } ),
+				confirmLabel: t( 'replaceCta', 'Replace answer' ),
+				danger: true,
+			} ).then( function ( yes ) {
+				if ( ! yes ) { return { kept: true }; }
+				values.replace = true;
+				return api( 'kb/answers?_locale=user', values );
+			} );
+		} );
 	}
 
 	function renderGaps( items, total ) {
@@ -694,7 +722,7 @@
 					editQuestion: false,
 					onCancel: closeEditor,
 					onSave: function ( values ) {
-						return api( 'kb/answers?_locale=user', { gap: g.hash, answer: values.answer } ).then( function ( res ) {
+						return saveNewAnswer( { gap: g.hash, answer: values.answer } ).then( function ( res ) {
 							if ( res.data && res.data.ok ) {
 								toast( t( 'answerSavedGap', 'Answer saved. The question moved to Saved answers.' ) );
 								loadGaps();
@@ -839,7 +867,7 @@
 				editQuestion: true,
 				onCancel: closeNew,
 				onSave: function ( values ) {
-					return api( 'kb/answers?_locale=user', { question: values.question, answer: values.answer } ).then( function ( res ) {
+					return saveNewAnswer( { question: values.question, answer: values.answer } ).then( function ( res ) {
 						if ( res.data && res.data.ok ) {
 							slot.textContent = '';
 							slot.hidden = true;

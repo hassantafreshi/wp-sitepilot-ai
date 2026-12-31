@@ -88,6 +88,7 @@ class HandoffTwilio {
 			$raw     = wp_remote_retrieve_body( $response );
 			$decoded = json_decode( $raw, true );
 			if ( 401 === $code ) {
+				$this->logger->error( 'handoff_twilio', 'Invalid Account SID or Auth Token (401).' );
 				return array(
 					'ok'    => false,
 					'error' => 'Twilio: invalid Account SID or Auth Token.',
@@ -100,6 +101,7 @@ class HandoffTwilio {
 					'error' => "Twilio: {$msg}",
 				);}
 			if ( 403 === $code ) {
+				$this->logger->error( 'handoff_twilio', 'Account suspended or number not verified (403).' );
 				return array(
 					'ok'    => false,
 					'error' => 'Twilio: account suspended or number not verified.',
@@ -137,7 +139,14 @@ class HandoffTwilio {
 			}
 		}
 
-		$limit = self::limit( $site . implode( '', $contact ) . $question );
+		/* translators: Start of a text message to the site's team. 1: site name, 2: how to reach the visitor. Keep it short: every character is paid for. */
+		$head_format = __( '%1$s - visitor: %2$s', 'whitestudio-ai-site-assistant' );
+		/* translators: Stands in a text message for the contact details of a visitor who left none. Keep it short. */
+		$no_contact = __( 'see the inbox', 'whitestudio-ai-site-assistant' );
+		/* translators: Last line of a text message to the site's team. Keep it short. */
+		$more = __( 'More in the Handoff Inbox.', 'whitestudio-ai-site-assistant' );
+
+		$limit = self::limit( $site . implode( '', $contact ) . $question . $head_format . $no_contact . $more );
 		$who   = '';
 		foreach ( array( 'phone', 'email', 'name', 'website' ) as $key ) {
 			// Whole details only: half an email address or phone number is of no use.
@@ -147,10 +156,10 @@ class HandoffTwilio {
 			}
 		}
 
-		$head = self::clip( $site, (int) ( $limit * 0.2 ) ) . ' - visitor: ' . ( '' !== $who ? $who : 'see the inbox' );
+		$head = sprintf( $head_format, self::clip( $site, (int) ( $limit * 0.2 ) ), '' !== $who ? $who : $no_contact );
 		$rest = $inbox_url;
 		if ( self::units( $head . $rest ) + 25 > $limit ) {
-			$rest = 'More in the Handoff Inbox.';
+			$rest = $more;
 		}
 		$question = self::clip( $question, $limit - self::units( $head . $rest ) - 2 );
 

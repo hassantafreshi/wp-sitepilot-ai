@@ -53,6 +53,11 @@ final class KnowledgeBasePage {
 			)
 		);
 		$ct_labels    = self::content_type_labels();
+		$type_labels  = wp_list_pluck( $type_options, 'label', 'slug' );
+		foreach ( array_keys( (array) $stats['post_types'] ) as $slug ) {
+			// Entries of a type that is no longer read keep its label for as long as it is registered.
+			$type_labels[ $slug ] ??= get_post_type_object( (string) $slug )->labels->name ?? (string) $slug;
+		}
 		$settings_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
 		$auto_index   = (bool) Settings::get( 'kb_auto_index', true );
 		$tab          = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab selection.
@@ -347,7 +352,7 @@ final class KnowledgeBasePage {
 						<select id="sp-kb-type-filter" class="sp-select sp-input--filter" style="width:auto" aria-label="<?php esc_attr_e( 'Filter by type', 'whitestudio-ai-site-assistant' ); ?>">
 							<option value=""><?php esc_html_e( 'All types', 'whitestudio-ai-site-assistant' ); ?></option>
 			<?php foreach ( (array) $stats['post_types'] as $type => $count ) : ?>
-								<option value="<?php echo esc_attr( (string) $type ); ?>"><?php echo esc_html( $type . ' (' . $count . ')' ); ?></option>
+								<option value="<?php echo esc_attr( (string) $type ); ?>"><?php echo esc_html( $type_labels[ $type ] . ' (' . $count . ')' ); ?></option>
 			<?php endforeach; ?>
 						</select>
 			<?php if ( ! empty( $stats['content_types'] ) ) : ?>
@@ -432,7 +437,7 @@ final class KnowledgeBasePage {
 		</div>
 		<?php
 		Ui::json_script( 'sp-kb-ctype-labels', $ct_labels );
-		Ui::json_script( 'sp-kb-type-labels', wp_list_pluck( $type_options, 'label', 'slug' ) );
+		Ui::json_script( 'sp-kb-type-labels', $type_labels );
 		Ui::json_script(
 			'sp-kb-i18n',
 			array(
@@ -483,7 +488,7 @@ final class KnowledgeBasePage {
 				'gapsEmpty7d'    => __( 'No unanswered questions were asked in the last 7 days.', 'whitestudio-ai-site-assistant' ),
 				'answerQuestion' => __( 'Question visitors ask', 'whitestudio-ai-site-assistant' ),
 				'answerLabel'    => __( 'Answer visitors get', 'whitestudio-ai-site-assistant' ),
-				'answerHint'     => __( 'Plain text, up to 2,000 characters. The assistant sends it as written when this question is asked again.', 'whitestudio-ai-site-assistant' ),
+				'answerHint'     => __( 'Up to 2,000 characters. The assistant sends your text unchanged when this question is asked again. Simple formatting such as **bold** or a list with - is shown as bold text or a list.', 'whitestudio-ai-site-assistant' ),
 				'answerSave'     => __( 'Save answer', 'whitestudio-ai-site-assistant' ),
 				'cancel'         => __( 'Cancel', 'whitestudio-ai-site-assistant' ),
 				'saving'         => __( 'Saving…', 'whitestudio-ai-site-assistant' ),
@@ -491,6 +496,10 @@ final class KnowledgeBasePage {
 				'answerNeedAsk'  => __( 'Enter the question first.', 'whitestudio-ai-site-assistant' ),
 				'answerFailed'   => __( 'Could not save the answer. Please try again.', 'whitestudio-ai-site-assistant' ),
 				'answerSavedGap' => __( 'Answer saved. The question moved to Saved answers.', 'whitestudio-ai-site-assistant' ),
+				'replaceTitle'   => __( 'Replace the saved answer?', 'whitestudio-ai-site-assistant' ),
+				/* translators: %s: the saved answer visitors get now. */
+				'replaceBody'    => __( 'This question already has a saved answer: “%s” Your new text takes its place, and the old text cannot be restored.', 'whitestudio-ai-site-assistant' ),
+				'replaceCta'     => __( 'Replace answer', 'whitestudio-ai-site-assistant' ),
 				'answerSaved'    => __( 'Answer saved.', 'whitestudio-ai-site-assistant' ),
 				'edit'           => __( 'Edit', 'whitestudio-ai-site-assistant' ),
 				'delete'         => __( 'Delete', 'whitestudio-ai-site-assistant' ),

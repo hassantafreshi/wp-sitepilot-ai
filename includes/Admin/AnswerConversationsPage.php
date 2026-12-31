@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 use WSAISA\Chat\VisitorConversationStore;
 use WSAISA\Core\Settings;
+use WSAISA\Support\Text;
 
 /**
  * Read-only administrator view of conversations retained via explicit setting.
@@ -285,7 +286,7 @@ final class AnswerConversationsPage {
 			</div>
 			<p class="sp-answer-conversation__question" dir="auto"><?php echo esc_html( $this->excerpt( $summary['question'], 240 ) ); ?></p>
 			<?php if ( '' !== $summary['reply'] ) : ?>
-				<p class="sp-answer-conversation__reply" dir="auto"><?php echo esc_html( $this->excerpt( $summary['reply'], 280 ) ); ?></p>
+				<p class="sp-answer-conversation__reply" dir="auto"><?php echo esc_html( $this->excerpt( Text::without_markdown( $summary['reply'] ), 280 ) ); ?></p>
 			<?php endif; ?>
 			<?php $this->render_sources( $summary['sources'] ); ?>
 			<?php $this->render_transcript( $summary['messages'] ); ?>
@@ -375,6 +376,9 @@ final class AnswerConversationsPage {
 				if ( '' === $content ) {
 					continue;
 				}
+				if ( 'assistant' === $role ) {
+					$content = Text::without_markdown( $content );
+				}
 				?>
 				<div class="sp-answer-transcript__turn sp-answer-transcript__turn--<?php echo esc_attr( $role ); ?>">
 					<strong><?php echo esc_html( 'assistant' === $role ? __( 'Assistant', 'whitestudio-ai-site-assistant' ) : __( 'Visitor', 'whitestudio-ai-site-assistant' ) ); ?></strong>
@@ -395,13 +399,14 @@ final class AnswerConversationsPage {
 		$greeting    = $copy['greeting'];
 		$suggestions = array_filter( (array) ( $widget['suggestions'] ?? array() ), 'is_string' );
 		$preview_dir = is_rtl() ? 'rtl' : 'ltr';
+		$palette     = Ui::widget_palette( $widget );
 		?>
 		<section class="sp-card sp-answer-preview" data-sp-answer-preview aria-labelledby="sp-answer-preview-title">
 			<div class="sp-answer-side__head">
 				<h2 class="sp-h3 sp-mb0" id="sp-answer-preview-title"><?php esc_html_e( 'How it looks on your site', 'whitestudio-ai-site-assistant' ); ?></h2>
 				<a href="<?php echo esc_url( AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET ) ); ?>"><?php esc_html_e( 'Settings', 'whitestudio-ai-site-assistant' ); ?></a>
 			</div>
-			<div class="sp-answer-preview__widget" dir="<?php echo esc_attr( $preview_dir ); ?>" style="--sp-answer-accent:<?php echo esc_attr( $brand ); ?>">
+			<div class="sp-answer-preview__widget<?php echo '' !== $palette ? ' sp-widget-palette' : ''; ?>" dir="<?php echo esc_attr( $preview_dir ); ?>" style="--sp-answer-accent:<?php echo esc_attr( $brand . ';' . $palette ); ?>">
 				<?php /* F15-2 (T17): copy the owner typed may be in another script than the admin; dir="auto" keeps its punctuation in place, as the widget itself does. */ ?>
 				<div class="sp-answer-preview__header">
 					<strong dir="auto"><?php echo esc_html( '' !== $title ? $title : __( 'Answer Desk', 'whitestudio-ai-site-assistant' ) ); ?></strong>

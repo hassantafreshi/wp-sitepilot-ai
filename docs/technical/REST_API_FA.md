@@ -59,7 +59,7 @@
 | `/kb/gaps` | GET | `can_manage` | پرسش‌های بی‌پاسخ. `window` برابر `all` (پیش‌فرض) یا `7d`. هر مورد `reason`، `reason_label`، `asked_label`، `draft` و `write_url` دارد؛ پاسخ `total` و `window` هم دارد. |
 | `/kb/gaps/dismiss` | POST | `can_manage` | کنار گذاشتن یک پرسش با `hash`، یا همه وقتی hash خالی است |
 | `/kb/answers` | GET | `can_manage` | پاسخ‌های ذخیره‌شده (`items`، `limit`) |
-| `/kb/answers` | POST | `can_manage` | ذخیرهٔ پاسخ: `answer` با `gap` (پرسش از سرور و dismiss پس از ذخیره)، یا `question`، یا `id` برای ویرایش. کد `created` یا `updated`؛ خطاها `invalid_question`، `invalid_answer`، `duplicate_question`، `saved_answers_full` (400) و `gap_not_found` (404). |
+| `/kb/answers` | POST | `can_manage` | ذخیرهٔ پاسخ: `answer` با `gap` (پرسش از سرور و dismiss پس از ذخیره)، یا `question`، یا `id` برای ویرایش. کد `created` یا `updated`؛ خطاها `invalid_question`، `invalid_answer`، `duplicate_question`، `saved_answers_full` (400) و `gap_not_found` (404). اگر پرسش از قبل پاسخ دیگری داشته باشد، 409 `answer_exists` با همان پاسخ در `item` برمی‌گردد و چیزی عوض نمی‌شود؛ `replace: true` آن را جایگزین می‌کند. |
 | `/kb/answers/delete` | POST | `can_manage` | حذف یک پاسخ با `id`؛ پاسخ ناموجود 404 `not_found` |
 
 ### مصرف، اتصال و سلامت
@@ -85,7 +85,7 @@
 | `/widget/handoff/status` | GET | عمومی | آیا انتقال اکنون در دسترس است |
 | `/public/voice` | POST | عمومی | تبدیل گفتار دستیار عمومی. از T12 **دو دروازه** دارد: `answer_desk_enabled()` (403 `assistant_disabled`) و `widget.voice_enabled` همراه با `Settings::voice_input_supported()` (403 `voice_disabled`). هر دو **پیش از rate limiter** سنجیده می‌شوند، پس سایتی که میکروفن را خاموش کرده نه سهمیهٔ `public_voice` بازدیدکننده را خرج می‌کند و نه فراخوان provider. پس از آن: 429 `rate_limited` و `usage_cap_reached`، 400 خطاهای ضبط `VoiceTranscriber` (`invalid_audio` — از T20 شامل فایلی که بایت‌های آغازینش WebM، Ogg، MP4 یا WAV نیست، هرچه `Content-Type` کلاینت باشد؛ `audio_too_large`؛ `audio_too_long`) و برای هر خطای دیگر، از جمله نبود کلید و خطای provider، 503 `voice_unavailable` با متن خنثی. موفقیت: `ok: true` با `transcript` و `language`. ضبط بی‌صدا 400 `no_speech` می‌دهد، نه 503 `voice_unavailable`، و در مصرف صدا ثبت می‌شود. |
 | `/widget/admin-settings` | POST | `can_manage` | به‌روزرسانی محدود tab Widget (نمایش، رنگ) |
-| `/handoff/admin-settings` | POST | `can_manage` | به‌روزرسانی کانال‌های انتقال. `handoff_enabled` از وجود کانال آماده مشتق می‌شود. |
+| `/handoff/admin-settings` | POST | `can_manage` | به‌روزرسانی کانال‌های انتقال. `handoff_enabled` از وجود کانال آماده مشتق می‌شود. مقدار تازه‌ای که شکل درستی ندارد (شناسهٔ چت، توکن، SID، شماره) با 400، کد `handoff_*_invalid` و نام فیلد در `field` رد می‌شود و هیچ بخشی از آن ذخیره نوشته نمی‌شود؛ مقدار ازپیش‌ذخیره‌شده‌ای که عوض نشده بررسی نمی‌شود. پاسخ، مقدارهای غیرمحرمانه را همان‌طور که ذخیره شده‌اند در `channel.values` برمی‌گرداند. |
 | `/handoff/visitor-fields` | POST | `can_manage` | ذخیرهٔ `fields`: هر چهار کلید `name`، `email`، `phone` و `website` با `off`، `optional` یا `required`. مجموعهٔ ناقص، کلید ناشناخته یا مقدار نامعتبر 400 `handoff_fields_invalid`. |
 | `/voice/admin-settings` | POST | `can_manage` | کنترل‌های واقعی صدای مرورگر |
 | `/widget/test/telegram` | GET | `can_manage` | بررسی توکن ربات با `getMe`، بدون ارسال پیام انتقال |

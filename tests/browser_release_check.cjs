@@ -708,15 +708,42 @@ async function answerHandoffHealthy( page ) {
 		&& ( persianAdmin ? /[\u0600-\u06FF]/.test( await email.locator( '[data-sp-handoff-state]' ).textContent() || '' ) : await email.locator( '[data-sp-handoff-state]' ).textContent() === 'Paused' ),
 		'Answer Desk Human handoff saves a real Email recipient without silently resuming a paused channel'
 	);
+	// Without a reload: Close resets the form and the switch sends it, so its default has to be the stored value.
+	await email.locator( '[data-sp-handoff-edit]' ).click();
+	for ( const on of [ '1', '0' ] ) {
+		const switched = page.waitForResponse( ( response ) => response.url().includes( '/handoff/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
+		await email.locator( '[data-sp-handoff-toggle]' ).click();
+		await switched;
+		await page.waitForFunction( ( value ) => document.querySelector( '[data-sp-handoff-channel="email"]' ).getAttribute( 'data-sp-handoff-enabled' ) === value, on );
+	}
+	check( await email.locator( 'input[name="email_to"]' ).inputValue() === 'browser-handoff@example.test', 'Closing a handoff card after a save keeps the saved value on screen' );
 
 	await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	check(
 		await email.getAttribute( 'data-sp-handoff-enabled' ) === '0'
 		&& await email.locator( 'input[name="email_to"]' ).inputValue() === 'browser-handoff@example.test',
-		'Answer Desk Human handoff retains the saved Email channel after reload'
+		'Answer Desk Human handoff retains the saved Email channel after closing the card, off and on, and a reload'
 	);
+	await addSection.locator( '[data-sp-handoff-add="twilio"]' ).click();
+	await twilio.locator( 'input[name="twilio_from"]' ).fill( '+1 (555) 000-0000' );
+	await twilio.locator( 'input[name="twilio_to"]' ).fill( '+۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹' );
+	await twilio.locator( '[data-sp-handoff-save]' ).click();
+	await twilio.locator( '[data-sp-handoff-status][data-state="saved"]' ).waitFor( { state: 'visible', timeout: 10000 } );
+	check(
+		await twilio.locator( 'input[name="twilio_from"]' ).inputValue() === '+15550000000'
+		&& await twilio.locator( 'input[name="twilio_to"]' ).inputValue() === '+989123456789',
+		'A saved handoff card shows the numbers as they were stored'
+	);
+	// Empty and off again, so the card is hidden after the next load, as before this check.
+	await twilio.locator( 'input[name="twilio_from"]' ).fill( '' );
+	await twilio.locator( 'input[name="twilio_to"]' ).fill( '' );
+	const emptied = page.waitForResponse( ( response ) => response.url().includes( '/handoff/admin-settings' ) && response.ok() );
+	await twilio.locator( '[data-sp-handoff-toggle]' ).click();
+	await emptied;
 
+	// Going Back in the browser puts text that was typed and never saved into the closed form; the switch must not store it.
+	await email.locator( 'input[name="email_to"]' ).evaluate( ( input ) => { input.value = 'never-saved@example.test'; } );
 	const enableResponsePromise = page.waitForResponse( ( response ) => response.url().includes( '/handoff/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
 	await email.locator( '[data-sp-handoff-toggle]' ).click();
 	await enableResponsePromise;
@@ -735,7 +762,9 @@ async function answerHandoffHealthy( page ) {
 	await email.locator( '[data-sp-handoff-toggle]' ).click();
 	await restoreResponsePromise;
 	await page.waitForFunction( () => document.querySelector( '[data-sp-handoff-channel="email"]' ).getAttribute( 'data-sp-handoff-enabled' ) === '1' );
-	check( await root.getAttribute( 'data-sp-handoff-available' ) === '1', 'Answer Desk Human handoff can restore its ready channel without altering the recipient' );
+	await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
+	await root.waitFor( { state: 'attached', timeout: 10000 } );
+	check( await root.getAttribute( 'data-sp-handoff-available' ) === '1' && await email.locator( 'input[name="email_to"]' ).inputValue() === 'browser-handoff@example.test', 'Answer Desk Human handoff can restore its ready channel without altering the recipient' );
 
 	// Details the visitor's handoff card asks for: Off, Optional or Required per detail.
 	const details = page.locator( '[data-sp-handoff-details-form]' );
@@ -820,6 +849,8 @@ async function answerHandoffHealthy( page ) {
 			0 === handoffBodies.length && 'true' === await phoneInput.getAttribute( 'aria-invalid' ) && null === await nameInput.getAttribute( 'aria-invalid' ),
 			'An invalid mobile number is flagged before anything is sent'
 		);
+		// Nothing was asked yet, so what stands in the message box is the message for the team.
+		await visitor.locator( '#spw-input' ).fill( 'QA message for the team' );
 		await phoneInput.fill( '۰۹۱۲ ۳۴۵ ۶۷۸۹' );
 		await phoneInput.press( 'Enter' );
 		await visitor.waitForFunction( () => !! document.querySelector( '#spw-msgs .spw-handoff.is-sent' ) );
@@ -2934,8 +2965,29 @@ async function kbAnswersHealthy( page ) {
 		await answerRowFor( addedId ).waitFor( { state: 'visible', timeout: 10000 } );
 		check( added.ok() && 3 === await page.locator( '[data-sp-kb-answers-list] [data-sp-kb-answer]' ).count() && await page.locator( '[data-sp-kb-answer-new]' ).isHidden(), 'Add an answer saves a new question and answer and closes the form' );
 
-		await answerRowFor( addedId ).locator( '[data-sp-kb-answer-delete]' ).click();
+		// The same question again: the existing answer is shown and stays until the replacement is confirmed.
 		const confirmBox = page.locator( '[data-sp-confirm-dialog] [role="alertdialog"]' );
+		await add.click();
+		await newForm.locator( '[data-sp-kb-answer-question]' ).fill( 'ai site assistant qa do you have a SHOWROOM' );
+		await newForm.locator( '[data-sp-kb-answer-text]' ).fill( 'Yes, in Hamburg.' );
+		await newForm.locator( '[data-sp-kb-answer-save]' ).click();
+		await confirmBox.waitFor( { state: 'visible', timeout: 10000 } );
+		const asked = await confirmBox.innerText();
+		await page.keyboard.press( 'Escape' );
+		await confirmBox.waitFor( { state: 'detached', timeout: 5000 } );
+		check(
+			asked.includes( 'No, we sell online only.' ) && ( await answerRowFor( addedId ).innerText() ).includes( 'No, we sell online only.' )
+			&& 'Yes, in Hamburg.' === await newForm.locator( '[data-sp-kb-answer-text]' ).inputValue()
+			&& await newForm.locator( '[data-sp-kb-answer-text]' ).evaluate( ( node ) => node === document.activeElement ),
+			'A new answer for an answered question shows the existing one and asks; cancelling keeps both texts and returns to the form'
+		);
+		await newForm.locator( '[data-sp-kb-answer-save]' ).click();
+		await confirmBox.waitFor( { state: 'visible', timeout: 10000 } );
+		await confirmBox.locator( '.sp-modal__foot .sp-btn:not(.sp-btn--ghost)' ).click();
+		await page.waitForFunction( ( id ) => ( ( document.querySelector( '[data-sp-kb-answer="' + id + '"]' ) || {} ).textContent || '' ).includes( 'Hamburg' ), addedId, { timeout: 10000 } );
+		check( 3 === await page.locator( '[data-sp-kb-answers-list] [data-sp-kb-answer]' ).count(), 'Confirming replaces the answer without adding a second row' );
+
+		await answerRowFor( addedId ).locator( '[data-sp-kb-answer-delete]' ).click();
 		await confirmBox.waitFor( { state: 'visible', timeout: 5000 } );
 		const deleteResponse = page.waitForResponse( ( response ) => response.url().includes( '/kb/answers/delete' ) );
 		await confirmBox.locator( '.sp-modal__foot .sp-btn:not(.sp-btn--ghost)' ).click();

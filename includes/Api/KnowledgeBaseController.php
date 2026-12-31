@@ -253,7 +253,8 @@ final class KnowledgeBaseController {
 
 	/**
 	 * POST /kb/answers — Save an answer. With `gap`, the question comes from that unanswered question, which is
-	 * dismissed once the answer is saved; with `id`, an existing answer is edited.
+	 * dismissed once the answer is saved; with `id`, an existing answer is edited. A question that already has an
+	 * answer is refused with 409 and that answer, until the request says `replace`.
 	 */
 	public function answers_save( \WP_REST_Request $request ): \WP_REST_Response {
 		$gap_hash = sanitize_key( (string) $request->get_param( 'gap' ) );
@@ -267,7 +268,18 @@ final class KnowledgeBaseController {
 			$question = $gap['question'];
 		}
 
-		$result = ( new SavedAnswers() )->save( $question, (string) $request->get_param( 'answer' ), sanitize_key( (string) $request->get_param( 'id' ) ) );
+		$result = ( new SavedAnswers() )->save( $question, (string) $request->get_param( 'answer' ), sanitize_key( (string) $request->get_param( 'id' ) ), rest_sanitize_boolean( $request->get_param( 'replace' ) ) );
+		if ( 'answer_exists' === $result['code'] ) {
+			return $this->respond(
+				array(
+					'message' => __( 'This question already has a saved answer.', 'whitestudio-ai-site-assistant' ),
+					'item'    => $result['item'],
+				),
+				false,
+				409,
+				'answer_exists'
+			);
+		}
 		if ( ! $result['ok'] ) {
 			$messages = array(
 				'invalid_question'   => __( 'Enter the question visitors ask.', 'whitestudio-ai-site-assistant' ),
