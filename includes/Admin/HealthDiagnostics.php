@@ -478,6 +478,16 @@ final class HealthDiagnostics {
 			_n( '%s more is left out because visitors cannot read it.', '%s more are left out because visitors cannot read them.', $hidden, 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $hidden )
 		);
+		if ( 0 === $total ) {
+			// A site for members only, or one that was still closed when it was indexed. Only a new pass can tell.
+			return $this->row(
+				'index_freshness',
+				__( 'Index freshness', 'whitestudio-ai-site-assistant' ),
+				__( 'Visitors could not read any post or page when your site was last indexed, so none of them has an index entry. If your site is open now, index it again in Site Knowledge.', 'whitestudio-ai-site-assistant' ),
+				__( 'Needs attention', 'whitestudio-ai-site-assistant' ),
+				'warn'
+			);
+		}
 		$covered = min( $indexed, $total );
 		$behind  = max( 0, $total - $covered ) + $pending;
 		if ( $behind > 0 ) {

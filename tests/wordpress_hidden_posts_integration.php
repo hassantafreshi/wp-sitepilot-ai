@@ -35,17 +35,18 @@ $t->responder = static function ( string $url, array $body ) use ( &$sent ): arr
 // The site: every page prints its post inside the theme, except where $instead has another page for that post, or $cover one for all.
 $cover    = '';
 $code     = 200;
+$lost_as  = 0; // What the cover answers at an address that does not exist, when it leaves WordPress that code.
 $instead  = array();
 $opened   = array();
 $words_at = new ReflectionProperty( PageProbe::class, 'words_at' );
 $blocked  = new ReflectionProperty( PageProbe::class, 'unreachable' );
-$site     = static function ( string $url, string $key ) use ( &$cover, &$code, &$instead, &$opened ): array {
+$site     = static function ( string $url, string $key ) use ( &$cover, &$code, &$lost_as, &$instead, &$opened ): array {
 	$id       = (int) $key;
 	$opened[] = $id;
 	$lost     = 0 === $id && str_contains( $url, 'p=2147483647' );
 	$post     = get_post( $id > 0 ? $id : null );
 	$page     = '' !== $cover ? $cover : '<header>My shop. Menu.</header>' . ( $instead[ $id ] ?? ( $lost ? 'Not found' : ( 0 === $id ? 'Latest news of the shop' : $post->post_content ) ) );
-	return array( 'headers' => array( 'X-Wsaisa-Page-Check' => substr( $key, 0, (int) strrpos( $key, '.' ) ) ), 'body' => $page, 'response' => array( 'code' => '' !== $cover ? $code : ( $lost ? 404 : 200 ), 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+	return array( 'headers' => array( 'X-Wsaisa-Page-Check' => substr( $key, 0, (int) strrpos( $key, '.' ) ) ), 'body' => $page, 'response' => array( 'code' => '' !== $cover ? ( $lost && $lost_as ? $lost_as : $code ) : ( $lost ? 404 : 200 ), 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 };
 $next = static function () use ( $words_at, $blocked ): void { // What a new request forgets.
 	$words_at->setValue( null, array() );
@@ -132,17 +133,23 @@ $home = (int) wp_insert_post( array( 'post_title' => 'Home', 'post_content' => '
 $t->posts[] = $home;
 update_option( 'show_on_front', 'page' );
 update_option( 'page_on_front', $home );
-$next();
-$cover = $pages['plain'][1];
-$code  = 200;
-$wait  = $indexer->index_single( $home );
-$cover = '';
+$wait = array();
+$code = 200;
+$indexer->index_single( $home );
+foreach ( array( 0, 404 ) as $lost_as ) { // Elementor, CMP and Nifty Coming Soon keep the 404.
+	$next();
+	$cover  = $pages['plain'][1];
+	$one    = $indexer->index_single( $home );
+	$wait[] = ( $one['code'] ?? '' ) . ( null !== $kb->get_by_post_id( $home ) ? '' : ' no entry' ) . get_post_meta( $home, PageProbe::HIDDEN_META, true );
+	$cover  = '';
+}
+$lost_as = 0;
 $next();
 $instead[ $home ] = 'Please sign in to read on.';
 $gone             = $indexer->index_single( $home );
 update_option( 'show_on_front', $show[0] );
 update_option( 'page_on_front', $show[1] );
-$t->check( PageProbe::SITE_COVERED === ( $wait['code'] ?? '' ) && 'skipped' === $gone['status'], 'A cover on the front page is one, a front page for members is hidden' );
+$t->check( array( PageProbe::SITE_COVERED, PageProbe::SITE_COVERED ) === $wait && 'skipped' === $gone['status'], 'A cover on the front page is one, also where an unknown address keeps the code 404; a front page for members is hidden' );
 wp_delete_post( $home, true );
 
 $next();
@@ -225,6 +232,17 @@ for ( $i = $others - $hidden + 1; $i > $stored; $i-- ) { // Entries for the othe
 $row   = static fn(): array => array_column( ( new HealthDiagnostics() )->report()['checks'], null, 'id' )['index_freshness'];
 $ready = $row();
 $t->check( 'Good' === $ready['state'] && str_contains( $ready['detail'], 'visitors cannot read' ), 'Health is good although a post was skipped, and says so: ' . $ready['detail'] );
+$marked = array();
+foreach ( get_posts( array( 'post_type' => array_column( $indexer->get_indexable_types_with_counts(), 'slug' ), 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore
+	if ( add_post_meta( $id, PageProbe::HIDDEN_META, 'page', true ) ) {
+		$marked[] = $id;
+	}
+}
+$none = $row();
+foreach ( $marked as $id ) {
+	delete_post_meta( $id, PageProbe::HIDDEN_META );
+}
+$t->check( 0 !== count( $marked ) && 'warn' === $none['tone'] && 'Needs attention' === $none['state'] && str_contains( $none['detail'], 'index it again' ), 'With every post hidden, as after a pass behind a password for the whole site, Health does not say that all is good' );
 $types = array_column( $indexer->get_indexable_types_with_counts(), null, 'slug' )['wsaisa_qa_type'];
 $t->check( 2 === $types['count'] && 1 === $types['hidden'], 'A type counts what a pass looks at, and how much of it is hidden' );
 $html = static function ( string $tab ): string {

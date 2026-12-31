@@ -241,7 +241,7 @@ final class PageProbe {
 
 	/**
 	 * @param string[] $lines The text of the post.
-	 * @param string   $shown Set to the page that came, unless it was an error page or a redirect.
+	 * @param string   $shown Set to the page that came, unless it was a redirect or, for a post, an error page.
 	 * @return string|bool|null The HTML a visitor gets; false for a refusal or a redirect to another page; true when this
 	 *                          site answered without deciding that; null when no answer of this site came.
 	 */
@@ -288,6 +288,9 @@ final class PageProbe {
 			}
 
 			if ( $code >= 300 ) {
+				if ( 0 === $post_id && $code >= 400 ) {
+					$shown = $body; // A cover may leave the address that does not exist its code.
+				}
 				return false;
 			}
 			$shown = $body;
