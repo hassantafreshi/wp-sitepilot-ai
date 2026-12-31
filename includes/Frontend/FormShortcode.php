@@ -555,6 +555,13 @@ final class FormShortcode {
 	}
 
 	private function audit_delivery( string $event, int $form_id ): void {
-		( new Logger() )->info( $event, 'AI Site Assistant Form delivery outcome.', array( 'form_id' => $form_id ) );
+		$form = sprintf( '“%s” (ID %d)', get_post( $form_id )->post_title ?? '', $form_id );
+		$more = array( 'form_id' => $form_id );
+		if ( 'form.email_sent' === $event ) {
+			( new Logger() )->info( $event, 'A submission of the form ' . $form . ' was emailed.', $more );
+			return;
+		}
+		// What the visitor typed is not kept, so this is the only sign of it.
+		( new Logger() )->error( $event, 'A submission of the form ' . $form . ' could not be emailed' . ( 'form.delivery_config_invalid' === $event ? ', because no valid recipient address is saved.' : '.' ), $more );
 	}
 }

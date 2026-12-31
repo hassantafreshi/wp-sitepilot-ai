@@ -315,6 +315,26 @@ try {
 	$location   = $submit( $first, $valid );
 	$mail_works = true;
 	$check( false !== strpos( $location, 'sp_form_error=delivery' ) && $message === $typed( $open( $location, array( $first ) )[0] ), 'A failed delivery gives the text back' );
+	$latest = static fn(): array => ( new WSAISA\Logging\Logger() )->recent( 1 )[0] ?? array();
+	$lost   = $latest();
+	$forget();
+	$submit( $first, $valid );
+	$fine = $latest();
+	add_filter( 'pre_option_admin_email', '__return_empty_string' );
+	add_filter( 'get_post_metadata', $no_address = static fn( $value, $id, $key ) => $first === $id && NativeFormConnector::META_KEY === $key ? array( array( 'notification_email' => '' ) + $plan ) : $value, 10, 3 );
+	Settings::update( array( 'form_notification_email' => '' ) );
+	$submit( $first, $valid );
+	$unset = $latest();
+	remove_filter( 'get_post_metadata', $no_address );
+	remove_filter( 'pre_option_admin_email', '__return_empty_string' );
+	$name = get_post( $first )->post_title;
+	$check(
+		'form.email_failed' === ( $lost['event'] ?? '' ) && 'error' === $lost['level'] && str_contains( $lost['message'], $name ) && 'form.email_sent' === ( $fine['event'] ?? '' ) && 'info' === $fine['level'] && str_contains( $fine['message'], $name ) && $lost['message'] !== $fine['message']
+		&& 'form.delivery_config_invalid' === ( $unset['event'] ?? '' ) && 'error' === $unset['level'] && $unset['message'] !== $lost['message']
+		&& ! str_contains( (string) wp_json_encode( array( $lost, $fine ) ), (string) $valid['sp_field_email'] ),
+		'A submission that could not be emailed stands out in the Activity Log and names its form, not its sender'
+	);
+	$forget();
 	while ( false === strpos( $location, 'rate_limited' ) && ( $tries = ( $tries ?? 0 ) + 1 ) < 9 ) {
 		$location = $submit( $first, $valid );
 	}
