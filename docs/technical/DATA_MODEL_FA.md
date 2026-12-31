@@ -112,7 +112,7 @@
 | `wsaisa_form_submit` | `admin_post` و `admin_post_nopriv` | ارسال فرم عمومی. اعتبارسنجی با `NativeFormSubmission` و ارسال با ایمیل. |
 | `wsaisa_export_logs` | `admin_post` | خروجی CSV لاگ |
 | `wsaisa_export_content_studio_history` | `admin_post` | خروجی CSV تاریخچهٔ Content Studio |
-| `wsaisa_index_post` | cron تک‌رویداد، 5 ثانیه پس از ذخیره | ایندکس یک نوشته بدون مسدود کردن درخواست ذخیره |
+| `wsaisa_index_post` | cron تک‌رویداد، 5 ثانیه پس از ذخیره؛ پس از خطا حداکثر چهار بار دیگر با شمارهٔ تلاش در آرگومان دوم. با غیرفعال‌سازی و حذف افزونه پاک می‌شود. | ایندکس یک نوشته بدون مسدود کردن درخواست ذخیره |
 
 ## حذف افزونه
 
@@ -132,7 +132,7 @@
 | قفل‌ها | هر `wsaisa_action_claim_*` با `DELETE ... LIKE` |
 | transientها | `_transient_wsaisa_%` و `_transient_timeout_wsaisa_%` با `DELETE ... LIKE` |
 | جاروی پایانی | هر ردیف باقی‌ماندهٔ `wsaisa_%` در جدول options |
-| cron | `wp_clear_scheduled_hook( 'wsaisa_index_post' )` |
+| cron | `wp_unschedule_hook( 'wsaisa_index_post' )` |
 
 **چرا جاروی پایانی لازم است:** `RebrandMigrator::migrate_options()` هر option با پیشوند `sitepilot_` را با تغییر پیشوند به `wsaisa_` منتقل می‌کند و فهرست را از دیتابیس کشف می‌کند، نه از یک آرایهٔ ثابت. پس سایتی که از نام قدیمی ارتقا یافته می‌تواند ردیف‌های `wsaisa_*` داشته باشد که نام‌شان در این نسخه اصلاً اعلام نشده است و فهرست صریح به آن‌ها نمی‌رسد. پیشوند منجمد و مخصوص همین افزونه است، پس جارو به دادهٔ افزونهٔ دیگری نمی‌رسد.
 

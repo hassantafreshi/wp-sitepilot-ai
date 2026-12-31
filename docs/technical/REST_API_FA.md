@@ -51,7 +51,7 @@
 | `/chat/delete` | POST | `can_manage` | حذف گفت‌وگوی همان کاربر (`id`) |
 | `/chat/voice/transcribe` | POST | `can_manage` | تبدیل گفتار کنسول. متن فقط در composer قرار می‌گیرد. |
 | `/kb/index/batch` | POST | `can_manage` | پردازش یک دستهٔ ایندکس با offset. در سقف مصرف، توقف قابل‌ادامه برمی‌گرداند. |
-| `/kb/truncate` | POST | `can_manage` | پاک کردن همهٔ مدخل‌ها پیش از بازایندکس کامل |
+| `/kb/truncate` | POST | `can_manage` | پاک کردن همهٔ مدخل‌ها پیش از بازایندکس کامل. بدون provider پاسخ 400 `not_configured`، با سقف پر 429 و با آزمون اتصال ناموفق 502 می‌دهد و ایندکس می‌ماند. |
 | `/kb/list` | GET | `can_manage` | فهرست صفحه‌بندی‌شده با جست‌وجو و فیلتر |
 | `/kb/stats` | GET | `can_manage` | آمار دانش سایت |
 | `/kb/delete` | POST | `can_manage` | حذف یک مدخل |
