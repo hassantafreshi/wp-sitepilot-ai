@@ -1214,7 +1214,10 @@ async function contentStudioNavigationHealthy( page ) {
 						post_type: 'post',
 						title: 'Browser QA draft title',
 						slug: 'browser-qa-draft-title',
+						excerpt: 'Browser QA excerpt.',
 						meta_description: 'A safe browser QA preview.',
+						risk_level: 'high',
+						notes: 'Browser QA note.',
 						body: 'This draft remains reviewable until explicit approval.',
 					},
 				} ),
@@ -1223,6 +1226,14 @@ async function contentStudioNavigationHealthy( page ) {
 		}
 		if ( pathName.endsWith( '/content/execute' ) ) {
 			executeRequests++;
+			if ( executeRequests === 1 ) {
+				await route.fulfill( {
+					status: 422,
+					contentType: 'application/json',
+					body: JSON.stringify( { ok: false, code: 'action_expired', message: 'Expired for browser QA.' } ),
+				} );
+				return;
+			}
 			await route.fulfill( {
 				contentType: 'application/json',
 				body: JSON.stringify( {
@@ -1250,10 +1261,33 @@ async function contentStudioNavigationHealthy( page ) {
 		&& rowsBeforePlan === await recentRows.count(),
 		'Content Studio plan shows a reviewable preview only and adds no draft before approval'
 	);
-	await root.locator( '[data-content-approve]' ).click();
-	await result.waitFor( { state: 'visible', timeout: 10000 } );
+	const reviewText = await preview.innerText();
 	check(
-		planRequests === 1 && executeRequests === 1 && workflowPromptReceived
+		[ 'Browser QA excerpt.', 'Browser QA note.', '_wsaisa_meta_description' ].every( ( text ) => reviewText.includes( text ) )
+		&& await preview.locator( '[data-content-type]' ).textContent() !== ''
+		&& ![ '', '-', 'high' ].includes( await preview.locator( '[data-content-risk]' ).textContent() ),
+		'Content Studio review shows the content type, excerpt, risk level, note and where the meta description goes'
+	);
+	const approveButton = root.locator( '[data-content-approve]' );
+	const reviewStatus = preview.locator( '[data-content-review-status]' );
+	await approveButton.click();
+	await page.waitForFunction( () => document.querySelector( '[data-content-review-status]' ).textContent.includes( 'Expired for browser QA.' ), undefined, { timeout: 10000 } );
+	check(
+		await reviewStatus.isVisible() && await approveButton.isDisabled() && await result.isHidden(),
+		'Content Studio shows why an approval failed next to the button and ends that proposal'
+	);
+	await root.locator( '[data-content-restart]' ).click();
+	await planButton.click();
+	await preview.waitFor( { state: 'visible', timeout: 10000 } );
+	check(
+		await approveButton.isEnabled() && await reviewStatus.textContent() === '',
+		'Content Studio lets the next proposal be approved after a failed one'
+	);
+	await approveButton.click();
+	await result.waitFor( { state: 'visible', timeout: 10000 } );
+	check( ( await result.innerText() ).includes( 'A safe browser QA preview.' ), 'Content Studio shows the meta description again with the created draft' );
+	check(
+		planRequests === 2 && executeRequests === 2 && workflowPromptReceived
 		&& rowsBeforePlan + 1 === await recentRows.count()
 		&& await result.locator( 'a' ).getAttribute( 'href' ).then( ( href ) => href && href.includes( 'post=999999' ) ),
 		'Content Studio creates the UI result and truthful recent row only after explicit approval'
@@ -1274,7 +1308,7 @@ async function contentStudioNavigationHealthy( page ) {
 		return !!input && !!button && input.disabled && button.disabled;
 	}, undefined, { timeout: 10000 } );
 	check(
-		planRequests === 2 && await capPrompt.isDisabled() && await capPlanButton.isDisabled()
+		planRequests === 3 && await capPrompt.isDisabled() && await capPlanButton.isDisabled()
 		&& await root.locator( '[data-content-preview]' ).isHidden(),
 		'Content Studio locks its composer after a usage-cap response and never exposes a stale preview'
 	);
@@ -1348,9 +1382,8 @@ async function contentStudioNavigationHealthy( page ) {
 			await historyRows.count() >= 1
 			&& historyText.includes( contentHistoryFixtureTitle )
 			&& !historyText.includes( contentHistoryFixtureUnmarkedTitle )
-			&& historyText.includes( 'Template not recorded' )
-			&& historyText.includes( 'Usage not recorded' ),
-			'Content Studio History displays only the marker-owned browser fixture with truthful unavailable attribution'
+			&& !historyText.includes( 'not recorded' ),
+			'Content Studio History displays only the marker-owned browser fixture'
 		);
 		let historyExportRestRequests = 0;
 		let historyCsv = '';
@@ -1373,7 +1406,7 @@ async function contentStudioNavigationHealthy( page ) {
 			await page.unroute( routePattern );
 		}
 		check(
-			historyCsv.startsWith( 'created_at,title,destination,state,template,usage,edit_url' )
+			historyCsv.startsWith( 'created_at,title,destination,state,edit_url' )
 			&& historyCsv.includes( contentHistoryFixtureTitle )
 			&& !historyCsv.includes( contentHistoryFixtureUnmarkedTitle )
 			&& !historyCsv.includes( 'connector_id' )

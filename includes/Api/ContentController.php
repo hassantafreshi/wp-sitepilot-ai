@@ -85,7 +85,8 @@ final class ContentController {
 					'excerpt'          => $result->plan['excerpt'],
 					'body'             => $result->plan['body'],
 					'meta_description' => $result->plan['meta_description'],
-					'slug'             => $result->plan['slug'],
+					// WordPress stores other scripts percent-encoded; the owner reviews the readable address.
+					'slug'             => urldecode( $result->plan['slug'] ),
 					'risk_level'       => $result->plan['risk_level'],
 					'notes'            => $result->plan['notes'],
 					'status'           => 'draft',

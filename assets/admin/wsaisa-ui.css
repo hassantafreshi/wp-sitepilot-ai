@@ -355,7 +355,9 @@ html[dir="rtl"] .sp-integration__toggle[aria-checked="true"] span { transform: t
 .sp-app[data-sp-content-studio] .sp-content-compose__notice { margin-block-start: 12px; }
 .sp-app[data-sp-content-studio] .sp-content-review { padding: 20px; }
 .sp-app[data-sp-content-studio] .sp-content-review__actions { margin-block-start: 18px; }
+.sp-app[data-sp-content-studio] .sp-content-review__status:not(:empty) { display: block; margin-block-start: 10px; }
 .sp-app[data-sp-content-studio] .sp-content-result { padding: 16px 18px; }
+.sp-app[data-sp-content-studio] .sp-content-result [data-content-meta-block] { margin-block-start: 14px; }
 .sp-app[data-sp-content-studio] .sp-content-recent { overflow: hidden; border: 1px solid var(--sp-line); border-radius: 12px; background: #fff; }
 .sp-app[data-sp-content-studio] .sp-content-recent__heading { margin: 0; padding: 16px 20px 13px; border-block-end: 1px solid var(--sp-line-soft); color: var(--sp-text); font-size: 13.5px; font-weight: 700; }
 .sp-app[data-sp-content-studio] .sp-content-recent__row { display: flex; align-items: center; gap: 12px; padding: 13px 20px; border-block-end: 1px solid var(--sp-line-soft); }
@@ -387,7 +389,6 @@ html[dir="rtl"] .sp-integration__toggle[aria-checked="true"] span { transform: t
 .sp-app[data-sp-content-studio] .sp-content-history__body { flex: 1 1 auto; min-inline-size: 0; }
 .sp-app[data-sp-content-studio] .sp-content-history__title { display: block; overflow-wrap: anywhere; color: var(--sp-text); font-size: 13px; font-weight: 600; line-height: 1.45; text-decoration: none; }
 .sp-app[data-sp-content-studio] a.sp-content-history__title:hover { color: var(--sp-primary); text-decoration: underline; }
-.sp-app[data-sp-content-studio] .sp-content-history__meta { margin: 1px 0 0; color: var(--sp-muted); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .sp-app[data-sp-content-studio] .sp-content-history__state { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex: 0 0 auto; min-inline-size: 0; }
 .sp-app[data-sp-content-studio] .sp-content-history__destination { color: var(--sp-muted); font-size: 11.5px; white-space: nowrap; }
 .sp-app[data-sp-content-studio] .sp-content-history__empty { padding: 34px 20px; color: var(--sp-muted); text-align: center; }

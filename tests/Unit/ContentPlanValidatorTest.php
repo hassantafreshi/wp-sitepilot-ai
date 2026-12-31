@@ -45,4 +45,38 @@ final class ContentPlanValidatorTest extends TestCase {
 		$this->assertFalse( $result->ok );
 		$this->assertNotEmpty( $result->errors );
 	}
+
+	/** @param array<string,mixed> $content */
+	private function plan( array $content, array $raw = array() ): \WSAISA\Skills\ValidationResult {
+		return $this->validator->validate(
+			$raw + array( 'content' => $content + array( 'title' => 'About us', 'body' => '<p>Text</p>' ) )
+		);
+	}
+
+	public function test_a_body_that_is_too_long_is_refused_and_not_cut(): void {
+		$this->assertTrue( $this->plan( array( 'body' => '<p>' . str_repeat( 'ش', 29993 ) . '</p>' ) )->ok, 'Exactly 30,000 characters.' );
+		$result = $this->plan( array( 'body' => '<p>' . str_repeat( 'ش', 29994 ) . '</p>' ) );
+		$this->assertFalse( $result->ok );
+		$this->assertStringContainsString( '30,000', $result->errors[0] );
+	}
+
+	/**
+	 * A list where a text belongs counts as missing; it must not become the word "Array".
+	 */
+	public function test_lists_are_missing_values(): void {
+		$bad    = array( 'x' => array( 'y' ) );
+		$result = $this->plan( array( 'title' => $bad, 'body' => $bad, 'post_type' => $bad ) );
+		$this->assertCount( 3, $result->errors );
+
+		$result = $this->plan(
+			array( 'excerpt' => $bad, 'meta_description' => $bad, 'slug' => $bad ),
+			array( 'risk_level' => $bad, 'notes' => $bad )
+		);
+		$this->assertTrue( $result->ok );
+		$this->assertSame( '', $result->plan['excerpt'] );
+		$this->assertSame( '', $result->plan['meta_description'] );
+		$this->assertSame( '', $result->plan['notes'] );
+		$this->assertSame( 'medium', $result->plan['risk_level'] );
+		$this->assertSame( sanitize_title( 'About us' ), $result->plan['slug'] );
+	}
 }

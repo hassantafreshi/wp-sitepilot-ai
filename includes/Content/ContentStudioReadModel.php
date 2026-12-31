@@ -45,9 +45,9 @@ final class ContentStudioReadModel {
 				continue;
 			}
 
-			$stamp  = (int) get_post_modified_time( 'U', true, $post );
+			$stamp  = $this->stamp( $post, 'modified' );
 			$state  = $this->state( (string) $post->post_status );
-			$title  = get_the_title( $post );
+			$title  = $this->title( $post );
 			$rows[] = array(
 				'id'          => (int) $post->ID,
 				'title'       => '' !== $title ? $title : __( 'Untitled draft', 'whitestudio-ai-site-assistant' ),
@@ -69,11 +69,9 @@ final class ContentStudioReadModel {
 	 *
 	 * Unlike the recent-drafts list, this is ordered by when WordPress first
 	 * created the saved output. A later editorial update must not make a draft
-	 * look newly generated. Template attribution and per-draft usage were not
-	 * recorded by the executor, so those fields deliberately remain explicit
-	 * unknown values instead of inferred data.
+	 * look newly generated.
 	 *
-	 * @return array<int,array{id:int,title:string,kind:string,when:string,created_at:int,created_at_iso:string,state:string,tone:string,post_status:string,edit_url:string,template:string,usage:string}>
+	 * @return array<int,array{id:int,title:string,kind:string,when:string,created_at:int,created_at_iso:string,state:string,tone:string,post_status:string,edit_url:string}>
 	 */
 	public function history( int $limit = 50 ): array {
 		$limit = min( 100, max( 1, $limit ) );
@@ -103,9 +101,9 @@ final class ContentStudioReadModel {
 				continue;
 			}
 
-			$created_at = $this->created_at( $post );
+			$created_at = $this->stamp( $post, 'date' );
 			$state      = $this->state( (string) $post->post_status );
-			$title      = get_the_title( $post );
+			$title      = $this->title( $post );
 			$rows[]     = array(
 				'id'             => (int) $post->ID,
 				'title'          => '' !== $title ? $title : __( 'Untitled draft', 'whitestudio-ai-site-assistant' ),
@@ -117,8 +115,6 @@ final class ContentStudioReadModel {
 				'tone'           => $state['tone'],
 				'post_status'    => (string) $post->post_status,
 				'edit_url'       => (string) get_edit_post_link( $post->ID, 'raw' ),
-				'template'       => __( 'Template not recorded', 'whitestudio-ai-site-assistant' ),
-				'usage'          => __( 'Usage not recorded', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 
@@ -195,14 +191,25 @@ final class ContentStudioReadModel {
 		return wp_date( (string) get_option( 'date_format' ) . ' ' . $time_format, $stamp );
 	}
 
-	private function created_at( \WP_Post $post ): int {
-		$stamp = (int) get_post_time( 'U', true, $post );
-		if ( $stamp > 0 ) {
-			return $stamp;
+	/**
+	 * The title as it was typed. get_the_title() returns HTML with typographic
+	 * entities, which the CSV export would show as they are.
+	 */
+	private function title( \WP_Post $post ): string {
+		return html_entity_decode( $post->post_title, ENT_QUOTES, 'UTF-8' );
+	}
+
+	/**
+	 * WordPress leaves the GMT dates of a fresh draft at zero; the local dates are always set.
+	 *
+	 * @param string $field 'date' or 'modified'.
+	 */
+	private function stamp( \WP_Post $post, string $field ): int {
+		$time = get_post_datetime( $post, $field, 'gmt' );
+		if ( false === $time ) {
+			$time = get_post_datetime( $post, $field, 'local' );
 		}
 
-		// Fresh WordPress drafts may keep post_date_gmt at the zero date even
-		// though their local creation date is durable and safe to display.
-		return (int) get_post_time( 'U', false, $post );
+		return false === $time ? 0 : $time->getTimestamp();
 	}
 }

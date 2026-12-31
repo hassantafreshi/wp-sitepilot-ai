@@ -44,7 +44,7 @@ final class HistoryPage {
 						<div class="sp-content-history__head">
 							<div class="sp-content-history__heading">
 								<h2 id="wsaisa-content-history-title"><?php esc_html_e( 'History', 'whitestudio-ai-site-assistant' ); ?></h2>
-								<p><?php esc_html_e( 'Recent saved output, usage when recorded, and its WordPress destination', 'whitestudio-ai-site-assistant' ); ?></p>
+								<p><?php esc_html_e( 'Recent saved output and its WordPress destination', 'whitestudio-ai-site-assistant' ); ?></p>
 							</div>
 							<a class="sp-btn sp-btn--plain sp-content-history__export" href="<?php echo esc_url( ContentStudioHistoryExport::url() ); ?>">
 								<?php esc_html_e( 'Export CSV', 'whitestudio-ai-site-assistant' ); ?>
@@ -78,9 +78,6 @@ final class HistoryPage {
 											<?php else : ?>
 												<span class="sp-content-history__title"><?php echo esc_html( (string) $row['title'] ); ?></span>
 											<?php endif; ?>
-											<p class="sp-content-history__meta" dir="auto">
-												<span><?php echo esc_html( (string) $row['template'] ); ?></span><span aria-hidden="true">&nbsp;·&nbsp;</span><span><?php echo esc_html( (string) $row['usage'] ); ?></span>
-											</p>
 										</div>
 										<div class="sp-content-history__state">
 											<span class="sp-content-history__destination"><?php echo esc_html( (string) $row['kind'] ); ?></span>
