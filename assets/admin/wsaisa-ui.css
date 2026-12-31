@@ -1493,7 +1493,7 @@ html[dir="rtl"] .sp-send svg { transform: scaleX(-1); }
 	border: 1px solid var(--wc-border, #e5e7eb);
 }
 
-.sp-wpanel__head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: #fff; background: var(--wc-head-from, #202a8d); flex: 0 0 auto; }
+.sp-wpanel__head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: #fff; background: linear-gradient(135deg, var(--wc-head-from, #202a8d), var(--wc-head-to, #202a8d)); flex: 0 0 auto; }
 .sp-wpanel__avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .18); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; overflow: hidden; }
 .sp-wpanel__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sp-wpanel__id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

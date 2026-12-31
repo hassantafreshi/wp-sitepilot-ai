@@ -53,6 +53,9 @@ final class AnswerDeskVoicePage {
 				<?php if ( ! $integration || empty( $widget['enabled'] ) ) : ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html__( 'You can configure voice here, but visitors cannot use it until Answer Desk and its Widget are both enabled.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
+				<?php if ( ! Settings::voice_input_supported() ) : ?>
+					<?php Ui::alert( 'warn', 'warning', esc_html__( 'Visitors do not see the microphone, because the connected AI provider cannot turn recordings into text. Reading replies aloud still works. To offer voice input, choose a provider with a speech-to-text service, such as OpenAI, in Settings.', 'whitestudio-ai-site-assistant' ) ); ?>
+				<?php endif; ?>
 					<div class="sp-answer-voice">
 						<section class="sp-card sp-answer-voice-card" data-sp-voice-engine-card aria-labelledby="sp-answer-voice-engine-title">
 							<h2 class="sp-answer-voice-card__title" id="sp-answer-voice-engine-title"><?php esc_html_e( 'Voice input', 'whitestudio-ai-site-assistant' ); ?></h2>

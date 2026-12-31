@@ -60,7 +60,8 @@ final class VoiceController {
 
 		$file     = $request->get_file_params()['audio'] ?? array();
 		$duration = absint( $request->get_param( 'duration_ms' ) );
-		$language = SiteLanguage::primary( (string) $request->get_param( 'language' ) ?: SiteLanguage::site() );
+		$language = $request->get_param( 'language' );
+		$language = SiteLanguage::primary( is_string( $language ) && '' !== $language ? $language : SiteLanguage::site() );
 
 		try {
 			$result = ( new VoiceTranscriber() )->transcribe(
@@ -77,7 +78,7 @@ final class VoiceController {
 					'code'    => $e->error_code(),
 					'message' => $e->user_message(),
 				),
-				400
+				'usage_cap_reached' === $e->error_code() ? 429 : 400
 			);
 		} catch ( \Throwable $e ) {
 			return new \WP_REST_Response(
