@@ -412,6 +412,8 @@ final class Settings {
 			'key_management'           => 'keyvault',
 			// Which key kept outside the vault belongs to the saved provider; see WpConnectors::saved_key_for().
 			'external_key_id'          => '',
+			// Whether that key was the one set on the server; see WpConnectors::get_usable_stored_key().
+			'external_key_server'      => false,
 			// Set when the vault key is removed: that key is then not used either until Setup is saved again.
 			'external_key_stopped'     => false,
 			// 1 once the settings record whose key is whose; see migrate_key_records().
@@ -1089,11 +1091,12 @@ final class Settings {
 		if ( ! in_array( (string) self::get( 'provider', '' ), array( '', \WSAISA\Providers\WordPressAiClientProvider::PRESET ), true ) && ( WpConnectors::is_connector_mode() || '' === self::get_api_key() ) ) {
 			$key    = WpConnectors::is_connector_mode() || WpConnectors::has_server_key() ? WpConnectors::get_api_key() : '';
 			$worked = (int) get_option( 'wsaisa_provider_verified', 0 ) > 0;
-			if ( '' === $key && $worked && 'cli' === PHP_SAPI ) {
-				// The connection worked, so the key may be a variable that only the web server has. Look again there.
+			if ( ! WpConnectors::has_server_key() && $worked && 'cli' === PHP_SAPI ) {
+				// The connection worked, perhaps with a variable that only the web server has. Look again there.
 				$settings['key_revision'] = 0;
 			} else {
-				$settings['external_key_id'] = $worked || ! WpConnectors::has_server_key() ? WpConnectors::key_id( $key ) : '';
+				$settings['external_key_id']     = $worked || ! WpConnectors::has_server_key() ? WpConnectors::key_id( $key ) : '';
+				$settings['external_key_server'] = WpConnectors::has_server_key();
 			}
 		}
 		if ( $before !== $settings ) {

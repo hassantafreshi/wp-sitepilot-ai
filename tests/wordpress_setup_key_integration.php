@@ -180,7 +180,15 @@ if ( WpConnectors::is_available() ) {
 	$chat();
 	$t->check( array( 'sk-connectors' ) === $keys() && 'wordpress_connectors' === WpConnectors::get_effective_api_key_source() && 'wp_connectors' === WpConnectors::get_active_mode(), 'A server key added later does not replace the key of Settings → Connectors' );
 	$t->check( in_array( 'sk-connectors', Settings::configured_secrets(), true ) && in_array( 'sk-deepseek-server', Settings::configured_secrets(), true ), 'The log hides both' );
-	$t->check( ! str_contains( $cases( $render() ), 'wp_connectors:saved' ), 'Setup does not announce it for the saved service' );
+	$told = static fn(): bool => str_contains( $render(), 'but AI still uses the key saved in Settings → Connectors.' );
+	$t->check( str_contains( $cases( $render() ), 'wp_connectors:saved' ) && $told() && ! str_contains( $render(), 'Save the provider key in Settings → Connectors first' ), 'Setup says that another key is in use and that a check takes the server key' );
+	$t->check( str_contains( $save( $connector + $openai ), 'data-saved="1"' ) && 'sk-connectors' === WpConnectors::get_effective_api_key() && $told(), 'Saving Setup without a check keeps the key in use' );
+	$t->responder = static fn() => array( 401, '{}' );
+	$t->requests  = array();
+	$t->rest( 'POST', 'provider/test', $connector + $openai );
+	$save( $connector + $openai, false );
+	$t->check( array( 'sk-deepseek-server' ) === array_values( array_unique( $keys() ) ) && 'sk-connectors' === WpConnectors::get_effective_api_key(), 'A refused server key does not replace it either' );
+	$t->responder = static fn() => WSAISA_Integration_Harness::chat( 'pong' );
 	$t->check( str_contains( $render(), 'Your AI connection does not use this key, so it keeps working.' ), 'The question before removing an unused vault key says that AI keeps working' );
 	$remove();
 	$t->requests = array();
@@ -190,6 +198,40 @@ if ( WpConnectors::is_available() ) {
 	$t->requests = array();
 	$chat();
 	$t->check( array() === $t->requests && 'server_key' === $missing(), 'Removing the key of Settings → Connectors stops requests too' );
+
+	// A server key added after Setup is taken into use by a check and a save.
+	$begin();
+	$server();
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-openai-old' );
+	$connect( $connector + $openai );
+	$server( 'sk-openai-new' );
+	$t->requests = array();
+	$t->check( $connect( $connector + $openai ) && 'environment' === WpConnectors::get_effective_api_key_source() && ! $told(), 'A server key added after Setup is in use after a check and a save' );
+	$chat();
+	$t->check( array( 'sk-openai-new' ) === array_values( array_unique( $keys() ) ), 'Only that key is sent' );
+
+	// The key left in Settings → Connectors never takes the place of a server key.
+	$t->check( $connect( $openai ) && '' === $missing(), 'The storage can be changed while the server key is in use' );
+	foreach ( array( 'server_key' => 'sk-deepseek-2', 'stored_key' => '' ) as $gap => $next ) {
+		$begin();
+		$server();
+		update_option( WpConnectors::WP_OPTION_KEY, 'sk-openai-conn' );
+		$connect( $connector + $openai );
+		$server( 'sk-deepseek-1' );
+		$connect( $connector + $deepseek );
+		$works = 'sk-deepseek-1' === WpConnectors::get_effective_api_key();
+		$server( $next );
+		$t->requests = array();
+		$chat();
+		$t->rest( 'POST', 'provider/test' );
+		$t->check( $works && array() === $t->requests && 'none' === WpConnectors::get_effective_api_key_source() && 'none' === WpConnectors::get_active_mode(), 'A ' . ( $next ? 'replaced' : 'removed' ) . ' server key does not bring back the older Connectors key' );
+		$message = ( new WSAISA\Providers\ProviderManager() )->missing_message();
+		$t->check( $gap === $missing() && str_contains( $notice(), 'AI features are stopped' ) && str_contains( $notice(), esc_html( $message ) ) && str_contains( $render(), esc_html( $message ) ), 'The Dashboard and Setup tell the owner' );
+	}
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-deepseek-conn' );
+	$t->check( 'stored_key' === $missing() && $connect( $connector + $deepseek ) && 'sk-deepseek-conn' === WpConnectors::get_effective_api_key(), 'A key saved there now is used after a check and a save' );
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-deepseek-conn-2' );
+	$t->check( 'sk-deepseek-conn-2' === WpConnectors::get_effective_api_key(), 'From then on that screen replaces the key at once' );
 
 	// WordPress holds the connection, so the server key belongs to nobody yet.
 	$begin();
@@ -208,6 +250,21 @@ $update = static function ( array $settings, string $stored = '', int $verified 
 	Settings::migrate_default_provider();
 	Settings::migrate_key_records();
 };
+if ( WpConnectors::is_available() ) {
+	foreach ( array( 1, 0 ) as $verified ) {
+		$server( 'sk-server' );
+		$update( array( 'key_management' => 'wp_connectors' ) + $openai, 'sk-connectors', $verified );
+		$before = WpConnectors::get_effective_api_key();
+		$server( 'sk-changed' );
+		$t->check( ( $verified ? 'sk-server' : '' ) === $before && '' === WpConnectors::get_effective_api_key(), 'An updated site with both keys never changes over to the Connectors key (' . $verified . ')' );
+	}
+	$server();
+	$update( array( 'key_management' => 'wp_connectors' ) + $openai, 'sk-connectors' );
+	$before = WpConnectors::get_effective_api_key();
+	$server( 'sk-web-server-only' );
+	Settings::migrate_key_records();
+	$t->check( 'sk-connectors' === $before && 'sk-web-server-only' === WpConnectors::get_effective_api_key(), 'WP-CLI without the variable does not record the Connectors key for a site that uses the variable' );
+}
 $server( 'sk-server' );
 foreach ( array( $openai, $deepseek, array( 'key_management' => 'wp_connectors' ) + $openai ) as $config ) {
 	$update( $config );

@@ -581,8 +581,11 @@ final class SettingsPage {
 				<?php if ( 'connector_key' === ( new ProviderManager() )->missing() ) : ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html__( 'No key is saved in Settings → Connectors, so AI features are stopped. Save the key there and check the connection again, or let AI Site Assistant keep the key.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
-				<?php if ( 'server_key' === ( new ProviderManager() )->missing() ) : ?>
+				<?php if ( in_array( ( new ProviderManager() )->missing(), array( 'server_key', 'stored_key' ), true ) ) : ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html( ( new ProviderManager() )->missing_message() ) ); ?>
+				<?php endif; ?>
+				<?php if ( WpConnectors::has_server_key() && WpConnectors::is_connector_mode() && 'wordpress_connectors' === WpConnectors::get_effective_api_key_source() ) : ?>
+					<?php Ui::alert( 'warn', 'warning', esc_html__( 'A WSAISA_API_KEY is set on your server, but AI still uses the key saved in Settings → Connectors. To use the key on your server, check the connection in step 3 and finish Setup.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
 				<?php if ( $this->key_removed ) : ?>
 					<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'The saved API key was removed.', 'whitestudio-ai-site-assistant' ) ); ?>
@@ -671,8 +674,12 @@ final class SettingsPage {
 						</div>
 						<?php if ( $wp_connectors ) : ?>
 							<p class="sp-wizard__foot-note" data-sp-connector-note <?php echo 'wp_connectors' === $key_mode ? '' : 'hidden'; ?>>
-								<?php esc_html_e( 'Save the provider key in Settings → Connectors first, then come back and check it here.', 'whitestudio-ai-site-assistant' ); ?>
-								<a href="<?php echo esc_url( admin_url( 'options-connectors.php' ) ); ?>"><?php esc_html_e( 'Open Connectors', 'whitestudio-ai-site-assistant' ); ?></a>
+								<?php if ( WpConnectors::has_server_key() ) : ?>
+									<?php esc_html_e( 'A WSAISA_API_KEY is set on your server, so this choice uses it, and Settings → Connectors cannot change it. Check it in step 3.', 'whitestudio-ai-site-assistant' ); ?>
+								<?php else : ?>
+									<?php esc_html_e( 'Save the provider key in Settings → Connectors first, then come back and check it here.', 'whitestudio-ai-site-assistant' ); ?>
+									<a href="<?php echo esc_url( admin_url( 'options-connectors.php' ) ); ?>"><?php esc_html_e( 'Open Connectors', 'whitestudio-ai-site-assistant' ); ?></a>
+								<?php endif; ?>
 							</p>
 						<?php endif; ?>
 					</section>
@@ -1271,6 +1278,7 @@ final class SettingsPage {
 			'fixNoKey'              => __( 'Paste the key from your provider dashboard, then check again.', 'whitestudio-ai-site-assistant' ),
 			/* translators: 1: {provider} AI service name, 2: {prefix} documented key prefix. */
 			'fixUnauthorizedPrefix' => __( 'Keys for {provider} start with {prefix}. Copy the whole line, including that prefix, and make sure no space slipped in at the end.', 'whitestudio-ai-site-assistant' ),
+			'fixServerKey'          => __( 'Correct the WSAISA_API_KEY in wp-config.php or in the environment of your server, then check again. Settings → Connectors cannot change it.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name. */
 			'fixConnectorKey'       => __( 'Save or correct the {provider} key in Settings → Connectors, then check again.', 'whitestudio-ai-site-assistant' ),
 			'fixUnauthorized'       => __( 'Copy the key again from the provider dashboard — a trailing space is the usual cause.', 'whitestudio-ai-site-assistant' ),
@@ -1501,7 +1509,12 @@ final class SettingsPage {
 			'api_key'  => '' !== $api_key ? $api_key : ( $clear_key ? '' : WpConnectors::saved_key_for( $provider, $base_url, $key_mgmt ) ),
 		);
 		$can_reuse_saved_verification = ! $config_changed && self::is_verified();
-		if ( $is_setup_wizard && ! $can_reuse_saved_verification && ! self::has_matching_provider_test( $submitted_config ) ) {
+		$tested                       = self::has_matching_provider_test( $submitted_config );
+		if ( $can_reuse_saved_verification && ! $tested ) {
+			// A key set on the server later replaces the one in use only after a check.
+			$submitted_config['api_key'] = $previous_config['api_key'];
+		}
+		if ( $is_setup_wizard && ! $can_reuse_saved_verification && ! $tested ) {
 			$this->save_error = __( 'Test this exact provider, key and model before saving Setup.', 'whitestudio-ai-site-assistant' );
 			return false;
 		}
@@ -1586,9 +1599,11 @@ final class SettingsPage {
 		}
 
 		$in_vault = 'keyvault' === $key_mgmt && '' !== Settings::get_api_key();
+		$external = $in_vault || ! Settings::preset_needs_key( $provider ) ? '' : WpConnectors::key_id( $submitted_config['api_key'] );
 		Settings::update(
 			array(
-				'external_key_id'      => $in_vault || ! Settings::preset_needs_key( $provider ) ? '' : WpConnectors::key_id( $submitted_config['api_key'] ),
+				'external_key_id'      => $external,
+				'external_key_server'  => '' !== $external && WpConnectors::is_server_key( $submitted_config['api_key'] ),
 				'external_key_stopped' => false,
 			)
 		);

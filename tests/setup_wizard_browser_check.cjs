@@ -124,6 +124,16 @@ function check( ok, name, detail ) {
 			await back();
 			await page.click( '[data-sp-key-mode="wp_connectors"]' );
 			check( await page.locator( '#sp-api-key' ).evaluate( ( node ) => node.disabled && '' === node.placeholder && '' === node.value ), 'in Connector mode the key field names no saved vault key' );
+			await next();
+			await next();
+			test = { ok: false, diagnostic: 'provider_unauthorized' };
+			for ( const [ cases, wanted, name ] of [ [ '', /in Settings → Connectors, then check again/, 'the Connectors key' ], [ 'wp_connectors:saved', /WSAISA_API_KEY/, 'the server key' ] ] ) {
+				await lead( cases );
+				await page.click( '#sp-test' );
+				await page.waitForSelector( '[data-sp-setup-fix]:not([hidden])' );
+				const fix = await text( '[data-sp-setup-fix-text]' );
+				check( wanted.test( fix ) && ( '' === cases ) === ( await page.locator( '[data-sp-setup-actions] a' ).count() === 1 ), 'a refused key names the place of ' + name, fix );
+			}
 		}
 	} catch ( error ) {
 		check( false, 'the wizard answers: ' + error.message );

@@ -137,6 +137,17 @@ final class WpConnectors {
 		return is_string( $stored ) ? trim( $stored ) : '';
 	}
 
+	/**
+	 * The key saved in Settings → Connectors, unless a key set on the server was in use at the last save in
+	 * Setup. Once that one is replaced or removed, the saved key may belong to another company, so it waits
+	 * until the owner checks it in Setup.
+	 */
+	private static function get_usable_stored_key(): string {
+		$stored = self::get_stored_key();
+
+		return ! Settings::get( 'external_key_server', false ) || self::key_id( $stored ) === (string) Settings::get( 'external_key_id', '' ) ? $stored : '';
+	}
+
 	/** The key set outside WordPress: the WSAISA_API_KEY environment variable or PHP constant. */
 	private static function get_server_key(): string {
 		$env = getenv( 'WSAISA_API_KEY' );
@@ -149,6 +160,11 @@ final class WpConnectors {
 
 	public static function has_server_key(): bool {
 		return '' !== self::get_server_key();
+	}
+
+	/** Whether a key is the one set on the server. */
+	public static function is_server_key( string $key ): bool {
+		return '' !== $key && self::get_server_key() === $key;
 	}
 
 	/**
@@ -200,7 +216,7 @@ final class WpConnectors {
 			return self::get_api_key_source();
 		}
 
-		return self::is_connector_mode() && '' !== self::get_stored_key() ? 'wordpress_connectors' : 'none';
+		return self::is_connector_mode() && '' !== self::get_usable_stored_key() ? 'wordpress_connectors' : 'none';
 	}
 
 	/**
@@ -240,7 +256,8 @@ final class WpConnectors {
 	 *   is the only way to use it before WordPress 7.0. A key in Settings →
 	 *   Connectors is left alone, as that screen promises.
 	 *
-	 * In both cases the key set on the server counts only while it is the one saved in Setup.
+	 * In both cases the key set on the server counts only while it is the one saved in Setup, and
+	 * nothing takes its place when it is replaced or removed.
 	 */
 	public static function get_effective_api_key(): string {
 		$connector = self::is_connector_mode();
@@ -252,7 +269,7 @@ final class WpConnectors {
 			return self::get_server_key();
 		}
 
-		return $connector ? self::get_stored_key() : '';
+		return $connector ? self::get_usable_stored_key() : '';
 	}
 
 	/**
@@ -264,7 +281,9 @@ final class WpConnectors {
 	 * Connectors, constant, environment) can be replaced without this plugin
 	 * noticing: it is refused for another provider only while it is still the
 	 * key that was in use at the last save. Setup names the service that gets a
-	 * key set on the server; see uses_server_key().
+	 * key set on the server; see uses_server_key(). With the Connector storage that
+	 * key comes first, also while the one saved there is in use: Settings → Connectors
+	 * shows it as the key and lets nobody change it.
 	 *
 	 * @param string $key_mode Key storage chosen in Setup. Without it only the key in use is returned.
 	 */
@@ -274,9 +293,6 @@ final class WpConnectors {
 		$in_use    = self::get_effective_api_key();
 		if ( '' === $key_mode ) {
 			return $saved ? $in_use : '';
-		}
-		if ( $saved && '' !== $in_use && self::is_connector_mode() === $connector ) {
-			return $in_use;
 		}
 
 		$vault = $connector ? '' : Settings::get_api_key();

@@ -509,7 +509,9 @@
 		}[ code ] || [ 'err', 'titleFailed', '', [ { label: t( 'checkAgain', 'Check again' ), run: testProvider } ] ];
 		// In connector mode the key field is disabled; the key is kept on the WordPress Connectors screen.
 		if ( 'wp_connectors' === keyMode() && ( 'no_api_key' === code || 'provider_unauthorized' === code ) ) {
-			copy = [ copy[ 0 ], copy[ 1 ], 'fixConnectorKey', openConnectors ];
+			copy = usesServerKey()
+				? [ copy[ 0 ], copy[ 1 ], 'fixServerKey', [ { label: t( 'checkAgain', 'Check again' ), run: testProvider } ] ]
+				: [ copy[ 0 ], copy[ 1 ], 'fixConnectorKey', openConnectors ];
 		}
 
 		resultBox( copy[ 0 ], t( copy[ 1 ] ), ( data && data.message ) || '' );
