@@ -57,9 +57,10 @@ function wsaisa_uninstall_site(): void {
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$wsaisa_errors = $wpdb->suppress_errors( true );
 	// A database user may delete rows but not drop tables. Then the tables stay, without anybody's data in them.
-	foreach ( array( 'wsaisa_kb', 'wsaisa_chats', 'wsaisa_widget_chats', 'wsaisa_handoffs' ) as $wsaisa_table ) {
-		$wpdb->query( "DELETE FROM {$wpdb->prefix}{$wsaisa_table}" );
-	}
+	$wpdb->query( "DELETE FROM {$wpdb->prefix}wsaisa_kb" );
+	$wpdb->query( "DELETE FROM {$wpdb->prefix}wsaisa_chats" );
+	$wpdb->query( "DELETE FROM {$wpdb->prefix}wsaisa_widget_chats" );
+	$wpdb->query( "DELETE FROM {$wpdb->prefix}wsaisa_handoffs" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_kb" );
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_chats" );
 	// Visitor conversations and handoff requests hold visitors' messages and contact details.

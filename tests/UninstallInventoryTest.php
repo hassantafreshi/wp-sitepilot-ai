@@ -75,12 +75,12 @@ final class UninstallInventoryTest extends TestCase {
 	/** A database user may have the DELETE right and not the DROP right; visitors' contact details must go all the same. */
 	public function test_every_table_is_emptied_before_it_is_dropped(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		$this->assertSame( 1, preg_match( '/foreach \( array\(([^)]+)\).+?DELETE FROM \{\$wpdb->prefix\}\{\$wsaisa_table\}/s', $uninstall, $emptied, PREG_OFFSET_CAPTURE ) );
 		preg_match_all( '/DROP TABLE IF EXISTS \{\$wpdb->prefix\}(\w+)/', $uninstall, $dropped, PREG_OFFSET_CAPTURE );
 		$this->assertCount( 4, $dropped[1] );
 		foreach ( $dropped[1] as [ $table, $offset ] ) {
-			$this->assertStringContainsString( "'" . $table . "'", $emptied[1][0] );
-			$this->assertGreaterThan( $emptied[0][1], $offset );
+			$emptied = strpos( $uninstall, '"DELETE FROM {$wpdb->prefix}' . $table . '"' );
+			$this->assertIsInt( $emptied, $table );
+			$this->assertLessThan( $offset, $emptied );
 		}
 	}
 
