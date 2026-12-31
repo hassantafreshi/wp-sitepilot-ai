@@ -26,11 +26,15 @@ class HandoffService {
 		$results = array();
 		try {
 			$text    = $this->transcript_text( $messages );
-			$summary = 'Support Request: ' . $blog
+			/* translators: %s: date and time of a visitor's request. */
+			$time = sprintf( __( 'Time: %s', 'whitestudio-ai-site-assistant' ), gmdate( 'Y-m-d H:i T' ) );
+			/* translators: %s: address of the site. */
+			$url     = sprintf( __( 'URL: %s', 'whitestudio-ai-site-assistant' ), get_site_url() );
+			$summary = self::subject( $blog )
 				. "\n" . $this->contact_text( $contact )
-				. "\nTime: " . gmdate( 'Y-m-d H:i T' )
-				. "\nURL: " . get_site_url()
-				. "\n\n--- Messages ---\n" . $text;
+				. "\n" . $time
+				. "\n" . $url
+				. "\n\n" . __( '--- Messages ---', 'whitestudio-ai-site-assistant' ) . "\n" . $text;
 
 			// Try each configured channel independently
 			$channels = array(
@@ -65,6 +69,12 @@ class HandoffService {
 		);
 	}
 
+	/** Subject of the mail and first line of the Telegram message. */
+	private static function subject( string $blog ): string {
+		/* translators: %s: site name. */
+		return sprintf( __( 'Support Request: %s', 'whitestudio-ai-site-assistant' ), $blog );
+	}
+
 	/**
 	 * Plain-text transcript for Telegram, which escapes it for its own format.
 	 *
@@ -73,7 +83,7 @@ class HandoffService {
 	private function transcript_text( array $messages ): string {
 		$text = '';
 		foreach ( $messages as $m ) {
-			$r     = ( $m['role'] ?? 'user' ) === 'user' ? 'User' : 'AI';
+			$r     = ( $m['role'] ?? 'user' ) === 'user' ? __( 'User', 'whitestudio-ai-site-assistant' ) : __( 'AI', 'whitestudio-ai-site-assistant' );
 			$text .= $r . ': ' . (string) ( $m['content'] ?? '' ) . "\n\n";
 		}
 		return trim( $text );
@@ -100,16 +110,16 @@ class HandoffService {
 	private function contact_text( array $contact ): string {
 		$lines = array();
 		foreach ( array(
-			'name'    => 'Name',
-			'email'   => 'Email',
-			'phone'   => 'Mobile',
-			'website' => 'Website',
+			'name'    => __( 'Name', 'whitestudio-ai-site-assistant' ),
+			'email'   => __( 'Email', 'whitestudio-ai-site-assistant' ),
+			'phone'   => __( 'Mobile', 'whitestudio-ai-site-assistant' ),
+			'website' => __( 'Website', 'whitestudio-ai-site-assistant' ),
 		) as $key => $label ) {
 			if ( '' !== $contact[ $key ] ) {
 				$lines[] = $label . ': ' . $contact[ $key ];
 			}
 		}
-		return array() !== $lines ? implode( "\n", $lines ) : 'Contact: not provided';
+		return array() !== $lines ? implode( "\n", $lines ) : __( 'Contact: not provided', 'whitestudio-ai-site-assistant' );
 	}
 
 	/**
@@ -135,7 +145,7 @@ class HandoffService {
 		$messages_html = $h->build_messages_html( $messages );
 		$full_html     = $h->build_template( $h->build_contact_html( $contact ) . $messages_html, $blog );
 		// Replying to the notification reaches the visitor when they left an email address.
-		return $h->send( $h->get_recipient(), "Support Request: {$blog}", $full_html, $contact['email'] );
+		return $h->send( $h->get_recipient(), self::subject( $blog ), $full_html, $contact['email'] );
 	}
 	private function try_telegram( string $text, string $inbox ): array {
 		if ( ! $this->channel_enabled( 'handoff_telegram_enabled' ) ) {

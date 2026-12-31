@@ -820,6 +820,8 @@ async function answerHandoffHealthy( page ) {
 			0 === handoffBodies.length && 'true' === await phoneInput.getAttribute( 'aria-invalid' ) && null === await nameInput.getAttribute( 'aria-invalid' ),
 			'An invalid mobile number is flagged before anything is sent'
 		);
+		// Nothing was asked yet, so what stands in the message box is the message for the team.
+		await visitor.locator( '#spw-input' ).fill( 'QA message for the team' );
 		await phoneInput.fill( '۰۹۱۲ ۳۴۵ ۶۷۸۹' );
 		await phoneInput.press( 'Enter' );
 		await visitor.waitForFunction( () => !! document.querySelector( '#spw-msgs .spw-handoff.is-sent' ) );
@@ -2934,8 +2936,29 @@ async function kbAnswersHealthy( page ) {
 		await answerRowFor( addedId ).waitFor( { state: 'visible', timeout: 10000 } );
 		check( added.ok() && 3 === await page.locator( '[data-sp-kb-answers-list] [data-sp-kb-answer]' ).count() && await page.locator( '[data-sp-kb-answer-new]' ).isHidden(), 'Add an answer saves a new question and answer and closes the form' );
 
-		await answerRowFor( addedId ).locator( '[data-sp-kb-answer-delete]' ).click();
+		// The same question again: the existing answer is shown and stays until the replacement is confirmed.
 		const confirmBox = page.locator( '[data-sp-confirm-dialog] [role="alertdialog"]' );
+		await add.click();
+		await newForm.locator( '[data-sp-kb-answer-question]' ).fill( 'ai site assistant qa do you have a SHOWROOM' );
+		await newForm.locator( '[data-sp-kb-answer-text]' ).fill( 'Yes, in Hamburg.' );
+		await newForm.locator( '[data-sp-kb-answer-save]' ).click();
+		await confirmBox.waitFor( { state: 'visible', timeout: 10000 } );
+		const asked = await confirmBox.innerText();
+		await page.keyboard.press( 'Escape' );
+		await confirmBox.waitFor( { state: 'detached', timeout: 5000 } );
+		check(
+			asked.includes( 'No, we sell online only.' ) && ( await answerRowFor( addedId ).innerText() ).includes( 'No, we sell online only.' )
+			&& 'Yes, in Hamburg.' === await newForm.locator( '[data-sp-kb-answer-text]' ).inputValue()
+			&& await newForm.locator( '[data-sp-kb-answer-text]' ).evaluate( ( node ) => node === document.activeElement ),
+			'A new answer for an answered question shows the existing one and asks; cancelling keeps both texts and returns to the form'
+		);
+		await newForm.locator( '[data-sp-kb-answer-save]' ).click();
+		await confirmBox.waitFor( { state: 'visible', timeout: 10000 } );
+		await confirmBox.locator( '.sp-modal__foot .sp-btn:not(.sp-btn--ghost)' ).click();
+		await page.waitForFunction( ( id ) => ( ( document.querySelector( '[data-sp-kb-answer="' + id + '"]' ) || {} ).textContent || '' ).includes( 'Hamburg' ), addedId, { timeout: 10000 } );
+		check( 3 === await page.locator( '[data-sp-kb-answers-list] [data-sp-kb-answer]' ).count(), 'Confirming replaces the answer without adding a second row' );
+
+		await answerRowFor( addedId ).locator( '[data-sp-kb-answer-delete]' ).click();
 		await confirmBox.waitFor( { state: 'visible', timeout: 5000 } );
 		const deleteResponse = page.waitForResponse( ( response ) => response.url().includes( '/kb/answers/delete' ) );
 		await confirmBox.locator( '.sp-modal__foot .sp-btn:not(.sp-btn--ghost)' ).click();

@@ -232,6 +232,62 @@ try {
 		&& str_contains( (string) ( $mail['message'] ?? '' ), 'Tom &amp; Jerry' ),
 		'The mail subject and sender show the site name as typed; the HTML body still escapes it'
 	);
+
+	// Twilio's refusal reaches the log; the visitor and the settings screen only learn that sending failed.
+	foreach ( array( 401, 403 ) as $code ) {
+		delete_option( 'wsaisa_logs' );
+		$next_response = array(
+			'code' => $code,
+			'body' => '{}',
+		);
+		$twilio->send( 'Refused' );
+		$errors = array_filter( (array) get_option( 'wsaisa_logs', array() ), static fn( array $entry ): bool => 'error' === $entry['level'] && 'handoff_twilio' === $entry['event'] );
+		$check( 1 === count( $errors ) && str_contains( (string) end( $errors )['message'], "({$code})" ), "A Twilio {$code} is written to the log" );
+	}
+
+	// Every sentence of a notification is translatable, and the mail follows the direction of the site language.
+	$marked    = array();
+	$translate = static function ( string $translation ) use ( &$marked ): string {
+		$marked[] = $translation;
+		return '«' . $translation . '»';
+	};
+	add_filter( 'gettext_whitestudio-ai-site-assistant', $translate );
+	$direction                     = $GLOBALS['wp_locale']->text_direction;
+	$GLOBALS['wp_locale']->text_direction = 'rtl';
+	$requests                      = array();
+	$next_response                 = array( 'code' => 201 );
+	try {
+		( new HandoffService() )->handoff(
+			array(
+				array( 'role' => 'user', 'content' => 'Q?' ),
+				array( 'role' => 'assistant', 'content' => 'A.' ),
+			),
+			array()
+		);
+	} finally {
+		remove_filter( 'gettext_whitestudio-ai-site-assistant', $translate );
+		$GLOBALS['wp_locale']->text_direction = $direction;
+	}
+	$html     = (string) ( $mail['message'] ?? '' );
+	$words    = trim( (string) preg_replace( '/«[^»]*»|<style>.*?<\/style>|<[^>]+>/su', ' ', $html ) );
+	$telegram = '';
+	$sms      = '';
+	foreach ( $requests as $request ) {
+		if ( str_contains( $request['url'], 'telegram' ) ) {
+			$telegram = (string) ( (array) json_decode( (string) $request['body'], true ) )['text'];
+		} else {
+			$sms = (string) $request['body']['Body'];
+		}
+	}
+	$check(
+		str_starts_with( (string) ( $mail['subject'] ?? '' ), '«Support Request: ' ) && str_contains( $html, '<html dir="rtl">' ) && 'Q?A.' === preg_replace( '/\s+/', '', $words ),
+		'The mail has no sentence outside the translation, only what the visitor and the assistant wrote, and is right to left for a right-to-left language'
+	);
+	$check(
+		'Q?A.' === preg_replace( '/[\s:]+/', '', (string) preg_replace( '/«[^»]*»/u', '', html_entity_decode( $telegram, ENT_QUOTES, 'UTF-8' ) ) ) && 7 === substr_count( $telegram, '«' ),
+		'The Telegram message has no sentence outside the translation'
+	);
+	$check( str_contains( $sms, '«' ) && ! str_contains( (string) preg_replace( '/«.*»/su', '', $sms ), 'visitor' ), 'The text message is translatable' );
 	remove_filter( 'pre_wp_mail', $capture, 10 );
 } catch ( Throwable $error ) {
 	$check( false, 'Handoff transport checks complete without a fatal error: ' . $error->getMessage() );

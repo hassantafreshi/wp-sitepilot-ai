@@ -29,6 +29,31 @@ final class Text {
 		return str_replace( "\x01", '<', (string) preg_replace( '~\x01(?=[a-z/!?])~i', '< ', wp_strip_all_tags( $text ) ) );
 	}
 
+	/**
+	 * An answer without its Markdown markers, for places that show it as plain text. Like the widget, it leaves
+	 * a marker inside a word or a calculation alone: "order_id_7", "2*3*4".
+	 */
+	public static function without_markdown( string $text ): string {
+		$bold   = '(?![\s*])((?:[^*\n]|\*(?!\*))*[^*\s])';
+		$italic = '(?![\s*])([^*\n]*[^*\s])';
+		$plain  = preg_replace(
+			array(
+				'/`([^`\n]+)`/',
+				'/\[([^\]\n]+)\]\([^)\s]+\)/',
+				'/(?|(?<!\p{N})\*\*' . $bold . '\*\*|\*\*' . $bold . '\*\*(?!\p{N}))/u',
+				'/(?|(?<![a-z\p{N}*])\*' . $italic . '\*(?!\*)|(?<!\*)\*' . $italic . '\*(?![a-z\p{N}*]))/iu',
+				'/(?<![\p{L}\p{M}\p{N}_])__(?!\s)([^_\n]*[^_\s])__(?![\p{L}\p{M}\p{N}_])/u',
+				'/(?<![\p{L}\p{M}\p{N}_])_(?!\s)([^_\n]*[^_\s])_(?![\p{L}\p{M}\p{N}_])/u',
+				'/^[ \t]*#{1,6}[ \t]+/m',
+				'/^([ \t]*)[*+](?=[ \t])/m',
+			),
+			array( '$1', '$1', '$1', '$1', '$1', '$1', '', '$1-' ),
+			$text
+		);
+
+		return $plain ?? $text;
+	}
+
 	/** HTML that a post may hold, with every < that does not start a tag kept as text. */
 	public static function post_html( string $html ): string {
 		return wp_kses_post( (string) preg_replace( '~<(?![a-z/!?])~i', '&lt;', $html ) );

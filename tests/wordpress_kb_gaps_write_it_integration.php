@@ -247,6 +247,29 @@ try {
 		'A follow-up question and a differently worded question are not answered from the saved text'
 	);
 
+	// A question that already has an answer: nothing is replaced until the request says so, from the form and from a gap.
+	$gift_text = ( new SavedAnswers() )->all()[ $saved_id ]['answer'];
+	$again     = array(
+		'question' => 'Do you offer GIFT wrapping',
+		'answer'   => 'Another answer.',
+	);
+	$refused   = $rest( 'POST', 'kb/answers', $again );
+	$gaps->record( $questions['no_citation'], '', 'no_citation' );
+	$refused_gap = $rest( 'POST', 'kb/answers', array( 'gap' => $gift_hash, 'answer' => 'Another answer.' ) );
+	$check(
+		409 === $refused->get_status() && 'answer_exists' === ( $refused->get_data()['code'] ?? '' ) && $gift_text === ( $refused->get_data()['item']['answer'] ?? '' )
+		&& 409 === $refused_gap->get_status() && null !== $gaps->get( $gift_hash )
+		&& $gift_text === ( ( new SavedAnswers() )->all()[ $saved_id ]['answer'] ?? '' ),
+		'A new answer for an answered question is refused with the existing one, which stays as it was'
+	);
+	$replaced = $rest( 'POST', 'kb/answers', array_merge( $again, array( 'replace' => true ) ) );
+	$back     = $rest( 'POST', 'kb/answers', array( 'gap' => $gift_hash, 'answer' => $gift_text, 'replace' => true ) );
+	$check(
+		200 === $replaced->get_status() && 'Another answer.' === ( $replaced->get_data()['item']['answer'] ?? '' )
+		&& 200 === $back->get_status() && null === $gaps->get( $gift_hash ) && $gift_text === ( ( new SavedAnswers() )->all()[ $saved_id ]['answer'] ?? '' ),
+		'With replace the new answer takes its place, and the question leaves the gap'
+	);
+
 	$persian = $rest(
 		'POST',
 		'kb/answers',

@@ -218,7 +218,9 @@ final class KnowledgeBase {
 		$params = array();
 
 		if ( '' !== $search ) {
-			$like     = '%' . $this->db->esc_like( $search ) . '%';
+			// WordPress stores typed quotes, dashes and "..." in their typographic form, and an AI title may use
+			// either: "What's" has to find "What’s", so any one character may stand where one of them was typed.
+			$like     = '%' . preg_replace( array( '/[\'"`‘’‚“”„′″–—-]/u', '/\.{3}|…/u' ), array( '_', '%' ), $this->db->esc_like( $search ) ) . '%';
 			$where   .= ' AND (title LIKE %s OR summary LIKE %s OR keywords LIKE %s)';
 			$params[] = $like;
 			$params[] = $like;

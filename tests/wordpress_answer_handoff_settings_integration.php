@@ -191,6 +191,60 @@ try {
 		'Email with an empty recipient is ready, offered to visitors and sent to the WordPress administration email'
 	);
 
+	// A value the service cannot use is refused with its field, and nothing of that save is stored.
+	$sid     = 'AC' . str_repeat( 'a1', 16 );
+	$token   = str_repeat( 'b2', 16 );
+	$refused = array(
+		array( 'telegram_chat', 'handoff_telegram_chat_invalid', array( 'channel' => 'telegram', 'telegram_chat' => 'abc def', 'telegram_token' => '123456789:abcdefghijklmnop' ) ),
+		array( 'telegram_token', 'handoff_telegram_token_invalid', array( 'channel' => 'telegram', 'telegram_chat' => '@mychannel', 'telegram_token' => 'garbage' ) ),
+		array( 'twilio_sid', 'handoff_twilio_sid_invalid', array( 'channel' => 'twilio', 'twilio_sid' => 'ACxx', 'twilio_token' => $token, 'twilio_from' => '+15550000000', 'twilio_to' => '+15550194471' ) ),
+		array( 'twilio_token', 'handoff_twilio_token_invalid', array( 'channel' => 'twilio', 'twilio_sid' => $sid, 'twilio_token' => 'short', 'twilio_from' => '+15550000000', 'twilio_to' => '+15550194471' ) ),
+		array( 'twilio_from', 'handoff_twilio_from_invalid', array( 'channel' => 'twilio', 'twilio_sid' => $sid, 'twilio_from' => '123', 'twilio_to' => '+15550194471' ) ),
+		array( 'twilio_to', 'handoff_twilio_to_invalid', array( 'channel' => 'twilio', 'twilio_sid' => $sid, 'twilio_from' => '+15550000000', 'twilio_to' => 'abc' ) ),
+	);
+	$stored_before = array( Settings::get( 'widget', array() ), get_option( Settings::HANDOFF_SECRET_OPTION ) );
+	$right         = array();
+	foreach ( $refused as list( $field, $code, $params ) ) {
+		$response = $dispatch( 1, array_merge( array( 'enabled' => true ), $params ) );
+		$data     = (array) $response->get_data();
+		$right[]  = 400 === $response->get_status() && $code === ( $data['code'] ?? '' ) && $field === ( $data['field'] ?? '' ) && '' !== ( $data['message'] ?? '' );
+	}
+	$check(
+		array_fill( 0, 6, true ) === $right && array( Settings::get( 'widget', array() ), get_option( Settings::HANDOFF_SECRET_OPTION ) ) === $stored_before,
+		'A chat ID, bot token, SID, Auth token or phone number of the wrong form is refused, names its field and stores nothing'
+	);
+
+	$numbers = array();
+	foreach ( array(
+		array( '+1 (555) 000-0000', '+۱ ۵۵۵ ۰۱۹ ۴۴۷۱' ),
+		array( 'Northwind', '+15550194471' ),
+		array( '12345', 'whatsapp:+15550194471' ),
+		array( '', '' ),
+	) as list( $from, $to ) ) {
+		$response  = $dispatch( 1, array( 'channel' => 'twilio', 'enabled' => false, 'twilio_from' => $from, 'twilio_to' => $to ) );
+		$after     = (array) Settings::get( 'widget', array() );
+		$numbers[] = array( $response->get_status(), $after['handoff_twilio_from'], $after['handoff_twilio_to'] );
+	}
+	$check(
+		array(
+			array( 200, '+15550000000', '+15550194471' ),
+			array( 200, 'Northwind', '+15550194471' ),
+			array( 200, '12345', 'whatsapp:+15550194471' ),
+			array( 200, '', '' ),
+		) === $numbers,
+		'Phone numbers are stored the way Twilio takes them; a sender name, a short code, WhatsApp and an empty field stay possible'
+	);
+
+	Settings::update( array( 'widget' => array( 'handoff_twilio_from' => 'My long old sender', 'handoff_twilio_to' => '0555 019 4471', 'handoff_telegram_chat' => 'old chat' ) ) );
+	$old_twilio   = $dispatch( 1, array( 'channel' => 'twilio', 'enabled' => true, 'twilio_from' => 'My long old sender', 'twilio_to' => '0555 019 4471' ) );
+	$old_telegram = $dispatch( 1, array( 'channel' => 'telegram', 'enabled' => true, 'telegram_chat' => 'old chat' ) );
+	$after        = (array) Settings::get( 'widget', array() );
+	$check(
+		200 === $old_twilio->get_status() && 200 === $old_telegram->get_status()
+		&& array( 'My long old sender', '0555 019 4471', 'old chat', true ) === array( $after['handoff_twilio_from'], $after['handoff_twilio_to'], $after['handoff_telegram_chat'], $after['handoff_twilio_enabled'] ),
+		'Values saved before they were checked do not block a save that leaves them alone'
+	);
+
 	// Details the handoff card asks for.
 	$fields_request = static function ( int $user_id, $fields ): \WP_REST_Response {
 		wp_set_current_user( $user_id );

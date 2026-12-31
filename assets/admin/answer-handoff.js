@@ -163,6 +163,7 @@
 		// FormData intentionally omits disabled controls, so read the scoped
 		// payload before marking the card busy.
 		var values = payload( card, enabled );
+		var refused = '';
 		setBusy( card, true );
 		setStatus( card, strings().handoffSaving || 'Saving...', 'busy' );
 		return window.fetch( config.restUrl + 'handoff/admin-settings', {
@@ -175,7 +176,10 @@
 			body: JSON.stringify( values )
 		} ).catch( offline ).then( function ( response ) {
 			return response.json().catch( function () { return {}; } ).then( function ( data ) {
-				if ( ! response.ok || ! data.ok ) { throw new Error( data.message || '' ); }
+				if ( ! response.ok || ! data.ok ) {
+					refused = data.field || '';
+					throw new Error( data.message || '' );
+				}
 				return data;
 			} );
 		} ).then( function ( data ) {
@@ -188,6 +192,9 @@
 			throw error;
 		} ).finally( function () {
 			setBusy( card, false );
+			// A value the server refused: put the cursor in its field, below which the reason shows.
+			var field = refused ? card.querySelector( '[data-sp-handoff-form] [name="' + refused + '"]' ) : null;
+			if ( field ) { field.focus(); }
 		} );
 	}
 

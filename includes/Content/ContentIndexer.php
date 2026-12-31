@@ -546,20 +546,19 @@ final class ContentIndexer {
 	}
 
 	/**
-	 * Indexable post types with a friendly label and published count.
-	 * Used to build the pre-index picker.
+	 * Indexable post types with a friendly label and the number of published items an index pass reads,
+	 * so without password-protected ones. Used to build the pre-index picker and the Site Knowledge counts.
 	 *
 	 * @return array<int, array{slug:string, label:string, count:int}>
 	 */
 	public function get_indexable_types_with_counts(): array {
 		$out = array();
 		foreach ( $this->get_indexable_types() as $slug ) {
-			$obj    = get_post_type_object( $slug );
-			$counts = wp_count_posts( $slug );
-			$out[]  = array(
+			$obj   = get_post_type_object( $slug );
+			$out[] = array(
 				'slug'  => $slug,
 				'label' => $obj && isset( $obj->labels->name ) ? $obj->labels->name : $slug,
-				'count' => (int) ( $counts->publish ?? 0 ),
+				'count' => $obj ? $this->get_total_posts( array( 'post_types' => array( $slug ) ) ) : 0,
 			);
 		}
 

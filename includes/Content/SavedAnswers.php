@@ -85,11 +85,12 @@ final class SavedAnswers {
 
 	/**
 	 * Saves an answer for a question. With $previous_id, the answer stored under that id is replaced, so
-	 * rewording the question moves the answer instead of leaving a copy behind.
+	 * rewording the question moves the answer instead of leaving a copy behind. Without it, a question that
+	 * already has another answer is refused as `answer_exists`, with that answer as `item`, unless $replace is set.
 	 *
 	 * @return array{ok:bool,code:string,item?:array<string,mixed>}
 	 */
-	public function save( string $question, string $answer, string $previous_id = '' ): array {
+	public function save( string $question, string $answer, string $previous_id = '', bool $replace = false ): array {
 		$question = mb_substr( self::plain( $question, false ), 0, self::QUESTION_MAX );
 		$answer   = self::plain( $answer, true );
 		$key      = self::key( $question );
@@ -113,12 +114,20 @@ final class SavedAnswers {
 		$now    = gmdate( 'c' );
 		OptionLock::mutate(
 			self::OPTION,
-			static function ( array $stored ) use ( $key, $question, $answer, $previous_id, $now, &$result ): array {
+			static function ( array $stored ) use ( $key, $question, $answer, $previous_id, $replace, $now, &$result ): array {
 				$existing = isset( $stored[ $key ] ) && is_array( $stored[ $key ] ) ? self::normalize( $key, $stored[ $key ] ) : null;
 				if ( null !== $existing && '' !== $previous_id && $previous_id !== $key ) {
 					$result = array(
 						'ok'   => false,
 						'code' => 'duplicate_question',
+					);
+					return $stored;
+				}
+				if ( null !== $existing && '' === $previous_id && ! $replace && ! in_array( $existing['answer'], array( '', $answer ), true ) ) {
+					$result = array(
+						'ok'   => false,
+						'code' => 'answer_exists',
+						'item' => $existing,
 					);
 					return $stored;
 				}

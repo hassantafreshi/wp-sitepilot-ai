@@ -304,6 +304,45 @@ final class Ui {
 		<?php
 	}
 
+	/**
+	 * Custom properties with the widget's saved colours, for the small previews of it. Empty for the light
+	 * standard look, which the stylesheet draws itself.
+	 *
+	 * @param array<string, mixed> $widget Widget settings.
+	 */
+	public static function widget_palette( array $widget ): string {
+		$dark   = 'dark' === ( $widget['theme'] ?? 'light' );
+		$custom = ! empty( $widget['custom_colors'] );
+		if ( ! $dark && ! $custom ) {
+			return '';
+		}
+
+		$colors = \WSAISA\Core\Settings::widget_colors( $widget );
+		// Without a custom palette these three follow the accent colour, which the Widget tab changes in place.
+		if ( ! $custom ) {
+			unset( $colors['head_from'], $colors['head_to'], $colors['user'] );
+		}
+		// The colours the dark widget gives its suggested questions and hints; no setting changes them.
+		if ( $dark ) {
+			$colors += array(
+				'chip'        => '#1f2937',
+				'chip_border' => '#374151',
+				'chip_text'   => '#e5e7eb',
+				'hint'        => '#9ca3af',
+			);
+		}
+
+		$out = '';
+		foreach ( $colors as $key => $value ) {
+			$value = sanitize_hex_color( (string) $value );
+			if ( $value ) {
+				$out .= '--sp-wp-' . str_replace( '_', '-', sanitize_key( $key ) ) . ':' . $value . ';';
+			}
+		}
+
+		return $out;
+	}
+
 	/** An image drop slot used by the widget customiser. */
 	public static function slot( string $id, string $title, string $note, string $value = '' ): void {
 		$filled = '' !== $value;

@@ -45,7 +45,7 @@ final class FormDeliveryController {
 		set_transient( $key, 1, self::RATE_WINDOW );
 		/* translators: %s: the site name. */
 		$subject = sprintf( __( '[%s] AI Site Assistant Forms delivery test', 'whitestudio-ai-site-assistant' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
-		$body    = __( "This is a AI Site Assistant Forms delivery test.\n\nNo visitor data is included in this message.", 'whitestudio-ai-site-assistant' );
+		$body    = __( "This is an AI Site Assistant Forms delivery test.\n\nNo visitor data is included in this message.", 'whitestudio-ai-site-assistant' );
 
 		try {
 			$accepted = wp_mail( $recipient, $subject, $body, array( 'Content-Type: text/plain; charset=UTF-8' ) );

@@ -2714,6 +2714,18 @@ button.sp-pagebar__action:disabled { opacity: 0.6; cursor: default; }
 	font-size: 11.5px;
 }
 
+/* Both small previews, when the widget has its dark theme or a custom palette (Ui::widget_palette()). */
+.sp-widget-palette { border-color: var(--sp-wp-border); background: var(--sp-wp-msgs); }
+.sp-widget-palette .sp-answer-preview__header { background: var(--sp-wp-head-from, var(--sp-answer-accent)) linear-gradient(135deg, var(--sp-wp-head-from, var(--sp-answer-accent)), var(--sp-wp-head-to, var(--sp-answer-accent))); }
+.sp-widget-palette .sp-answer-widget-preview__head { background: var(--sp-wp-head-from, var(--sp-answer-widget-accent)) linear-gradient(135deg, var(--sp-wp-head-from, var(--sp-answer-widget-accent)), var(--sp-wp-head-to, var(--sp-answer-widget-accent))); }
+.sp-widget-palette .sp-answer-preview__greeting,
+.sp-widget-palette .sp-answer-widget-preview__reply { color: var(--sp-wp-ai-text); border: 1px solid var(--sp-wp-border); background: var(--sp-wp-ai-bg); }
+.sp-widget-palette .sp-answer-preview__greeting { align-self: flex-start; max-width: 100%; padding: 7px 9px; border-radius: 9px; }
+.sp-widget-palette .sp-answer-widget-preview__question { color: #fff; background: var(--sp-wp-user, var(--sp-answer-widget-accent)); }
+.sp-widget-palette .sp-answer-preview__suggestion { color: var(--sp-wp-chip-text, #20224a); border-color: var(--sp-wp-chip-border, #e5e8f4); background: var(--sp-wp-chip, #fff); }
+.sp-widget-palette .sp-answer-preview__input,
+.sp-widget-palette .sp-answer-widget-preview__composer { color: var(--sp-wp-hint, #5b5e7d); border-color: var(--sp-wp-border); background: var(--sp-wp-input); }
+
 /* ── Answer Desk: Human handoff ──────────────────────────────── */
 
 .sp-answer-handoff {

@@ -147,6 +147,11 @@ try {
 	);
 	$check( 'top-left' === $widget()['position'], 'A request without a valid nonce changes nothing' );
 
+	$icon = 'data:image/png;base64,iVBORw0KGgo=';
+	Settings::update( array( 'widget' => array_merge( $widget(), array( 'icons' => array( 'avatar' => $icon, 'float' => $icon, 'voice' => $icon, 'handoff' => $icon ) ) ) ) );
+	$stage = (string) strstr( $render(), 'sp-w-stage' );
+	$check( 5 === substr_count( $stage, 'src="' . $icon . '"' ), 'The live preview shows uploaded icons, which are stored as data URIs' );
+
 	if ( switch_to_locale( 'fa_IR' ) ) {
 		$fa = $render();
 		restore_previous_locale();

@@ -148,6 +148,44 @@ try {
 		'A list that fits on one page shows no pagination'
 	);
 
+	// The card and the transcript are plain text, so Markdown markers go; what the visitor typed stays.
+	$markdown_rows = $stored_rows;
+	foreach ( $markdown_rows as &$markdown_row ) {
+		$markdown_row['messages'] = array(
+			array( 'role' => 'user', 'content' => 'Is it **really** 2*3*4?' ),
+			array( 'role' => 'assistant', 'content' => 'It takes **2 days**, see [the page](https://example.com/).' ),
+		);
+	}
+	unset( $markdown_row );
+	$markdown_markup = $render_page( static fn(): array => $markdown_rows );
+	$check(
+		2 === substr_count( $markdown_markup, 'It takes 2 days, see the page.' ) && 2 === substr_count( $markdown_markup, 'Is it **really** 2*3*4?' ),
+		'An answer is shown without Markdown markers in the card and in the transcript'
+	);
+
+	// The small previews follow the theme and the palette; the standard look carries no colours of its own.
+	Settings::update(
+		array(
+			'widget' => array(
+				'theme'         => 'dark',
+				'custom_colors' => true,
+				'colors'        => array( 'head_from' => '#b91c1c' ),
+			),
+		)
+	);
+	$dark_card = $render_page( static fn(): array => $stored_rows );
+	ob_start();
+	( new \WSAISA\Admin\AnswerDeskWidgetPage() )->render();
+	$dark_tab = (string) ob_get_clean();
+	$set_logging( true );
+	$dark_background = '--sp-wp-msgs:' . Settings::widget_derived_colors( '#202a8d', 'dark' )['msgs'] . ';';
+	$check(
+		str_contains( $dark_card, ' sp-widget-palette"' ) && str_contains( $dark_card, '--sp-wp-head-from:#b91c1c;' ) && str_contains( $dark_card, $dark_background )
+		&& str_contains( $dark_tab, ' sp-widget-palette"' ) && str_contains( $dark_tab, '--sp-wp-head-from:#b91c1c;' ) && str_contains( $dark_tab, $dark_background )
+		&& ! str_contains( $ready_markup, 'sp-widget-palette' ),
+		'The previews in Conversations and Widget show a dark theme and a custom palette'
+	);
+
 	// Turning recording, the widget or the integration off hides nothing that is already stored.
 	$set_logging( false );
 	$kept_logging_off = $render_page( static fn(): array => $stored_rows );

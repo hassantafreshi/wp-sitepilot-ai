@@ -28,13 +28,7 @@ final class ChatWidget {
 		$theme   = ( ( $w['theme'] ?? 'light' ) === 'dark' ) ? 'dark' : 'light';
 		$allowed = array( 'bottom-right', 'bottom-left', 'top-right', 'top-left' );
 		$pos     = in_array( $w['position'] ?? '', $allowed, true ) ? $w['position'] : 'bottom-right';
-		$color   = sanitize_hex_color( $w['color'] ?? '' ) ?: '#202a8d';
-
-		// The customiser's per-part palette, falling back to the brand-derived one.
-		$derived = Settings::widget_derived_colors( $color, $theme );
-		$colors  = ! empty( $w['custom_colors'] )
-			? array_merge( $derived, array_filter( (array) ( $w['colors'] ?? array() ) ) )
-			: $derived;
+		$colors  = Settings::widget_colors( $w );
 
 		$icons        = (array) ( $w['icons'] ?? array() );
 		$copy         = Settings::widget_copy( $w );
@@ -249,7 +243,7 @@ final class ChatWidget {
 							<button type="button" class="spw-handoff__send" data-spw-handoff-send><?php esc_html_e( 'Send this chat to our team', 'whitestudio-ai-site-assistant' ); ?></button>
 							<button type="button" class="spw-handoff__later" data-spw-handoff-dismiss><?php esc_html_e( 'Not now', 'whitestudio-ai-site-assistant' ); ?></button>
 						</div>
-						<p class="spw-handoff__status" role="status" aria-live="polite"></p>
+						<p class="spw-handoff__status" role="status" aria-live="polite" tabindex="-1"></p>
 					</div>
 				</template>
 			<?php endif; ?>

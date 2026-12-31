@@ -513,6 +513,7 @@ final class RestRoutes {
 						'question' => array( 'type' => 'string' ),
 						'answer'   => array( 'type' => 'string' ),
 						'id'       => array( 'type' => 'string' ),
+						'replace'  => array( 'type' => 'boolean' ),
 					),
 				),
 			)

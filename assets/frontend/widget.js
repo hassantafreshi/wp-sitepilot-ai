@@ -164,6 +164,26 @@
 		return link;
 	}
 
+	// ── keyboard focus ───────────────────────────────────
+
+	/**
+	 * A focused control that is about to be hidden or removed drops the focus to <body>: out of the
+	 * panel, and out of the modal trap in full screen or on the phone sheet. Move it first.
+	 *
+	 * With a keyboard it goes to the message box, the next control in the Tab order. After a tap it goes to
+	 * the panel, which keeps the on-screen keyboard down over the answer the visitor is waiting for.
+	 *
+	 * @param {Element} leaving What is about to go, with the controls in it.
+	 */
+	function keepFocus(leaving) {
+		var active = document.activeElement;
+		if (!active || !leaving.contains(active)) return;
+		var keyboard = true;
+		try { keyboard = active.matches(':focus-visible'); } catch (e) { /* an older browser: the message box is right for a keyboard */ }
+		var target = $(keyboard ? 'spw-input' : 'spw-panel');
+		if (target) target.focus({ preventScroll: true });
+	}
+
 	// ── scrolling ────────────────────────────────────────
 
 	function atBottom() {
@@ -444,6 +464,7 @@
 			});
 			retry.addEventListener('click', function () {
 				if (isProcessing || !options.question) return;
+				keepFocus(row);
 				row.remove();
 				// When something else was asked in the meantime, this question is asked again at the end of the thread.
 				send(options.question, options.question === lastQuestion, options.standalone);
@@ -532,7 +553,9 @@
 	function syncChips() {
 		var chips = $('spw-chips');
 		if (!chips) return;
-		chips.hidden = isProcessing || null !== qs('#spw-msgs .spw-handoff:not(.is-sent)');
+		var hide = isProcessing || null !== qs('#spw-msgs .spw-handoff:not(.is-sent)');
+		if (hide) keepFocus(chips);
+		chips.hidden = hide;
 	}
 
 	function setBusy(busy) {
@@ -704,6 +727,8 @@
 
 	function hideNudge(remember) {
 		var nudge = $('spw-nudge');
+		// The launcher is what the nudge points at, so the focus goes there when its own buttons disappear.
+		if (nudge && nudge.contains(document.activeElement)) $('spw-toggle').focus({ preventScroll: true });
 		if (nudge) nudge.hidden = true;
 		if (nudgeTimer) { window.clearTimeout(nudgeTimer); nudgeTimer = null; }
 		if (remember) storage('spwNudgeDismissed', '1');
@@ -1069,7 +1094,10 @@
 
 		var existing = qs('#spw-msgs .spw-handoff:not(.is-sent)');
 		if (existing) {
+			// Moving the card takes the focus from the detail a visitor may be typing in it.
+			var typing = existing.contains(document.activeElement) ? document.activeElement : null;
 			appendToLog(existing);
+			if (typing) typing.focus({ preventScroll: true });
 			scrollToEnd(true);
 			if (focus) { var again = qs('[data-spw-handoff-send]', existing); if (again) again.focus(); }
 			return;
@@ -1175,6 +1203,8 @@
 			firstProblem.focus();
 			return;
 		}
+		// The card moves, its buttons are switched off and then hidden: each would drop the focus.
+		var inside = card.contains(document.activeElement);
 
 		var msgs = transcript();
 		if (!msgs.some(function (message) { return message.role === 'user'; })) {
@@ -1199,6 +1229,10 @@
 		fields.forEach(function (input) { input.readOnly = true; });
 		if (later) later.disabled = true;
 		if (status) status.textContent = str('sending', 'Sending…');
+		// The status line says what is going on, and Tab goes on from there.
+		if (inside && status) status.focus({ preventScroll: true });
+		// After a refusal the visitor can press the button again, unless they went on to something else.
+		var backToSend = function () { if (inside && document.activeElement === status) sendBtn.focus({ preventScroll: true }); };
 
 		body.messages = msgs;
 		api('widget/handoff', body).then(function (data) {
@@ -1226,11 +1260,13 @@
 				return;
 			}
 			if (status) status.textContent = (data && data.message) || str('sendFailed', 'Could not send. Please try again.');
+			backToSend();
 		}).catch(function () {
 			fields.forEach(function (input) { input.readOnly = false; });
 			if (status) status.textContent = str('sendFailed', 'Could not send. Please try again.');
 			sendBtn.disabled = false;
 			if (later) later.disabled = false;
+			backToSend();
 		});
 	}
 

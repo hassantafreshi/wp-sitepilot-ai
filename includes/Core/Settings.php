@@ -448,6 +448,20 @@ final class Settings {
 		);
 	}
 
+	/**
+	 * The colours visitors see: the customiser's per-part palette over the ones derived from the brand colour and theme.
+	 *
+	 * @param array<string, mixed> $widget Widget settings.
+	 * @return array<string, string>
+	 */
+	public static function widget_colors( array $widget ): array {
+		$brand   = sanitize_hex_color( (string) ( $widget['color'] ?? '' ) ) ?: '#202a8d';
+		$theme   = 'dark' === ( $widget['theme'] ?? 'light' ) ? 'dark' : 'light';
+		$derived = self::widget_derived_colors( $brand, $theme );
+
+		return empty( $widget['custom_colors'] ) ? $derived : array_merge( $derived, array_filter( (array) ( $widget['colors'] ?? array() ) ) );
+	}
+
 	public static function widget_defaults(): array {
 		return array(
 			'enabled'                      => true,

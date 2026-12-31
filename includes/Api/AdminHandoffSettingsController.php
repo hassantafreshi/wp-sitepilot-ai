@@ -6,6 +6,7 @@ namespace WSAISA\Api;
 defined( 'ABSPATH' ) || exit;
 
 use WSAISA\Core\Settings;
+use WSAISA\Support\HandoffContact;
 use WSAISA\Support\HandoffEmail;
 
 /**
@@ -142,7 +143,18 @@ final class AdminHandoffSettingsController {
 			);
 		}
 
-		$update['handoff_telegram_chat'] = $this->text( $request->get_param( 'telegram_chat' ), 120 );
+		$chat = $this->text( $request->get_param( 'telegram_chat' ), 120 );
+		if ( $this->is_new( $chat, 'handoff_telegram_chat' ) ) {
+			$chat = (string) preg_replace( '/\p{Cf}+/u', '', HandoffContact::latin_digits( $chat ) );
+			if ( 1 !== preg_match( '/^(?:-?\d{1,20}|@[A-Za-z]\w{3,31})$/', $chat ) ) {
+				return $this->error( 'handoff_telegram_chat_invalid', __( 'Enter a chat ID such as -1001234567890, or the public name of a channel or group such as @mychannel.', 'whitestudio-ai-site-assistant' ), 'telegram_chat' );
+			}
+		}
+		if ( ! $this->secret_fits( $request, 'telegram_token', '/^\d+:[A-Za-z0-9_-]+$/' ) ) {
+			return $this->error( 'handoff_telegram_token_invalid', __( 'This is not a Telegram bot token. Copy the whole token from BotFather: digits, a colon, then letters and digits.', 'whitestudio-ai-site-assistant' ), 'telegram_token' );
+		}
+
+		$update['handoff_telegram_chat'] = $chat;
 		return $this->update_secret( $request, 'telegram_token', 'handoff_telegram_token' );
 	}
 
@@ -159,14 +171,56 @@ final class AdminHandoffSettingsController {
 			}
 		}
 
-		$update['handoff_twilio_from'] = $this->text( $request->get_param( 'twilio_from' ), 64 );
-		$update['handoff_twilio_to']   = $this->text( $request->get_param( 'twilio_to' ), 64 );
+		// Everything is checked before a credential is stored, so a refused save changes nothing.
+		if ( ! $this->secret_fits( $request, 'twilio_sid', '/^AC[0-9a-fA-F]{32}$/' ) ) {
+			return $this->error( 'handoff_twilio_sid_invalid', __( 'This is not a Twilio Account SID. It starts with AC, followed by 32 digits and letters from a to f.', 'whitestudio-ai-site-assistant' ), 'twilio_sid' );
+		}
+		if ( ! $this->secret_fits( $request, 'twilio_token', '/^[0-9a-zA-Z]{32}$/' ) ) {
+			return $this->error( 'handoff_twilio_token_invalid', __( 'This is not a Twilio Auth token. It has 32 letters and digits.', 'whitestudio-ai-site-assistant' ), 'twilio_token' );
+		}
+		$from = $this->text( $request->get_param( 'twilio_from' ), 64 );
+		if ( $this->is_new( $from, 'handoff_twilio_from' ) ) {
+			$number = $this->phone( $from );
+			// Twilio also sends from a short code or, in many countries, from a name of up to 11 characters.
+			if ( '' === $number && 1 !== preg_match( '/^(?:\d{5,6}|(?=.*[A-Za-z])[A-Za-z0-9 &+_-]{1,11})$/', $from ) ) {
+				return $this->error( 'handoff_twilio_from_invalid', __( 'Enter the From number with its country code, such as +15550000000. A Twilio short code or sender name works too.', 'whitestudio-ai-site-assistant' ), 'twilio_from' );
+			}
+			$from = '' !== $number ? $number : $from;
+		}
+		$to = $this->text( $request->get_param( 'twilio_to' ), 64 );
+		if ( $this->is_new( $to, 'handoff_twilio_to' ) ) {
+			$to = $this->phone( $to );
+			if ( '' === $to ) {
+				return $this->error( 'handoff_twilio_to_invalid', __( 'Enter the number that receives the messages with its country code, such as +15550194471.', 'whitestudio-ai-site-assistant' ), 'twilio_to' );
+			}
+		}
+
+		$update['handoff_twilio_from'] = $from;
+		$update['handoff_twilio_to']   = $to;
 		$error                         = $this->update_secret( $request, 'twilio_sid', 'handoff_twilio_sid' );
 		if ( null !== $error ) {
 			return $error;
 		}
 
 		return $this->update_secret( $request, 'twilio_token', 'handoff_twilio_token' );
+	}
+
+	/** Whether a value has to be checked: an empty one clears the setting, and one saved earlier stays accepted. */
+	private function is_new( string $value, string $key ): bool {
+		$widget = (array) Settings::get( 'widget', array() );
+		return '' !== $value && (string) ( $widget[ $key ] ?? '' ) !== $value;
+	}
+
+	/** Whether a newly typed credential has the shape the service issues. No new credential is fine too. */
+	private function secret_fits( \WP_REST_Request $request, string $field, string $pattern ): bool {
+		$value = $this->text( $request->get_param( $field ), 512 );
+		return '' === $value || 1 === preg_match( $pattern, $value );
+	}
+
+	/** A phone number the way Twilio takes it, "+" and digits with an optional channel, or '' when it is none. */
+	private function phone( string $value ): string {
+		$value = (string) preg_replace( '/[\s().\p{Cf}-]+/u', '', HandoffContact::latin_digits( $value ) );
+		return 1 === preg_match( '/^(?:whatsapp:)?\+[1-9]\d{6,14}$/', $value ) ? $value : '';
 	}
 
 	private function update_secret( \WP_REST_Request $request, string $field, string $key ): ?\WP_REST_Response {
@@ -248,12 +302,17 @@ final class AdminHandoffSettingsController {
 		return mb_substr( sanitize_text_field( (string) $value ), 0, $limit );
 	}
 
-	private function error( string $code, string $message ): \WP_REST_Response {
+	/** @param string $field The form field to correct, when one is to blame. */
+	private function error( string $code, string $message, string $field = '' ): \WP_REST_Response {
 		return new \WP_REST_Response(
-			array(
-				'ok'      => false,
-				'code'    => $code,
-				'message' => $message,
+			array_filter(
+				array(
+					'ok'      => false,
+					'code'    => $code,
+					'message' => $message,
+					'field'   => $field,
+				),
+				static fn( $value ): bool => '' !== $value
 			),
 			400
 		);

@@ -66,6 +66,18 @@ final class TextTest extends TestCase {
 		);
 	}
 
+	public function test_without_markdown(): void {
+		foreach ( array(
+			"## Hours\n* **Monday** to *Friday*\n+ `10` to 14"    => "Hours\n- Monday to Friday\n- 10 to 14",
+			'See [our page](https://example.com/a_b) or __call__ us' => 'See our page or call us',
+			'**ارسال** رایگان است'                                => 'ارسال رایگان است',
+			'order_id_7 costs 2*3*4 and 5 * 6 * 7'               => 'order_id_7 costs 2*3*4 and 5 * 6 * 7',
+			'Plain text.'                                        => 'Plain text.',
+		) as $markdown => $plain ) {
+			$this->assertSame( $plain, Text::without_markdown( $markdown ) );
+		}
+	}
+
 	public function test_words_of_a_question(): void {
 		$this->assertSame( array( 'parking', 'permit', 'much', 'does', 'cost', 'how', '47' ), KnowledgeBase::words( 'How much does a PARKING permit cost? 47 permits' ) );
 		$this->assertSame( array( 'مرجوع', 'کالا', 'روز', '۷' ), KnowledgeBase::words( 'کالا تا ۷ روز مرجوع؟ کالا' ) );

@@ -689,7 +689,7 @@ try {
 		&& 1 === substr_count( $card, 'data-spw-handoff-dismiss' )
 		&& false !== strpos( $card, 'Send this chat to our team' )
 		&& false !== strpos( $card, 'Not now' )
-		&& 1 === preg_match( '/<p class="spw-handoff__status" role="status" aria-live="polite">/', $card ),
+		&& 1 === preg_match( '/<p class="spw-handoff__status" role="status" aria-live="polite" tabindex="-1">/', $card ),
 		'The card sends only on its own button, offers "Not now", and announces its result in a live region'
 	);
 	$overclaims = array_values(

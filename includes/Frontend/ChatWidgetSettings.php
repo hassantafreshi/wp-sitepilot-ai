@@ -637,7 +637,7 @@ final class ChatWidgetSettings {
 				<div class="sp-wpanel__head">
 					<span class="sp-wpanel__avatar" data-sp-icon="avatar">
 		<?php if ( ! empty( $icons['avatar'] ) ) : ?>
-							<img src="<?php echo esc_url( (string) $icons['avatar'] ); ?>" alt="" />
+							<img src="<?php echo esc_url( (string) $icons['avatar'], \WSAISA\Security\Kses::protocols() ); ?>" alt="" />
 						<?php else : ?>
 							<?php echo wp_kses( Ui::solid( 'sparkle2', 22, 'currentColor' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						<?php endif; ?>
@@ -660,7 +660,7 @@ final class ChatWidgetSettings {
 					<div class="sp-wwelcome">
 						<span class="sp-wwelcome__icon" data-sp-icon="avatar">
 			<?php if ( ! empty( $icons['avatar'] ) ) : ?>
-								<img src="<?php echo esc_url( (string) $icons['avatar'] ); ?>" alt="" />
+								<img src="<?php echo esc_url( (string) $icons['avatar'], \WSAISA\Security\Kses::protocols() ); ?>" alt="" />
 							<?php else : ?>
 								<?php echo wp_kses( Ui::solid( 'sparkle2', 22, 'currentColor' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							<?php endif; ?>
@@ -680,7 +680,7 @@ final class ChatWidgetSettings {
 					<span class="sp-wpanel__handoff-btn">
 						<span data-sp-icon="handoff">
 		<?php if ( ! empty( $icons['handoff'] ) ) : ?>
-								<img src="<?php echo esc_url( (string) $icons['handoff'] ); ?>" alt="" style="width:14px;height:14px;object-fit:contain" />
+								<img src="<?php echo esc_url( (string) $icons['handoff'], \WSAISA\Security\Kses::protocols() ); ?>" alt="" style="width:14px;height:14px;object-fit:contain" />
 							<?php else : ?>
 								<?php echo wp_kses( Ui::icon( 'headset', 14, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 							<?php endif; ?>
@@ -696,7 +696,7 @@ final class ChatWidgetSettings {
 				<div class="sp-wpanel__foot">
 					<span class="sp-wpanel__mic" data-sp-icon="voice">
 		<?php if ( ! empty( $icons['voice'] ) ) : ?>
-							<img src="<?php echo esc_url( (string) $icons['voice'] ); ?>" alt="" />
+							<img src="<?php echo esc_url( (string) $icons['voice'], \WSAISA\Security\Kses::protocols() ); ?>" alt="" />
 						<?php else : ?>
 							<?php echo wp_kses( Ui::icon( 'mic-full', 15, 'var(--wc-muted,#6b7280)', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						<?php endif; ?>
@@ -708,7 +708,7 @@ final class ChatWidgetSettings {
 
 			<span class="sp-wfloat" data-sp-icon="float">
 		<?php if ( ! empty( $icons['float'] ) ) : ?>
-					<img src="<?php echo esc_url( (string) $icons['float'] ); ?>" alt="" />
+					<img src="<?php echo esc_url( (string) $icons['float'], \WSAISA\Security\Kses::protocols() ); ?>" alt="" />
 				<?php else : ?>
 					<?php echo wp_kses( Ui::icon( 'chat', 26, 'currentColor', 2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 				<?php endif; ?>
