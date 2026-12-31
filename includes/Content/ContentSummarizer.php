@@ -5,6 +5,7 @@ namespace WSAISA\Content;
 
 use WSAISA\Providers\ProviderInterface;
 use WSAISA\Providers\ProviderException;
+use WSAISA\Support\Text;
 
 /**
  * Sends raw post content to the AI provider and receives a structured
@@ -35,7 +36,7 @@ final class ContentSummarizer {
 	 * @throws ProviderException
 	 */
 	public function summarize( \WP_Post $post ): array {
-		$raw_content = $this->extract_text( $post );
+		$raw_content = PostText::extract( $post );
 		$title       = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 		$post_type   = get_post_type_object( $post->post_type );
 		$type_label  = $post_type ? $post_type->labels->singular_name : $post->post_type;
@@ -50,40 +51,26 @@ final class ContentSummarizer {
 
 		$result = $this->provider->generate_structured_output( $system_prompt, $user_prompt );
 
-		$content_type = strtolower( trim( (string) ( $result['content_type'] ?? '' ) ) );
+		$summary = sanitize_textarea_field( Text::from_ai( $result['summary'] ?? '' ) );
+		if ( '' === $summary ) {
+			throw new ProviderException( 'invalid_ai_output', __( 'The AI did not return a valid structured result. Please simplify your request and try again.', 'whitestudio-ai-site-assistant' ) );
+		}
+		$ai_title = Text::from_ai( $result['title'] ?? '', ' ' );
+
+		$content_type = strtolower( Text::from_ai( $result['content_type'] ?? '', ' ' ) );
 		if ( ! in_array( $content_type, self::CONTENT_TYPES, true ) ) {
 			$content_type = 'other';
 		}
 
 		return array(
-			'title'        => sanitize_text_field( $result['title'] ?? $title ),
-			'summary'      => sanitize_textarea_field( $result['summary'] ?? '' ),
-			'keywords'     => sanitize_text_field( $result['keywords'] ?? '' ),
-			'category'     => sanitize_text_field( $result['category'] ?? '' ),
+			// Cut to the column widths: the database refuses the whole row for one value that is too long.
+			'title'        => mb_substr( sanitize_text_field( '' !== $ai_title ? $ai_title : $title ), 0, 500 ),
+			'summary'      => $summary,
+			'keywords'     => mb_substr( sanitize_text_field( Text::from_ai( $result['keywords'] ?? '', ', ' ) ), 0, 1000 ),
+			'category'     => mb_substr( sanitize_text_field( Text::from_ai( $result['category'] ?? '', ', ' ) ), 0, 200 ),
 			'content_type' => $content_type,
-			'token_count'  => absint( $result['token_count'] ?? 0 ),
+			'token_count'  => absint( is_scalar( $result['token_count'] ?? 0 ) ? $result['token_count'] ?? 0 : 0 ),
 		);
-	}
-
-	/**
-	 * Extract clean text from a post (strip shortcodes, blocks, HTML).
-	 */
-	private function extract_text( \WP_Post $post ): string {
-		$content = $post->post_content;
-
-		// Remove shortcodes.
-		$content = strip_shortcodes( $content );
-
-		// Remove Gutenberg block comments.
-		$content = (string) preg_replace( '/<!--\s*\/?wp:[^>]*-->/s', '', $content );
-
-		// Strip HTML tags.
-		$content = wp_strip_all_tags( $content, true );
-
-		// Collapse whitespace.
-		$content = (string) preg_replace( '/\s+/', ' ', $content );
-
-		return trim( $content );
 	}
 
 	private function build_system_prompt(): string {

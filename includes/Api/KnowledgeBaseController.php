@@ -59,6 +59,27 @@ final class KnowledgeBaseController {
 			);
 		}
 
+		// The next step builds the index again through the AI provider, so the existing one is kept unless that works.
+		$provider_manager = new ProviderManager();
+		if ( ! $provider_manager->is_configured() ) {
+			return $this->respond( array( 'message' => __( 'AI provider is not configured. Please add your API key in Settings.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'not_configured' );
+		}
+		try {
+			$health = $provider_manager->make()->health_check();
+		} catch ( \Throwable $e ) {
+			$health = array( 'ok' => false );
+		}
+		if ( empty( $health['ok'] ) ) {
+			return $this->respond(
+				array(
+					'message' => trim( __( 'The AI provider did not pass its connection check, so the existing index was kept.', 'whitestudio-ai-site-assistant' ) . ' ' . (string) ( $health['message'] ?? '' ) ),
+				),
+				false,
+				502,
+				sanitize_key( (string) ( $health['code'] ?? 'ai_error' ) )
+			);
+		}
+
 		$kb = new KnowledgeBase();
 		$kb->truncate();
 
@@ -78,6 +99,19 @@ final class KnowledgeBaseController {
 
 		$result = $kb->get_all( $page, $per_page, $search, $post_type, $content_type );
 		$pages  = max( 1, (int) ceil( $result['total'] / $per_page ) );
+		if ( $page > $pages ) {
+			// The last row of the last page was removed: show the page that is the last one now.
+			$page   = $pages;
+			$result = $kb->get_all( $page, $per_page, $search, $post_type, $content_type );
+		}
+		$outdated = $kb->outdated_post_ids( array_map( 'intval', array_column( $result['items'], 'post_id' ) ) );
+		foreach ( $result['items'] as &$item ) {
+			if ( in_array( (int) $item['post_id'], $outdated, true ) ) {
+				$item['status'] = 'pending';
+			}
+			$item['indexed_label'] = KnowledgeBase::time_label( (string) ( $item['indexed_at'] ?? '' ) );
+		}
+		unset( $item );
 
 		return $this->respond(
 			array(

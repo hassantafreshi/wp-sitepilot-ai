@@ -357,7 +357,6 @@
 			var type = item.post_type ? ( typeLabels[ item.post_type ] || item.post_type ) : '—';
 			var category = item.content_type ? ( ctLabels[ item.content_type ] || item.content_type ) : '—';
 			var indexed = ! item.status || 'indexed' === item.status;
-			var readAt = item.indexed_at && '1970' !== String( item.indexed_at ).substring( 0, 4 ) ? item.indexed_at : item.updated_at;
 			var remove = el( 'button', {
 				type: 'button',
 				class: 'sp-btn sp-btn--ghost sp-btn--xs sp-kb-delete',
@@ -373,7 +372,7 @@
 				el( 'span', { class: 'sp-td' }, [
 					el( 'span', { class: 'sp-pill sp-pill--sm ' + ( indexed ? 'sp-pill--ok' : 'sp-pill--warn' ), text: indexed ? t( 'indexed' ) : t( 'pending' ) } ),
 				] ),
-				el( 'span', { class: 'sp-td sp-td--muted sp-td--nowrap', text: readAt ? String( readAt ).substring( 0, 16 ) : '—' } ),
+				el( 'span', { class: 'sp-td sp-td--muted sp-td--nowrap', text: item.indexed_label || '—' } ),
 				el( 'span', { class: 'sp-td' }, [ remove ] ),
 			] ) );
 		} );

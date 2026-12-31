@@ -184,19 +184,7 @@ final class ContentIndexer {
 				$summary = $summarizer->summarize( $post );
 
 				// Store in KB.
-				$this->kb->upsert(
-					array(
-						'post_id'      => $post_id,
-						'post_type'    => $post->post_type,
-						'title'        => $summary['title'],
-						'summary'      => $summary['summary'],
-						'keywords'     => $summary['keywords'],
-						'category'     => $summary['category'],
-						'content_type' => $summary['content_type'] ?? '',
-						'content_hash' => $content_hash,
-						'token_count'  => $summary['token_count'],
-					)
-				);
+				$this->store( $post, $summary, $content_hash );
 
 				// Generate the semantic embedding (best-effort; never blocks indexing).
 				if ( $embeddings_on ) {
@@ -336,6 +324,7 @@ final class ContentIndexer {
 		if ( ! $provider_manager->is_configured() ) {
 			return array(
 				'status'  => 'error',
+				'code'    => 'not_configured',
 				'message' => __( 'AI provider not configured.', 'whitestudio-ai-site-assistant' ),
 			);
 		}
@@ -362,19 +351,7 @@ final class ContentIndexer {
 			$summarizer = new ContentSummarizer( $provider );
 			$summary    = $summarizer->summarize( $post );
 
-			$this->kb->upsert(
-				array(
-					'post_id'      => $post_id,
-					'post_type'    => $post->post_type,
-					'title'        => $summary['title'],
-					'summary'      => $summary['summary'],
-					'keywords'     => $summary['keywords'],
-					'category'     => $summary['category'],
-					'content_type' => $summary['content_type'] ?? '',
-					'content_hash' => $content_hash,
-					'token_count'  => $summary['token_count'],
-				)
-			);
+			$this->store( $post, $summary, $content_hash );
 
 			// Refresh the semantic embedding too (best-effort).
 			if ( $provider_manager->embeddings_enabled() ) {
@@ -417,8 +394,37 @@ final class ContentIndexer {
 	 * Remove a post from the KB (used when post is deleted/trashed).
 	 */
 	public function remove_post( int $post_id ): void {
-		$this->kb->delete_by_post_id( $post_id );
-		$this->logger->info( 'kb_remove', sprintf( 'Removed post %d from KB', $post_id ) );
+		// WordPress reports every deleted revision, draft and menu item here. The
+		// activity log keeps a limited number of rows, so only a real removal is logged.
+		if ( $this->kb->delete_by_post_id( $post_id ) ) {
+			$this->logger->info( 'kb_remove', sprintf( 'Removed post %d from KB', $post_id ) );
+		}
+	}
+
+	/**
+	 * Store a summary, or fail: a pass must not report content as indexed when
+	 * the database refused it.
+	 *
+	 * @param array{title:string, summary:string, keywords:string, category:string, content_type:string, token_count:int} $summary
+	 * @throws \RuntimeException When the row could not be written.
+	 */
+	private function store( \WP_Post $post, array $summary, string $content_hash ): void {
+		$stored = $this->kb->upsert(
+			array(
+				'post_id'      => (int) $post->ID,
+				'post_type'    => $post->post_type,
+				'title'        => $summary['title'],
+				'summary'      => $summary['summary'],
+				'keywords'     => $summary['keywords'],
+				'category'     => $summary['category'],
+				'content_type' => $summary['content_type'],
+				'content_hash' => $content_hash,
+				'token_count'  => $summary['token_count'],
+			)
+		);
+		if ( ! $stored ) {
+			throw new \RuntimeException( 'The database did not store the summary.' );
+		}
 	}
 
 	/**
@@ -452,6 +458,10 @@ final class ContentIndexer {
 	 */
 	private function compute_hash( \WP_Post $post ): string {
 		$material = $post->post_title . '|' . $post->post_content . '|' . $post->post_modified;
+		if ( PostText::uses_patterns( $post ) ) {
+			// Editing a synced pattern changes the page without saving the page.
+			$material .= '|' . PostText::extract( $post );
+		}
 
 		return hash( 'sha256', $material );
 	}

@@ -102,10 +102,11 @@ final class KnowledgeBase {
 					'content_hash' => sanitize_text_field( $data['content_hash'] ),
 					'token_count'  => absint( $data['token_count'] ),
 					'status'       => 'indexed',
+					'indexed_at'   => $now,
 					'updated_at'   => $now,
 				),
 				array( 'post_id' => (int) $data['post_id'] ),
-				array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s' ),
+				array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s' ),
 				array( '%d' )
 			);
 		} else {
@@ -155,6 +156,8 @@ final class KnowledgeBase {
 
 	/**
 	 * Delete a KB entry by post_id.
+	 *
+	 * @return bool Whether an entry was deleted.
 	 */
 	public function delete_by_post_id( int $post_id ): bool {
 		if ( ! $this->is_ready() ) {
@@ -163,11 +166,35 @@ final class KnowledgeBase {
 		$table  = $this->table();
 		$result = $this->db->delete( $table, array( 'post_id' => $post_id ), array( '%d' ) );
 
-		if ( false !== $result ) {
+		if ( (int) $result > 0 ) {
 			\WSAISA\Content\KbCache::bump_version();
 		}
 
-		return false !== $result;
+		return (int) $result > 0;
+	}
+
+	/** A stored UTC time in the site's time zone, language and date format; empty when never set. */
+	public static function time_label( string $utc ): string {
+		$time = str_starts_with( $utc, '1970' ) ? false : strtotime( $utc . ' UTC' );
+
+		return false === $time ? '' : (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time );
+	}
+
+	/**
+	 * Which entries describe an older version of their post: it was changed
+	 * after its last indexing, which failed, was paused or is switched off.
+	 *
+	 * @param int[]|null $post_ids Only look at these posts; null for all.
+	 * @return int[] Post IDs.
+	 */
+	public function outdated_post_ids( ?array $post_ids = null ): array {
+		if ( ! $this->is_ready() || array() === $post_ids ) {
+			return array();
+		}
+		$table = $this->table();
+		$only  = null === $post_ids ? '' : ' AND k.post_id IN (' . implode( ',', array_map( 'absint', $post_ids ) ) . ')';
+
+		return array_map( 'intval', $this->db->get_col( "SELECT k.post_id FROM {$table} k INNER JOIN {$this->db->posts} p ON p.ID = k.post_id WHERE p.post_status = 'publish' AND p.post_modified_gmt > k.indexed_at{$only}" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers only.
 	}
 
 	/**
@@ -248,7 +275,7 @@ final class KnowledgeBase {
 
 		$total   = (int) $this->db->get_var( "SELECT COUNT(*) FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$indexed = (int) $this->db->get_var( $this->db->prepare( "SELECT COUNT(*) FROM {$table} WHERE status = %s", 'indexed' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$pending = (int) $this->db->get_var( $this->db->prepare( "SELECT COUNT(*) FROM {$table} WHERE status = %s", 'pending' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$pending = count( $this->outdated_post_ids() );
 		$last    = $this->db->get_var( "SELECT MAX(updated_at) FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$type_rows  = $this->db->get_results(

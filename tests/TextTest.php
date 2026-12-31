@@ -15,6 +15,17 @@ final class TextTest extends TestCase {
 		$this->assertSame( 'straße ünïcode سلام', Text::lower( 'Straße ÜNÏCODE سلام' ) );
 	}
 
+	public function test_from_ai_never_prints_array(): void {
+		$this->assertSame( 'a', Text::from_ai( ' a ' ) );
+		$this->assertSame( '12.5', Text::from_ai( 12.5 ) );
+		$this->assertSame( "one\n\ntwo", Text::from_ai( array( 'one', null, array( 'x' => 'y' ), 'two' ) ) );
+		$this->assertSame( 'x, y', Text::from_ai( array( 'x', 'y' ), ', ' ) );
+		$this->assertSame( 'Shipping', Text::from_ai( array( 'label' => 'Shipping' ) ) );
+		$this->assertSame( '', Text::from_ai( array( 'a' => 1 ) ) );
+		$this->assertSame( '', Text::from_ai( true ) );
+		$this->assertSame( '', Text::from_ai( null ) );
+	}
+
 	public function test_words_of_a_question(): void {
 		$this->assertSame( array( 'parking', 'permit', 'much', 'does', 'cost', 'how', '47' ), KnowledgeBase::words( 'How much does a PARKING permit cost? 47 permits' ) );
 		$this->assertSame( array( 'مرجوع', 'کالا', 'روز', '۷' ), KnowledgeBase::words( 'کالا تا ۷ روز مرجوع؟ کالا' ) );

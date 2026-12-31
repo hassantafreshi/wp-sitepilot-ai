@@ -432,7 +432,7 @@ final class HealthDiagnostics {
 			$detail .= ' ' . sprintf(
 				/* translators: %s: stored Knowledge Base index timestamp. */
 				__( 'Last index update: %s.', 'whitestudio-ai-site-assistant' ),
-				$last
+				KnowledgeBase::time_label( $last )
 			);
 		}
 

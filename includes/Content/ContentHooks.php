@@ -23,6 +23,9 @@ final class ContentHooks {
 
 	public const CRON_ACTION = 'wsaisa_index_post';
 
+	/** Seconds to wait before each new attempt after a failure. */
+	private const RETRY_DELAYS = array( 5 * MINUTE_IN_SECONDS, 30 * MINUTE_IN_SECONDS, 2 * HOUR_IN_SECONDS, 12 * HOUR_IN_SECONDS );
+
 	private Logger $logger;
 
 	public function __construct( ?Logger $logger = null ) {
@@ -41,7 +44,7 @@ final class ContentHooks {
 		add_action( 'deleted_post', array( $this, 'on_delete' ), 10, 1 );
 
 		// Cron handler for deferred single-post indexing.
-		add_action( self::CRON_ACTION, array( $this, 'run_deferred_index' ), 10, 1 );
+		add_action( self::CRON_ACTION, array( $this, 'run_deferred_index' ), 10, 2 );
 	}
 
 	/**
@@ -78,6 +81,9 @@ final class ContentHooks {
 		if ( ! Settings::get( 'kb_auto_index', true ) ) {
 			return;
 		}
+		if ( ! in_array( $post->post_type, ( new ContentIndexer() )->get_indexable_types(), true ) ) {
+			return;
+		}
 
 		// Schedule deferred indexing (non-blocking).
 		$this->schedule_index( (int) $post->ID );
@@ -102,13 +108,25 @@ final class ContentHooks {
 	}
 
 	/**
-	 * Cron callback: index a single post.
+	 * Cron callback: index a single post, and try again later when that failed.
 	 *
 	 * @param int $post_id
+	 * @param int $attempt How often this version of the post failed before.
 	 */
-	public function run_deferred_index( int $post_id ): void {
+	public function run_deferred_index( int $post_id, int $attempt = 0 ): void {
 		$indexer = new ContentIndexer();
 		$result  = $indexer->index_single( $post_id );
+
+		if ( 'paused' === $result['status'] ) {
+			// Nothing was sent, so this is no failed attempt. The budget starts again next month or when it is raised.
+			wp_schedule_single_event( time() + DAY_IN_SECONDS, self::CRON_ACTION, $attempt > 0 ? array( $post_id, $attempt ) : array( $post_id ) );
+		} elseif ( 'error' === $result['status'] && isset( self::RETRY_DELAYS[ $attempt ] )
+			&& ! in_array( $result['code'] ?? '', array( 'not_configured', 'storage_unavailable' ), true ) ) {
+			wp_schedule_single_event( time() + self::RETRY_DELAYS[ $attempt ], self::CRON_ACTION, array( $post_id, $attempt + 1 ) );
+		}
+		if ( 'skipped' === $result['status'] ) {
+			return;
+		}
 
 		$this->logger->info(
 			'kb_cron',
@@ -120,10 +138,12 @@ final class ContentHooks {
 	 * Schedule a single-post index via WP-Cron (fires in ~5 seconds).
 	 */
 	private function schedule_index( int $post_id ): void {
-		// Avoid duplicate schedules.
-		if ( false !== wp_next_scheduled( self::CRON_ACTION, array( $post_id ) ) ) {
+		// Avoid duplicate schedules, but do not let new content wait for a job that was put off.
+		$next = wp_next_scheduled( self::CRON_ACTION, array( $post_id ) );
+		if ( false !== $next && $next <= time() + 5 ) {
 			return;
 		}
+		wp_clear_scheduled_hook( self::CRON_ACTION, array( $post_id ) );
 
 		wp_schedule_single_event( time() + 5, self::CRON_ACTION, array( $post_id ) );
 	}

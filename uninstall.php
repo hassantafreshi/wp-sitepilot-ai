@@ -79,4 +79,4 @@ $wpdb->query(
  */
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'wsaisa_' ) . '%' ) );
 // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-wp_clear_scheduled_hook( 'wsaisa_index_post' );
+wp_unschedule_hook( 'wsaisa_index_post' ); // Each job carries a post ID, so clearing by hook name alone would miss it.
