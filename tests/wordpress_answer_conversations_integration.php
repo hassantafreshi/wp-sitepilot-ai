@@ -52,7 +52,7 @@ try {
 	VisitorConversationStore::ensure_schema();
 
 	$set_logging( false );
-	$logging_off_markup = $render_page();
+	$logging_off_markup = $render_page( static fn(): array => array() );
 	$check(
 		false !== strpos( $logging_off_markup, 'data-sp-answer-desk' )
 		&& false !== strpos( $logging_off_markup, 'data-sp-answer-tab="conversations"' )
@@ -60,6 +60,11 @@ try {
 		&& false === strpos( $logging_off_markup, 'data-sp-answer-conversation-list' )
 		&& false === strpos( $logging_off_markup, 'data-sp-answer-conversation' ),
 		'Conversations exposes the canonical logging-off state without a retained-conversation list'
+	);
+	$recording_url = esc_url( admin_url( 'admin.php?page=wsaisa-widget#sp-wz-recording' ) );
+	$check(
+		false !== strpos( $logging_off_markup, 'href="' . $recording_url . '"' ),
+		'The logging-off state links to the recording setting itself'
 	);
 
 	$set_logging( true );
@@ -141,6 +146,29 @@ try {
 	$check(
 		false === strpos( $ready_markup, 'data-sp-answer-pagination' ),
 		'A list that fits on one page shows no pagination'
+	);
+
+	// Turning recording, the widget or the integration off hides nothing that is already stored.
+	$set_logging( false );
+	$kept_logging_off = $render_page( static fn(): array => $stored_rows );
+	Settings::update( array( 'widget' => array( 'enabled' => false ) ) );
+	$kept_widget_off = $render_page( static fn(): array => $stored_rows );
+	Settings::update( array( 'public_assistant_enabled' => false ) );
+	$kept_desk_off = $render_page( static fn(): array => $stored_rows );
+	$set_logging( true );
+	$check(
+		false !== strpos( $kept_logging_off, esc_html( $question ) )
+		&& false !== strpos( $kept_logging_off, 'Conversation recording is off.' )
+		&& false !== strpos( $kept_logging_off, 'href="' . $recording_url . '"' )
+		&& false === strpos( $ready_markup, 'Conversation recording is off.' ),
+		'Stored conversations stay readable when recording is off, with a notice that links to the setting'
+	);
+	$check(
+		false !== strpos( $kept_widget_off, esc_html( $question ) )
+		&& false !== strpos( $kept_widget_off, 'its widget is hidden from visitors' )
+		&& false !== strpos( $kept_desk_off, esc_html( $question ) )
+		&& false !== strpos( $kept_desk_off, 'Answer Desk is turned off in Integrations' ),
+		'Stored conversations stay readable when the widget or the Answer Desk is off'
 	);
 
 	// More than one page of recorded conversations: older ones are reachable through ?paged= links.

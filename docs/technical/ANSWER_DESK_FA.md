@@ -85,6 +85,7 @@ hookهای ویجت همیشه ثبت می‌شوند و این دروازه‌�
 - خود `POST /widget/ask` پس از هر پاسخ نوبت را با `session_token` در `wsaisa_widget_chats` ثبت می‌کند (`VisitorConversationStore::append_turn()`) و `conversation_id` را برمی‌گرداند. `POST /widget/conversation` چیزی ثبت نمی‌کند، همیشه `messages: []` برمی‌گرداند و `widget.js` آن را صدا نمی‌زند (وارسی T07).
 - متن `conversation_notice`، که حداکثر 240 نویسه است، زیر کادر پیام و footnote به بازدیدکننده نمایش داده می‌شود (`.spw-recording-notice`).
 - مدیر گفت‌وگوها را در tab Conversations و با `/widget/conversations` می‌بیند.
+- خاموش کردن ثبت، ویجت یا خود Answer Desk فهرست گفت‌وگوهای ذخیره‌شده را پنهان نمی‌کند؛ بالای فهرست علت را می‌گوید.
 
 وقتی ثبت خاموش است، گفت‌وگو ذخیره نمی‌شود، اما پرسش بی‌پاسخ همچنان بدون شناسهٔ پرسنده در `KbGaps` ثبت می‌شود.
 
