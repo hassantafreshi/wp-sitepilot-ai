@@ -1,0 +1,307 @@
+[
+	{
+		"name": "plain",
+		"html": "<p>One <b>two</b>three</p><p>four</p>",
+		"text": "One twothree four"
+	},
+	{
+		"name": "less than a digit",
+		"html": "<p>Cables <2m are in stock. Laptops <$500 too.</p><p>after</p>",
+		"text": "Cables <2m are in stock. Laptops <$500 too. after"
+	},
+	{
+		"name": "heart, lone and last",
+		"html": "<p>We <3 you, a < b << c <</p><p>x <",
+		"text": "We <3 you, a < b << c < x <"
+	},
+	{
+		"name": "less than a letter",
+		"html": "<p>a <b and c</p><p>after</p>",
+		"text": "a after"
+	},
+	{
+		"name": "doubled quote",
+		"html": "<div class=\"bar\"\">Big sale</div><p>after</p>",
+		"text": "Big sale after"
+	},
+	{
+		"name": "apostrophe in single quotes",
+		"html": "<div title='Bob's shop'>x</div><a href='/x' title='Don't miss'>y</a><p>after</p>",
+		"text": "x y after"
+	},
+	{
+		"name": "inch mark",
+		"html": "<img alt=\"24\" monitor\"><p>after</p>",
+		"text": "after"
+	},
+	{
+		"name": "unquoted value with quote",
+		"html": "<a title=Don't href=/a/b>x</a><p>after</p>",
+		"text": "x after"
+	},
+	{
+		"name": "quote at the end of a name",
+		"html": "<p\">x</p\"><i\">y</i><p>after</p>",
+		"text": "xy after"
+	},
+	{
+		"name": "quote without a value",
+		"html": "<p \"a>b\">x</p>",
+		"text": "b\">x"
+	},
+	{
+		"name": "missing closing quote",
+		"html": "<div class=\"bar>lost</div><a href=\"/x\">kept</a><p>after</p>",
+		"text": "kept after"
+	},
+	{
+		"name": "quote never closed",
+		"html": "<p>before</p><div class=\"bar>lost <b>lost</b>",
+		"text": "before"
+	},
+	{
+		"name": "tag never closed",
+		"html": "<p>before</p><div class=x lost",
+		"text": "before"
+	},
+	{
+		"name": "greater than in values",
+		"html": "<a href=\"#\" onclick=\"if (a > b) go('<p>no</p>')\" data-x='{\"a\":\">\"}'>x</a><p>5 > 3</p>",
+		"text": "x 5 > 3"
+	},
+	{
+		"name": "spaces around equals",
+		"html": "<a title = \"a > b\" href\n=\n'>'>x</a>",
+		"text": "x"
+	},
+	{
+		"name": "value starting with equals",
+		"html": "<a =\"x\">y</a><a x==\">z</a>\">w</a>",
+		"text": "yz\">w"
+	},
+	{
+		"name": "slashes",
+		"html": "<br/><img/src=x/alt=y><p/>x<a href=/a/>y</a>",
+		"text": "xy"
+	},
+	{
+		"name": "empty value",
+		"html": "<a href=>x</a>",
+		"text": "x"
+	},
+	{
+		"name": "attributes on an end tag",
+		"html": "<p>x</p title=\"a>b\"><p>y</p>",
+		"text": "x y"
+	},
+	{
+		"name": "space before a name",
+		"html": "<p>x < p>y</ p>z</p>",
+		"text": "x < p>yz"
+	},
+	{
+		"name": "empty end tag",
+		"html": "<p>a</>b</3>c</",
+		"text": "abc</"
+	},
+	{
+		"name": "upper case",
+		"html": "<P>x</P><SCRIPT>no()</SCRIPT><p>y</p>",
+		"text": "x y"
+	},
+	{
+		"name": "comment",
+		"html": "<p>a<!-- <b>no</b> > no -->b</p>",
+		"text": "ab"
+	},
+	{
+		"name": "comment in a comment",
+		"html": "<!-- a <!-- b --><p>x</p><!-- c -->",
+		"text": "x"
+	},
+	{
+		"name": "empty comments",
+		"html": "<!--><p>a</p><!---><p>b</p><!----><p>c</p>",
+		"text": "a b c"
+	},
+	{
+		"name": "comment closed with a bang",
+		"html": "<!-- no --!><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "comment with odd dashes",
+		"html": "<!-- no -- > no - -> no ---><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "comment never closed",
+		"html": "<p>x</p><!-- no <p>no</p>",
+		"text": "x"
+	},
+	{
+		"name": "conditional comments",
+		"html": "<!--[if IE]><p>no</p><![endif]--><![if !IE]><p>x</p><![endif]>",
+		"text": "x"
+	},
+	{
+		"name": "one dash comment",
+		"html": "<!- no ><p>x</p><!no><?xml version=\"1.0\"?><p>y</p>",
+		"text": "x y"
+	},
+	{
+		"name": "processing instruction",
+		"html": "<?php echo \"a > b\"; ?><p>x</p>",
+		"text": "b\"; ?> x"
+	},
+	{
+		"name": "CDATA in HTML",
+		"html": "<p>a<![CDATA[ no > yes ]]>b</p>",
+		"text": "a yes ]]>b"
+	},
+	{
+		"name": "CDATA in SVG",
+		"html": "<svg><text>a<![CDATA[<b> & c]]></text></svg><p>x</p>",
+		"text": "a<b> & c x"
+	},
+	{
+		"name": "CDATA in a script",
+		"html": "<script>//<![CDATA[\nif (a<b) no();\n//]]></script><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "script with tags in strings",
+		"html": "<script>if(a<b){document.write(\"<p>no</p>\")}</script><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "script with an end tag in a string",
+		"html": "<script>var a=\"</script>yes\";</script><p>x</p>",
+		"text": "yes\"; x"
+	},
+	{
+		"name": "script in a script",
+		"html": "<script><!-- document.write(\"<script>no</script>\"); no --></script><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "script with an empty comment",
+		"html": "<script><!--> \"<script>\" </script><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "script never closed",
+		"html": "<p>x</p><script>no <p>no</p>",
+		"text": "x"
+	},
+	{
+		"name": "end tag with a space",
+		"html": "<script>no</script ><style>no</style\n><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "not the end of a script",
+		"html": "<script>no</scripts>no</script-x>no</script/><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "style",
+		"html": "<style>a>b{content:\"<p>no</p>\"}</style><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "noscript",
+		"html": "<noscript><p>no</p><img alt=\"></noscript><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "iframe",
+		"html": "<iframe src=\"/x\"><p>no</p></iframe><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "iframe never closed",
+		"html": "<p>x</p><iframe src=\"/x\"><p>no</p>",
+		"text": "x"
+	},
+	{
+		"name": "textarea",
+		"html": "<p>a</p><textarea><b>b</b> <!-- c </textarea><p>d</p>",
+		"text": "a <b>b</b> <!-- c d"
+	},
+	{
+		"name": "title in the body",
+		"html": "<p>a</p><title><p>no</title><p>b</p>",
+		"text": "a b"
+	},
+	{
+		"name": "template",
+		"html": "<template><p>no</p><template>no</template>no <3</template><p>x</p></template><p>y</p>",
+		"text": "x y"
+	},
+	{
+		"name": "template never closed",
+		"html": "<p>x</p><template><p>no</p>",
+		"text": "x"
+	},
+	{
+		"name": "SVG with a title",
+		"html": "<svg><title/><desc>no</desc><style/><path d=\"M0\"/></svg><p>x</p><svg><title>no <3</title></svg><p>y</p>",
+		"text": "x y"
+	},
+	{
+		"name": "SVG in SVG",
+		"html": "<svg><svg></svg><title/></svg><p>x</p>",
+		"text": "x"
+	},
+	{
+		"name": "SVG never closed",
+		"html": "<svg viewBox=\"0 0 1 1\"><path d=\"M0\"><p>x</p><title>no</title><p>y</p>",
+		"text": "x y"
+	},
+	{
+		"name": "SVG with HTML in it",
+		"html": "<svg width=200 height=99><foreignObject width=200 height=99><div>a</div></foreignObject><title/></svg><p>x</p>",
+		"text": "a x"
+	},
+	{
+		"name": "self-closing HTML",
+		"html": "<div/>a<p>b</p><b/>c<script/>no</script><p>x</p>",
+		"text": "a b c x"
+	},
+	{
+		"name": "unclosed and crossed",
+		"html": "<div><p>a<b>b<i>c</b>d<p>e</div></div></span>f<li>g",
+		"text": "abcd e f g"
+	},
+	{
+		"name": "plaintext",
+		"html": "<p>a</p><plaintext><b>b</b>",
+		"text": "a <b>b</b>"
+	},
+	{
+		"name": "zero byte",
+		"html": "<p>a\u0000b</p><sc\u0000ript>x</p>",
+		"text": "ab x"
+	},
+	{
+		"name": "Persian",
+		"html": "<p dir=\"rtl\"\">قیمت <۵۰ یورو و \"ارزان\"</p><p>پایان</p>",
+		"text": "قیمت <۵۰ یورو و \"ارزان\" پایان"
+	},
+	{
+		"name": "whole page",
+		"html": "<!DOCTYPE html PUBLIC \"-//W3C//DTD > a\"><html><head><title>Laptops <$500</title><meta content=\"no\"><script>no</script></head><body class=\"a\"\"><p>x</p></body></html><p>y</p>",
+		"text": "a\"> x y"
+	},
+	{
+		"name": "text in the head",
+		"html": "<!DOCTYPE html><html><head><br /><b>Warning</b>: x.php<title>no</title><style>no</style></head><body><p>x</p></body></html>",
+		"text": "Warning: x.php x"
+	},
+	{
+		"name": "head never closed",
+		"html": "<!DOCTYPE html><head><title>no</title><body><p>x</p>",
+		"text": "x"
+	}
+]

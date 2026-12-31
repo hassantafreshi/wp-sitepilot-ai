@@ -16,8 +16,16 @@ final class Deactivator {
 	/** @param bool $network_wide Whether a network administrator turns the plugin off for every site. */
 	public static function deactivate( bool $network_wide = false ): void {
 		// WordPress calls this once, on the main site, but every site has its own events and form values.
-		self::on_sites( $network_wide, array( self::class, 'clear_site' ) );
-		flush_rewrite_rules();
+		self::on_sites(
+			$network_wide,
+			static function () use ( $network_wide ): void {
+				// A site that also turned the plugin on for itself keeps it running, and the other way round.
+				$stays = $network_wide ? in_array( WSAISA_BASENAME, (array) get_option( 'active_plugins', array() ), true ) : is_multisite() && is_plugin_active_for_network( WSAISA_BASENAME );
+				if ( ! $stays ) {
+					self::clear_site();
+				}
+			}
+		);
 	}
 
 	/** Run a task on this site, or on every site of the network. */
@@ -43,5 +51,7 @@ final class Deactivator {
 		ContentHooks::put_queue_away();
 		// Visitors' unsent form values must not outlive the event that deletes them.
 		FormShortcode::forget_all_retries();
+		// WordPress makes the rules again on the next visit; now they would still get those of this plugin's post type.
+		delete_option( 'rewrite_rules' );
 	}
 }

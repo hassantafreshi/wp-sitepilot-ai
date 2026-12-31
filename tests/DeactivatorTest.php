@@ -13,6 +13,9 @@ namespace WSAISA\Tests {
 		public static array $values = array();
 		/** @var array<int,array<string,mixed>> */
 		public static array $options = array();
+		/** @var int[] Sites that turned the plugin on for themselves. */
+		public static array $active        = array();
+		public static bool $network_active = false;
 	}
 }
 
@@ -45,7 +48,14 @@ namespace WSAISA\Core {
 	function restore_current_blog(): void {
 		Wsaisa_Network::$current = 1;
 	}
-	function flush_rewrite_rules(): void {
+	function get_option( string $name, mixed $fallback = false ): mixed {
+		return 'active_plugins' === $name && in_array( Wsaisa_Network::$current, Wsaisa_Network::$active, true ) ? array( 'a/a.php', WSAISA_BASENAME ) : $fallback;
+	}
+	function delete_option( string $name ): void {
+		unset( Wsaisa_Network::$options[ Wsaisa_Network::$current ][ $name ] );
+	}
+	function is_plugin_active_for_network( string $plugin ): bool {
+		return WSAISA_BASENAME === $plugin && Wsaisa_Network::$network_active;
 	}
 	function wp_unschedule_hook( string $hook ): void {
 		foreach ( Wsaisa_Network::$cron[ Wsaisa_Network::$current ] as $time => $hooks ) {
@@ -79,7 +89,10 @@ namespace WSAISA\Tests {
 
 		protected function setUp(): void {
 			Wsaisa_Network::$multisite = true;
-			Wsaisa_Network::$options   = array();
+			Wsaisa_Network::$options   = array_fill( 1, 3, array( 'rewrite_rules' => array( 'wsaisa_form/x' => 'y' ) ) );
+			Wsaisa_Network::$active    = array();
+
+			Wsaisa_Network::$network_active = false;
 			foreach ( array( 1, 2, 3 ) as $site ) {
 				$key                            = 'wsaisa_form_retry_' . $site;
 				Wsaisa_Network::$values[ $site ] = array( $key );
@@ -100,7 +113,7 @@ namespace WSAISA\Tests {
 				$this->assertSame( array( 'wp_version_check' ), array_keys( $events[100] ) );
 			}
 			$this->assertSame( 1, Wsaisa_Network::$current );
-			// The waiting index jobs of each site are kept for the next activation.
+			// The waiting index jobs of each site are kept for the next activation; the rewrite rules are not.
 			$jobs = array( 'wsaisa_index_queue' => array( array( 100, array( 5 ) ) ) );
 			$this->assertSame( array( 1 => $jobs, 2 => $jobs, 3 => $jobs ), Wsaisa_Network::$options );
 		}
@@ -111,8 +124,24 @@ namespace WSAISA\Tests {
 			$this->assertCount( 3, Wsaisa_Network::$cron[2][100] );
 		}
 
+		public function test_a_site_that_keeps_the_plugin_keeps_its_jobs(): void {
+			Wsaisa_Network::$active = array( 2 );
+			Deactivator::deactivate( true );
+			$this->assertSame( array( 1 => 1, 2 => 3, 3 => 1 ), array_map( static fn( array $events ): int => count( $events[100] ), Wsaisa_Network::$cron ) );
+			$this->assertSame( array( 'rewrite_rules' ), array_keys( Wsaisa_Network::$options[2] ) );
+			$this->assertCount( 1, Wsaisa_Network::$values[2] );
+
+			// The other way round: switched off for one site, but still on for the network.
+			$this->setUp();
+			Wsaisa_Network::$active         = array( 1 );
+			Wsaisa_Network::$network_active = true;
+			Deactivator::deactivate( false );
+			$this->assertCount( 3, Wsaisa_Network::$cron[1][100] );
+		}
+
 		public function test_a_single_site_is_cleaned(): void {
 			Wsaisa_Network::$multisite = false;
+			Wsaisa_Network::$active    = array( 1 ); // WordPress takes it off the list after the hook.
 			Deactivator::deactivate();
 			$this->assertSame( array(), Wsaisa_Network::$values[1] );
 			$this->assertSame( array( 'wp_version_check' ), array_keys( Wsaisa_Network::$cron[1][100] ) );

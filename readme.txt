@@ -105,9 +105,10 @@ leave rows behind.
 
 Temporary entries (deleted): the plugin's transients - rate-limit counters,
 the fifteen-minute action preview, the provider-test record, the delivery
-test cooldown, the ten-minute cache of the Store Assistant insights and the
+test cooldown, the ten-minute cache of the Store Assistant insights, the
 five-minute pause between attempts to create a missing table
-(wsaisa_schema_retry). They hold no personal data (callers are stored as a keyed
+(wsaisa_schema_retry) and the four-minute pause after your site could not open its
+own page (wsaisa_page_check_unreachable). They hold no personal data (callers are stored as a keyed
 hash, never a raw IP address) and none of them lives longer than an hour. The one
 exception is a form submission that could not be sent: what the visitor typed is
 kept for about ten minutes and deleted as soon as it is shown to them again, or by
@@ -116,7 +117,8 @@ the options table; they are not reachable from the uninstall hook and expire on
 their own.
 
 Every scheduled job is unscheduled: the indexing jobs (wsaisa_index_post) and the
-jobs that delete an unsent form submission (wsaisa_forget_form_retry).
+jobs that delete an unsent form submission (wsaisa_forget_form_retry). WordPress's
+own list of rewrite rules is emptied, and WordPress makes it again on the next visit.
 
 On a multisite network, all of this is removed from every site of the network.
 While the plugin is network-active, deleting a single site also drops the

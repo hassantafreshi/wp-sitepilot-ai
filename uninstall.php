@@ -32,6 +32,8 @@ function wsaisa_uninstall_site(): void {
 	delete_option( 'wsaisa_kb_version' );
 	delete_option( 'wsaisa_index_queue' );
 	delete_option( 'wsaisa_page_check_failing_since' );
+	// Not ours, but an earlier build put rules for the form post type in it. WordPress makes it again on the next visit.
+	delete_option( 'rewrite_rules' );
 	delete_option( 'wsaisa_usage_period' );
 	delete_option( 'wsaisa_usage_period_contexts' );
 	delete_option( 'wsaisa_usage_daily' );

@@ -154,6 +154,7 @@ final class NativeFormConnector implements ConnectorInterface {
 					// The edit screen holds the title and the publish box only, so it must not say "Edit Post".
 					'labels'          => array( 'edit_item' => __( 'Rename or publish the form', 'whitestudio-ai-site-assistant' ) ),
 					'public'          => false,
+					'rewrite'         => false, // Forms have no address of their own.
 					'show_ui'         => true,
 					'show_in_menu'    => false,
 					'supports'        => array( 'title' ),

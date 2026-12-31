@@ -199,6 +199,19 @@ final class KnowledgeBase {
 		return array_map( 'intval', $this->db->get_col( "SELECT k.post_id FROM {$table} k INNER JOIN {$this->db->posts} p ON p.ID = k.post_id WHERE p.post_status = 'publish' AND p.post_modified_gmt > k.indexed_at{$only}" ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers only.
 	}
 
+	/** Delete the entries of posts that no longer exist, are not published or have a password; returns how many. */
+	public function delete_orphans(): int {
+		if ( ! $this->is_ready() ) {
+			return 0;
+		}
+		$deleted = (int) $this->db->query( "DELETE FROM {$this->table()} WHERE post_id NOT IN (SELECT ID FROM {$this->db->posts} WHERE post_status = 'publish' AND post_password = '')" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only.
+		if ( $deleted > 0 ) {
+			\WSAISA\Content\KbCache::bump_version();
+		}
+
+		return $deleted;
+	}
+
 	/**
 	 * Get all KB entries with pagination.
 	 *

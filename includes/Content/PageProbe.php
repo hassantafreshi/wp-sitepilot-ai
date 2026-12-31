@@ -12,11 +12,23 @@ use WSAISA\Security\PlainText;
  * is really on it. This finds what cannot be asked from inside another request:
  * plugins that hide or replace a page, or a part of it, only while it is
  * displayed, and plugins that remember the administrator who started the request.
+ *
+ * "Hidden" removes the entry of a post, so it needs evidence from this site: its own answer sends
+ * the visitor elsewhere, refuses the page, or is a page with other words on it. Every other answer,
+ * such as a page without a single word, decides nothing: the entry stays and nothing is sent. So
+ * neither a broken theme nor a cache can empty the index, and no text gets out unseen.
  */
 final class PageProbe {
 
+	/** Reasons for an answer other than a text. */
+	public const OTHER_SITE = 'other_site';
+	public const NO_WORDS   = 'no_words';
+
+	/** The key is sent both ways: no page cache knows the address, and a proxy may remove one of them. */
 	private const QUERY_VAR = 'wsaisa_page_check';
-	private const HEADER    = 'X-Wsaisa-Page-Check';
+	private const HEADER    = 'X-Wsaisa-Page-Check'; // Of the answer too.
+
+	private const KEY_LIFETIME = 5 * MINUTE_IN_SECONDS;
 
 	/** Option: 0 when the site could open its page the last time, otherwise the time of the first failure after that. */
 	private const FAILING_SINCE = 'wsaisa_page_check_failing_since';
@@ -25,7 +37,7 @@ final class PageProbe {
 	private const PATIENCE = 12 * HOUR_IN_SECONDS;
 
 	/** Addresses change on their way to the page: into a player, or into a form robots cannot read. */
-	private const LINKS = '~https?://\S+|[^\s@]+@[^\s@]+\.[^\s@]+~';
+	private const LINKS = '~https?://\S+|(?<![^\s@])[^\s@]++@(?=\.?[^\s@.]++\.[^\s@])[^\s@]++~';
 
 	/** Settings of Elementor and Beaver Builder extensions that show an element to some visitors only. */
 	private const BUILDER_CONDITIONS = array(
@@ -33,17 +45,29 @@ final class PageProbe {
 		'_fl_builder_data' => '/"visibility_display";s:(?!0:)/',
 	);
 
-	/** Set when the site could not open its own page, so a pass does not wait for that again. */
+	/** Transient: how many requests in a row did not get through; a pass over many posts must not wait for each. */
+	private const UNREACHABLE = 'wsaisa_page_check_unreachable';
+
+	/** Shorter than the time until the first retry of a job. */
+	private const UNREACHABLE_SECONDS = 4 * MINUTE_IN_SECONDS;
+
+	/** The same within one request. */
 	private static bool $unreachable = false;
 
 	/** In the opened page: mark it as an answer of this site, so that a firewall or a cache is not taken for the page. */
 	public function register(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Signed instead; a nonce would belong to a signed-in user.
-		$key = is_string( $_GET[ self::QUERY_VAR ] ?? null ) ? explode( '.', sanitize_text_field( wp_unslash( $_GET[ self::QUERY_VAR ] ) ) ) : array();
-		if ( 3 !== count( $key ) || ! hash_equals( self::signature( $key[0] . '.' . $key[1] ), $key[2] ) ) {
+		$sent = $_SERVER['HTTP_X_WSAISA_PAGE_CHECK'] ?? $_GET[ self::QUERY_VAR ] ?? ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- In the next line.
+		$key  = is_string( $sent ) ? explode( '.', sanitize_text_field( wp_unslash( $sent ) ) ) : array();
+		if ( 4 !== count( $key ) || abs( time() - (int) $key[1] ) > self::KEY_LIFETIME || ! hash_equals( self::signature( implode( '.', array_slice( $key, 0, 3 ) ) ), $key[3] ) ) {
 			return;
 		}
-		$mark = $key[0] . '.' . $key[1];
+		$post_id = (int) $key[0];
+		$mark    = implode( '.', array_slice( $key, 0, 3 ) );
+		unset( $_GET[ self::QUERY_VAR ] ); // Yoast SEO and All in One SEO can redirect or log every address with an unknown parameter.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the name page cache plugins look for.
+		}
 		if ( ! headers_sent() ) {
 			header( self::HEADER . ': ' . $mark );
 		}
@@ -51,26 +75,45 @@ final class PageProbe {
 		add_action(
 			'shutdown',
 			static function () use ( $mark ): void {
-				echo '<!--' . esc_html( self::QUERY_VAR . ':' . $mark ) . '-->';
+				$error  = error_get_last();
+				$broken = null !== $error && in_array( $error['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR ), true );
+				echo '<!--' . esc_html( self::QUERY_VAR . ':' . $mark . ( $broken ? ':broken' : '' ) ) . '-->';
 			},
 			PHP_INT_MAX
 		);
 		add_action( 'send_headers', 'nocache_headers' );
-		add_filter( 'woocommerce_coming_soon_exclude', '__return_true' ); // A shop that is not open yet is not a restricted one.
-		add_filter( 'content_pagination', static fn( array $pages ): array => array( implode( "\n\n", $pages ) ), PHP_INT_MAX ); // A post split with <!--nextpage--> on one page.
+		// A shop that is not open yet is not a restricted one.
+		add_filter( 'woocommerce_coming_soon_exclude', static fn( mixed $excluded ): bool => $excluded || self::is_on_display( $post_id ) );
+		// A post split with <!--nextpage--> on one page.
+		add_filter( 'content_pagination', static fn( array $pages, mixed $post = null ): array => $post instanceof \WP_Post && $post_id === $post->ID ? array( implode( "\n\n", $pages ) ) : $pages, PHP_INT_MAX, 2 );
+	}
+
+	/** Whether the opened page is that of this post. */
+	private static function is_on_display( int $post_id ): bool {
+		return get_queried_object_id() === $post_id || ( function_exists( 'is_shop' ) && is_shop() && function_exists( 'wc_get_page_id' ) && wc_get_page_id( 'shop' ) === $post_id );
 	}
 
 	/**
 	 * The text of this post without the parts a visitor does not get.
 	 *
+	 * @param string $reason Set to OTHER_SITE with false, or to NO_WORDS with null, when that is why.
 	 * @return string|false|null False when a visitor does not get the post at all; null when that cannot be told now.
 	 */
-	public static function visible_text( \WP_Post $post ): string|false|null {
+	public static function visible_text( \WP_Post $post, string &$reason = '' ): string|false|null {
 		$lines = PostText::lines( $post );
 		if ( ! is_post_publicly_viewable( $post ) ) {
 			return implode( ' ', $lines ); // Has no page of its own.
 		}
-		$html = self::$unreachable ? null : self::open( $post );
+		$url = (string) get_permalink( $post );
+		if ( ! self::is_own_address( $url ) ) {
+			// Either the front end of this site has a domain of its own, or a plugin made this page a link to another site.
+			if ( self::ends_with_name( $url, $post ) ) {
+				return self::without_page_check( $post, $lines );
+			}
+			$reason = self::OTHER_SITE;
+			return false;
+		}
+		$html = self::is_unreachable() ? null : self::open( $post->ID, $url );
 		if ( null === $html ) {
 			$since = get_option( self::FAILING_SINCE );
 			if ( false !== $since && 0 === (int) $since ) {
@@ -80,45 +123,46 @@ final class PageProbe {
 			if ( false !== $since && (int) $since > time() - self::PATIENCE ) {
 				return null;
 			}
-			// This server does not let the site open its own pages.
-			return self::has_builder_conditions( $post ) ? false : implode( ' ', $lines );
+			return self::without_page_check( $post, $lines ); // This server does not let the site open its own pages.
 		}
 		update_option( self::FAILING_SINCE, '0', false );
 
-		return false === $html ? false : self::on_page( $lines, $html );
+		return false === $html ? false : self::on_page( $lines, $html, $reason );
+	}
+
+	/** @param string[] $lines */
+	private static function without_page_check( \WP_Post $post, array $lines ): string|false {
+		return self::has_builder_conditions( $post ) ? false : implode( ' ', $lines );
 	}
 
 	/** @return string|false|null The HTML a visitor gets; false for an error or a redirect to another page; null when this site did not answer. */
-	private static function open( \WP_Post $post ): string|false|null {
-		$mark = $post->ID . '.' . wp_rand(); // Never the same address twice, so that no page cache answers.
+	private static function open( int $post_id, string $url ): string|false|null {
+		$mark = $post_id . '.' . time() . '.' . wp_rand(); // Never the same address twice, so that no page cache answers.
 		$key  = $mark . '.' . self::signature( $mark );
-		$url  = add_query_arg( self::QUERY_VAR, $key, (string) get_permalink( $post ) );
+		$url  = add_query_arg( self::QUERY_VAR, $key, $url );
 		for ( $hop = 0; $hop < 4; $hop++ ) {
-			$response = wp_remote_get(
-				$url,
-				array(
-					'timeout'     => 10,
-					'redirection' => 0,
-					// Documented core filter: a site may allow a self-signed certificate for requests to itself.
-					'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				)
-			);
+			$response = self::request( $url, $key );
 			if ( is_wp_error( $response ) ) {
 				self::$unreachable = true;
+				set_transient( self::UNREACHABLE, (int) get_transient( self::UNREACHABLE ) + 1, self::UNREACHABLE_SECONDS );
 				return null;
+			}
+			if ( false !== get_transient( self::UNREACHABLE ) ) {
+				delete_transient( self::UNREACHABLE );
 			}
 			$code     = (int) wp_remote_retrieve_response_code( $response );
 			$body     = wp_remote_retrieve_body( $response );
 			$location = implode( '', array_slice( (array) wp_remote_retrieve_header( $response, 'location' ), -1 ) );
 			if ( $code >= 300 && $code < 400 && '' !== $location ) {
 				$location = \WP_Http::make_absolute_url( $location, $url );
-				parse_str( (string) wp_parse_url( $location, PHP_URL_QUERY ), $query );
-				if ( ( $query[ self::QUERY_VAR ] ?? '' ) === $key ) {
-					$url = $location; // Only corrects the address. A sign-in page has the question inside another value.
+				// Only corrects the address, or removes the key from it. A sign-in page has the question inside another value.
+				if ( self::is_own_address( $location ) && ( self::query( $location )[ self::QUERY_VAR ] ?? '' ) === $key || self::is_same_address( $location, $url ) ) {
+					$url = $location;
 					continue;
 				}
 			}
-			if ( $code >= 500 || ( ! in_array( $mark, (array) wp_remote_retrieve_header( $response, self::HEADER ), true ) && ! str_contains( $body, self::QUERY_VAR . ':' . $mark . '-->' ) ) ) {
+			$marked = in_array( $mark, (array) wp_remote_retrieve_header( $response, self::HEADER ), true ) || str_contains( $body, self::QUERY_VAR . ':' . $mark . '-->' );
+			if ( ! $marked || $code >= 500 || 429 === $code || str_contains( $body, self::QUERY_VAR . ':' . $mark . ':broken-->' ) ) {
 				return null;
 			}
 
@@ -128,8 +172,79 @@ final class PageProbe {
 		return null;
 	}
 
+	/** @return array<string, mixed>|\WP_Error */
+	private static function request( string $url, string $key ): array|\WP_Error {
+		$connect_soon = static function ( mixed &$url, mixed &$headers, mixed &$data, mixed &$type, array &$options ): void {
+			$options['connect_timeout'] = 3; // WordPress has no argument for this; without it, a blocked port takes the whole timeout.
+		};
+		add_action( 'requests-requests.before_request', $connect_soon, 10, 5 );
+		$response = wp_remote_get(
+			$url,
+			array(
+				'timeout'     => 10,
+				'redirection' => 0,
+				'headers'     => array(
+					self::HEADER    => $key,
+					'Cache-Control' => 'no-cache',
+				),
+				// Documented core filter: a site may allow a self-signed certificate for requests to itself.
+				'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+			)
+		);
+		remove_action( 'requests-requests.before_request', $connect_soon );
+
+		return $response;
+	}
+
+	/** Whether requests did not get through a moment ago. Where they did before, one alone may be a slow page. */
+	private static function is_unreachable(): bool {
+		return self::$unreachable || (int) get_transient( self::UNREACHABLE ) >= ( false === get_option( self::FAILING_SINCE ) ? 1 : 2 );
+	}
+
+	/** Whether this address is on this site; only then it may get the key. */
+	private static function is_own_address( string $url ): bool {
+		$host = self::host( $url );
+		$own  = array( self::host( home_url() ), self::host( site_url() ) );
+		if ( in_array( $host, $own, true ) ) {
+			return true;
+		}
+
+		// Documented core filter: Polylang and WPML add the domains of the languages.
+		return '' !== $host && in_array( $host, (array) apply_filters( 'allowed_redirect_hosts', $own, $host ), true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+	}
+
+	/** Host and, when the address has one, port. */
+	private static function host( string $url ): string {
+		$port = wp_parse_url( $url, PHP_URL_PORT );
+
+		return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) . ( $port ? ':' . $port : '' );
+	}
+
+	/** @return array<int|string, mixed> */
+	private static function query( string $url ): array {
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+
+		return $query;
+	}
+
+	/** Whether two addresses are the same on this site, apart from the key, the protocol, the host name and a slash at the end. */
+	private static function is_same_address( string $one, string $other ): bool {
+		$path = static fn( string $url ): string => untrailingslashit( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
+		$drop = array( self::QUERY_VAR => '' );
+
+		return self::is_own_address( $one ) && $path( $one ) === $path( $other ) && array_diff_key( self::query( $one ), $drop ) == array_diff_key( self::query( $other ), $drop ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual, WordPress.PHP.StrictComparisons.LooseComparison -- in any order.
+	}
+
+	/** Whether an address ends with the name or the number of this post, as those that WordPress makes do. */
+	private static function ends_with_name( string $url, \WP_Post $post ): bool {
+		$path  = explode( '/', untrailingslashit( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ) ) );
+		$query = self::query( $url );
+
+		return in_array( end( $path ), array( rawurldecode( $post->post_name ), (string) $post->ID ), true ) || in_array( (string) $post->ID, array( $query['p'] ?? '', $query['page_id'] ?? '' ), true );
+	}
+
 	private static function signature( string $key ): string {
-		return wp_hash( self::QUERY_VAR . $key, 'nonce' );
+		return wp_hash( self::QUERY_VAR . get_current_blog_id() . '.' . $key, 'nonce' );
 	}
 
 	/** Whether a page builder hides a part of this post from some visitors; its text does not say which. */
@@ -148,14 +263,25 @@ final class PageProbe {
 	 * Of these lines of text, what is on the page.
 	 *
 	 * @param string[] $lines
-	 * @return string|false|null False when that is next to nothing; null when the page cannot be read.
+	 * @return string|false|null False when that is next to nothing; null when there are no words on the page.
 	 */
-	private static function on_page( array $lines, string $html ): string|false|null {
-		$body = preg_replace( '~<(head|script|style|template)\b(?:[^<]++|<(?!/\1\s*>))*+</\1\s*>~i', ' ', $html );
-		if ( null === $body ) {
+	private static function on_page( array $lines, string $html, string &$reason ): string|false|null {
+		$shown = implode( ' ', HtmlText::lines( $html ) );
+		$page  = ' ' . self::words( $shown ) . ' ';
+		if ( '  ' === $page && 1 !== preg_match( self::LINKS, $shown ) ) {
+			$reason = self::NO_WORDS;
 			return null;
 		}
-		$page   = ' ' . self::words( implode( ' ', PostText::to_lines( $body ) ) ) . ' ';
+		$rows   = self::rows( trim( $page ) );
+		$shows  = static function ( string $row ) use ( $page, $rows ): bool {
+			// Look it up first: searching a huge page for every word of a long text takes minutes.
+			$words = explode( ' ', $row, 5 );
+			$known = isset( $words[3] ) ? implode( ' ', array_slice( $words, 0, 4 ) ) : $words[0];
+			if ( ( isset( $words[3] ) || strlen( $known ) > 30 ) && ( $known === $row || ! isset( $rows[ $known ] ) ) ) {
+				return isset( $rows[ $known ] );
+			}
+			return str_contains( $page, ' ' . $row . ' ' );
+		};
 		$source = html_entity_decode( $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$text   = array();
 		$total  = 0;
@@ -165,14 +291,14 @@ final class PageProbe {
 			$tokens = explode( ' ', $line );
 			$words  = array_filter( array_map( array( self::class, 'words' ), $tokens ), static fn( string $word ): bool => '' !== $word );
 			$found  = array();
-			if ( array() !== $words && str_contains( $page, ' ' . implode( ' ', $words ) . ' ' ) ) {
+			if ( array() !== $words && $shows( implode( ' ', $words ) ) ) {
 				$found = $tokens;
 			} else {
 				// Something else may stand inside the line, or only a part of it is shown: keep what has four words in a row there.
 				$at = array_keys( $words );
 				foreach ( $at as $i => $token ) {
 					$row = array_slice( $at, $i, strlen( $words[ $token ] ) > 30 ? 1 : 4 ); // Not all languages put spaces between words.
-					if ( ( 4 === count( $row ) || strlen( $words[ $token ] ) > 30 ) && str_contains( $page, ' ' . implode( ' ', array_intersect_key( $words, array_flip( $row ) ) ) . ' ' ) ) {
+					if ( ( 4 === count( $row ) || strlen( $words[ $token ] ) > 30 ) && $shows( implode( ' ', array_intersect_key( $words, array_flip( $row ) ) ) ) ) {
 						$found += array_intersect_key( $tokens, array_flip( $row ) );
 					}
 				}
@@ -198,6 +324,26 @@ final class PageProbe {
 
 		// Single words of a hidden post are on most pages, for example in the menu.
 		return $total > 0 && ! $passed && 2 * $seen < $total ? false : trim( implode( ' ', array_filter( $text, static fn( string $line ): bool => '' !== $line ) ) );
+	}
+
+	/** @return array<int|string, true> Every four words in a row on the page, and its very long words. */
+	private static function rows( string $page ): array {
+		$rows = array();
+		$last = array();
+		foreach ( explode( ' ', $page ) as $word ) {
+			$last[] = $word;
+			if ( count( $last ) > 4 ) {
+				array_shift( $last );
+			}
+			if ( 4 === count( $last ) ) {
+				$rows[ implode( ' ', $last ) ] = true;
+			}
+			if ( strlen( $word ) > 30 ) {
+				$rows[ $word ] = true;
+			}
+		}
+
+		return $rows;
 	}
 
 	/**

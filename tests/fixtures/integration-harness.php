@@ -41,8 +41,8 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 
 	public function answer( $pre, $args, $url ) {
 		unset( $pre );
-		if ( str_contains( (string) $url, 'wsaisa_page_check=' ) ) {
-			return null !== $this->page_responder ? ( $this->page_responder )( (string) $url ) : new WP_Error( 'blocked', 'No web server in tests.' );
+		if ( isset( $args['headers']['X-Wsaisa-Page-Check'] ) ) {
+			return null !== $this->page_responder ? ( $this->page_responder )( (string) $url, (string) $args['headers']['X-Wsaisa-Page-Check'] ) : new WP_Error( 'blocked', 'No web server in tests.' );
 		}
 		$body             = json_decode( is_string( $args['body'] ?? null ) ? $args['body'] : '', true );
 		$body             = is_array( $body ) ? $body : array();

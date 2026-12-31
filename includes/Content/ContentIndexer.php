@@ -116,6 +116,7 @@ final class ContentIndexer {
 		$posts = get_posts( $query_args );
 
 		if ( empty( $posts ) ) {
+			$this->remove_orphans();
 			return array(
 				'done'      => true,
 				'processed' => 0,
@@ -154,14 +155,15 @@ final class ContentIndexer {
 			$post_id = (int) $post->ID;
 			$title   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 
-			$text = in_array( $post_id, $public, true ) ? PageProbe::visible_text( $post ) : false;
+			$reason = '';
+			$text   = in_array( $post_id, $public, true ) ? PageProbe::visible_text( $post, $reason ) : false;
 			if ( false === $text ) {
 				$this->remove_post( $post_id );
 				$items[] = array(
 					'post_id' => $post_id,
 					'title'   => $title,
 					'status'  => 'skipped',
-					'message' => $this->not_public_message(),
+					'message' => $this->not_public_message( $reason ),
 				);
 				++$processed;
 				continue;
@@ -171,7 +173,7 @@ final class ContentIndexer {
 					'post_id' => $post_id,
 					'title'   => $title,
 					'status'  => 'error',
-					'message' => $this->not_opened_message(),
+					'message' => $this->not_opened_message( $reason ),
 				);
 				++$processed;
 				continue;
@@ -266,13 +268,16 @@ final class ContentIndexer {
 			++$processed;
 		}
 
+		$done = count( $posts ) < self::BATCH_SIZE; // Not by the total: a plugin that hides posts from the current user makes it too small.
+		if ( $done ) {
+			$this->remove_orphans();
+		}
 		$new_offset = $offset + $processed;
 		$total      = max( $total, $new_offset );
 		$percent    = $total > 0 ? min( 100, (int) round( ( $new_offset / $total ) * 100 ) ) : 100;
 
 		return array(
-			// Not by the total: a plugin that hides posts from the current user makes it too small.
-			'done'      => count( $posts ) < self::BATCH_SIZE,
+			'done'      => $done,
 			'processed' => $processed,
 			'total'     => $total,
 			'offset'    => $new_offset,
@@ -281,11 +286,21 @@ final class ContentIndexer {
 		);
 	}
 
-	private function not_public_message(): string {
+	/** @param string $reason From PageProbe. */
+	private function not_public_message( string $reason = '' ): string {
+		if ( PageProbe::OTHER_SITE === $reason ) {
+			return __( 'Skipped: this page only links to another site, so visitors cannot read its text here.', 'whitestudio-ai-site-assistant' );
+		}
+
 		return __( 'Skipped: visitors who are not signed in cannot read this content.', 'whitestudio-ai-site-assistant' );
 	}
 
-	private function not_opened_message(): string {
+	/** @param string $reason From PageProbe. */
+	private function not_opened_message( string $reason ): string {
+		if ( PageProbe::NO_WORDS === $reason ) {
+			return __( 'Your site sent this page without any text, so nothing was sent to the AI and an existing entry was kept. Open the page in a private browser window to see what is wrong.', 'whitestudio-ai-site-assistant' );
+		}
+
 		return __( 'Your site could not open this page the way a visitor does, so its text was not sent to the AI. Please try again later.', 'whitestudio-ai-site-assistant' );
 	}
 
@@ -326,6 +341,7 @@ final class ContentIndexer {
 	public function index_single( int $post_id ): array {
 		$post = get_post( $post_id );
 		if ( ! $post || 'publish' !== $post->post_status ) {
+			$this->remove_post( $post_id );
 			return array(
 				'status'  => 'skipped',
 				'message' => __( 'Post not found or not published.', 'whitestudio-ai-site-assistant' ),
@@ -381,18 +397,19 @@ final class ContentIndexer {
 			);
 		}
 
-		$text = PageProbe::visible_text( $post );
+		$reason = '';
+		$text   = PageProbe::visible_text( $post, $reason );
 		if ( false === $text ) {
 			$this->remove_post( $post_id );
 			return array(
 				'status'  => 'skipped',
-				'message' => $this->not_public_message(),
+				'message' => $this->not_public_message( $reason ),
 			);
 		}
 		if ( null === $text ) {
 			return array(
 				'status'  => 'error',
-				'message' => $this->not_opened_message(),
+				'message' => $this->not_opened_message( $reason ),
 			);
 		}
 
@@ -458,6 +475,14 @@ final class ContentIndexer {
 		// activity log keeps a limited number of rows, so only a real removal is logged.
 		if ( $this->kb->delete_by_post_id( $post_id ) ) {
 			$this->logger->info( 'kb_remove', sprintf( 'Removed post %d from KB', $post_id ) );
+		}
+	}
+
+	/** At the end of a pass: remove the entries of posts that were deleted, unpublished or locked while the plugin was off. */
+	private function remove_orphans(): void {
+		$removed = $this->kb->delete_orphans();
+		if ( $removed > 0 ) {
+			$this->logger->info( 'kb_remove', sprintf( 'Removed %d entries without a public post from KB', $removed ) );
 		}
 	}
 

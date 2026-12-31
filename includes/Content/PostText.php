@@ -11,9 +11,6 @@ defined( 'ABSPATH' ) || exit;
  */
 final class PostText {
 
-	/** Tags that start a new line on the page, so the words on both sides of them do not belong together. */
-	private const BLOCK_TAGS = 'address|article|aside|blockquote|br|button|caption|dd|details|div|dl|dt|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|option|p|pre|section|summary|table|td|th|tr|ul';
-
 	/**
 	 * Shortcodes that only arrange or format what they enclose: the elements of WPBakery, Divi,
 	 * Avada and Enfold, the text elements of Shortcodes Ultimate, the column shortcodes of many
@@ -47,19 +44,7 @@ final class PostText {
 		$content = has_blocks( $content ) ? self::visible_blocks( parse_blocks( $content ) ) : $content;
 		$content = self::without_shortcodes( $content );
 
-		// Remove block comments.
-		$content = (string) preg_replace( '/<!--\s*\/?wp:[^>]*-->/s', '', $content );
-
-		return self::to_lines( (string) preg_replace( PublicPosts::LANGUAGE_MARKS, "\n", $content ) );
-	}
-
-	/** @return string[] The text in some HTML, without empty lines. */
-	public static function to_lines( string $html ): array {
-		$html  = (string) preg_replace( '#</?(?:' . self::BLOCK_TAGS . ')\b[^>]*>#i', "\n\$0\n", $html );
-		$lines = explode( "\n", str_replace( "\r", "\n", wp_strip_all_tags( $html ) ) );
-		$lines = array_map( static fn( string $line ): string => trim( (string) preg_replace( '/\s+/', ' ', $line ) ), $lines );
-
-		return array_values( array_filter( $lines, static fn( string $line ): bool => '' !== $line ) );
+		return HtmlText::lines( (string) preg_replace( PublicPosts::LANGUAGE_MARKS, "\n", $content ) );
 	}
 
 	/** Whether the text of this post also depends on a synced pattern stored in another post. */
@@ -73,7 +58,7 @@ final class PostText {
 	 * @param int[] $parents Posts being resolved now; a pattern may contain itself.
 	 */
 	private static function with_patterns( string $content, array $parents ): string {
-		return (string) preg_replace_callback(
+		return preg_replace_callback(
 			'/<!--\s+wp:block\s+(\{.*?\})\s+\/-->/s',
 			static function ( array $found ) use ( $parents ): string {
 				$attributes = json_decode( $found[1], true );
@@ -98,7 +83,7 @@ final class PostText {
 				return $text;
 			},
 			$content
-		);
+		) ?? $content; // On a regex error the text without the patterns.
 	}
 
 	/**

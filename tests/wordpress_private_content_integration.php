@@ -204,11 +204,12 @@ $t->check( 1 === get_current_user_id(), 'The current user is restored after an e
 // 4) The site opens the page itself: both sides of that check. The fixture prints a page the way WordPress does.
 $template = 'page.php';
 $around   = '';
-$answer   = static function ( string $url ) use ( &$template, &$around ): array { // What a visitor gets at this address.
+$answer   = static function ( string $url, string $key ) use ( &$template, &$around ): array { // What a visitor gets at this address.
 	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $_GET );
+	$_SERVER['HTTP_X_WSAISA_PAGE_CHECK'] = $key;
 	$globals = array( $GLOBALS['wp_query'], $GLOBALS['wp_the_query'], $GLOBALS['post'] ?? null, get_current_user_id() );
 	wp_set_current_user( 0 );
-	$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'] = new WP_Query( array( 'p' => (int) $_GET['wsaisa_page_check'], 'post_type' => array( 'page', 'post' ) ) ); // phpcs:ignore
+	$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'] = new WP_Query( array( 'p' => (int) $key, 'post_type' => array( 'page', 'post' ) ) ); // phpcs:ignore
 	$code     = have_posts() ? 200 : 404;
 	$shutdown = $GLOBALS['wp_filter']['shutdown'] ?? null;
 	$paged    = $GLOBALS['wp_filter']['content_pagination'] ?? null;
@@ -232,9 +233,14 @@ $answer   = static function ( string $url ) use ( &$template, &$around ): array 
 	list( $GLOBALS['wp_query'], $GLOBALS['wp_the_query'], $GLOBALS['post'], $user ) = $globals; // phpcs:ignore
 	wp_set_current_user( $user );
 	$_GET = array();
+	unset( $_SERVER['HTTP_X_WSAISA_PAGE_CHECK'] );
 	return array( 'headers' => array(), 'body' => $body, 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 };
-$visible  = static fn( int $id ): string|false|null => PageProbe::visible_text( get_post( $id ) );
+$reason   = '';
+$visible  = static function ( int $id ) use ( &$reason ): string|false|null {
+	$reason = '';
+	return PageProbe::visible_text( get_post( $id ), $reason );
+};
 $failing  = 'wsaisa_page_check_failing_since';
 $long     = $make( "It's \"open\" -- see https://www.youtube.com/watch?v=abcdefghijk now.\n\nWe repair bikes in two days, and the last words of this page are these.", array( 'post_type' => 'post' ) );
 $t->page_responder = $answer;
@@ -279,33 +285,118 @@ $template = 'members-only.php';
 $t->check( false === $visible( $long ), 'So is a page for which a plugin loads another template' );
 $template = 'page.php';
 $bad      = '';
-foreach ( array( "\xEF\xBB\xBF", '<br /><b>Warning</b>: Undefined array key "x" in x.php', "<p>caf\xE9</p>", '<!-- cached -->' ) as $around ) {
-	$bad .= 'Open zebra page' !== $visible( $open ) ? ' ' . rawurlencode( $around ) : '';
+$sloppy   = array( "\xEF\xBB\xBF", '<br /><b>Warning</b>: Undefined array key "x" in x.php', "<p>caf\xE9</p>", '<!-- cached -->', '<div class="bar"">Big sale</div>', "<div title='Bob's shop'>x</div>", '<img alt="27" screen">', '<p>We <3 you, Laptops <$500</p>', '<svg><title/></svg>', str_repeat( '<a href="#">x</a> - ', 50000 ) );
+foreach ( $sloppy as $around ) {
+	$bad .= 'Open zebra page' !== $visible( $open ) ? ' ' . rawurlencode( substr( $around, 0, 60 ) ) : '';
 }
 $around = '';
-$t->check( '' === $bad, 'A PHP warning, a byte order mark or a wrong byte in the page changes nothing' . $bad );
+$t->check( '' === $bad, 'A PHP warning, a wrong byte, a stray quote or < and a huge page change nothing' . $bad );
 
 $other = static function ( int $code, array $headers = array(), bool $marked = true, string $body = '<html></html>' ) use ( $t, $visible, $long ): string|false|null {
-	$t->page_responder = static function ( string $url ) use ( $code, $headers, $marked, $body ): array {
-		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
-		$headers += $marked ? array( 'X-Wsaisa-Page-Check' => implode( '.', array_slice( explode( '.', $query['wsaisa_page_check'] ), 0, 2 ) ) ) : array();
+	$t->page_responder = static function ( string $url, string $key ) use ( $code, $headers, $marked, $body ): array {
+		unset( $url );
+		$headers += $marked ? array( 'X-Wsaisa-Page-Check' => substr( $key, 0, (int) strrpos( $key, '.' ) ) ) : array();
 		return array( 'headers' => $headers, 'body' => $body, 'response' => array( 'code' => $code, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 	};
 	return $visible( $long );
 };
-$t->check( false === $other( 302, array( 'location' => '/wp-login.php' ) ) && false === $other( 302, array( 'location' => '/wp-login.php?redirect_to=%2Fpage%2F%3Fwsaisa_page_check%3D1' ) ) && false === $other( 403 ) && false === $other( 404 ) && false === $other( 200 ), 'A redirect to a sign-in page, an error page or a form in place of the page means hidden' );
-$t->check( null === $other( 401, array(), false ) && null === $other( 403, array(), false ) && null === $other( 200, array(), false ) && null === $other( 503 ), 'A server password, a firewall, a cached page or maintenance decides nothing' );
-$t->page_responder = static function ( string $url ) use ( $answer ): array {
-	return str_contains( $url, 'lang=en' ) ? $answer( $url ) : array( 'headers' => array( 'location' => $url . '&lang=en' ), 'body' => '', 'response' => array( 'code' => 301, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+$t->check( false === $other( 302, array( 'location' => '/wp-login.php' ) ) && false === $other( 302, array( 'location' => '/wp-login.php?redirect_to=%2Fpage%2F%3Fwsaisa_page_check%3D1' ) ) && false === $other( 403 ) && false === $other( 404 ) && false === $other( 200, array(), true, '<p>Please sign in.</p>' ), 'A redirect to a sign-in page, an error page or a form in place of the page means hidden' );
+$t->check( null === $other( 401, array(), false ) && null === $other( 403, array(), false ) && null === $other( 200, array(), false ) && null === $other( 503 ) && null === $other( 429 ) && '' === $reason, 'A server password, a firewall, a cached page or maintenance decides nothing' );
+$t->check( null === $other( 200 ) && PageProbe::NO_WORDS === $reason && null === $other( 200, array(), true, '<head><title>Shop</title></head><script>render("app")</script><!-- x -->' ) && PageProbe::NO_WORDS === $reason, 'Neither does a page without a word' );
+$t->page_responder = static function ( string $url, string $key ) use ( $answer ): array {
+	return str_contains( $url, 'lang=en' ) ? $answer( $url, $key ) : array( 'headers' => array( 'location' => $url . '&lang=en' ), 'body' => '', 'response' => array( 'code' => 301, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 };
 $t->check( str_contains( (string) $visible( $long ), 'last words of this page are these' ), 'A redirect that only corrects the address is followed' );
 $forged            = '';
-$t->page_responder = static function ( string $url ) use ( $answer, &$forged ): array {
-	$forged = $answer( $url . 'x' )['body'];
-	return $answer( $url );
+$seen              = array();
+$t->page_responder = static function ( string $url, string $key ) use ( $answer, &$forged, &$seen ): array {
+	$forged = $answer( $url . 'x', $key . 'x' )['body'];
+	$seen[] = array( $url, $key );
+	return $answer( $url, $key );
 };
 $visible( $long );
 $t->check( str_contains( $forged, 'last words' ) && ! str_contains( $forged, 'wsaisa_page_check' ), 'An address with a wrong signature prints the page as usual' );
+
+// The key: in the address and in a header, for one post, for some minutes, for this site only.
+list( $url, $key ) = $seen[0];
+$t->check( str_contains( $url, 'wsaisa_page_check=' . $key ) && $long === (int) $key, 'The key is in the address and in a header' );
+$sign = new ReflectionMethod( PageProbe::class, 'signature' );
+$old  = $long . '.' . ( time() - 6 * MINUTE_IN_SECONDS ) . '.1';
+$t->check( ! str_contains( $answer( $url, $old . '.' . $sign->invoke( null, $old ) )['body'], 'wsaisa_page_check' ), 'It works for some minutes only' );
+$opens = static function ( int $displayed, int $post_id ) use ( $sign ): bool { // Whether the key of $post_id opens the page of $displayed in a shop that is not open yet.
+	$mark                                = $post_id . '.' . time() . '.1';
+	$_SERVER['HTTP_X_WSAISA_PAGE_CHECK'] = $mark . '.' . $sign->invoke( null, $mark );
+	$kept                                = array( $GLOBALS['wp_filter'], $GLOBALS['wp_query'] );
+	( new PageProbe() )->register();
+	$GLOBALS['wp_query'] = new WP_Query( array( 'page_id' => $displayed ) ); // phpcs:ignore
+	$excluded            = apply_filters( 'woocommerce_coming_soon_exclude', false ); // phpcs:ignore
+	$pages               = apply_filters( 'content_pagination', array( 'a', 'b' ), get_post( $displayed ) ); // phpcs:ignore
+	list( $GLOBALS['wp_filter'], $GLOBALS['wp_query'] ) = $kept; // phpcs:ignore
+	unset( $_SERVER['HTTP_X_WSAISA_PAGE_CHECK'] );
+	return $excluded && 1 === count( $pages );
+};
+$t->check( $opens( $open, $open ) && ! $opens( $open, $tail_id = $make( 'Another page' ) ), 'It opens only the page of its own post' );
+wp_delete_post( $tail_id, true );
+$stripped          = 0;
+$t->page_responder = static function ( string $url, string $key ) use ( $answer, &$stripped ): array {
+	if ( ! str_contains( $url, 'wsaisa_page_check' ) ) {
+		return $answer( $url, $key );
+	}
+	++$stripped;
+	return array( 'headers' => array( 'location' => trailingslashit( remove_query_arg( 'wsaisa_page_check', $url ) ) ), 'body' => '', 'response' => array( 'code' => 301, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+};
+$t->check( str_contains( (string) $visible( $long ), 'last words of this page are these' ) && 1 === $stripped, 'Where the parameter is removed from the address, the header still opens the page' );
+$t->check( null === $other( 301, array( 'location' => get_permalink( $long ) ) ), 'A redirect to the same address again and again decides nothing' );
+$_GET = array( 'wsaisa_page_check' => $key );
+( new PageProbe() )->register();
+$t->check( array() === $_GET && defined( 'DONOTCACHEPAGE' ), 'SEO plugins do not see the parameter, and page caches do not keep the answer' );
+remove_all_filters( 'content_pagination' );
+remove_all_filters( 'woocommerce_coming_soon_exclude' );
+$t->check( null === $other( 200, array(), false, '<p>The header</p><!--wsaisa_page_check:x:broken-->' ), 'A page cut off by a PHP error decides nothing' );
+
+$asked             = array();
+$t->page_responder = static function ( string $url ) use ( &$asked ): WP_Error {
+	$asked[] = $url;
+	return new WP_Error( 'x', 'x' );
+};
+$link              = 'https://example.org/landing';
+$linked            = static function () use ( &$link ): string {
+	return $link;
+};
+add_filter( 'post_link', $linked );
+$is_other = false === $visible( $long ) && PageProbe::OTHER_SITE === $reason;
+$link     = 'https://front.example.org/blog/' . get_post( $long )->post_name . '/';
+$is_front = str_contains( (string) $visible( $long ), 'last words' );
+$t->check( $is_other && $is_front && array() === $asked, 'A page that links to another site has no text here, one on another domain of this site has; neither gets the key' );
+$hosts = static fn( array $hosts ): array => array_merge( $hosts, array( 'front.example.org' ) );
+add_filter( 'allowed_redirect_hosts', $hosts );
+$visible( $long );
+$t->check( 1 === count( $asked ), 'The domain of a language belongs to this site' );
+remove_filter( 'allowed_redirect_hosts', $hosts );
+remove_filter( 'post_link', $linked );
+
+// Requests that do not get through are not repeated for every post.
+$unreachable = new ReflectionProperty( PageProbe::class, 'unreachable' );
+$count       = static function () use ( &$asked, $visible, $long, $unreachable ): int {
+	$asked = array();
+	for ( $request = 0; $request < 5; $request++ ) {
+		$unreachable->setValue( null, false );
+		$visible( $long );
+	}
+	return count( $asked );
+};
+delete_transient( 'wsaisa_page_check_unreachable' );
+update_option( $failing, '0', false );
+$worked_before = $count();
+delete_transient( 'wsaisa_page_check_unreachable' );
+delete_option( $failing );
+$never  = $count();
+$expiry = (int) get_option( '_transient_timeout_wsaisa_page_check_unreachable' );
+$unreachable->setValue( null, false );
+delete_transient( 'wsaisa_page_check_unreachable' ); // What happens to it after that time.
+$t->page_responder = $answer;
+$again             = $visible( $long );
+$t->check( 2 === $worked_before && 1 === $never && ( wp_using_ext_object_cache() || ( $expiry > time() && $expiry <= time() + 5 * MINUTE_IN_SECONDS ) ) && is_string( $again ) && '0' === get_option( $failing ), 'After one or two failures the site is not asked for some minutes, then it is' );
 
 // The site cannot open its pages: at once a passing failure, later a fact.
 $other( 503 );
@@ -343,8 +434,8 @@ $entry( $closed );
 $one = $indexer->index_single( $closed );
 $t->check( 'skipped' === $one['status'] && '' === $sent && null === $kb->get_by_post_id( $closed ), 'A restricted page is not sent and its entry is removed' );
 PublicPosts::filter( array( $open ) );
-$unreachable = new ReflectionProperty( PageProbe::class, 'unreachable' );
 $unreachable->setValue( null, false );
+delete_transient( 'wsaisa_page_check_unreachable' );
 $other( 302, array( 'location' => '/wp-login.php' ) );
 $entry( $tail );
 $one   = $indexer->index_single( $tail );
@@ -355,6 +446,10 @@ $entry( $tail );
 $one   = $indexer->index_single( $tail );
 $batch = $indexer->process_batch( 0, array( 'post_types' => array( 'page' ) ) );
 $t->check( 'error' === $one['status'] && null !== $kb->get_by_post_id( $tail ) && array( 'error' ) === array_values( array_unique( array_diff( array_column( $batch['items'], 'status' ), array( 'skipped' ) ) ) ) && '' === $sent, 'While the page cannot be opened nothing is sent and an entry stays' );
+$other( 200, array(), true, '<div id="app"></div>' );
+$one   = $indexer->index_single( $tail );
+$batch = $indexer->process_batch( 0, array( 'post_types' => array( 'page' ) ) );
+$t->check( 'error' === $one['status'] && str_contains( $one['message'], 'without any text' ) && null !== $kb->get_by_post_id( $tail ) && ! in_array( 'indexed', array_column( $batch['items'], 'status' ), true ) && '' === $sent, 'A page without a word is not taken for a hidden one: its entry stays and the message says why' );
 $t->page_responder = $answer;
 $one               = $indexer->index_single( $secret );
 $again             = $indexer->index_single( $secret );
@@ -377,6 +472,33 @@ wp_set_current_user( 1 );
 $t->check( array( 'indexed', 'skipped', 'indexed' ) === array_column( $batch['items'], 'status' ) && ! $batch['done'] && $offset + 3 === $batch['offset'], 'A pass over all pages counts the restricted page and goes on' );
 $t->check( array( $tail ) === array_column( $last['items'], 'post_id' ) && $last['done'] && $offset + 4 === $last['total'] && 100 === $last['percent'], 'It ends with the last page, although the query for the total leaves a page out' );
 $t->check( null === $kb->get_by_post_id( $closed ) && ! str_contains( $sent, 'SECRET' ) && str_contains( $sent, 'Open zebra page' ), 'A pass does not send it and removes its entry' );
+
+// Entries of posts that were deleted, unpublished or locked while the plugin was off.
+$gone = array();
+foreach ( array( 'deleted', 'draft', 'locked', 'single' ) as $name ) {
+	$gone[ $name ] = $make( "Gone $name" );
+}
+$wpdb->delete( $wpdb->posts, array( 'ID' => $gone['deleted'] ) ); // Without the hooks of this plugin.
+$wpdb->delete( $wpdb->posts, array( 'ID' => $gone['single'] ) );
+$wpdb->update( $wpdb->posts, array( 'post_status' => 'private' ), array( 'ID' => $gone['draft'] ) );
+$wpdb->update( $wpdb->posts, array( 'post_password' => 'x' ), array( 'ID' => $gone['locked'] ) );
+foreach ( $gone + array( 'open' => $open ) as $id ) {
+	clean_post_cache( $id );
+	$entry( $id );
+}
+$left = static fn(): array => array_keys( array_filter( $gone, static fn( int $id ): bool => null !== $kb->get_by_post_id( $id ) ) );
+$one  = $indexer->index_single( $gone['single'] );
+$t->check( 'skipped' === $one['status'] && array( 'deleted', 'draft', 'locked' ) === $left(), 'Indexing a post that is gone removes its entry' );
+$batch = $indexer->process_batch( 0, array( 'post_types' => array( 'page' ) ) );
+$kept  = $left();
+while ( ! $batch['done'] ) {
+	$batch = $indexer->process_batch( $batch['offset'], array( 'post_types' => array( 'page' ) ) );
+}
+$t->check( array( 'deleted', 'draft', 'locked' ) === $kept && array() === $left() && null !== $kb->get_by_post_id( $open ), 'The end of a pass removes the entries of all posts that are gone, and no others' );
+
+// The form post type is not public, so it has no addresses.
+flush_rewrite_rules( false );
+$t->check( ! str_contains( (string) wp_json_encode( get_option( 'rewrite_rules' ) ), 'wsaisa' ), 'The rewrite rules of the site hold none of this plugin' );
 
 // 6) Answers: an entry may be older than the restriction.
 $entry( $open );
