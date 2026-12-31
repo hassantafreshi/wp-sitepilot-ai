@@ -96,6 +96,7 @@ $begin     = static function () use ( $t ): void {
 	foreach ( array( Settings::OPTION, Settings::KEY_OPTION, WpConnectors::WP_OPTION_KEY, SettingsPage::VERIFIED_OPTION ) as $option ) {
 		delete_option( $option );
 	}
+	wp_cache_delete( 'alloptions', 'options' ); // Before WordPress 6.4 it keeps a deleted option that was autoloaded earlier.
 	Settings::update( array() );
 	$t->requests = array();
 };
