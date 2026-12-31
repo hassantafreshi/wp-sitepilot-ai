@@ -35,6 +35,9 @@ final class SettingsPage {
 	/** Save feedback shown by the visible, server-validated setup flow. */
 	private string $save_error = '';
 
+	/** The saved key was just removed. */
+	private bool $key_removed = false;
+
 	/** The six services the Setup mockup lists as popular with WordPress sites. */
 	private const POPULAR_PROVIDERS = array( 'openai', 'anthropic', 'gemini', 'deepseek', 'openrouter', 'groq' );
 
@@ -125,7 +128,7 @@ final class SettingsPage {
 	 */
 	private static function saved_provider_test_config(): array {
 		return array(
-			'provider' => (string) Settings::get( 'provider', '' ),
+			'provider' => Settings::saved_provider(),
 			'base_url' => (string) Settings::get( 'base_url', '' ),
 			'model'    => (string) Settings::get( 'model', '' ),
 			'api_key'  => WpConnectors::get_effective_api_key(),
@@ -149,7 +152,10 @@ final class SettingsPage {
 		if ( '' === $provider || '' === $model ) {
 			return '';
 		}
-		if ( Settings::preset_needs_key( $provider ) && ( '' === $base_url || '' === $api_key ) ) {
+		if ( ! Settings::preset_needs_key( $provider ) ) {
+			// A vault key left over from another provider plays no part here.
+			$api_key = '';
+		} elseif ( '' === $base_url || '' === $api_key ) {
 			return '';
 		}
 
@@ -471,6 +477,7 @@ final class SettingsPage {
 	 * readable and has a complete server-side save contract.
 	 */
 	private function render_wizard(): void {
+		$this->maybe_remove_key();
 		$saved         = $this->maybe_save();
 		$settings      = Settings::all();
 		$presets       = Settings::presets();
@@ -515,6 +522,8 @@ final class SettingsPage {
 			data-verified="<?php echo $is_verified ? '1' : '0'; ?>"
 			data-wp-connectors="<?php echo $wp_connectors ? '1' : '0'; ?>"
 			data-has-vault-key="<?php echo $has_vault_key ? '1' : '0'; ?>"
+			data-saved-provider="<?php echo esc_attr( $provider ); ?>"
+			data-saved-base-url="<?php echo esc_attr( (string) $settings['base_url'] ); ?>"
 		>
 			<hr class="wp-header-end" />
 			<section class="sp-screen sp-wizard__frame">
@@ -534,6 +543,9 @@ final class SettingsPage {
 
 				<?php if ( '' !== $this->save_error ) : ?>
 					<?php Ui::alert( 'err', 'alert-circle', $this->save_error ); ?>
+				<?php endif; ?>
+				<?php if ( $this->key_removed ) : ?>
+					<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'The saved API key was removed.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
 
 				<form method="post" data-sp-setup-form novalidate>
@@ -711,7 +723,8 @@ final class SettingsPage {
 							</div>
 							<p class="sp-wizard-hint" id="sp-setup-key-hint" data-sp-setup-key-source><?php esc_html_e( 'Nothing is saved until the check passes.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<?php if ( $has_vault_key ) : ?>
-								<label class="sp-wizard-inline-check"><input type="checkbox" name="clear_api_key" value="1" /> <span><?php esc_html_e( 'Remove the saved vault key', 'whitestudio-ai-site-assistant' ); ?></span></label>
+								<?php // A form of its own below: removing a key must not depend on a passing connection check. ?>
+								<button type="submit" form="sp-setup-remove-key" class="sp-wizard-link"><?php esc_html_e( 'Remove the saved vault key', 'whitestudio-ai-site-assistant' ); ?></button>
 							<?php endif; ?>
 
 							<div class="sp-wizard-endpoint" data-sp-setup-endpoint>
@@ -900,6 +913,11 @@ final class SettingsPage {
 						</div>
 					</footer>
 				</form>
+				<?php if ( $has_vault_key ) : ?>
+					<form method="post" id="sp-setup-remove-key">
+						<?php wp_nonce_field( 'wsaisa_remove_key', 'wsaisa_remove_key_nonce', false ); ?>
+					</form>
+				<?php endif; ?>
 			</section>
 			<?php Ui::overlays(); ?>
 		</div>
@@ -1096,6 +1114,9 @@ final class SettingsPage {
 			'keyLink'               => __( 'Get a key', 'whitestudio-ai-site-assistant' ),
 			'loading'               => __( 'Loading models…', 'whitestudio-ai-site-assistant' ),
 			'saved'                 => __( 'Saved model', 'whitestudio-ai-site-assistant' ),
+			'removeKeyTitle'        => __( 'Remove the saved API key?', 'whitestudio-ai-site-assistant' ),
+			'removeKeyBody'         => __( 'AI features stop until you connect a key again.', 'whitestudio-ai-site-assistant' ),
+			'removeKeyCta'          => __( 'Remove key', 'whitestudio-ai-site-assistant' ),
 			'endpoint'              => 'anthropic' === Settings::provider_api() ? 'messages' : 'chat/completions',
 			/* translators: {step}: current step number. */
 			'stepOf'                => __( 'Step {step} of 4', 'whitestudio-ai-site-assistant' ),
@@ -1292,6 +1313,20 @@ final class SettingsPage {
 		return true;
 	}
 
+	/** Deletes the vault key. It needs no provider, so it works when the key no longer does. */
+	private function maybe_remove_key(): void {
+		if ( empty( $_POST['wsaisa_remove_key_nonce'] ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['wsaisa_remove_key_nonce'] ) ), 'wsaisa_remove_key' ) ) {
+			return;
+		}
+		Settings::set_api_key( '' );
+		delete_option( self::VERIFIED_OPTION );
+		delete_transient( self::provider_test_transient_key() );
+		$this->key_removed = true;
+	}
+
 	private function maybe_save(): bool {
 		if ( empty( $_POST['wsaisa_settings_nonce'] ) || ! current_user_can( 'manage_options' ) ) {
 			return false;
@@ -1339,11 +1374,16 @@ final class SettingsPage {
 			'provider' => $provider,
 			'base_url' => $base_url,
 			'model'    => $model,
-			'api_key'  => '' !== $api_key ? $api_key : ( $clear_key ? '' : $previous_config['api_key'] ),
+			'api_key'  => '' !== $api_key ? $api_key : ( $clear_key ? '' : WpConnectors::saved_key_for( $provider, $base_url, $key_mgmt ) ),
 		);
 		$can_reuse_saved_verification = ! $config_changed && (int) get_option( self::VERIFIED_OPTION, 0 ) > 0;
 		if ( $is_setup_wizard && ! $can_reuse_saved_verification && ! self::has_matching_provider_test( $submitted_config ) ) {
 			$this->save_error = __( 'Test this exact provider, key and model before saving Setup.', 'whitestudio-ai-site-assistant' );
+			return false;
+		}
+		if ( '' === $submitted_config['api_key'] && ! $clear_key && '' !== $previous_config['api_key'] && Settings::preset_needs_key( $provider ) ) {
+			// Saving would send the previous provider's key to this one.
+			$this->save_error = __( 'Enter the API key of the new AI service. The saved key belongs to another service.', 'whitestudio-ai-site-assistant' );
 			return false;
 		}
 
@@ -1414,6 +1454,8 @@ final class SettingsPage {
 				Settings::set_api_key( $api_key );
 			}
 		}
+
+		Settings::update( array( 'external_key_id' => 'keyvault' === WpConnectors::get_effective_api_key_source() ? '' : WpConnectors::external_key_id() ) );
 
 		// A test of an unsaved key cannot certify the live provider. Only promote
 		// the check after the exact tested configuration has been persisted.

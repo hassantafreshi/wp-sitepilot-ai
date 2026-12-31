@@ -59,7 +59,7 @@ final class WpConnectors {
 				'env_var_name'  => 'WSAISA_API_KEY',
 				'constant_name' => 'WSAISA_API_KEY',
 				'label'         => __( 'API Key', 'whitestudio-ai-site-assistant' ),
-				'description'   => __( 'Enter your AI provider API key (DeepSeek, OpenAI, Qwen, Clusy.io, or any OpenAI-compatible provider).', 'whitestudio-ai-site-assistant' ),
+				'description'   => __( 'Enter your AI provider API key (DeepSeek, OpenAI, Qwen, or any OpenAI-compatible provider).', 'whitestudio-ai-site-assistant' ),
 				'key_url'       => 'https://platform.deepseek.com/api_keys',
 			),
 		);
@@ -236,6 +236,36 @@ final class WpConnectors {
 
 		// Fallback: check WP Connectors.
 		return self::get_api_key();
+	}
+
+	/**
+	 * The stored key that may be sent to an endpoint chosen in Setup, or an
+	 * empty string.
+	 *
+	 * A key belongs to the provider it was issued by, so it is reused only for
+	 * the saved provider and host. A key kept outside the vault (Settings →
+	 * Connectors, constant, environment) can be replaced without this plugin
+	 * noticing: it is refused for another provider only while it is still the
+	 * key that was in use at the last save.
+	 *
+	 * @param string $key_mode Key storage chosen in the form; empty for the saved one.
+	 */
+	public static function saved_key_for( string $provider, string $base_url, string $key_mode = '' ): string {
+		$key_mode  = '' !== $key_mode ? $key_mode : (string) Settings::get( 'key_management', 'keyvault' );
+		$vault_key = 'wp_connectors' === $key_mode && self::is_available() ? '' : Settings::get_api_key();
+		$key       = '' !== $vault_key ? $vault_key : self::get_api_key();
+		if ( '' === $key || Settings::is_saved_endpoint( $provider, $base_url ) ) {
+			return $key;
+		}
+
+		return '' === $vault_key && self::external_key_id() !== (string) Settings::get( 'external_key_id', '' ) ? $key : '';
+	}
+
+	/** Recognises the key kept outside the vault without storing it. */
+	public static function external_key_id(): string {
+		$key = self::get_api_key();
+
+		return '' === $key ? '' : hash_hmac( 'sha256', $key, wp_salt( 'auth' ) );
 	}
 
 	/**

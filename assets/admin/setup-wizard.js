@@ -18,6 +18,7 @@
 	var catalog = readCatalog();
 	var providers = catalog.providers || {};
 	var S = catalog.i18n || {};
+	var savedModel = value( 'sp-model' );
 	var total = catalog.total || Object.keys( providers ).length;
 
 	var ICONS = {
@@ -95,6 +96,16 @@
 		}
 	}
 
+	// A saved key is only ever used for the provider and host it was saved with.
+	function onSavedEndpoint() {
+		if ( providerKey() !== root.getAttribute( 'data-saved-provider' ) ) { return false; }
+		try {
+			return new URL( value( 'sp-base-url' ) ).hostname === new URL( root.getAttribute( 'data-saved-base-url' ) ).hostname;
+		} catch ( e ) {
+			return false;
+		}
+	}
+
 	function draft() {
 		var payload = {
 			provider: providerKey(),
@@ -104,8 +115,6 @@
 		};
 		var apiKey = byId( 'sp-api-key' );
 		if ( apiKey && ! apiKey.disabled && apiKey.value ) { payload.api_key = apiKey.value; }
-		var clearKey = one( 'input[name="clear_api_key"]' );
-		if ( clearKey && clearKey.checked ) { payload.clear_api_key = true; }
 		return payload;
 	}
 
@@ -341,7 +350,7 @@
 		if ( input ) {
 			input.disabled = connector || wpAi;
 			if ( connector ) { input.value = ''; }
-			if ( root.getAttribute( 'data-has-vault-key' ) === '1' ) {
+			if ( root.getAttribute( 'data-has-vault-key' ) === '1' && onSavedEndpoint() ) {
 				input.placeholder = t( 'keySavedPlaceholder', '•••••••• saved — leave blank to keep it' );
 			} else {
 				input.placeholder = entry.keyPrefix ? entry.keyPrefix + '…' : t( 'keyPlaceholder', 'Paste your key' );
@@ -564,6 +573,8 @@
 		var current = value( 'sp-model' );
 		var shown = state.showAllModels ? ids : ids.slice( 0, 3 );
 		if ( current && ids.indexOf( current ) !== -1 && shown.indexOf( current ) === -1 ) { shown.push( current ); }
+		// A saved model stays selectable after its provider or this plugin stopped listing it.
+		if ( savedModel && providerKey() === root.getAttribute( 'data-saved-provider' ) && shown.indexOf( savedModel ) === -1 ) { shown.push( savedModel ); }
 
 		list.textContent = '';
 		shown.forEach( function ( id ) {
@@ -583,7 +594,7 @@
 			copy.className = 'sp-wizard-model__copy';
 			var name = document.createElement( 'span' );
 			name.className = 'sp-wizard-model__name';
-			name.textContent = ( entry.models && entry.models[ id ] ) || id;
+			name.textContent = ( entry.models && entry.models[ id ] ) || ( ids.indexOf( id ) === -1 ? t( 'saved', 'Saved model' ) : id );
 			var titleRow = document.createElement( 'span' );
 			titleRow.className = 'sp-wizard-choice__title-row';
 			titleRow.appendChild( name );
@@ -604,7 +615,7 @@
 			row.addEventListener( 'keydown', modelKeys );
 			list.appendChild( row );
 		} );
-		list.hidden = ids.length === 0;
+		list.hidden = shown.length === 0;
 
 		var more = one( '[data-sp-model-more]' );
 		if ( more ) {
@@ -738,8 +749,23 @@
 			model.addEventListener( 'input', function () { renderModels( true ); modelChanged(); } );
 			model.addEventListener( 'keydown', function ( event ) { if ( event.key === 'Enter' ) { event.preventDefault(); } } );
 		}
-		var clearKey = one( 'input[name="clear_api_key"]' );
-		if ( clearKey ) { clearKey.addEventListener( 'change', resetTest ); }
+		var removeKey = byId( 'sp-setup-remove-key' );
+		if ( removeKey ) {
+			removeKey.addEventListener( 'submit', function ( event ) {
+				var shell = window.WSAISAShell;
+				if ( ! shell || typeof shell.confirm !== 'function' ) { return; }
+				event.preventDefault();
+				shell.confirm( {
+					title: t( 'removeKeyTitle', 'Remove the saved API key?' ),
+					body: t( 'removeKeyBody', 'AI features stop until you connect a key again.' ),
+					confirmLabel: t( 'removeKeyCta', 'Remove key' ),
+					danger: true,
+				} ).then( function ( confirmed ) {
+					// form.submit() does not raise another submit event.
+					if ( confirmed ) { removeKey.submit(); }
+				} );
+			} );
+		}
 		var test = byId( 'sp-test' );
 		if ( test ) { test.addEventListener( 'click', testProvider ); }
 		var refresh = byId( 'sp-refresh-models' );

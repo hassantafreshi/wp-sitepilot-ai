@@ -1064,7 +1064,6 @@ html[dir="rtl"] .sp-wizard__next svg { transform: scaleX(-1); }
 .sp-wizard-check__spin { display: none; inline-size: 14px; block-size: 14px; border: 2.2px solid rgba(255, 255, 255, .45); border-block-start-color: #fff; border-radius: 50%; animation: spSpin .8s linear infinite; }
 .sp-app .sp-wizard-check.is-busy { background: #5c62b5; }
 .sp-wizard-check.is-busy .sp-wizard-check__spin { display: inline-block; }
-.sp-wizard-inline-check { display: flex; align-items: center; gap: 7px; margin-block-start: 10px; font-size: 12px; color: var(--sp-muted); }
 .sp-wizard-endpoint { margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px solid #eef0f7; }
 .sp-wizard-endpoint .sp-wizard-label { margin-block-end: 8px; }
 .sp-wizard-spin { animation: spSpin .8s linear infinite; }

@@ -35,7 +35,7 @@ final class ConnectionChip {
 			);
 		}
 
-		$preset = Settings::preset( (string) Settings::get( 'provider', '' ) );
+		$preset = Settings::preset( Settings::saved_provider() );
 		$label  = (string) ( $preset['label'] ?? '' );
 		$model  = (string) Settings::get( 'model', '' );
 		$text   = '' !== $model ? $label . ' · ' . $model : $label;
