@@ -15,8 +15,8 @@ use WSAISA\Security\RateLimiter;
  * Submission values are validated in memory, sent with wp_mail(), then
  * discarded. AI Site Assistant never creates a submission post, post meta, log entry,
  * or option containing visitor-supplied values. The one exception is a submission that
- * was not sent: its values wait in a transient for ten minutes at most, so the visitor
- * gets the form back filled in, and are deleted as soon as that page is opened.
+ * was not sent: its values wait in a transient that expires after ten minutes, so the
+ * visitor gets the form back filled in, and are deleted as soon as that page is opened.
  */
 final class FormShortcode {
 
@@ -164,7 +164,7 @@ final class FormShortcode {
 			switch ( $type ) {
 				case 'textarea':
 					$html .= '<label for="' . esc_attr( $id_attr ) . '">' . $label . $req_mark . '</label>';
-					$html .= '<textarea id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '"' . $max_attr . $req_attr . '>' . esc_textarea( is_string( $value ) ? $value : '' ) . '</textarea>';
+					$html .= '<textarea id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '"' . $max_attr . $req_attr . '>' . esc_html( self::literal( $value ) ) . '</textarea>';
 					break;
 				case 'select':
 					$html .= '<label for="' . esc_attr( $id_attr ) . '">' . $label . $req_mark . '</label>';
@@ -185,7 +185,7 @@ final class FormShortcode {
 				default:
 					$input_type = in_array( $type, array( 'email', 'tel' ), true ) ? $type : 'text';
 					$html      .= '<label for="' . esc_attr( $id_attr ) . '">' . $label . $req_mark . '</label>';
-					$html      .= '<input type="' . esc_attr( $input_type ) . '" id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '" value="' . self::typed_attr( $value ) . '"' . $max_attr . $req_attr . ' />';
+					$html      .= '<input type="' . esc_attr( $input_type ) . '" id="' . esc_attr( $id_attr ) . '" name="' . esc_attr( $name ) . '" placeholder="' . $ph . '" value="' . esc_attr( self::literal( $value ) ) . '"' . $max_attr . $req_attr . ' />';
 			}
 			$html .= '</div>';
 		}
@@ -227,12 +227,16 @@ final class FormShortcode {
 	}
 
 	/**
-	 * Escapes a typed value for an attribute. esc_attr() alone would show a typed "&amp;" as "&".
+	 * Typed text with every ASCII sign as a numeric entity, which esc_html() and esc_attr() keep.
+	 * WordPress and themes also filter the finished page: a typed "--" would become a dash, "2x3"
+	 * a multiplication sign, and "[...]" a shortcode. The browser still shows what was typed.
 	 *
 	 * @param mixed $value
 	 */
-	private static function typed_attr( $value ): string {
-		return is_string( $value ) ? esc_attr( str_replace( '&', '&amp;', $value ) ) : '';
+	private static function literal( $value ): string {
+		return is_string( $value )
+			? (string) preg_replace_callback( '/[^a-wyzA-Z0-9 \x80-\xFF]/', static fn( array $sign ): string => sprintf( '&#%03d;', ord( $sign[0] ) ), $value )
+			: '';
 	}
 
 	/**
@@ -459,7 +463,9 @@ final class FormShortcode {
 	}
 
 	private function redirect( int $form_id, string $state ): void {
-		$redirect = wp_get_referer() ?: get_permalink( $form_id );
+		// WordPress 6.2 passes an array in this field on to trim(), which is a fatal error.
+		$referer  = is_string( $_REQUEST['_wp_http_referer'] ?? '' ) ? wp_get_referer() : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- only its type is read.
+		$redirect = $referer ?: get_permalink( $form_id );
 		if ( ! is_string( $redirect ) || '' === $redirect ) {
 			$redirect = home_url();
 		}

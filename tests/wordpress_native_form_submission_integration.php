@@ -120,12 +120,15 @@ $open = static function ( string $location, array $form_ids ) use ( &$token ): a
 	return array_map( static fn( int $id ): string => $page->render( array( 'id' => (string) $id ) ), $form_ids );
 };
 
-/** Counts elements with XPath, because wp_kses() of recent WordPress versions sorts the attributes. */
-$count = static function ( string $html, string $xpath ): int {
+/** Finds elements with XPath, because wp_kses() of recent WordPress versions sorts the attributes. */
+$find = static function ( string $html, string $xpath ): DOMNodeList {
 	$document = new DOMDocument();
 	$document->loadHTML( '<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING );
-	return (int) ( new DOMXPath( $document ) )->query( $xpath )->length;
+	return ( new DOMXPath( $document ) )->query( $xpath );
 };
+$count = static fn( string $html, string $xpath ): int => $find( $html, $xpath )->length;
+/** The text a visitor sees in the message box, after the filters a block theme runs over the whole page. */
+$typed = static fn( string $html ): string => (string) ( $find( wptexturize( do_shortcode( $html ) ), '//textarea' )->item( 0 )->textContent ?? '' );
 
 $field = static function ( string $key, string $type, string $label, bool $required = false, array $options = array() ): array {
 	return array(
@@ -167,7 +170,7 @@ try {
 	}
 	[ $first, $second ] = $created;
 
-	$message = "Budget <5000 EUR, 3<4 & \"q\".\nI <3 it \\o/ &amp; <b>x</b>";
+	$message = "Budget <5000 EUR, 3<4 & \"q\".\nI <3 it \\o/ &amp; <b>x</b> -- 2x3... [gallery] </textarea> 'سلام'";
 	$valid   = array(
 		'sp_field_name'    => "Ada <3\r\nBcc: spy@example.test",
 		'sp_field_email'   => 'ada@example.test',
@@ -208,7 +211,7 @@ try {
 	$location = $submit( $first, $valid, array( 'sp_nonce' => 'expired000' ) );
 	$html     = $open( $location, array( $first ) )[0];
 	$check(
-		array() === $mails && false !== strpos( $location, 'sp_form_error=expired' ) && false !== strpos( $html, esc_textarea( $message ) ),
+		array() === $mails && false !== strpos( $location, 'sp_form_error=expired' ) && $message === $typed( $html ),
 		'A logged-in submission still needs a valid nonce, and its text is kept'
 	);
 
@@ -220,22 +223,22 @@ try {
 	$check( array() === $mails && $tail === $location && 32 < strlen( $token ) && 1 === $stored(), 'A refused submission is kept once, and neither its values nor its token are in the address' );
 	$html = $open( $location, array( $first, $second ) );
 	$check(
-		false === strpos( $html[0], 'wsaisa-form__error' ) && false === strpos( $html[0], 'Budget' )
+		false === strpos( $html[0], 'wsaisa-form__error' ) && '' === $typed( $html[0] )
 		&& 1 === substr_count( $html[1], 'wsaisa-form__error' ) && false !== strpos( $html[1], '“Department” is required.' ),
 		'Only the submitted form shows the error, and it names the field'
 	);
 	$check(
-		false !== strpos( $html[1], '>' . esc_textarea( $message ) . '</textarea>' )
+		$message === $typed( $html[1] )
 		&& 1 === $count( $html[1], '//input[@name="sp_field_email" and @value="ada@example.test"]' )
 		&& 1 === $count( $html[1], '//input[@value="Order" and @checked]' ) && 0 === $count( $html[1], '//input[@value="Price" and @checked]' )
 		&& 1 === $count( $html[1], '//input[@name="sp_field_terms" and @checked]' ),
 		'The submitted form comes back filled in'
 	);
-	$check( 0 === $stored() && false === strpos( $open( $location, array( $second ) )[0], 'Budget' ), 'The kept values are deleted once shown' );
+	$check( 0 === $stored() && '' === $typed( $open( $location, array( $second ) )[0] ), 'The kept values are deleted once shown' );
 	$location = $submit( $second, $missed );
 	$own      = $token;
 	$token    = 'someone-else';
-	$check( false === strpos( $open( $location, array( $second ) )[0], 'Budget' ) && 1 === $stored(), 'Another visitor with the same address does not see the values' );
+	$check( '' === $typed( $open( $location, array( $second ) )[0] ) && 1 === $stored(), 'Another visitor with the same address does not see the values' );
 	$token = $own;
 	$open( $location, array( $second ) );
 
@@ -245,7 +248,7 @@ try {
 	$location = $submit( $second, $missed, array( 'sp_form_render' => '2' ) );
 	$html     = $open( $location, array( $second, $second ) );
 	$check(
-		str_ends_with( $location, 'sp_form_render=2#wsaisa-form-' . $second . '-2-result' ) && false === strpos( $html[0], 'wsaisa-form__error' ) && false !== strpos( $html[1], esc_textarea( $message ) ),
+		str_ends_with( $location, 'sp_form_render=2#wsaisa-form-' . $second . '-2-result' ) && false === strpos( $html[0], 'wsaisa-form__error' ) && $message === $typed( $html[1] ),
 		'With the same form twice on a page the result belongs to the copy that was submitted'
 	);
 
@@ -261,16 +264,16 @@ try {
 	$long     = str_repeat( 'x', NativeFormSubmission::max_length( 'textarea' ) ) . 'END';
 	$location = $submit( $first, array( 'sp_field_message' => $long ) + $valid );
 	$html     = $open( $location, array( $first ) )[0];
-	$check( array() === $mails && false !== strpos( $html, '“Message” is too long.' ) && false !== strpos( $html, $long . '</textarea>' ), 'A text over the limit is refused with a message and given back whole' );
+	$check( array() === $mails && false !== strpos( $html, '“Message” is too long.' ) && $long === $typed( $html ), 'A text over the limit is refused with a message and given back whole' );
 
 	$mail_works = false;
 	$location   = $submit( $first, $valid );
 	$mail_works = true;
-	$check( false !== strpos( $location, 'sp_form_error=delivery' ) && false !== strpos( $open( $location, array( $first ) )[0], esc_textarea( $message ) ), 'A failed delivery gives the text back' );
+	$check( false !== strpos( $location, 'sp_form_error=delivery' ) && $message === $typed( $open( $location, array( $first ) )[0] ), 'A failed delivery gives the text back' );
 	while ( false === strpos( $location, 'rate_limited' ) && ( $tries = ( $tries ?? 0 ) + 1 ) < 9 ) {
 		$location = $submit( $first, $valid );
 	}
-	$check( array() === $mails && false !== strpos( $location, 'rate_limited' ) && false !== strpos( $open( $location, array( $first ) )[0], esc_textarea( $message ) ), 'A rate-limited submission is not sent and gives the text back' );
+	$check( array() === $mails && false !== strpos( $location, 'rate_limited' ) && $message === $typed( $open( $location, array( $first ) )[0] ), 'A rate-limited submission is not sent and gives the text back' );
 	for ( $i = 0; $i < 20; $i++ ) {
 		$submit( $first, $valid );
 	}
@@ -279,7 +282,7 @@ try {
 	$warnings = array();
 	$forget();
 	$submit( $first, array(), array( 'form_id' => array( 'x' ), 'sp_nonce' => array( 'x' ) ) );
-	$submit( $first, array( 'sp_field_name' => array( 'x' ), 'sp_field_dept' => array( array( 'x' ) ) ), array( 'sp_nonce' => array( 'x' ), 'sp_form_render' => array( '1' ) ) );
+	$submit( $first, array( 'sp_field_name' => array( 'x' ), 'sp_field_dept' => array( array( 'x' ) ) ), array( 'sp_nonce' => array( 'x' ), 'sp_form_render' => array( '1' ), '_wp_http_referer' => array( 'x' ) ) );
 	$open( '/?sp_form_error[]=x&sp_form_id[]=' . $first . '&sp_form_sent[]=x&sp_form_render[]=1', array( $first ) );
 	$check( array() === $warnings, 'Array parameters raise no PHP warning: ' . implode( ' | ', $warnings ) );
 } catch ( Throwable $error ) {
