@@ -237,8 +237,8 @@ class ValidatorTest extends TestCase {
 		$this->assertCount( 3, $errors );
 	}
 
-	public function test_a_weight_with_a_unit_is_left_out(): void {
-		$this->assertSame( '', $this->normalize( array( 'weight' => '500 g' ) )['plan']['weight'] );
+	public function test_a_weight_with_a_unit_is_never_read_in_another_one(): void {
+		$this->assertSame( '0.5', $this->normalize( array( 'weight' => '500 g' ) )['plan']['weight'] );
 		$this->assertSame( '0.5', $this->normalize( array( 'weight' => '0,5' ) )['plan']['weight'] );
 	}
 }

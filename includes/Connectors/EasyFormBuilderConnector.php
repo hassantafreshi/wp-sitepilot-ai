@@ -5,6 +5,7 @@ namespace WSAISA\Connectors;
 
 defined( 'ABSPATH' ) || exit;
 
+use WSAISA\Efb\EfbEdition;
 use WSAISA\Efb\EfbFormConverter;
 use WSAISA\Efb\EfbFormModel;
 
@@ -93,6 +94,17 @@ final class EasyFormBuilderConnector implements ConnectorInterface {
 			);
 		}
 
+		// Again here: the edition of EFB can have changed since the plan was approved.
+		$fitted = EfbEdition::fit_plan( $plan );
+		if ( ! $fitted['usable'] ) {
+			return array(
+				'status'  => 'failed',
+				'code'    => 'edition_not_supported',
+				'message' => implode( ' ', $fitted['notes'] ),
+			);
+		}
+		$plan = $fitted['plan'];
+
 		// Allow a custom integration to fully override persistence.
 		if ( has_filter( 'wsaisa_efb_create_form' ) ) {
 			$override = apply_filters( 'wsaisa_efb_create_form', null, $plan, $context );
@@ -143,7 +155,7 @@ final class EasyFormBuilderConnector implements ConnectorInterface {
 			'list_url'  => admin_url( 'admin.php?page=Emsfb' ),
 			'shortcode' => sprintf( '[EMS_Form_Builder id=%d]', $form_id ),
 			'is_draft'  => false,
-			'warnings'  => array(),
+			'warnings'  => $fitted['notes'],
 		);
 	}
 

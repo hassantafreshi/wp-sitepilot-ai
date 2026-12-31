@@ -9,6 +9,7 @@ use WSAISA\Connectors\ConnectorRegistry;
 use WSAISA\Core\Plugin;
 use WSAISA\Efb\EfbChatSkill;
 use WSAISA\Efb\EfbCustomizeSkill;
+use WSAISA\Efb\EfbEdition;
 use WSAISA\Efb\EfbFormConverter;
 use WSAISA\Efb\EfbFormModel;
 use WSAISA\Efb\EfbFormSkill;
@@ -18,6 +19,7 @@ use WSAISA\Execution\ActionStore;
 use WSAISA\Logging\Logger;
 use WSAISA\Providers\ProviderException;
 use WSAISA\Providers\ProviderManager;
+use WSAISA\Security\PlainText;
 use WSAISA\Skills\AiValue;
 use WSAISA\Skills\FormPlanValidator;
 use WP_REST_Request;
@@ -82,7 +84,12 @@ final class EfbCopilotController {
 			);
 		}
 
-		$plan      = $result->plan;
+		$fitted = EfbEdition::fit_plan( $result->plan );
+		if ( ! $fitted['usable'] ) {
+			return $this->respond( array( 'message' => implode( ' ', $fitted['notes'] ) ), false, 422, 'edition_not_supported' );
+		}
+
+		$plan      = $fitted['plan'];
 		$action_id = $this->store->create( $plan, 'easy_form_builder' );
 		$this->logger->info(
 			'efb.plan.created',
@@ -97,6 +104,9 @@ final class EfbCopilotController {
 			'expires_at' => time() + ActionStore::ttl(),
 			'preview'    => $this->build_preview( $plan, $connector->get_name() ),
 		);
+		if ( array() !== $fitted['notes'] ) {
+			$payload['errors'] = $fitted['notes'];
+		}
 
 		return $this->respond( $payload, true );
 	}
@@ -155,6 +165,7 @@ final class EfbCopilotController {
 					'form_id'   => $result['form_id'] ?? 0,
 					'edit_url'  => $result['edit_url'] ?? '',
 					'shortcode' => $result['shortcode'] ?? '',
+					'warnings'  => (array) ( $result['warnings'] ?? array() ),
 				),
 			),
 			true
@@ -292,7 +303,7 @@ final class EfbCopilotController {
 		}
 
 		if ( 'customize' === $action ) {
-			$verbose = EfbCustomizeSkill::validate_ops_verbose( $normalized_ops, $fields );
+			$verbose = EfbCustomizeSkill::validate_ops_verbose( $normalized_ops, $fields, count( $steps ) );
 			$ops     = $verbose['ops'];
 			$dropped = $verbose['dropped'];
 
@@ -313,6 +324,9 @@ final class EfbCopilotController {
 			if ( array() === $ops ) {
 				// Never pretend success: the AI's reply may already say "Done".
 				array_unshift( $notes, __( 'Nothing in the form was changed.', 'whitestudio-ai-site-assistant' ) );
+				if ( str_starts_with( (string) ( $dropped[0]['reason'] ?? '' ), 'edition_' ) || in_array( 'replacement_refused', array_column( $dropped, 'reason' ), true ) ) {
+					$reply = (string) array_shift( $notes );
+				}
 				return $this->respond(
 					array(
 						'type'   => 'message',
@@ -361,7 +375,17 @@ final class EfbCopilotController {
 					true
 				);
 			}
-			$plan      = $result->plan;
+			$fitted = EfbEdition::fit_plan( $result->plan );
+			if ( ! $fitted['usable'] ) {
+				return $this->respond(
+					array(
+						'type'  => 'message',
+						'reply' => implode( ' ', $fitted['notes'] ),
+					),
+					true
+				);
+			}
+			$plan      = $fitted['plan'];
 			$connector = $this->registry()->get( 'easy_form_builder' );
 			$name      = ( null !== $connector ) ? $connector->get_name() : 'Easy Form Builder';
 			$action_id = $this->store->create( $plan, 'easy_form_builder' );
@@ -380,6 +404,9 @@ final class EfbCopilotController {
 				'action_id' => $action_id,
 				'preview'   => $this->build_preview( $plan, $name ),
 			);
+			if ( array() !== $fitted['notes'] ) {
+				$payload['errors'] = $fitted['notes'];
+			}
 
 			return $this->respond( $payload, true );
 		}
@@ -494,13 +521,15 @@ final class EfbCopilotController {
 	/**
 	 * Give new steps stable per-response references and attach following fields
 	 * when the model omitted the reference. This preserves operation order and
-	 * lets the browser place "Address" in the Step just created above it.
+	 * lets the browser place "Address" in the Step just created above it. A field
+	 * that replaces another one stays in its place, unless the new Step is still empty.
 	 *
 	 * @param array<int,array<string,mixed>> $ops
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function bind_new_step_references( array $ops ): array {
 		$active_ref = '';
+		$filled     = false;
 		$number     = 0;
 		foreach ( $ops as &$op ) {
 			if ( 'add_step' === ( $op['op'] ?? '' ) ) {
@@ -508,8 +537,12 @@ final class EfbCopilotController {
 				$ref            = sanitize_key( (string) ( $op['step_ref'] ?? '' ) );
 				$active_ref     = '' !== $ref ? $ref : 'new_step_' . $number;
 				$op['step_ref'] = $active_ref;
-			} elseif ( 'add_field' === ( $op['op'] ?? '' ) && '' !== $active_ref && empty( $op['step_ref'] ) ) {
-				$op['step_ref'] = $active_ref;
+				$filled         = false;
+			} elseif ( 'add_field' === ( $op['op'] ?? '' ) && '' !== $active_ref ) {
+				if ( empty( $op['step_ref'] ) && ( ! $filled || empty( $op['replaces'] ) ) ) {
+					$op['step_ref'] = $active_ref;
+				}
+				$filled = $filled || ( $op['step_ref'] ?? '' ) === $active_ref;
 			}
 		}
 		unset( $op );
@@ -539,6 +572,18 @@ final class EfbCopilotController {
 				$definition = EfbFormModel::field_type( $type );
 				/* translators: %s: field name. */
 				$notes[] = sprintf( __( 'I can configure a "%s" field but not add one — drag it in from the Easy Form Builder palette, then ask me again.', 'whitestudio-ai-site-assistant' ), (string) ( $definition['label'] ?? $type ) );
+			} elseif ( str_starts_with( $reason, 'edition_steps:' ) ) {
+				$notes[] = EfbEdition::step_note( (string) ( $d['target'] ?? '' ), (int) substr( $reason, strlen( 'edition_steps:' ) ) );
+			} elseif ( 'empty_step' === $reason ) {
+				/* translators: %s: step title. */
+				$notes[] = sprintf( __( 'The step “%s” was not added: none of its fields could be added, and Easy Form Builder does not save a form with an empty step.', 'whitestudio-ai-site-assistant' ), (string) ( $d['target'] ?? '' ) );
+			} elseif ( 'replacement_refused' === $reason ) {
+				/* translators: %s: field label. */
+				$notes[] = sprintf( __( '“%s” was not removed, because the field that was to replace it could not be added.', 'whitestudio-ai-site-assistant' ), (string) ( $d['target'] ?? '' ) );
+			} elseif ( str_starts_with( $reason, 'edition_type:' ) ) {
+				$notes[] = EfbEdition::type_note( (string) ( $d['target'] ?? '' ) );
+			} elseif ( str_starts_with( $reason, 'edition_property:' ) ) {
+				$notes[] = EfbEdition::property_note( substr( $reason, strlen( 'edition_property:' ) ), (string) ( $d['target'] ?? '' ) );
 			} elseif ( str_starts_with( $reason, 'operation_limit_reached:' ) ) {
 				$parts   = explode( ':', $reason );
 				$skipped = (int) ( $parts[2] ?? 0 );
@@ -665,7 +710,7 @@ final class EfbCopilotController {
 			if ( is_array( $h ) ) {
 				$out[] = array(
 					'role' => ( ( $h['role'] ?? '' ) === 'user' ) ? 'user' : 'assistant',
-					'text' => mb_substr( sanitize_text_field( (string) ( $h['text'] ?? '' ) ), 0, 400 ),
+					'text' => PlainText::clean( $h['text'] ?? '', 400 ),
 				);
 			}
 		}
@@ -730,14 +775,25 @@ final class EfbCopilotController {
 			}
 		}
 
+		$steps = $this->clean_steps( (array) $request->get_param( 'steps' ) );
 		try {
-			$ops = ( new EfbCustomizeSkill( $this->providers->make() ) )->plan( $command, $fields );
+			$result = ( new EfbCustomizeSkill( $this->providers->make() ) )->plan( $command, $fields, count( $steps ) );
 		} catch ( ProviderException $e ) {
 			return $this->respond( array( 'message' => $e->user_message() ), false, $e->status_code(), $e->error_code() );
 		}
 
+		$ops   = $result['ops'];
+		$notes = $this->customize_notes( $result['dropped'] );
 		if ( array() === $ops ) {
-			return $this->respond( array( 'message' => __( 'I could not turn that into a change. Try being more specific, e.g. "make Email required" or "rename the form to Contact us".', 'whitestudio-ai-site-assistant' ) ), true, 200, 'no_ops' );
+			return $this->respond(
+				array(
+					'message' => __( 'I could not turn that into a change. Try being more specific, e.g. "make Email required" or "rename the form to Contact us".', 'whitestudio-ai-site-assistant' ),
+					'errors'  => $notes,
+				),
+				true,
+				200,
+				'no_ops'
+			);
 		}
 
 		$ops = $this->bind_new_step_references( $ops );
@@ -746,53 +802,13 @@ final class EfbCopilotController {
 
 		$this->logger->info( 'efb.customize', 'Customize command interpreted.', array( 'ops' => count( $ops ) ) );
 
-		return $this->respond( array( 'operations' => $ops ), true );
-	}
-
-	/**
-	 * Explicit persistence endpoint for integration consumers. The AI Site Assistant EFB
-	 * chat deliberately does not call this after applying an AI proposal: it
-	 * leaves the changed valj_efb state on the canvas for the administrator to
-	 * review and save through EFB's normal Save control.
-	 */
-	public function save( WP_REST_Request $request ): WP_REST_Response {
-		$form_id   = (int) $request->get_param( 'form_id' );
-		$structure = $request->get_param( 'structure' );
-
-		if ( $form_id <= 0 || ! is_array( $structure ) || array() === $structure ) {
-			return $this->respond( array( 'message' => __( 'Invalid save request.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'invalid_payload' );
-		}
-
-		// Reject anything that looks like injected script markup.
-		$flat = wp_json_encode( $structure );
-		if ( is_string( $flat ) && false !== stripos( $flat, '<script' ) ) {
-			return $this->respond( array( 'message' => __( 'Unsafe content rejected.', 'whitestudio-ai-site-assistant' ) ), false, 422, 'unsafe_content' );
-		}
-
-		global $wpdb;
-		$table = $wpdb->prefix . 'emsfb_form';
-		$value = EfbFormConverter::encode_for_storage( array_values( $structure ) );
-		$name  = sanitize_text_field( EfbText::plain( AiValue::text( $structure[0]['formName'] ?? 'Form' ) ) );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$ok = $wpdb->update(
-			$table,
+		return $this->respond(
 			array(
-				'form_name'     => $name,
-				'form_structer' => $value,
+				'operations' => $ops,
+				'errors'     => $notes,
 			),
-			array( 'form_id' => $form_id ),
-			array( '%s', '%s' ),
-			array( '%d' )
+			true
 		);
-
-		if ( false === $ok ) {
-			return $this->respond( array( 'message' => __( 'Could not save the form.', 'whitestudio-ai-site-assistant' ) ), false, 422, 'execution_failed' );
-		}
-
-		$this->logger->info( 'efb.save', 'EFB form updated.', array( 'form_id' => $form_id ) );
-
-		return $this->respond( array( 'form_id' => $form_id ), true );
 	}
 
 	private function registry(): ConnectorRegistry {

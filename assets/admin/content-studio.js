@@ -143,6 +143,8 @@
 		if (!actionId) return;
 		const button = event.currentTarget;
 		button.disabled = true;
+		// Leaving the review now would let this result replace the next brief.
+		restartButton.disabled = true;
 		setReviewStatus(message('contentCreating', 'Creating your WordPress draft...'));
 		try {
 			const payload = await request('content/execute', { action_id: actionId });
@@ -173,6 +175,7 @@
 			if (error.status === 422) actionId = '';
 		} finally {
 			button.disabled = !actionId;
+			restartButton.disabled = false;
 		}
 	});
 })();

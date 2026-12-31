@@ -53,9 +53,13 @@ final class WooCommerceProductSkill {
 			. "Respond only with a JSON object matching this schema:\n"
 			. '{"name":"string","description":"string","short_description":"string","price":"29.99","regular_price":"29.99","sale_price":"","categories":[1],"sku":"string","weight":"","stock_status":"instock|outofstock|onbackorder","stock_quantity":0,"manage_stock":false,"status":"draft","type":"simple"}' . "\n"
 			. "Rules: status must be draft, type must be simple, omit fields you cannot infer, never propose an edit or a publish action.\n"
-			. sprintf( "Prices are in %s. Write every price as a plain number with a dot before the decimals: no currency symbol and no thousands separator (1299.00). Leave sale_price empty without a sale.\n", get_woocommerce_currency() )
+			. sprintf( "Prices are in %s. %s Leave sale_price empty without a sale.\n", get_woocommerce_currency(), $this->price_rule() )
 			. sprintf( "weight is a plain number in %s.\n", (string) get_option( 'woocommerce_weight_unit', 'kg' ) )
 			. ( $category_context ? "Available categories (use IDs only when relevant):\n" . implode( "\n", $category_context ) : '' );
+
+		if ( wc_get_price_decimals() >= 3 ) {
+			$system_prompt = str_replace( '"29.99"', '29.125', $system_prompt );
+		}
 
 		try {
 			$plan = $manager->make()->generate_structured_output( $system_prompt, $prompt );
@@ -192,6 +196,16 @@ final class WooCommerceProductSkill {
 			'product_url' => get_permalink( $product_id ),
 			'message'     => __( 'Product draft created. Review it in WooCommerce before publishing.', 'whitestudio-ai-site-assistant' ),
 		);
+	}
+
+	/**
+	 * How the AI has to write a price, in a form ProductPrice reads without doubt. With three
+	 * decimals the text "12.500" can also mean 12500; a JSON number cannot.
+	 */
+	private function price_rule(): string {
+		return wc_get_price_decimals() >= 3
+			? 'Write every price as a JSON number without quotes, with a dot before the decimals: no currency symbol and no thousands separator. Twelve and a half is 12.5, twelve thousand five hundred is 12500.'
+			: 'Write every price as a plain number with a dot before the decimals: no currency symbol and no thousands separator (1299.00).';
 	}
 
 	private function sku_is_taken( string $sku ): bool {

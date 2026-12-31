@@ -12,11 +12,35 @@ use WSAISA\Support\Text;
  */
 final class ProductPlanValidator {
 
-	private ProductPrice $price;
+	/** Words for "there is none", which a model writes where a value belongs. */
+	private const NONE = '/^(?:-|–|—|n\/?a|no|none|null|false)$/iu';
 
-	/** @param ProductPrice|null $price How prices are read; the store's own format by default. */
-	public function __construct( ?ProductPrice $price = null ) {
-		$this->price = $price ?? ProductPrice::for_store();
+	/** Grams in each unit of weight WooCommerce offers. */
+	private const GRAMS = array(
+		'kg'  => 1000,
+		'g'   => 1,
+		'lbs' => 453.59237,
+		'oz'  => 28.349523125,
+	);
+
+	/** What a model writes behind a weight, for each of those units. */
+	private const WEIGHT_WORDS = array(
+		'kg'  => '/^(?:kg|kgs|kilos?|kilograms?|کیلو|کیلوگرم)$/iu',
+		'g'   => '/^(?:g|gr|grams?|گرم)$/iu',
+		'lbs' => '/^(?:lbs?|pounds?|پوند)$/iu',
+		'oz'  => '/^(?:oz|ounces?|اونس)$/iu',
+	);
+
+	private ProductPrice $price;
+	private string $weight_unit;
+
+	/**
+	 * @param ProductPrice|null $price       How prices are read; the store's own format by default.
+	 * @param string|null       $weight_unit The store's unit of weight; WooCommerce's setting by default.
+	 */
+	public function __construct( ?ProductPrice $price = null, ?string $weight_unit = null ) {
+		$this->price       = $price ?? ProductPrice::for_store();
+		$this->weight_unit = $weight_unit ?? ( function_exists( 'get_option' ) ? (string) get_option( 'woocommerce_weight_unit', 'kg' ) : 'kg' );
 	}
 
 	/**
@@ -29,7 +53,7 @@ final class ProductPlanValidator {
 	 * @return array{plan:array<string,mixed>, errors:string[], warnings:string[]}
 	 */
 	public function normalize( array $raw ): array {
-		if ( 1 === preg_match( '/^(?:-|–|—|n\/?a|no|none|null|false)$/iu', trim( AiValue::text( $raw['sale_price'] ?? '' ) ) ) ) {
+		if ( 1 === preg_match( self::NONE, trim( AiValue::text( $raw['sale_price'] ?? '' ) ) ) ) {
 			// A model says "no sale" in words, too.
 			$raw['sale_price'] = '';
 		}
@@ -61,6 +85,16 @@ final class ProductPlanValidator {
 			} elseif ( '' !== $error ) {
 				$errors[] = $message;
 			}
+		}
+
+		$weight = $this->sanitize_text( $raw['weight'] ?? '' );
+		if ( '' === $plan['weight'] && '' !== $weight && 1 !== preg_match( self::NONE, $weight ) ) {
+			$warnings[] = sprintf(
+				/* translators: 1: the weight the AI wrote, such as half a kilo. 2: the store's unit of weight, such as kg. */
+				__( 'The weight “%1$s” could not be read, so it was left out. Enter it in WooCommerce as a number in %2$s.', 'whitestudio-ai-site-assistant' ),
+				$weight,
+				$this->weight_unit
+			);
 		}
 
 		$quantity = $raw['stock_quantity'] ?? null;
@@ -170,7 +204,6 @@ final class ProductPlanValidator {
 
 		$stock_status = AiValue::text( $plan['stock_status'] ?? 'instock' );
 		$sale_price   = $this->price->parse( $plan['sale_price'] ?? '' )['value'];
-		$weight       = str_replace( ',', '.', trim( AiValue::text( $plan['weight'] ?? '' ) ) );
 
 		return array(
 			'name'              => $this->sanitize_text( $plan['name'] ?? '' ),
@@ -187,8 +220,7 @@ final class ProductPlanValidator {
 			'manage_stock'      => AiValue::flag( $plan['manage_stock'] ?? false ),
 			'type'              => 'simple',
 			'sku'               => $this->sanitize_text( $plan['sku'] ?? '' ),
-			// WooCommerce keeps only the number of "500 g" and reads it in the store's own unit.
-			'weight'            => 1 === preg_match( '/^[0-9]+(?:\.[0-9]+)?$/', $weight ) ? $weight : '',
+			'weight'            => $this->weight( AiValue::text( $plan['weight'] ?? '' ) ),
 		);
 	}
 
@@ -209,6 +241,35 @@ final class ProductPlanValidator {
 	 */
 	private function quantity( $value ): ?int {
 		return 1 === preg_match( '/^([0-9]{1,9})(?:\.0+)?$/', trim( AiValue::text( $value ) ), $match ) ? (int) $match[1] : null;
+	}
+
+	/**
+	 * A weight in the store's unit, or an empty string. WooCommerce would keep only the number of
+	 * "500 g" and read it in its own unit. "1,500" is left out: it can mean 1500 or 1.5.
+	 */
+	private function weight( string $raw ): string {
+		if ( 1 !== preg_match( '/^([0-9]+(?:[.,][0-9]+)?)\s*(\p{L}*)\.?$/u', trim( $raw ), $match ) || 1 === preg_match( '/^[1-9][0-9]{0,2},[0-9]{3}$/', $match[1] ) ) {
+			return '';
+		}
+		$number = str_replace( ',', '.', $match[1] );
+		if ( '' === $match[2] ) {
+			return $number;
+		}
+		foreach ( self::WEIGHT_WORDS as $unit => $words ) {
+			if ( 1 === preg_match( $words, $match[2] ) ) {
+				if ( $unit === $this->weight_unit ) {
+					return $number;
+				}
+				if ( ! isset( self::GRAMS[ $this->weight_unit ] ) ) {
+					return '';
+				}
+				$converted = number_format( (float) $number * self::GRAMS[ $unit ] / self::GRAMS[ $this->weight_unit ], 4, '.', '' );
+
+				return (float) $converted > 0 ? rtrim( rtrim( $converted, '0' ), '.' ) : '';
+			}
+		}
+
+		return '';
 	}
 
 	/**

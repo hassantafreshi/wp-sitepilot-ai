@@ -367,15 +367,6 @@ final class RestRoutes {
 				'permission_callback' => array( $this, 'can_manage_efb_copilot' ),
 			)
 		);
-		register_rest_route(
-			self::NAMESPACE,
-			'/efb/save',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $efb, 'save' ),
-				'permission_callback' => array( $this, 'can_manage_efb_copilot' ),
-			)
-		);
 
 		$voice = new VoiceController();
 		register_rest_route(

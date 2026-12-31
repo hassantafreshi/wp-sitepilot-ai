@@ -33,16 +33,17 @@ final class EfbCustomizeSkill {
 
 	/**
 	 * @param array<int, array{id:string,label:string,type:string}> $fields
-	 * @return array<int, array<string, mixed>> Validated operations.
+	 * @param int                                                   $steps Steps the form has now.
+	 * @return array{ops: array<int, array<string, mixed>>, dropped: array<int, array{op:string, reason:string, target?:string}>}
 	 * @throws \WSAISA\Providers\ProviderException
 	 */
-	public function plan( string $command, array $fields ): array {
+	public function plan( string $command, array $fields, int $steps = 1 ): array {
 		$raw = $this->provider->generate_structured_output(
 			$this->system_prompt(),
 			$this->user_prompt( $command, $fields )
 		);
 
-		return self::validate_ops( self::ops_list( $raw['operations'] ?? array() ), $fields );
+		return self::validate_ops_verbose( self::ops_list( $raw['operations'] ?? array() ), $fields, $steps );
 	}
 
 	/**
@@ -75,15 +76,30 @@ final class EfbCustomizeSkill {
 	 * and honest chat replies ("signature is not supported"), so a failed action
 	 * never silently pretends to succeed.
 	 *
-	 * @param array<mixed> $ops
+	 * @param array<mixed>                                                       $ops
+	 * @param array<int, array{id:string,label:string,type:string}>              $fields
+	 * @param int                                                                $steps  Steps the form has now.
+	 * @param array{max_steps:int,types:string[],properties:string[]}|null $limits Limits of the EFB edition; the installed one by default.
+	 * @param array<int|string>                                                   $empty  Keys of the add_step operations to leave out, found by this method itself.
 	 * @return array{ops: array<int, array<string, mixed>>, dropped: array<int, array{op:string, reason:string, target?:string}>}
 	 */
-	public static function validate_ops_verbose( array $ops, array $fields = array() ): array {
+	public static function validate_ops_verbose( array $ops, array $fields = array(), int $steps = 1, ?array $limits = null, array $empty = array() ): array {
 		$out     = array();
 		$dropped = array();
 		$seen    = 0;
+		$limits  = $limits ?? EfbEdition::limits();
+		$before  = $steps;
+		$steps   = max( 1, $steps );
+		// Where every new field belongs: step_ref => key of its add_step, and the
+		// step read last for a field that names none.
+		$refs   = array();
+		$added  = array();
+		$last   = null;
+		$placed = array();
+		$held   = 0;
+		$keys   = array();
 
-		foreach ( $ops as $op ) {
+		foreach ( $ops as $key => $op ) {
 			++$seen;
 			if ( ! is_array( $op ) ) {
 				$dropped[] = array(
@@ -102,6 +118,7 @@ final class EfbCustomizeSkill {
 			}
 
 			$dropped_before = count( $dropped );
+			$ops_before     = count( $out );
 			switch ( $name ) {
 				case 'set_form_name':
 				case 'set_confirmation':
@@ -186,6 +203,13 @@ final class EfbCustomizeSkill {
 						);
 						break;
 					}
+					if ( in_array( $property, $limits['properties'], true ) ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_property:' . $property,
+						);
+						break;
+					}
 					$field_type = self::field_type_for_target( $target, $fields );
 					if ( array() !== $fields && null === $field_type ) {
 						$dropped[] = array(
@@ -233,6 +257,13 @@ final class EfbCustomizeSkill {
 						$dropped[] = array(
 							'op'     => $name,
 							'reason' => 'property_not_writable:' . $property,
+						);
+						break;
+					}
+					if ( in_array( $property, $limits['properties'], true ) ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_property:' . $property,
 						);
 						break;
 					}
@@ -290,6 +321,14 @@ final class EfbCustomizeSkill {
 						);
 						break;
 					}
+					if ( in_array( $type, $limits['types'], true ) ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_type:' . $type,
+							'target' => $label,
+						);
+						break;
+					}
 					$width   = strtolower( AiValue::text( $f['width'] ?? 'full' ) );
 					$options = self::clean_options( $f['options'] ?? array() );
 					if ( in_array( $type, self::CHOICE, true ) && array() === $options ) {
@@ -331,6 +370,24 @@ final class EfbCustomizeSkill {
 						'label' => $label,
 					);
 					$step_ref = self::clean_step_ref( $op['step_ref'] ?? '' );
+					$last     = $key;
+					if ( '' !== $step_ref ) {
+						$refs[ $step_ref ] = $key;
+					}
+					if ( in_array( $key, $empty, true ) ) {
+						++$held;
+						break;
+					}
+					if ( $limits['max_steps'] > 0 && $steps >= $limits['max_steps'] ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_steps:' . $limits['max_steps'],
+							'target' => $label,
+						);
+						break;
+					}
+					++$steps;
+					$added[] = $key;
 					if ( '' !== $step_ref ) {
 						$step['step_ref'] = $step_ref;
 					}
@@ -371,14 +428,23 @@ final class EfbCustomizeSkill {
 					break;
 			}
 
-			if ( count( $dropped ) > $dropped_before ) {
+			if ( count( $out ) > $ops_before ) {
+				$keys[ $ops_before ] = $key;
+			}
+			if ( count( $dropped ) > $dropped_before && ! isset( $dropped[ $dropped_before ]['target'] ) ) {
 				// The reply names the field, so the owner knows which change is missing.
 				$dropped[ $dropped_before ]['target'] = self::clean( $op['target'] ?? '', 120 );
 			}
 
+			// A step sent as a field was never meant to fill one.
+			$reason = $dropped[ $dropped_before ]['reason'] ?? '';
+			if ( 'add_field' === $name && 'step_requires_add_step' !== $reason ) {
+				$placed[] = array( self::clean_step_ref( $op['step_ref'] ?? '' ), $last, '' === $reason );
+			}
+
 			// Stopping at the cap must be reported: the caller turns `dropped` into
 			// an honest reply, so a silent break would claim the skipped edits ran.
-			if ( count( $out ) >= self::MAX_OPS ) {
+			if ( count( $out ) + $held >= self::MAX_OPS ) {
 				$skipped = count( $ops ) - $seen;
 				if ( $skipped > 0 ) {
 					$dropped[] = array(
@@ -390,10 +456,127 @@ final class EfbCustomizeSkill {
 			}
 		}
 
+		// EFB refuses to save a form with an empty step, so a step whose every field
+		// was refused is left out too. The batch is read again without it, because a
+		// later step may now fit into the edition.
+		$filled  = array();
+		$refused = array();
+		foreach ( $placed as list( $ref, $previous, $accepted ) ) {
+			if ( $accepted ) {
+				$filled[] = $refs[ $ref ] ?? $previous;
+			} else {
+				$refused[] = $refs[ $ref ] ?? $previous;
+			}
+		}
+		$found = array_diff( array_intersect( $added, $refused ), $filled );
+		if ( array() !== $found ) {
+			return self::validate_ops_verbose( $ops, $fields, $before, $limits, array_merge( $empty, $found ) );
+		}
+		foreach ( $empty as $key ) {
+			$dropped[] = array(
+				'op'     => 'add_step',
+				'reason' => 'empty_step',
+				'target' => self::clean( $ops[ $key ]['label'] ?? ( $ops[ $key ]['value'] ?? '' ), 120 ),
+			);
+		}
+
+		// A replacement is one change: the browser puts the new field where the old
+		// one was, and an old field whose replacement was refused stays in the form.
+		$pairs = self::replacements( $ops );
+		foreach ( $keys as $i => $key ) {
+			if ( ! isset( $pairs[ $key ] ) ) {
+				continue;
+			}
+			$new = array_search( $pairs[ $key ], $keys, true );
+			if ( false !== $new ) {
+				$step = $refs[ $out[ $new ]['step_ref'] ?? '' ] ?? null;
+				if ( null !== $step && ! in_array( $step, $added, true ) ) {
+					continue; // Moved to a step the form does not get: the last step takes the field.
+				}
+				$out[ $new ]['replaces'][] = $out[ $i ]['target'];
+			} else {
+				$dropped[] = array(
+					'op'     => 'remove_field',
+					'reason' => 'replacement_refused',
+					'target' => $out[ $i ]['target'],
+				);
+			}
+			unset( $out[ $i ] );
+		}
+
+		// A field of a step that was not added goes into the last step.
+		foreach ( $out as $i => $op ) {
+			if ( 'add_field' === $op['op'] && ! in_array( $refs[ $op['step_ref'] ?? '' ] ?? null, $added, true ) ) {
+				unset( $out[ $i ]['step_ref'] );
+			}
+		}
+
 		return array(
-			'ops'     => $out,
+			'ops'     => array_values( $out ),
 			'dropped' => $dropped,
 		);
+	}
+
+	/**
+	 * Which new field takes the place of which removed one. A removed field belongs to
+	 * the add_field after it, or to the one before it when none follows; several
+	 * removed fields are shared out in order. A field for a new step is a replacement
+	 * only when no other new field can be one.
+	 *
+	 * @param array<mixed> $ops
+	 * @return array<int|string,int|string> Key of the remove_field => key of the add_field.
+	 */
+	private static function replacements( array $ops ): array {
+		$new_steps = array();
+		foreach ( $ops as $op ) {
+			if ( is_array( $op ) && 'add_step' === AiValue::text( $op['op'] ?? '' ) ) {
+				$new_steps[] = self::clean_step_ref( $op['step_ref'] ?? '' );
+			}
+		}
+		$new_steps = array_filter( $new_steps );
+
+		$pairs   = array();
+		$removed = array();
+		$before  = array();
+		$after   = array();
+		$stepped = array();
+		$pair    = static function ( array $removed, array $added, array $stepped ): array {
+			$plain = array_diff( $added, $stepped );
+			$added = array_values( array() !== $plain ? $plain : $added );
+			$pairs = array();
+			foreach ( $removed as $i => $key ) {
+				$new = $added[ $i ] ?? end( $added );
+				if ( false !== $new ) {
+					$pairs[ $key ] = $new;
+				}
+			}
+
+			return $pairs;
+		};
+
+		foreach ( $ops as $key => $op ) {
+			$name = is_array( $op ) ? AiValue::text( $op['op'] ?? '' ) : '';
+			if ( 'remove_field' === $name ) {
+				if ( array() !== $after ) {
+					$pairs  += $pair( $removed, $after, $stepped );
+					$before  = array_diff( $after, $pairs );
+					$removed = array();
+					$after   = array();
+				}
+				$removed[] = $key;
+			} elseif ( 'add_field' === $name && 'steps' !== EfbFormModel::resolve_field_type( AiValue::text( $op['field']['type'] ?? '' ) ) ) {
+				if ( in_array( self::clean_step_ref( $op['step_ref'] ?? '' ), $new_steps, true ) ) {
+					$stepped[] = $key;
+				}
+				if ( array() !== $removed ) {
+					$after[] = $key;
+				} else {
+					$before[] = $key;
+				}
+			}
+		}
+
+		return $pairs + $pair( $removed, array() !== $after ? $after : array_slice( $before, -count( $removed ) ), $stepped );
 	}
 
 	private function system_prompt(): string {
@@ -422,7 +605,7 @@ final class EfbCustomizeSkill {
 				'- Never invent fields that are not in the provided list (except values for set_field/add_option).',
 				'- "width": full=100%, half=50%, third=33%, quarter=25%.',
 				'- Do not emit operations for add-ons, credentials, payment settings, raw HTML, URLs, or conditional logic. Explain those as help instead.',
-				'- A Step is structural. Always emit add_step for a step; never use heading as a substitute.',
+				'- A Step is structural. Always emit add_step for a step; never use heading as a substitute.' . EfbEdition::prompt_rules(),
 				'',
 				"{$capabilities}",
 			)

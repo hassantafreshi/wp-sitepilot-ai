@@ -42,15 +42,11 @@ final class EfbText {
 	 * @return array<int|string,mixed>
 	 */
 	public static function structure( array $structure ): array {
-		$is_html = 'html' === ( $structure['type'] ?? '' );
 		foreach ( $structure as $key => $value ) {
 			if ( is_array( $value ) ) {
 				$structure[ $key ] = self::structure( $value );
 			} elseif ( is_string( $value ) ) {
-				// Only EFB's own HTML field holds markup; its editor also swaps " for '.
-				$structure[ $key ] = $is_html && 'value' === $key
-					? rtrim( str_replace( '"', "'", $value ), '\\' )
-					: self::safe( $value );
+				$structure[ $key ] = self::safe( $value );
 			}
 		}
 

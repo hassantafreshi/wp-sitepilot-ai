@@ -14,10 +14,14 @@ require $wp_root . '/wp-load.php';
 
 use WSAISA\Admin\EasyFormBuilderPage;
 use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Core\Settings;
 use WSAISA\Efb\EfbCustomizeSkill;
+use WSAISA\Efb\EfbEdition;
 use WSAISA\Logging\Logger;
 
 const EFB_DETAILS_LOG_OPTION = 'wsaisa_logs';
+
+$original_settings = get_option( Settings::OPTION, null );
 
 $missing       = new stdClass();
 $original_logs = get_option( EFB_DETAILS_LOG_OPTION, $missing );
@@ -46,8 +50,8 @@ try {
 	$blocked = count( (array) ( $catalog['safe_ai_contract']['blocked'] ?? array() ) );
 	$writable = 0;
 	foreach ( array( 'field_properties', 'form_properties' ) as $section ) {
-		foreach ( (array) ( $catalog[ $section ] ?? array() ) as $entry ) {
-			if ( is_array( $entry ) && true === ( $entry['ai_writable'] ?? false ) ) {
+		foreach ( (array) ( $catalog[ $section ] ?? array() ) as $key => $entry ) {
+			if ( is_array( $entry ) && true === ( $entry['ai_writable'] ?? false ) && ! in_array( $key, EfbEdition::limits()['properties'], true ) ) {
 				++$writable;
 			}
 		}
@@ -76,10 +80,32 @@ try {
 		);
 	}
 
-	( new Logger() )->info( 'efb.apply', 'Made “Message” required.', array( 'trace_id' => 'trace-qa-7f3a' ) );
+	if ( $ready ) {
+		Settings::update( array( 'efb_copilot_enabled' => false ) );
+		$off = $render();
+		Settings::update( array( 'efb_copilot_enabled' => true ) );
+		$check(
+			false !== strpos( $off, 'data-sp-efb-state="off"' ) && false !== strpos( $off, 'is turned off' ) && false !== strpos( $off, 'page=wsaisa-integrations' ) && false === strpos( $off, 'Connected to Easy Form Builder' ),
+			'With the integration off the page says so and links to Integrations'
+		);
+	}
+
+	// Reported the way the editor does it, through the REST route.
+	$report = static function ( string $event, string $trace, array $context ): void {
+		$request = new WP_REST_Request( 'POST', '/wsaisa/v1/efb/log' );
+		$request->set_body_params( array( 'event' => $event, 'message' => 'Report from the editor.', 'trace_id' => $trace, 'context' => $context ) );
+		rest_do_request( $request );
+	};
+	$report( 'apply_failed', 'trace-qa-none', array( 'failed' => array( array( 'reason' => 'field_not_found' ) ) ) );
+	$report( 'apply_render_failed', 'trace-qa-lost', array( 'applied' => array( 'Lost' ) ) );
+	$check( false !== strpos( $render(), 'Nothing applied yet.' ), 'A change the editor could not keep is not shown as applied' );
+	$report( 'apply_completed', 'trace-qa-7f3a', array( 'applied' => array( 'Made “Message” required.', 'Added “Extra”' ), 'failed' => array( array( 'reason' => 'field_not_found' ) ) ) );
+	for ( $i = 0; $i < 110; $i++ ) {
+		( new Logger() )->info( 'efb.chat.turn', 'Chat turn decided.' );
+	}
 	$applied = $render();
 	$check(
-		false !== strpos( $applied, 'Made “Message” required.' ) && false !== strpos( $applied, 'trace-qa-7f3a' ) && false === strpos( $applied, 'Nothing applied yet.' ),
+		false !== strpos( $applied, 'Made “Message” required. · Added “Extra”' ) && false !== strpos( $applied, 'trace-qa-7f3a' ) && false === strpos( $applied, 'Nothing applied yet.' ),
 		'The last applied change shows its message and trace from the activity log'
 	);
 
@@ -93,6 +119,11 @@ try {
 } catch ( Throwable $error ) {
 	$check( false, 'Easy Form Builder details contracts complete without a fatal error: ' . $error->getMessage() );
 } finally {
+	if ( null === $original_settings ) {
+		delete_option( Settings::OPTION );
+	} else {
+		update_option( Settings::OPTION, $original_settings );
+	}
 	if ( $original_logs === $missing ) {
 		delete_option( EFB_DETAILS_LOG_OPTION );
 	} else {
