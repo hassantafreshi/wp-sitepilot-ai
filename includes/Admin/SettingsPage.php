@@ -225,7 +225,8 @@ final class SettingsPage {
 		$manager     = new ProviderManager();
 		$configured  = $manager->is_configured();
 		$endpoint    = (string) wp_parse_url( (string) $s['base_url'], PHP_URL_HOST );
-		$emb_on      = ! empty( $s['embeddings_enabled'] );
+		$search_gap  = self::idle_search_gap( $s );
+		$emb_on      = ! empty( $s['embeddings_enabled'] ) && '' === $search_gap;
 		$no_embeds   = Settings::lacks_embeddings( $provider ) && '' === trim( (string) ( $s['embedding_base_url'] ?? '' ) );
 		$setup_url   = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
 		$kb_url      = admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB );
@@ -328,6 +329,8 @@ final class SettingsPage {
 								);
 								?>
 								</p>
+							<?php elseif ( '' !== $search_gap ) : ?>
+								<p class="sp-adv-notice" data-sp-adv-search-gap><?php echo esc_html( ProviderManager::semantic_search_message( $search_gap ) ); ?></p>
 							<?php endif; ?>
 							<div class="sp-wz-card__grid<?php echo $emb_on ? '' : ' is-muted'; ?>" data-sp-adv-fields="search">
 								<label class="sp-wz-field">
@@ -535,6 +538,11 @@ final class SettingsPage {
 			__( 'Integrations', 'whitestudio-ai-site-assistant' ),
 		);
 		$temperature = (float) $settings['temperature'];
+		$search_gap  = self::idle_search_gap( $settings );
+		if ( in_array( $search_gap, array( 'provider', 'endpoint' ), true ) ) {
+			// These two depend on the service chosen in this form; paintEmbeddings() in setup-wizard.js follows it.
+			$search_gap = '';
+		}
 
 		Ui::grad_defs();
 		?>
@@ -825,7 +833,7 @@ final class SettingsPage {
 								<div class="sp-wizard-adv-row">
 									<label class="sp-wizard-switch">
 										<input type="hidden" name="embeddings_enabled" value="0" />
-										<input type="checkbox" role="switch" name="embeddings_enabled" value="1" data-sp-embeddings <?php checked( ! empty( $settings['embeddings_enabled'] ) ); ?> />
+										<input type="checkbox" role="switch" name="embeddings_enabled" value="1" data-sp-embeddings <?php checked( ! empty( $settings['embeddings_enabled'] ) && '' === $search_gap ); ?> />
 										<span class="sp-wizard-switch__track" aria-hidden="true"></span>
 										<span class="sp-wizard-switch__copy">
 											<span class="sp-wizard-switch__title"><?php esc_html_e( 'Semantic search', 'whitestudio-ai-site-assistant' ); ?></span>
@@ -833,6 +841,9 @@ final class SettingsPage {
 										</span>
 									</label>
 									<div class="sp-wizard-warn" data-sp-embeddings-warning hidden></div>
+									<?php if ( '' !== $search_gap ) : ?>
+										<div class="sp-wizard-warn" data-sp-search-gap><?php echo esc_html( ProviderManager::semantic_search_message( $search_gap ) ); ?></div>
+									<?php endif; ?>
 								</div>
 								<p class="sp-wizard-hint sp-wizard-adv-more">
 									<?php esc_html_e( 'Embedding provider, voice model and form delivery live in the full settings.', 'whitestudio-ai-site-assistant' ); ?>
@@ -960,13 +971,22 @@ final class SettingsPage {
 	}
 
 	/**
+	 * Why the semantic search switch is stored as on but nothing is searched, as an earlier version could save it;
+	 * empty when it works or is off.
+	 *
+	 * @param array<string, mixed> $settings
+	 */
+	private static function idle_search_gap( array $settings ): string {
+		return empty( $settings['embeddings_enabled'] ) ? '' : Settings::semantic_search_gap( $settings, Settings::has_embedding_key() );
+	}
+
+	/**
 	 * Turns semantic search off again when it cannot work with the saved settings, and says why:
 	 * a switch that stays on would claim a search that never happens.
 	 */
 	private function refuse_idle_semantic_search(): void {
-		$settings = Settings::all();
-		$gap      = Settings::semantic_search_gap( $settings, Settings::has_embedding_key() );
-		if ( empty( $settings['embeddings_enabled'] ) || '' === $gap ) {
+		$gap = self::idle_search_gap( Settings::all() );
+		if ( '' === $gap ) {
 			return;
 		}
 		Settings::update( array( 'embeddings_enabled' => false ) );

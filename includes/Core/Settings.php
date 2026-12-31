@@ -985,11 +985,24 @@ final class Settings {
 	 * keeps its provider. Otherwise it is cleared and nothing is sent until one is chosen. A chosen
 	 * DeepSeek whose vault key was removed later leaves no trace, so AdminMenu::provider_notice()
 	 * tells the owner when a key exists that worked until now.
+	 *
+	 * WordPress runs the activation of a network once, so its other sites may have no stored settings.
+	 * Every release recorded the version of its handoff table, which tells whether one ran there. A new
+	 * site only gets the mark.
 	 */
 	public static function migrate_default_provider(): void {
 		$settings = get_option( self::OPTION, array() );
-		if ( ! is_array( $settings ) || array() === $settings || isset( $settings['provider_revision'] ) ) {
+		if ( ! is_array( $settings ) || isset( $settings['provider_revision'] ) ) {
 			return;
+		}
+		if ( array() === $settings ) {
+			if ( false !== get_option( 'sitepilot_ai_settings' ) ) {
+				return; // RebrandMigrator has yet to bring these settings over, and it never overwrites stored ones.
+			}
+			if ( false === get_option( 'wsaisa_handoff_inbox_schema' ) ) {
+				update_option( self::OPTION, array( 'provider_revision' => 1 ), false );
+				return;
+			}
 		}
 
 		$shipped   = array(

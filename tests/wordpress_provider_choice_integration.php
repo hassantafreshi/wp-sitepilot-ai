@@ -127,6 +127,40 @@ $t->check( str_contains( $notice(), $told ), 'Saving another setting keeps the n
 wp_set_current_user( 0 );
 $t->check( ! str_contains( $notice(), $told ), 'Only somebody who can open Setup sees it' );
 wp_set_current_user( 1 );
+putenv( 'WSAISA_API_KEY' );
+$t->check( ! str_contains( $notice(), $told ), 'It disappears when the owner removes the key' );
+$connected();
+$html = $notice();
+$t->check( str_contains( $html, $told ), 'A key in Connectors brings it back, because AI is still stopped' );
+$dismiss = static function ( string $nonce, int $user = 1 ): string {
+	wp_set_current_user( $user );
+	$_REQUEST = array( '_wpnonce' => $nonce, '_wp_http_referer' => '/wp-admin/plugins.php' );
+	$end      = static function ( string $to ) {
+		throw new RuntimeException( $to );
+	};
+	$handler  = static fn() => static fn() => $end( 'refused' );
+	add_filter( 'wp_redirect', $end );
+	add_filter( 'wp_die_handler', $handler );
+	try {
+		do_action( 'admin_post_' . AdminMenu::DISMISS_PROVIDER_ACTION );
+		$result = 'nothing';
+	} catch ( RuntimeException $e ) {
+		$result = $e->getMessage();
+	}
+	remove_filter( 'wp_redirect', $end );
+	remove_filter( 'wp_die_handler', $handler );
+	$_REQUEST = array();
+	wp_set_current_user( 1 );
+
+	return $result;
+};
+preg_match( '/' . AdminMenu::DISMISS_PROVIDER_ACTION . '[^"]*_wpnonce=(\w+)/', $html, $link );
+$t->check( isset( $link[1] ) && 'refused' === $dismiss( 'wrong' ) && 'refused' === $dismiss( $link[1], 0 ) && str_contains( $notice(), $told ), 'A wrong nonce or a visitor cannot dismiss it' );
+$t->check( '/wp-admin/plugins.php' === $dismiss( $link[1] ) && ! str_contains( $notice(), $told ) && '' === Settings::saved_provider(), 'The owner can dismiss it and returns to the same screen; still no provider is chosen' );
+delete_option( $connector );
+putenv( 'WSAISA_API_KEY=sk-server-0123456789' );
+$migrated( array() );
+$t->check( str_contains( $notice(), $told ), 'The server key alone shows it again on another updated site' );
 Settings::update( $deepseek );
 $t->check( ! str_contains( $notice(), $told ), 'It disappears when a provider is chosen' );
 $t->check( array( 'deepseek', 'keyvault', '' ) === $migrated( array(), $verified ), 'Verified DeepSeek with the key on the server keeps working' );
@@ -137,6 +171,29 @@ $clean( $deepseek + array( 'provider_revision' => 1 ) );
 Settings::migrate_default_provider();
 $t->check( 'deepseek' === Settings::saved_provider(), 'DeepSeek chosen after the update is never cleared' );
 $t->check( ! str_contains( $notice(), $told ), 'A site that kept its provider sees no notice' );
+
+// ── A site of a network that never stored settings ──────────────────────────
+$schema  = (string) get_option( 'wsaisa_handoff_inbox_schema' );
+$unsaved = static function ( bool $ran, ?callable $more = null ) use ( $clean, $schema ): void {
+	$clean();
+	delete_option( Settings::OPTION );
+	$ran ? update_option( 'wsaisa_handoff_inbox_schema', $schema, true ) : delete_option( 'wsaisa_handoff_inbox_schema' );
+	if ( null !== $more ) {
+		$more();
+	}
+	Settings::migrate_default_provider();
+	update_option( 'wsaisa_handoff_inbox_schema', $schema, true );
+	Settings::migrate_default_provider();
+};
+$unsaved( true, $connected );
+$t->check( 'provider' === ( new ProviderManager() )->missing() && str_contains( $notice(), $told ), 'Where an earlier version ran with a key, the owner is told too' );
+$unsaved( true );
+$t->check( ! str_contains( $notice(), $told ), 'Without a key there is nothing to tell' );
+$unsaved( false, $connected );
+$t->check( array( 'provider_revision' => 1 ) === get_option( Settings::OPTION ) && ! str_contains( $notice(), $told ), 'On a new site nothing stopped, so no notice appears, also on later requests' );
+$unsaved( true, static fn() => update_option( 'sitepilot_ai_settings', array( 'provider' => 'openai' ), false ) );
+delete_option( 'sitepilot_ai_settings' );
+$t->check( false === get_option( Settings::OPTION ), 'Settings that still wait under the old name are not blocked' );
 
 // ── The key comes only from the chosen place ────────────────────────────────
 $clean( array_merge( Settings::defaults(), $deepseek ) );
@@ -175,6 +232,16 @@ foreach ( array( 'http://embeddings.example.com/v1', 'http://localhost:11434/v1'
 }
 Settings::update( array( 'embeddings_enabled' => true, 'embedding_base_url' => 'http://localhost:11434/v1' ) );
 $t->check( ! ( new ProviderManager() )->embeddings_enabled(), 'A switch saved by an earlier version is treated as off' );
+$switch = static fn( string $html ): bool => 1 === preg_match( '/name="embeddings_enabled" value="1"[^>]*checked/', $html );
+foreach ( array( 'wsaisa-settings', 'wsaisa-setup' ) as $page ) {
+	$html = $render( array(), $page );
+	$t->check( ! $switch( $html ) && 1 === substr_count( $html, 'Semantic search cannot use this embedding endpoint.' ), $page . ' shows that switch as off and gives the reason once' );
+}
+Settings::update( array( 'embedding_base_url' => '', 'embedding_model' => '' ) );
+$t->check( ! $switch( $render( array(), 'wsaisa-settings' ) ) && str_contains( $render(), 'Semantic search needs an embedding model.' ), 'The same for a saved empty model' );
+Settings::update( array( 'embedding_model' => 'text-embedding-3-small' ) );
+$t->check( $switch( $render( array(), 'wsaisa-settings' ) ) && $switch( $render() ) && ! str_contains( $render(), 'data-sp-search-gap' ), 'A working configuration is still shown as on, without a reason' );
+Settings::update( array( 'embedding_base_url' => 'http://localhost:11434/v1' ) );
 $t->check( str_contains( (string) wp_json_encode( $t->rest( 'POST', 'health/diagnostics' )[1] ), 'Semantic search cannot use this embedding endpoint.' ), 'Health gives the reason' );
 $html = $save( 'https://embeddings.example.com/v1?api-version=1' );
 $t->check( true === Settings::get( 'embeddings_enabled' ) && ! str_contains( $html, 'Semantic search cannot use' ), 'An ordinary https:// address is saved' );
