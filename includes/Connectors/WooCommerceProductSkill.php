@@ -205,6 +205,8 @@ final class WooCommerceProductSkill {
 	private function match_categories( $raw, array $categories ): array {
 		$ids     = array();
 		$unknown = array();
+		// WordPress has no replacement for mb_strtolower() when the mbstring extension is missing.
+		$fold = static fn( string $text ): string => function_exists( 'mb_strtolower' ) ? mb_strtolower( $text ) : strtolower( $text );
 		foreach ( (array) $raw as $category ) {
 			if ( is_array( $category ) ) {
 				$category = $category['id'] ?? ( $category['name'] ?? '' );
@@ -215,7 +217,7 @@ final class WooCommerceProductSkill {
 			}
 			$id = ctype_digit( $text ) && isset( $categories[ (int) $text ] ) ? (int) $text : 0;
 			foreach ( $categories as $known_id => $name ) {
-				if ( 0 === $id && mb_strtolower( $name ) === mb_strtolower( $text ) ) {
+				if ( 0 === $id && $fold( $name ) === $fold( $text ) ) {
 					$id = (int) $known_id;
 				}
 			}

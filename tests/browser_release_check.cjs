@@ -1406,7 +1406,7 @@ async function contentStudioNavigationHealthy( page ) {
 			await page.unroute( routePattern );
 		}
 		check(
-			historyCsv.startsWith( 'created_at,title,destination,state,edit_url' )
+			historyCsv.replace( /^\uFEFF/, '' ).startsWith( 'created_at,title,destination,state,edit_url' )
 			&& historyCsv.includes( contentHistoryFixtureTitle )
 			&& !historyCsv.includes( contentHistoryFixtureUnmarkedTitle )
 			&& !historyCsv.includes( 'connector_id' )
