@@ -218,8 +218,9 @@ try {
 	$seed( array( null, 'malformed', array( 'time' => array(), 'level' => array(), 'event' => array(), 'message' => '<b>Bearer fixture-token</b>', 'context' => array( 'trace_id' => array() ) ) ) );
 	$items = $feed->recent( 100 );
 	$check( 1 === count( $items ) && '[REDACTED]' === $items[0]['message'] && '' === $items[0]['trace_id'] && '' === $items[0]['time'], 'Malformed stored rows are safe and legacy messages are redacted on read' );
-	$seed( array_fill( 0, 110, $entry ) );
-	$check( 100 === count( $feed->recent( 999 ) ) && 1 === count( $feed->recent( 0 ) ) && array() === $feed->recent( 100, 'error' ), 'Legacy feed limit and level filtering remain bounded and compatible' );
+	// Every stored event is reachable: the page and its CSV used to stop at the newest 100 of up to 200 without saying so.
+	$seed( array_fill( 0, Logger::MAX + 10, $entry ) );
+	$check( Logger::MAX === count( $feed->recent( 999 ) ) && 1 === count( $feed->recent( 0 ) ) && array() === $feed->recent( 100, 'error' ), 'Legacy feed limit and level filtering remain bounded and compatible' );
 } finally {
 	if ( $post_id > 0 ) {
 		wp_delete_post( $post_id, true );

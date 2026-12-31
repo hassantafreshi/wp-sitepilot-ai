@@ -23,12 +23,12 @@ final class ActivityFeed {
 	 * @return array<int,array{time:string,level:string,event:string,message:string,trace_id:string,action_id:string,connector_id:string,post_id:int,product_id:int,form_id:int}>
 	 */
 	public function recent( int $limit = 100, string $level = '', string $search = '' ): array {
-		$limit  = max( 1, min( 100, $limit ) );
+		$limit  = max( 1, min( Logger::MAX, $limit ) );
 		$level  = sanitize_key( $level );
 		$search = mb_strtolower( sanitize_text_field( $search ) );
 		$items  = array();
 
-		foreach ( $this->logger->recent( 200 ) as $entry ) {
+		foreach ( $this->logger->recent( Logger::MAX ) as $entry ) {
 			if ( ! is_array( $entry ) ) {
 				continue;
 			}

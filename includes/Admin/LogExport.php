@@ -38,7 +38,7 @@ final class LogExport {
 	 */
 	public function records(): array {
 		$records = array();
-		foreach ( ( new ActivityFeed( new Logger() ) )->recent( 100 ) as $item ) {
+		foreach ( ( new ActivityFeed( new Logger() ) )->recent( Logger::MAX ) as $item ) {
 			$record = array();
 			foreach ( self::COLUMNS as $column ) {
 				$record[ $column ] = (string) ( $item[ $column ] ?? '' );
@@ -52,16 +52,18 @@ final class LogExport {
 	/**
 	 * Writes a complete CSV stream without sending headers or exiting.
 	 *
+	 * The escape character is passed as empty: PHP 8.4 deprecates leaving it out, and an empty one gives standard CSV.
+	 *
 	 * @param resource $stream Writable CSV stream.
 	 */
 	public function write_csv( $stream ): void {
-		fputcsv( $stream, self::COLUMNS );
+		fputcsv( $stream, self::COLUMNS, ',', '"', '' );
 		foreach ( $this->records() as $record ) {
 			$row = array();
 			foreach ( self::COLUMNS as $column ) {
 				$row[] = self::csv_cell( (string) ( $record[ $column ] ?? '' ) );
 			}
-			fputcsv( $stream, $row );
+			fputcsv( $stream, $row, ',', '"', '' );
 		}
 	}
 
@@ -88,6 +90,8 @@ final class LogExport {
 			wp_die( esc_html__( 'Could not open the export stream.', 'whitestudio-ai-site-assistant' ) );
 		}
 
+		// Spreadsheet programs read a CSV without this mark as a legacy code page, which garbles Persian text.
+		fwrite( $stream, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- php://output is the response stream.
 		$this->write_csv( $stream );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output is a response stream, not a file; WP_Filesystem cannot write to it.
 		fclose( $stream );

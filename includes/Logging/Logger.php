@@ -12,7 +12,7 @@ use WSAISA\Security\Redactor;
 final class Logger {
 
 	private const OPTION = 'wsaisa_logs';
-	private const MAX    = 200;
+	public const MAX     = 200;
 
 	/** Seconds a writer waits for a concurrent append before writing anyway. */
 	private const LOCK_WAIT = 3;

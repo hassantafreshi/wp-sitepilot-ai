@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Activity;
 
+use WSAISA\Logging\Logger;
+
 /**
  * Mockup-shaped, truthful read model for the Activity Log.
  *
@@ -22,7 +24,7 @@ final class ActivityTimeline {
 	 * @return array<int,array{day_key:string,label:string,summary:string,rows:array<int,array{time_iso:string,when:string,feature:string,summary:string,state:string,tone:string,action:array{label:string,url:string}|null}>}>
 	 */
 	public function groups( int $limit = 100, ?int $now = null ): array {
-		$limit  = max( 1, min( 100, $limit ) );
+		$limit  = max( 1, min( Logger::MAX, $limit ) );
 		$now    = null === $now ? time() : max( 0, $now );
 		$groups = array();
 

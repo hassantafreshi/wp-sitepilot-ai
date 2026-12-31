@@ -217,7 +217,8 @@
 		side.insertBefore( h( 'div', { class: 'sp-fc-assistant__thread sp-fc-review__thread' }, [
 			h( 'p', { text: t( 'reviewReady' ) } )
 		] ), side.firstChild );
-		side.insertBefore( assistantHead( sprintf( t( 'fieldCount' ), ( plan.fields || [] ).length ) ), side.firstChild );
+		var fieldCount = ( plan.fields || [] ).length;
+		side.insertBefore( assistantHead( 1 === fieldCount ? t( 'fieldCountOne' ) : sprintf( t( 'fieldCount' ), fieldCount ) ), side.firstChild );
 
 		root.appendChild( h( 'div', { class: 'sp-fc-layout' }, [ canvas, side ] ) );
 
@@ -518,6 +519,8 @@
 
 		var generate = byId( 'wsaisa-generate' );
 		var progress = byId( 'wsaisa-generation-progress' );
+		// Ctrl+Enter reaches this while a plan is being built; a second request would be paid for and discarded.
+		if ( generate.disabled ) { return; }
 		generate.disabled = true;
 		if ( progress ) { progress.hidden = false; }
 		setGenStep( 1 );

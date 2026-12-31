@@ -440,6 +440,7 @@ final class CopilotPage {
 			'reviewReady'     => __( 'Your form plan is ready. Review every field and the final status below; nothing is created until you approve.', 'whitestudio-ai-site-assistant' ),
 			/* translators: %d: number of fields in the proposed form. */
 			'fieldCount'      => __( '%d fields ready to review', 'whitestudio-ai-site-assistant' ),
+			'fieldCountOne'   => __( '1 field ready to review', 'whitestudio-ai-site-assistant' ),
 			'createWithAi'    => __( 'Create with AI', 'whitestudio-ai-site-assistant' ),
 			'waiting'         => __( 'Waiting for your approval', 'whitestudio-ai-site-assistant' ),
 			'expired'         => __( 'Expired', 'whitestudio-ai-site-assistant' ),

@@ -27,7 +27,7 @@ final class ConnectionsPage {
 				<?php
 				Ui::page_header(
 					__( 'Health', 'whitestudio-ai-site-assistant' ),
-					__( 'Eight checks that explain any problem before your visitors find it.', 'whitestudio-ai-site-assistant' ),
+					__( 'Checks that explain any problem before your visitors find it.', 'whitestudio-ai-site-assistant' ),
 					array(
 						'chip'   => ConnectionChip::derive(),
 						'action' => array(
@@ -72,7 +72,7 @@ final class ConnectionsPage {
 				'checking'  => __( 'Checking…', 'whitestudio-ai-site-assistant' ),
 				'queued'    => __( 'Queued', 'whitestudio-ai-site-assistant' ),
 				'waiting'   => __( 'Waiting', 'whitestudio-ai-site-assistant' ),
-				'completed' => __( 'Eight checks finished.', 'whitestudio-ai-site-assistant' ),
+				'completed' => __( 'All checks finished.', 'whitestudio-ai-site-assistant' ),
 				'failed'    => __( 'Health checks could not be completed. Please try again.', 'whitestudio-ai-site-assistant' ),
 			)
 		);

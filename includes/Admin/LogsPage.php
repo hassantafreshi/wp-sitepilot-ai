@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WSAISA\Admin;
 
 use WSAISA\Activity\ActivityTimeline;
+use WSAISA\Logging\Logger;
 
 /**
  * Canonical mockup-shaped Activity Log.
@@ -25,7 +26,7 @@ final class LogsPage {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
-		$groups = ( new ActivityTimeline() )->groups( 100 );
+		$groups = ( new ActivityTimeline() )->groups( Logger::MAX );
 		$recent = array_slice( $groups, 0, self::VISIBLE_DAYS );
 		$older  = array_slice( $groups, self::VISIBLE_DAYS );
 

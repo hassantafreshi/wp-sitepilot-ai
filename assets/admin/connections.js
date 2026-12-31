@@ -185,7 +185,7 @@
 			try {
 				reportById( result );
 				setBusy( false );
-				announce( t( 'completed', 'Eight checks finished.' ) );
+				announce( t( 'completed', 'All checks finished.' ) );
 			} catch ( error ) {
 				restore();
 				setBusy( false );
