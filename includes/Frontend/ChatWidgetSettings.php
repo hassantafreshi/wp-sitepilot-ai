@@ -9,6 +9,7 @@ use WSAISA\Admin\AnswerDeskNavigation;
 use WSAISA\Admin\ConnectionChip;
 use WSAISA\Admin\Ui;
 use WSAISA\Core\Settings;
+use WSAISA\Support\Text;
 
 /**
  * Advanced Widget settings: how the visitor chat looks, the pages it appears on, what it says
@@ -538,7 +539,7 @@ final class ChatWidgetSettings {
 				continue;
 			}
 			$type  = get_post_type_object( $entry->post_type );
-			$title = trim( wp_strip_all_tags( get_the_title( $entry ) ) );
+			$title = trim( Text::without_tags( get_the_title( $entry ) ) );
 			$out[] = array(
 				'id'    => $id,
 				/* translators: %d: numeric ID of a page or post that has no title. */

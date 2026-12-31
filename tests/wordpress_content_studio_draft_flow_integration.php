@@ -152,6 +152,19 @@ try {
 	$records = ( new ContentStudioHistoryExport() )->records();
 	$check( 'Tom\'s "50% off" & more \\o/' === ( $records[0]['title'] ?? '' ), 'The export has the title as it was typed, without HTML entities' );
 
+	$less   = $propose( array( 'slug' => '', 'title' => '10 best laptops <$500 in <i>2026</i>', 'excerpt' => 'I <3 it', 'body' => '<p>Width <5 cm and height >3 cm</p>' ) );
+	$result = (array) ( $post( 'content/execute', array( 'action_id' => (string) ( $less['action_id'] ?? '' ) ) )->get_data()['result'] ?? array() );
+	$draft  = get_post( (int) ( $result['post_id'] ?? 0 ) );
+	if ( $draft instanceof WP_Post ) {
+		$post_ids[] = $draft->ID;
+	}
+	$check(
+		$draft instanceof WP_Post && '10 best laptops <$500 in 2026' === $draft->post_title && 'I <3 it' === $draft->post_excerpt
+		&& str_contains( $draft->post_content, 'Width &lt;5 cm and height' ) && $draft->post_title === ( $less['preview']['title'] ?? '' ) && '10-best-laptops-500-in-2026' === ( $less['preview']['slug'] ?? '' ),
+		'A lone "<" cuts neither the title, the excerpt nor the text of a draft'
+	);
+	$check( '10 best laptops <$500' === ContentStudioHistoryExport::csv_cell( '<b>10</b> best laptops <$500' ), 'It does not cut a title in the export either' );
+
 	$long = $propose( array( 'body' => '<p>' . str_repeat( 'word ', 7000 ) . '</p>' ) );
 	$check(
 		empty( $long['ok'] ) && 'validation_failed' === $long['code'] && ! isset( $long['action_id'] ) && str_contains( implode( ' ', $long['errors'] ), number_format_i18n( 30000 ) ),

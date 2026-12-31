@@ -7,13 +7,32 @@ defined( 'ABSPATH' ) || exit;
 
 use WSAISA\Connectors\WooCommerceConnector;
 use WSAISA\Core\Settings;
+use WSAISA\Support\Text;
+
 /**
  * Registers the plugin REST routes under wsaisa/v1.
  */
 final class RestRoutes {
 	public const NAMESPACE = 'wsaisa/v1';
 
+	/**
+	 * Drops half of an emoji from a JSON request to this plugin. WordPress would refuse the whole
+	 * request for it, and a chat page that is still open in a browser would send it again every time.
+	 *
+	 * @param mixed            $result  Passed through.
+	 * @param mixed            $server  Not used.
+	 * @param \WP_REST_Request $request The request before WordPress reads its body.
+	 * @return mixed
+	 */
+	public static function repair_json( $result, $server, $request ) {
+		if ( str_starts_with( $request->get_route(), '/' . self::NAMESPACE . '/' ) && str_contains( (string) $request->get_body(), '\\u' ) ) {
+			$request->set_body( Text::without_lone_surrogates( (string) $request->get_body() ) );
+		}
+		return $result;
+	}
+
 	public function register(): void {
+		add_filter( 'rest_pre_dispatch', array( self::class, 'repair_json' ), 5, 3 );
 		$copilot = new CopilotController();
 		register_rest_route(
 			self::NAMESPACE,

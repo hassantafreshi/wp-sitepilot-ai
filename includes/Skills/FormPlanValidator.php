@@ -5,6 +5,8 @@ namespace WSAISA\Skills;
 
 defined( 'ABSPATH' ) || exit;
 
+use WSAISA\Support\Text;
+
 /**
  * Validates and normalizes an AI-produced form plan.
  *
@@ -207,16 +209,7 @@ final class FormPlanValidator {
 	 */
 	private function clean_text( $value, int $max ): string {
 		$value = html_entity_decode( $this->scalar_text( $value ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		// strip_tags() reads "<18" as an unfinished tag and drops the rest of the text. In HTML a tag
-		// starts with a letter, "/", "!" or "?", so any other "<" is kept as an ordinary character.
-		$value = str_replace( "\x01", '', $value );
-		$value = wp_strip_all_tags( preg_replace( '~<(?![a-z/!?])~i', "\x01", $value ) ?? '' );
-		$value = str_replace( "\x01", '<', $value );
-		if ( 1 === preg_match( '~<[a-z/!?]~i', $value ) ) {
-			// Removing a tag joined the pieces of another one.
-			$value = str_replace( '<', '', $value );
-		}
-		$value = trim( preg_replace( '/\s+/', ' ', $value ) ?? '' );
+		$value = trim( preg_replace( '/\s+/', ' ', Text::without_tags( $value ) ) ?? '' );
 
 		return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $max ) : substr( $value, 0, $max );
 	}

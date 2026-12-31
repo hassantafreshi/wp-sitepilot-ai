@@ -146,6 +146,8 @@
 				'X-WP-Nonce': cfg.nonce,
 			},
 			body: JSON.stringify( {} ),
+		} ).catch( function () {
+			throw new Error( t( 'failed', 'Health checks could not be completed. Please try again.' ) );
 		} ).then( function ( response ) {
 			return response.json().catch( function () {
 				return {};
@@ -189,7 +191,7 @@
 			} catch ( error ) {
 				restore();
 				setBusy( false );
-				announce( error.message || t( 'failed', 'Health checks could not be completed. Please try again.' ) );
+				announce( t( 'failed', 'Health checks could not be completed. Please try again.' ) );
 			}
 		}
 

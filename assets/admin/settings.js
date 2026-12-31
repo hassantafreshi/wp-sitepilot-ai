@@ -182,10 +182,12 @@
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
 			body: JSON.stringify( body || {} ),
+		} ).catch( function () {
+			throw new Error( t( 'networkError', 'Network error. Please try again.' ) );
 		} ).then( function ( r ) {
 			return r.json().then( function ( data ) {
 				if ( ! r.ok ) {
-					var err = new Error( data && data.message ? data.message : 'HTTP ' + r.status );
+					var err = new Error( data && data.message ? data.message : t( 'networkError', 'Network error. Please try again.' ) + ' (HTTP ' + r.status + ')' );
 					err.status = r.status;
 					err.data = data;
 					throw err;
@@ -193,7 +195,7 @@
 				return data;
 			} ).catch( function ( e ) {
 				if ( e.status ) { throw e; }
-				throw new Error( 'Server returned HTTP ' + r.status );
+				throw new Error( t( 'networkError', 'Network error. Please try again.' ) + ' (HTTP ' + r.status + ')' );
 			} );
 		} );
 	}

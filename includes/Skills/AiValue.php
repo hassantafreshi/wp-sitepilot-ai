@@ -10,7 +10,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * A model can return a list or an object where text was asked for. Casting that
  * to string gives the word "Array" and a PHP warning, so every AI value is read
- * through this class and a value of the wrong type counts as missing.
+ * through this class and a value of the wrong type counts as missing. Where a list
+ * makes sense, such as notes or an answer, Support\Text::from_ai() joins its items.
  */
 final class AiValue {
 

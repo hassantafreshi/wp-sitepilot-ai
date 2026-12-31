@@ -6,6 +6,7 @@ namespace WSAISA\Admin;
 defined( 'ABSPATH' ) || exit;
 
 use WSAISA\Content\ContentStudioReadModel;
+use WSAISA\Support\Text;
 
 /**
  * Capability- and nonce-checked CSV export for Content Studio History.
@@ -77,7 +78,7 @@ final class ContentStudioHistoryExport {
 	 * Neutralize spreadsheet formulas and normalize fields before CSV output.
 	 */
 	public static function csv_cell( string $value ): string {
-		$value = wp_strip_all_tags( $value, false );
+		$value = Text::without_tags( $value );
 		$value = str_replace( array( "\r", "\n" ), ' ', $value );
 		if ( 1 === preg_match( '/^\s*[=+\-@]/', $value ) ) {
 			return "'" . $value;

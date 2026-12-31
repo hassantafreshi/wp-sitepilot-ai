@@ -13,7 +13,8 @@ use WSAISA\Content\ContentHooks;
  */
 final class Activator {
 
-	public static function activate(): void {
+	/** @param bool $network_wide Whether a network administrator turns the plugin on for every site. */
+	public static function activate( bool $network_wide = false ): void {
 		if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
 			deactivate_plugins( WSAISA_BASENAME );
 			wp_die(
@@ -42,6 +43,8 @@ final class Activator {
 		// database refuses is reported by AdminMenu::tables_notice() and tried again later.
 		Schema::ensure_all( true );
 
-		ContentHooks::restore_queue();
+		// WordPress calls this once for a whole network; the other sites set themselves up when they are first
+		// opened, but the index jobs put away at deactivation would stay there.
+		Deactivator::on_sites( $network_wide, array( ContentHooks::class, 'restore_queue' ) );
 	}
 }

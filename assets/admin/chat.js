@@ -72,12 +72,46 @@
 		return d.innerHTML.replace( /"/g, '&quot;' ).replace( /'/g, '&#39;' );
 	}
 
+	// The same rule as insideWord() of the visitor chat (assets/frontend/widget.js), so an answer looks
+	// the same in both: an underscore next to a letter or digit belongs to the word ("order_id_7"), and
+	// only "2*3*4" and "2**3**4" are calculations. Bold text may touch letters, as in Chinese.
+	function insideWord( marker, before, after ) {
+		if ( '_' === marker.charAt( 0 ) ) { return /[\p{L}\p{M}\p{N}_]/u.test( before ) || /[\p{L}\p{M}\p{N}_]/u.test( after ); }
+		if ( '*' === marker && '*' === before ) { return true; }
+		var part = '**' === marker ? /\p{N}/u : /[a-z\p{N}]/iu;
+		return part.test( before ) && part.test( after );
+	}
+
 	function inlineMd( s ) {
-		return escHtml( s )
-			.replace( /\*\*(.+?)\*\*/g, '<strong>$1</strong>' )
-			.replace( /\*(.+?)\*/g, '<em>$1</em>' )
-			.replace( /`(.+?)`/g, '<code>$1</code>' )
-			.replace( /\[([^\]]+)\]\((https?:\/\/[^\s)&]+(?:&amp;[^\s)&]+)*)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>' );
+		// The pattern of the visitor chat: code, links, web and e-mail addresses, then bold and italic.
+		var pattern = /`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|(?:https?:\/\/|www\.)(?:[^\s<>*«»“”،؛؟、-〃〈-】！-／：-＠]|\*(?!\*))+|[a-z0-9][\w.%+-]*@[a-z0-9.-]+|\*\*\*(?!\s)[^*\n]*[^*\s]\*\*\*|\*\*(?![\s*])(?:[^*\n]|\*(?!\*))*[^*\s]\*\*|__(?!\s)[^_\n]*[^_\s]__|\*(?![\s*])(?:[^*\n]|\*\*[^*\n]+\*\*)*[^*\s]\*(?!\*)|_(?!\s)[^_\n]*[^_\s]_/gi;
+		var html = '';
+		var done = 0;
+		var match;
+		while ( ( match = pattern.exec( s ) ) ) {
+			var part = match[ 0 ];
+			var end = match.index + part.length;
+			var marker = ( /^(?:\*\*|__|\*|_)/.exec( part ) || [ '' ] )[ 0 ];
+			var link = /^\[([^\]]+)\]\((https?:\/\/[^\s)"'<>]+)\)$/.exec( part );
+			var out = '';
+			if ( marker && insideWord( marker, s.charAt( match.index - 1 ), s.charAt( end ) ) ) {
+				pattern.lastIndex = match.index + marker.length;
+				continue;
+			}
+			if ( marker ) {
+				var tag = marker.length > 1 ? 'strong' : 'em';
+				out = '<' + tag + '>' + inlineMd( part.slice( marker.length, -marker.length ) ) + '</' + tag + '>';
+			} else if ( '`' === part.charAt( 0 ) ) {
+				out = '<code>' + escHtml( part.slice( 1, -1 ) ) + '</code>';
+			} else if ( link ) {
+				out = '<a href="' + escHtml( link[ 2 ] ) + '" target="_blank" rel="noopener noreferrer">' + inlineMd( link[ 1 ] ) + '</a>';
+			} else {
+				continue;
+			}
+			html += escHtml( s.slice( done, match.index ) ) + out;
+			done = end;
+		}
+		return html + escHtml( s.slice( done ) );
 	}
 
 	// Small block-level Markdown renderer: paragraphs, headings and lists,

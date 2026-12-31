@@ -72,6 +72,27 @@ final class UninstallInventoryTest extends TestCase {
 		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_handoffs', $uninstall );
 	}
 
+	/** A database user may have the DELETE right and not the DROP right; visitors' contact details must go all the same. */
+	public function test_every_table_is_emptied_before_it_is_dropped(): void {
+		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
+		preg_match_all( '/DROP TABLE IF EXISTS \{\$wpdb->prefix\}(\w+)/', $uninstall, $dropped, PREG_OFFSET_CAPTURE );
+		$this->assertCount( 4, $dropped[1] );
+		foreach ( $dropped[1] as [ $table, $offset ] ) {
+			$emptied = strpos( $uninstall, '"DELETE FROM {$wpdb->prefix}' . $table . '"' );
+			$this->assertIsInt( $emptied, $table );
+			$this->assertLessThan( $offset, $emptied );
+		}
+	}
+
+	/** Every cron hook the plugin schedules is unscheduled by uninstall.php and named in the readme. */
+	public function test_every_scheduled_hook_is_unscheduled(): void {
+		$hooks = array( \WSAISA\Content\ContentHooks::CRON_ACTION, \WSAISA\Frontend\FormShortcode::FORGET_ACTION );
+		foreach ( $hooks as $hook ) {
+			$this->assertStringContainsString( "wp_unschedule_hook( '" . $hook . "' )", (string) file_get_contents( self::ROOT . '/uninstall.php' ) );
+			$this->assertStringContainsString( $hook, (string) file_get_contents( self::ROOT . '/readme.txt' ) );
+		}
+	}
+
 	/** The readme promises "exactly this" list, so it has to name whatever uninstall.php names. */
 	public function test_readme_lists_every_removed_option(): void {
 		$readme = (string) file_get_contents( self::ROOT . '/readme.txt' );

@@ -35,6 +35,37 @@ final class TextTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression( '/\bwp_check_invalid_utf8\( [^;]*, true \)/', (string) file_get_contents( self::ROOT . '/includes/Security/PlainText.php' ) . file_get_contents( self::ROOT . '/includes/Content/SavedAnswers.php' ) );
 	}
 
+	/** @dataProvider texts_with_less_than_signs */
+	public function test_without_tags_keeps_a_less_than_sign_that_starts_no_tag( string $text, string $expected ): void {
+		$this->assertSame( $expected, Text::without_tags( $text ) );
+	}
+
+	public static function texts_with_less_than_signs(): array {
+		return array(
+			array( '10 best laptops <$500 in 2026', '10 best laptops <$500 in 2026' ),
+			array( 'I <3 <b>WordPress</b>', 'I <3 WordPress' ),
+			array( 'کابل <2m مشکی', 'کابل <2m مشکی' ),
+			array( 'Width <5 and height >3', 'Width <5 and height >3' ),
+			array( 'If a <b then', 'If a < b then' ),
+			array( 'a<b <i>x</i>', 'a< b x' ),
+			array( '<script>alert(1)</script>Name', 'Name' ),
+			array( 'A<!-- <b>note</b> -->B', 'AB' ),
+			array( '<<b>script>x', '< script>x' ),
+			array( 'Photo <img src=x onerror=alert(1)', 'Photo < img src=x onerror=alert(1)' ),
+			array( "a \x01b", 'a b' ),
+			array( 'Tea &amp; &lt;b&gt;', 'Tea &amp; &lt;b&gt;' ),
+		);
+	}
+
+	public function test_half_an_emoji_does_not_break_a_json_document(): void {
+		$json = '{"a":"x\\ud83d","b":"\\ude00y","c":"\\ud83d\\ude00","d":"C:\\\\ud83d","e":"\\u0633"}';
+		$this->assertNull( json_decode( $json ) );
+		$this->assertSame(
+			array( 'a' => 'x', 'b' => 'y', 'c' => '😀', 'd' => 'C:\\ud83d', 'e' => 'س' ),
+			json_decode( Text::without_lone_surrogates( $json ), true )
+		);
+	}
+
 	public function test_words_of_a_question(): void {
 		$this->assertSame( array( 'parking', 'permit', 'much', 'does', 'cost', 'how', '47' ), KnowledgeBase::words( 'How much does a PARKING permit cost? 47 permits' ) );
 		$this->assertSame( array( 'مرجوع', 'کالا', 'روز', '۷' ), KnowledgeBase::words( 'کالا تا ۷ روز مرجوع؟ کالا' ) );

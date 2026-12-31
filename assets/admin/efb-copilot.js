@@ -604,7 +604,7 @@
 		var steps = liveSteps();
 		var selected = selectedLiveField();
 		var selectedId = selected ? String( selected.id_ ) : '';
-		clientLog( traceId, 'chat_submitted', 'Chat request sent from the EFB editor.', { message: text.slice( 0, 200 ), has_form: hasLiveForm(), field_count: fields.length, step_count: steps.length, selected_field: selectedId, field_ids: fields.map( function ( field ) { return field.id; } ) } );
+		clientLog( traceId, 'chat_submitted', 'Chat request sent from the EFB editor.', { message: Array.from( text ).slice( 0, 200 ).join( '' ), has_form: hasLiveForm(), field_count: fields.length, step_count: steps.length, selected_field: selectedId, field_ids: fields.map( function ( field ) { return field.id; } ) } );
 		api( 'efb/chat', { trace_id: traceId, message: text, history: prior, has_form: hasLiveForm(), fields: fields, steps: steps, selected_field: selectedId } )
 			.then( function ( res ) {
 				removeTyping(); busy = false; $( 'wsaisa-efb-send' ).disabled = false;

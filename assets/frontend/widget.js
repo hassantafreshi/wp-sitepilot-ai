@@ -86,6 +86,9 @@
 		return node;
 	}
 
+	/** The first characters of a text. slice() can cut an emoji in half, and WordPress refuses a request that holds half of one. */
+	function cutText(text, max) { return Array.from(String(text)).slice(0, max).join(''); }
+
 	/**
 	 * POST to one of the plugin's public routes.
 	 *
@@ -122,6 +125,10 @@
 		return post(path, form, {}, signal).then(function (reply) {
 			if (!reply.ok) throw new Error((reply.data && reply.data.message) || str('errorGeneric', 'Something went wrong.'));
 			return reply.data;
+		}, function (error) {
+			// The browser's own text ("Failed to fetch") is English and says nothing to a visitor.
+			if (error && error.name === 'AbortError') throw error;
+			throw new Error(str('errorNetwork', 'Connection problem. Please try again.'));
 		});
 	}
 
@@ -150,7 +157,7 @@
 
 	/** A source citation as a real anchor, falling back to its plain label. */
 	function sourceLink(source) {
-		var label = String((source && source.title) || '').slice(0, 120);
+		var label = cutText((source && source.title) || '', 120);
 		var link = safeLink((source && source.url) || '');
 		if (!link) return el('span', { text: label });
 		link.textContent = label;
@@ -209,12 +216,25 @@
 
 	/**
 	 * Inline code, [label](url), bold and italic inside one line of an answer. Web and e-mail addresses
-	 * are matched too, so that the underscores and asterisks inside them are not taken for markers.
+	 * are matched too, so that the underscores and asterisks inside them are not taken for markers. An
+	 * address ends at ** and at punctuation such as « or ，, because Chinese puts no space after it.
+	 * The Ask console (assets/admin/chat.js) has the same pattern and the same insideWord().
 	 */
-	var INLINE_MD = /`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|(?:https?:\/\/|www\.)[^\s<>]+|[a-z0-9][\w.%+-]*@[a-z0-9.-]+|\*\*(?!\s)[^*\n]*[^*\s]\*\*|__(?!\s)[^_\n]*[^_\s]__|\*(?!\s)[^*\n]*[^*\s]\*|_(?!\s)[^_\n]*[^_\s]_/gi;
+	var INLINE_MD = /`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|(?:https?:\/\/|www\.)(?:[^\s<>*«»“”،؛؟、-〃〈-】！-／：-＠]|\*(?!\*))+|[a-z0-9][\w.%+-]*@[a-z0-9.-]+|\*\*\*(?!\s)[^*\n]*[^*\s]\*\*\*|\*\*(?![\s*])(?:[^*\n]|\*(?!\*))*[^*\s]\*\*|__(?!\s)[^_\n]*[^_\s]__|\*(?![\s*])(?:[^*\n]|\*\*[^*\n]+\*\*)*[^*\s]\*(?!\*)|_(?!\s)[^_\n]*[^_\s]_/gi;
 
-	/** Whether a character belongs to a word: not a space, not punctuation, not the end of the line. */
-	function inWord(character) { return !!character && !/[\s!-\/:-@\[-^`{-~]/.test(character); }
+	/**
+	 * Whether a marker pair is part of a word or a calculation, and so stays as it is written.
+	 *
+	 * An underscore next to a letter or digit of any script belongs to the word ("order_id_7"). An
+	 * asterisk may touch letters, because many languages put no space around bold text: only "2*3*4"
+	 * and "2**3**4" are calculations.
+	 */
+	function insideWord(marker, before, after) {
+		if ('_' === marker.charAt(0)) return /[\p{L}\p{M}\p{N}_]/u.test(before) || /[\p{L}\p{M}\p{N}_]/u.test(after);
+		if ('*' === marker && '*' === before) return true;
+		var part = '**' === marker ? /\p{N}/u : /[a-z\p{N}]/iu;
+		return part.test(before) && part.test(after);
+	}
 
 	/**
 	 * Render an answer written in Markdown into the bubble and return the plain text it reads as.
@@ -251,15 +271,12 @@
 				var end = match.index + part.length;
 				var wrap = null;
 				var inner = '';
-				var before = inWord(chunk.charAt(match.index - 1));
-				var after = inWord(chunk.charAt(end));
-				// An underscore inside a word ("order_id_7") belongs to it, and "2*3*4" is a calculation.
-				if ('_' === part.charAt(0) ? before || after : '*' === part.charAt(0) && before && after) {
-					INLINE_MD.lastIndex = match.index + (part.charAt(1) === part.charAt(0) ? 2 : 1);
+				var marker = (/^(?:\*\*|__|\*|_)/.exec(part) || [''])[0];
+				if (marker && insideWord(marker, chunk.charAt(match.index - 1), chunk.charAt(end))) {
+					INLINE_MD.lastIndex = match.index + marker.length;
 					continue;
 				}
-				if ('**' === part.slice(0, 2) || '__' === part.slice(0, 2)) { wrap = el('strong'); inner = part.slice(2, -2); }
-				else if ('*' === part.charAt(0) || '_' === part.charAt(0)) { wrap = el('em'); inner = part.slice(1, -1); }
+				if (marker) { wrap = el(marker.length > 1 ? 'strong' : 'em'); inner = part.slice(marker.length, -marker.length); }
 				else if ('`' === part.charAt(0)) { wrap = el('code', { class: 'spw-code' }); inner = part.slice(1, -1); }
 				else if ('[' === part.charAt(0)) {
 					var cut = part.lastIndexOf('](');
@@ -269,9 +286,11 @@
 				// An address, or a link that is not a web address, stays the text it is.
 				if (!wrap) continue;
 				addWords(parent, chunk.slice(done, match.index));
-				addWords(wrap, inner);
+				// Bold text can hold a link or italic text of its own, and a link label can be bold.
+				if ('`' === part.charAt(0)) addWords(wrap, inner);
+				else addInline(wrap, inner);
 				parent.appendChild(wrap);
-				done = end;
+				INLINE_MD.lastIndex = done = end;
 			}
 			addWords(parent, chunk.slice(done));
 		};
@@ -350,7 +369,7 @@
 			'aria-label': str('clarifyLabel', 'Choose what you mean'),
 		});
 		options.slice(0, 5).forEach(function (label) {
-			var text = String(label == null ? '' : label).trim().slice(0, 120);
+			var text = cutText(String(label == null ? '' : label).trim(), 120);
 			if (!text) return;
 			var option = el('button', {
 				type: 'button',
@@ -458,7 +477,7 @@
 
 	/** Keep one turn, so the next page shows it again and a follow-up question can bring it along. */
 	function remember(role, content, sources) {
-		turns.push({ role: role, content: String(content).slice(0, TURN_CHARS), sources: sources || [] });
+		turns.push({ role: role, content: cutText(content, TURN_CHARS), sources: sources || [] });
 		turns = turns.slice(-MAX_TURNS);
 		storage(CHAT_KEY, savedChat());
 	}
@@ -597,7 +616,7 @@
 		// The question itself is already the last turn when it is sent again.
 		var before = isRetry && turns.length && turns[turns.length - 1].role === 'user' ? turns.slice(0, -1) : turns;
 		var history = standalone ? [] : before.slice(-HISTORY_TURNS).map(function (turn) {
-			return { role: turn.role, content: turn.content.slice(0, HISTORY_CHARS) };
+			return { role: turn.role, content: cutText(turn.content, HISTORY_CHARS) };
 		});
 
 		if (!isRetry) {

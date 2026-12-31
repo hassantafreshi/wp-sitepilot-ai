@@ -119,6 +119,73 @@ try {
 		update_option( 'woocommerce_currency', 'USD' );
 		update_option( 'woocommerce_price_num_decimals', 2 );
 
+		$zero = $propose( array( 'regular_price' => 0, 'price' => 29.99 ) );
+		$check( '29.99' === $zero['plan']['regular_price'] && '29.99' === $approve( $zero )->get_regular_price(), 'The review and the draft have the same regular price when the AI writes 0 beside a price' );
+		foreach ( array( false, null, 'none', 'N/A', '-' ) as $no_sale ) {
+			$saved = $approve( $propose( array( 'regular_price' => '29.99', 'sale_price' => $no_sale ) ) );
+			$check( $saved && '29.99' === $saved->get_price() && '' === $saved->get_sale_price(), 'A sale price of ' . wp_json_encode( $no_sale ) . ' means no sale' );
+		}
+
+		$currencies = array(
+			'USD' => array( array( '$89', 'US$89', '89 USD', '$89 USD' ), array( '89 EUR', '€89', '£89', 'CA$89', 'A$89', '89 CAD', '89 تومان', '89 ریال', '89 kr', '89 CFP', 'Rs. 89' ) ),
+			'CAD' => array( array( '$89', 'CA$89', 'C$89', '89 CAD' ), array( 'US$89', 'A$89', '89 USD' ) ),
+			'IRR' => array( array( '۸۹ ریال', '89 ﷼', '89 IRR' ), array( '۸۹ تومان', '89 IRT', '$89' ) ),
+			'IRT' => array( array( '۸۹ تومان', '89 IRT' ), array( '۸۹ ریال', '89 IRR' ) ),
+			'DKK' => array( array( '89 kr.', '89 kr', 'kr. 89' ), array( '89 SEK' ) ),
+			'SEK' => array( array( '89 kr', '89 kr.' ), array( '89 DKK' ) ),
+			'JPY' => array( array( '¥89', '￥89' ), array( '€89' ) ),
+			'JMD' => array( array( 'J$89', 'JM$89', '$89', '89 JMD' ), array( 'US$89', 'EC$89' ) ),
+			'XCD' => array( array( 'EC$89', '$89' ), array( 'J$89', 'US$89' ) ),
+			'GYD' => array( array( 'G$89', 'GY$89' ), array( 'US$89' ) ),
+			'BSD' => array( array( 'B$89' ), array( 'Bds$89' ) ),
+			'BBD' => array( array( 'Bds$89', 'BBD 89' ), array( 'B$89' ) ),
+			'TWD' => array( array( '$89', 'NT$89' ), array( 'US$89', 'HK$89' ) ),
+			'NAD' => array( array( '$89', 'N$89' ), array( 'US$89', 'R89 ZAR' ) ),
+			'EGP' => array( array( 'E£89', 'EG£89', 'LE 89', '£89', '89 EGP', '٨٩ جنيه' ), array( '$89', '€89' ) ),
+			'BDT' => array( array( '৳89', '৳ 89', '89 ৳' ), array( '₹89' ) ),
+			'CHF' => array( array( 'Fr. 89', '89 Fr.', 'SFr. 89', 'CHF 89' ), array( '89 €' ) ),
+			'CNY' => array( array( '¥89', 'RMB 89', '89 RMB' ), array( 'HK$89' ) ),
+			'SAR' => array( array( '89 ر.س', '89 ﷼', '89 ريال' ), array( '89 د.إ' ) ),
+			'XPF' => array( array( '89 CFP', '89 F CFP', '89 FCFP', '89 CFPF', '89 XPF' ), array( '89 FCFA', '€89' ) ),
+			'XOF' => array( array( '89 FCFA', '89 F CFA', '89 CFA' ), array( '89 CFP' ) ),
+			'INR' => array( array( 'Rs. 89', 'Rs 89', '₹89' ), array( 'R89 ZAR', '89 PKR' ) ),
+			'ILS' => array( array( '89 NIS', '₪89' ), array( '$89' ) ),
+			'TRY' => array( array( '89 TL', '₺89' ), array( '€89' ) ),
+			'VND' => array( array( '89đ', '89 VNĐ', '89 ₫' ), array( '$89' ) ),
+			// Added by a plugin, with the two filters WooCommerce documents for it.
+			'ABC' => array( array( '89 ABC', '₳89', 'ABC 89' ), array( '$89', '89 EUR' ) ),
+			'IRHT' => array( array( '۸۹ هزار تومان', '89 IRHT' ), array( '۸۹ تومان', '89 IRT' ) ),
+			'NOS' => array( array( '89 NOS' ), array( '$89' ) ),
+		);
+		add_filter( 'woocommerce_currencies', static fn( array $names ): array => $names + array( 'ABC' => 'My coin', 'IRHT' => 'Hezar Toman', 'NOS' => 'No symbol' ) );
+		add_filter( 'woocommerce_currency_symbol', static fn( string $symbol, string $code ): string => array( 'ABC' => '₳', 'IRHT' => 'هزار&nbsp;تومان' )[ $code ] ?? $symbol, 10, 2 );
+		foreach ( $currencies as $currency => [ $own, $foreign ] ) {
+			update_option( 'woocommerce_currency', $currency );
+			$wrong = array();
+			foreach ( $own as $text ) {
+				$plan = $propose( array( 'regular_price' => $text ) );
+				if ( '89' !== ( $plan['plan']['regular_price'] ?? '' ) || array() !== $plan['warnings'] ) {
+					$wrong[] = $text;
+				}
+			}
+			$check( array() === $wrong, "A store in {$currency} reads its own currency: " . implode( ', ', $wrong ) );
+			foreach ( $foreign as $text ) {
+				$plan = $propose( array( 'regular_price' => $text, 'price' => 89 ) );
+				if ( array( '', '' ) !== array( $plan['plan']['regular_price'] ?? null, $plan['plan']['price'] ?? null ) || ! str_contains( $plan['warnings'][0] ?? '', $text ) || ! str_contains( $plan['warnings'][0], $currency ) ) {
+					$wrong[] = $text;
+				}
+			}
+			$check( array() === $wrong, "A store in {$currency} warns about another currency and saves no price: " . implode( ', ', $wrong ) );
+		}
+		$foreign = $approve( $plan );
+		$check( $foreign && '' === $foreign->get_regular_price() && '' === $foreign->get_price(), 'The draft without a readable price has none' );
+		update_option( 'woocommerce_currency', 'USD' );
+
+		$cable = $propose( array( 'name' => 'Cable <2m <i>black</i>', 'regular_price' => 5, 'description' => '<p>Width <5 cm and height >3 cm</p>', 'categories' => array( 'Cables <2m' ) ) );
+		$check( 'Cable <2m black' === $cable['plan']['name'] && str_contains( implode( ' ', $cable['warnings'] ), 'Cables <2m' ), 'A lone "<" does not cut the product name' );
+		$saved = $approve( $cable );
+		$check( $saved && 'Cable <2m black' === $saved->get_name() && str_contains( $saved->get_description(), 'Width &lt;5 cm and height' ), 'The name and the description are saved whole' );
+
 		$stocked = $approve( $propose( array( 'regular_price' => 5, 'manage_stock' => true, 'stock_quantity' => '10' ) ) );
 		$check( $stocked && 10 === $stocked->get_stock_quantity(), 'A stock quantity written as text is saved' );
 		$free = $propose( array( 'regular_price' => 10, 'sale_price' => 12 ) );
