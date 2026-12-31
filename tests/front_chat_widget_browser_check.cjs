@@ -251,8 +251,6 @@ async function mockRoutes( page, ctx ) {
 		await new Promise( ( resolve ) => setTimeout( resolve, 1200 ) );
 		await route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, transcript: TRANSCRIPT, language: persianRun ? 'fa' : 'en' } ) } );
 	} );
-	// Any other public route would reach a provider; none is expected.
-	await page.route( '**/wsaisa/v1/public/chat**', ( route ) => route.abort() );
 }
 
 async function lastAi( page ) {

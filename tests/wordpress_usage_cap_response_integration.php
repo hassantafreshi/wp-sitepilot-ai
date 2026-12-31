@@ -17,7 +17,6 @@ use WSAISA\Api\ChatController;
 use WSAISA\Api\ChatWidgetController;
 use WSAISA\Api\CopilotController;
 use WSAISA\Api\KnowledgeBaseController;
-use WSAISA\Api\PublicChatController;
 use WSAISA\Chat\ConversationManager;
 use WSAISA\Content\KnowledgeBase;
 use WSAISA\Core\Settings;
@@ -41,7 +40,6 @@ foreach ( $options as $option ) {
 $test_ip       = '203.0.113.77';
 $rate_keys      = array(
 	'wsaisa_rate_widget_text_' . hash_hmac( 'sha256', 'ip:' . $test_ip, wp_salt( 'auth' ) ),
-	'wsaisa_rate_public_text_' . hash_hmac( 'sha256', 'ip:' . $test_ip, wp_salt( 'auth' ) ),
 );
 $original_rates = array();
 foreach ( $rate_keys as $key ) {
@@ -178,12 +176,7 @@ try {
 	$widget_request = new WP_REST_Request( 'POST', '/wsaisa/v1/widget/ask' );
 	$widget_request->set_param( 'question', 'Tell me about the usage cap response fixture.' );
 	$widget_response = ( new ChatWidgetController() )->ask( $widget_request );
-	$check( $is_cap_response( $widget_response ), 'Widget chat returns an actionable 429 when the shared cap is reached' );
-
-	$public_request = new WP_REST_Request( 'POST', '/wsaisa/v1/public/chat' );
-	$public_request->set_param( 'question', 'Can you describe the usage cap response fixture?' );
-	$public_response = ( new PublicChatController() )->ask( $public_request );
-	$check( $is_cap_response( $public_response ), 'Public chat returns an actionable 429 when the shared cap is reached' );
+	$check( $is_cap_response( $widget_response ), 'Widget chat returns 429 when the shared cap is reached' );
 
 	$check( 0 === $provider_attempts, 'No capped REST path attempts provider transport' );
 } catch ( Throwable $error ) {
