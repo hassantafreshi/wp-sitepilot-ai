@@ -103,6 +103,13 @@ final class UninstallInventoryTest extends TestCase {
 		}
 	}
 
+	/** Post meta survives the options sweep, so the note about hidden posts needs a line of its own. */
+	public function test_the_note_about_hidden_posts_is_removed(): void {
+		$key = \WSAISA\Content\PageProbe::HIDDEN_META;
+		$this->assertStringContainsString( "delete_post_meta_by_key( '" . $key . "' )", (string) file_get_contents( self::ROOT . '/uninstall.php' ) );
+		$this->assertStringContainsString( $key, (string) file_get_contents( self::ROOT . '/readme.txt' ) );
+	}
+
 	/** wp_clear_scheduled_hook() without arguments leaves every index job in place, because each one carries its post ID. */
 	public function test_index_jobs_are_unscheduled_with_any_arguments(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );

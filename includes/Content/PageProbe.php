@@ -16,14 +16,25 @@ use WSAISA\Security\PlainText;
  * "Hidden" removes the entry of a post, so it needs evidence from this site: its own answer sends
  * the visitor elsewhere, refuses the page, or is a page with other words on it. Every other answer,
  * such as a page without a single word, decides nothing: the entry stays and nothing is sent. So
- * neither a broken theme nor a cache can empty the index, and no text gets out unseen. Only where
- * this site cannot open even its front page, the text is sent without this check.
+ * neither a broken theme nor a cache can empty the index, and no text gets out unseen. The same goes
+ * for a site that shows one page to everybody, such as "Coming soon". Only where this site cannot open
+ * even its front page, the text is sent without this check, unless an earlier check found it, or a part of it, hidden.
  */
 final class PageProbe {
 
 	/** Reasons for an answer other than a text. */
-	public const OTHER_SITE = 'other_site';
-	public const NO_WORDS   = 'no_words';
+	public const OTHER_SITE   = 'other_site';
+	public const NO_WORDS     = 'no_words';
+	public const SITE_COVERED = 'site_covered';
+
+	/**
+	 * Post meta of a post that visitors cannot read, as long as it is so: ON_PAGE when its opened page showed that,
+	 * otherwise NOT_PUBLIC. IN_PART when they get the post, but not all of its text.
+	 */
+	public const HIDDEN_META = '_wsaisa_hidden';
+	public const IN_PART     = 'part';
+	private const ON_PAGE    = 'page';
+	public const NOT_PUBLIC  = 'post';
 
 	/** The key is sent both ways: no page cache knows the address, and a proxy may remove one of them. */
 	private const QUERY_VAR = 'wsaisa_page_check';
@@ -54,6 +65,9 @@ final class PageProbe {
 
 	/** The same within one request. */
 	private static bool $unreachable = false;
+
+	/** @var array<string, array{string, bool}> The words on the pages that is_covered() opened, and whether that was an error page, by address. */
+	private static array $words_at = array();
 
 	/** In the opened page: mark it as an answer of this site, so that a firewall or a cache is not taken for the page. */
 	public function register(): void {
@@ -98,7 +112,7 @@ final class PageProbe {
 	/**
 	 * The text of this post without the parts a visitor does not get.
 	 *
-	 * @param string $reason Set to OTHER_SITE with false, or to NO_WORDS with null, when that is why.
+	 * @param string $reason Set to OTHER_SITE with false, or to NO_WORDS or SITE_COVERED with null, when that is why.
 	 * @return string|false|null False when a visitor does not get the post at all; null when that cannot be told now.
 	 */
 	public static function visible_text( \WP_Post $post, string &$reason = '' ): string|false|null {
@@ -116,7 +130,8 @@ final class PageProbe {
 			return false;
 		}
 		$known = self::is_unreachable();
-		$html  = $known ? null : self::open( $post->ID, $url, $lines );
+		$body  = '';
+		$html  = $known ? null : self::open( $post->ID, $url, $lines, $body );
 		if ( null === $html ) {
 			$since = get_option( self::FAILING_SINCE );
 			if ( false !== $since && 0 === (int) $since ) {
@@ -131,29 +146,119 @@ final class PageProbe {
 			}
 			return null; // It does, so something is wrong with this page only.
 		}
-		if ( ! is_string( $html ) ) {
-			return $html ? null : false;
+		if ( is_string( $html ) ) {
+			$text = self::on_page( $lines, $html, $reason );
+			if ( self::NO_WORDS === $reason && self::sends_away( $html, $url ) ) {
+				$reason = '';
+				$text   = false;
+			}
+		} else {
+			$text = $html ? null : false;
 		}
-		$text = self::on_page( $lines, $html, $reason );
-		if ( self::NO_WORDS === $reason && self::sends_away( $html, $url ) ) {
-			$reason = '';
-			return false;
+		// A page for everybody may share an address or a name with this post, or this post has no words of its own.
+		if ( ( false === $text || ( is_string( $text ) && 2 * strlen( $text ) <= strlen( implode( ' ', $lines ) ) ) ) && self::is_covered( $body, $url, $lines ) ) {
+			$reason = self::SITE_COVERED;
+			return null;
+		}
+		if ( false === $text ) {
+			self::remember( $post->ID, self::ON_PAGE );
+		} elseif ( null !== $text ) {
+			// Less than that may be a matter of the theme.
+			self::remember( $post->ID, strlen( self::words( implode( ' ', $lines ) ) ) - strlen( self::words( $text ) ) > 30 ? self::IN_PART : '' );
 		}
 
 		return $text;
 	}
 
-	/** @param string[] $lines */
-	private static function without_page_check( \WP_Post $post, array $lines ): string|false {
+	/** Remember that visitors cannot read this post. What its page showed counts more than what a plugin says about it. */
+	public static function remember_hidden( int $post_id ): void {
+		self::remember( $post_id, in_array( self::remembered( $post_id ), array( self::ON_PAGE, self::IN_PART ), true ) ? self::ON_PAGE : self::NOT_PUBLIC );
+	}
+
+	/** Visitors can read this post again, all of it or a part. */
+	public static function forget_hidden( int $post_id ): void {
+		if ( self::IN_PART !== self::remembered( $post_id ) ) {
+			self::remember( $post_id, '' );
+		}
+	}
+
+	/** Whether this post was found hidden, all of it, and not found readable since. */
+	public static function is_hidden( int $post_id ): bool {
+		return in_array( self::remembered( $post_id ), array( self::ON_PAGE, self::NOT_PUBLIC ), true );
+	}
+
+	/** Whether this site could open its pages the last time. */
+	public static function opens_pages(): bool {
+		return '0' === (string) get_option( self::FAILING_SINCE );
+	}
+
+	private static function remembered( int $post_id ): string {
+		$known = get_post_meta( $post_id, self::HIDDEN_META, true );
+
+		return is_string( $known ) ? $known : '';
+	}
+
+	private static function remember( int $post_id, string $what ): void {
+		if ( self::remembered( $post_id ) === $what ) {
+			return;
+		}
+		if ( '' === $what ) {
+			delete_post_meta( $post_id, self::HIDDEN_META );
+		} else {
+			update_post_meta( $post_id, self::HIDDEN_META, $what );
+		}
+	}
+
+	/**
+	 * @param string[] $lines
+	 * @return string|false|null Null for a post whose page did not show all of it: only that page can tell that this is over.
+	 */
+	private static function without_page_check( \WP_Post $post, array $lines ): string|false|null {
+		if ( in_array( self::remembered( $post->ID ), array( self::ON_PAGE, self::IN_PART ), true ) ) {
+			return null;
+		}
+
 		return self::has_builder_conditions( $post ) ? false : implode( ' ', $lines );
 	}
 
 	/**
+	 * Whether every visitor gets this same page at every address, as while the site is being built.
+	 *
+	 * @param string   $html  The page that came instead of the one at $url.
+	 * @param string[] $lines The text of the post. Without a word of its own, its page may look like a "Not found" of the same theme.
+	 */
+	private static function is_covered( string $html, string $url, array $lines ): bool {
+		$words = self::words_without_numbers( $html );
+		if ( '' === $words ) {
+			return false;
+		}
+		$other = home_url( '/' );
+		if ( self::is_same_address( $url, $other ) ) {
+			$other = add_query_arg( 'p', '2147483647', $other ); // No post has this number, so without such a page it is a "Not found".
+		}
+		if ( ! isset( self::$words_at[ $other ] ) ) {
+			$body = '';
+			$html = self::open( 0, $other, array(), $body );
+
+			self::$words_at[ $other ] = array( self::words_without_numbers( $body ), false === $html );
+		}
+		list( $same, $refused ) = self::$words_at[ $other ];
+
+		return $same === $words && ( ! $refused || '' !== self::words( implode( ' ', $lines ) ) );
+	}
+
+	/** The words on a page. Numbers may count down to the opening. */
+	private static function words_without_numbers( string $html ): string {
+		return implode( ' ', (array) preg_grep( '/\p{N}/u', explode( ' ', self::words( implode( ' ', HtmlText::lines( $html ) ) ) ), PREG_GREP_INVERT ) );
+	}
+
+	/**
 	 * @param string[] $lines The text of the post.
+	 * @param string   $shown Set to the page that came, unless it was a redirect or, for a post, an error page.
 	 * @return string|bool|null The HTML a visitor gets; false for a refusal or a redirect to another page; true when this
 	 *                          site answered without deciding that; null when no answer of this site came.
 	 */
-	private static function open( int $post_id, string $url, array $lines = array() ): string|bool|null {
+	private static function open( int $post_id, string $url, array $lines = array(), string &$shown = '' ): string|bool|null {
 		$mark = $post_id . '.' . time() . '.' . wp_rand(); // Never the same address twice, so that no page cache answers.
 		$key  = $mark . '.' . self::signature( $mark );
 		$url  = add_query_arg( self::QUERY_VAR, $key, $url );
@@ -187,6 +292,7 @@ final class PageProbe {
 				}
 			}
 			if ( $marked && 500 === $code && ! $broken ) {
+				$shown  = $body;
 				$reason = '';
 				return false !== self::on_page( $lines, $body, $reason ); // The code of wp_die(), with which plugins refuse a page.
 			}
@@ -194,7 +300,15 @@ final class PageProbe {
 				return $own;
 			}
 
-			return $code >= 300 ? false : $body;
+			if ( $code >= 300 ) {
+				if ( 0 === $post_id && $code >= 400 ) {
+					$shown = $body; // A cover may leave the address that does not exist its code.
+				}
+				return false;
+			}
+			$shown = $body;
+
+			return $body;
 		}
 
 		return $own;

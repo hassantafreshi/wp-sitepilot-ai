@@ -2243,7 +2243,8 @@ async function chatConsoleHealthy( page ) {
 		calls.push( { method: request.method(), endpoint, body, nonce: !! request.headers()[ 'x-wp-nonce' ] } );
 		const reply = ( status, payload ) => route.fulfill( { status, contentType: 'application/json', body: JSON.stringify( payload ) } );
 		if ( 'chat/list' === endpoint ) {
-			return reply( 200, { ok: true, conversations } );
+			const offset = Number( url.searchParams.get( 'offset' ) || 0 );
+			return reply( 200, { ok: true, conversations: conversations.slice( offset, offset + 50 ), has_more: conversations.length > offset + 50 } );
 		}
 		if ( 'chat/get' === endpoint ) {
 			const id = Number( url.searchParams.get( 'id' ) );
@@ -2573,6 +2574,29 @@ async function chatConsoleHealthy( page ) {
 		if ( ! skipScreenshots ) {
 			await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-chat-mobile.png' ), fullPage: true } );
 		}
+
+		await page.setViewportSize( { width: 1440, height: 960 } );
+		conversations = Array.from( { length: 101 }, ( unused, index ) => ( { id: 9301 - index, user_id: 1, title: 'QA ' + ( 101 - index ), message_count: 2, created_at: mysqlUtc( yesterday ), updated_at: mysqlUtc( yesterday ) } ) );
+		await page.goto( chatUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );
+		const olderButton = page.locator( '[data-sp-chat-older]' );
+		const shows = ( count ) => page.waitForFunction( ( wanted ) => wanted === document.querySelectorAll( '#sp-chat-list .sp-chat__thread' ).length, count, { timeout: 10000 } );
+		const remove = async ( id ) => {
+			await page.locator( '#sp-chat-list .sp-chat__thread[data-id="' + id + '"] .sp-chat__thread-delete' ).click();
+			await page.locator( '[data-sp-confirm-dialog] .sp-btn--danger-solid' ).click();
+		};
+		await shows( 50 );
+		await olderButton.focus();
+		await page.keyboard.press( 'Enter' );
+		await shows( 100 );
+		const focusedThread = await page.evaluate( () => Number( document.activeElement.closest( '.sp-chat__thread' )?.getAttribute( 'data-id' ) ) );
+		await remove( 9230 );
+		await shows( 99 ); // What was opened stays open.
+		await olderButton.click();
+		await shows( 100 );
+		const noMore = 0 === await olderButton.count();
+		await remove( 9201 ); // The oldest one.
+		await shows( 99 );
+		check( 9251 === focusedThread && noMore && 99 === conversations.length && ! conversations.some( ( conversation ) => [ 9201, 9230 ].includes( conversation.id ) ), 'Older conversations open in steps down to the last one, and any of them can be deleted' );
 	} finally {
 		page.off( 'request', collectPluginRequest );
 		await page.unroute( chatRoutePattern, chatRoute );

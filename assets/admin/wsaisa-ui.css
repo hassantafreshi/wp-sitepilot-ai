@@ -1369,6 +1369,7 @@ html[dir="rtl"] .sp-app .sp-chat__aside-title { letter-spacing: 0; }
 .sp-chat__thread-time { display: block; margin-top: 1px; color: var(--sp-muted); font-size: 11px; line-height: 1.4; }
 .sp-chat__thread-delete { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; inline-size: 26px; block-size: 26px; margin-inline-end: 6px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: #7c7f9e; cursor: pointer; }
 .sp-chat__thread-delete:hover { background: #fdecef; color: #a2233a; }
+.sp-app .sp-chat__older { margin: 4px 14px 0; }
 .sp-app .sp-chat__aside-foot { margin: 0; padding: 12px 14px; color: #6b6e8f; font-size: 11px; line-height: 1.5; }
 
 .sp-chat__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

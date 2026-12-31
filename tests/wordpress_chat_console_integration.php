@@ -209,6 +209,31 @@ try {
 			'Stored answers keep their status, so a reopened conversation still marks unanswered questions'
 		);
 	}
+	// Every conversation can be reached, also those after the first 50 and those of the same second.
+	$last = 0;
+	for ( $i = 0; $i < 120; $i++ ) {
+		$last      = $manager->create( 'QA ' . $i );
+		$created[] = $last;
+	}
+	$page  = static function ( int $offset ): array {
+		$request = new WP_REST_Request( 'GET', '/wsaisa/v1/chat/list' );
+		$request->set_query_params( $offset > 0 ? array( 'offset' => (string) $offset ) : array() );
+		return (array) rest_do_request( $request )->get_data();
+	};
+	$found = array();
+	$sizes = array();
+	do {
+		$answer  = $page( count( $found ) );
+		$sizes[] = count( $answer['conversations'] );
+		$found   = array_merge( $found, array_map( 'intval', array_column( $answer['conversations'], 'id' ) ) );
+	} while ( $answer['has_more'] && count( $sizes ) < 100 );
+	$check(
+		$last === $found[0] && count( $found ) === count( array_unique( $found ) ) && array() === array_diff( $created, $found ) && 50 === $sizes[0] && 50 === $sizes[1] && ! $page( count( $found ) )['has_more'] && array() === $page( count( $found ) )['conversations'],
+		'The list goes on with older conversations until the last one'
+	);
+	$request = new WP_REST_Request( 'GET', '/wsaisa/v1/chat/list' );
+	$request->set_query_params( array( 'offset' => '-1' ) );
+	$check( 400 === rest_do_request( $request )->get_status() && '' !== (string) ( $i18n['older'] ?? '' ), 'A negative offset is refused, and the button for older ones has a text' );
 } catch ( Throwable $error ) {
 	$check( false, 'Chat console contracts complete without a fatal error: ' . $error->getMessage() );
 } finally {

@@ -123,7 +123,13 @@ final class Plugin {
 		// Does nothing once every table is verified at its current version. Until then it
 		// creates or upgrades them without requiring a deactivate/reactivate cycle.
 		Schema::ensure_all();
-		( new FormShortcode() )->register();
+		$form = new FormShortcode();
+		$form->register();
+		if ( RebrandMigrator::ran_here() ) {
+			// The names under which the content of this site shows the forms and the chat of the former plugin.
+			add_shortcode( 'sitepilot_form', array( $form, 'render' ) );
+			add_shortcode( 'sitepilot_chat', array( ChatWidget::class, 'render_standalone' ) );
+		}
 	}
 
 	public function enqueue_widget_assets(): void {

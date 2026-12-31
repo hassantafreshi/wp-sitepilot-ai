@@ -46,7 +46,7 @@
 |---|---|---|---|
 | `/chat/ask` | POST | `can_manage` | پرسش در یک گفت‌وگو (`question` تا 2000 نویسه، `conversation_id`). پاسخ `answer`، `sources`، `status` (`answered`، `clarify`، `not_found`)، `clarify_options`، `handoff_offer` و `conversation_id`. پیام‌ها و `status` در گفت‌وگو ذخیره می‌شوند. |
 | `/chat/create` | POST | `can_manage` | ساخت گفت‌وگوی خالی |
-| `/chat/list` | GET | `can_manage` | 50 گفت‌وگوی تازهٔ همان کاربر |
+| `/chat/list` | GET | `can_manage` | 50 گفت‌وگوی تازهٔ همان کاربر پس از `offset` گفت‌وگوی نخست؛ `has_more` یعنی قدیمی‌تر هم هست |
 | `/chat/get` | GET | `can_manage` | یک گفت‌وگو با پیام‌های decode‌شده (`id`) |
 | `/chat/delete` | POST | `can_manage` | حذف گفت‌وگوی همان کاربر (`id`) |
 | `/chat/voice/transcribe` | POST | `can_manage` | تبدیل گفتار کنسول. متن فقط در composer قرار می‌گیرد. |

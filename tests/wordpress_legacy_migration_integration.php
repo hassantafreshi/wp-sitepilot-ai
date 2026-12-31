@@ -14,6 +14,8 @@ $wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
 use WSAISA\Content\KnowledgeBase;
+use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Core\Plugin;
 use WSAISA\Core\RebrandMigrator;
 use WSAISA\Core\Schema;
 use WSAISA\Core\Settings;
@@ -40,6 +42,13 @@ $old_table       = $test_prefix . 'sitepilot_kb';
 $new_table       = $test_prefix . KnowledgeBase::TABLE_SUFFIX;
 $checks          = array();
 $refuse          = false;
+$form            = 0;
+$visit           = static function () use ( &$form ): string { // The content of a page from the time of the former plugin.
+	remove_shortcode( 'sitepilot_form' );
+	remove_shortcode( 'sitepilot_chat' );
+	Plugin::instance()->on_init();
+	return do_shortcode( 'Write to us [sitepilot_form id="' . $form . '"] or chat [sitepilot_chat].' );
+};
 
 $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
 	$checks[] = array(
@@ -76,6 +85,7 @@ try {
 		&& false === get_option( 'wsaisa_license' ) && false === get_option( 'wsaisa_theme_settings' ) && false !== get_option( 'wsaisa_rebrand_migrated' ),
 		'options of another product are left alone where the former plugin never ran'
 	);
+	$check( ! RebrandMigrator::ran_here() && str_contains( $visit(), '[sitepilot_form id="0"] or chat [sitepilot_chat]' ), 'there its shortcodes mean nothing' );
 
 	// 2. The former plugin ran here, next to that product, and the database refuses the rename.
 	$reset();
@@ -94,7 +104,12 @@ try {
 			'summary' => 'Legacy summary',
 		)
 	);
-	$refuse = true;
+	register_post_type( 'sitepilot_form' );
+	$form = (int) wp_insert_post( array( 'post_title' => 'Old form', 'post_status' => 'publish', 'post_type' => 'sitepilot_form' ) ); // phpcs:ignore
+	add_post_meta( $form, '_sitepilot_form_plan', array( 'title' => 'Old form', 'fields' => array( array( 'key' => 'name', 'type' => 'text', 'label' => 'Your old name', 'required' => true ) ) ) ); // phpcs:ignore
+	unregister_post_type( 'sitepilot_form' );
+	$in_cache = 'sitepilot_form' === get_post( $form )->post_type && '' === get_post_meta( $form, NativeFormConnector::META_KEY, true );
+	$refuse   = true;
 	delete_option( 'wsaisa_rebrand_migrated' );
 	add_option( 'sitepilot_ai_settings', array( 'model' => 'legacy-model' ) );
 	RebrandMigrator::run();
@@ -102,6 +117,9 @@ try {
 	$check( $new_table !== (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $new_table ) ), 'no empty table is created over an unmigrated one' ); // phpcs:ignore WordPress.DB -- schema probe.
 	$check( in_array( $new_table, Schema::missing_tables(), true ), 'the table that waits for its rename is reported as missing' );
 	$check( 'legacy-model' === ( get_option( Settings::OPTION )['model'] ?? '' ) && false === get_option( 'wsaisa_rebrand_migrated' ), 'the settings already work and the migration stays open' );
+	$check( $in_cache && NativeFormConnector::POST_TYPE === get_post( $form )->post_type && is_array( get_post_meta( $form, NativeFormConnector::META_KEY, true ) ), 'a form that was in the object cache is read again under its new type' );
+	$page = $visit();
+	$check( str_contains( $page, 'Your old name' ) && ! str_contains( $page, '[sitepilot' ), 'a page with the old shortcodes shows the form, also while the migration is open' );
 
 	// 3. The database accepts the rename on a later request, without reactivation.
 	$refuse = false;
@@ -115,6 +133,8 @@ try {
 		array( 'question' => 1 ) === get_option( 'wsaisa_kb_gaps' ) && false === get_option( 'sitepilot_ai_settings' ) && false === get_option( 'sitepilot_kb_gaps' ) && false !== get_option( 'wsaisa_rebrand_migrated' ),
 		'the former plugin\'s options moved and the migration is closed'
 	);
+	$page = $visit();
+	$check( RebrandMigrator::ran_here() && str_contains( $page, 'Your old name' ) && ! str_contains( $page, '[sitepilot' ), 'and after it is closed' );
 	$check(
 		get_option( 'sitepilot_license' ) === $foreign['sitepilot_license'] && get_option( 'sitepilot_theme_settings' ) === $foreign['sitepilot_theme_settings'] && false === get_option( 'wsaisa_license' ),
 		'the other product keeps its options here too'
@@ -129,6 +149,9 @@ try {
 		}
 	}
 	$wpdb->prefix = $original_prefix;
+	if ( $form > 0 ) {
+		wp_delete_post( $form, true );
+	}
 	remove_filter( 'query', $database );
 	$reset();
 	foreach ( $saved as $option => $value ) {

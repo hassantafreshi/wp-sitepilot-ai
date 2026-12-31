@@ -6,7 +6,7 @@
 
 namespace {
 	final class WSAISA_Fake_Membership { // phpcs:ignore
-		public const PLUGINS = array( 'content-control', 'wp-members', 'user-registration', 's2member', 'lifterlms', 'simple-membership', 'jetpack', 'advanced-access-manager', 'advanced-access-manager redirect', 'user-access-manager', 'wp-private-content-plus', 'wp-private-content-plus all', 'broken' );
+		public const PLUGINS = array( 'content-control', 'wp-members', 'user-registration', 's2member', 'lifterlms', 'simple-membership', 'profilepress', 'jetpack', 'advanced-access-manager', 'advanced-access-manager redirect', 'user-access-manager', 'wp-private-content-plus', 'wp-private-content-plus all', 'broken' );
 
 		public static string $active = '';
 		public static int $post      = 0;
@@ -101,5 +101,16 @@ namespace ContentControl {
 	function content_is_restricted( $id ) { // phpcs:ignore
 		unset( $id );
 		return false;
+	}
+}
+
+namespace ProfilePress\Core\ContentProtection\Frontend {
+	final class PostContent { // phpcs:ignore
+		public static function get_instance(): self {
+			return new self();
+		}
+		public function is_post_id_restricted( $id ) { // phpcs:ignore
+			return \WSAISA_Fake_Membership::restricts( 'profilepress', $id ) ? array( 'who_can_access' => 'login' ) : false;
+		}
 	}
 }

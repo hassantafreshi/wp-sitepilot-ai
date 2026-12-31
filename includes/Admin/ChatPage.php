@@ -263,6 +263,7 @@ final class ChatPage {
 		return array(
 			'noConversations'  => __( 'No conversations yet. Your questions appear here.', 'whitestudio-ai-site-assistant' ),
 			'listFailed'       => __( 'Could not load conversations.', 'whitestudio-ai-site-assistant' ),
+			'older'            => __( 'Older conversations', 'whitestudio-ai-site-assistant' ),
 			'untitled'         => __( 'New conversation', 'whitestudio-ai-site-assistant' ),
 			'today'            => __( 'Today', 'whitestudio-ai-site-assistant' ),
 			'yesterday'        => __( 'Yesterday', 'whitestudio-ai-site-assistant' ),

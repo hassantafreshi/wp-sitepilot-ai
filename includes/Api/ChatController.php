@@ -14,6 +14,9 @@ use WSAISA\Security\PlainText;
  */
 final class ChatController {
 
+	/** Conversations in one answer of /chat/list. */
+	private const LIST_SIZE = 50;
+
 	/**
 	 * POST /chat/ask — Ask a question (with existing conversation context).
 	 */
@@ -94,13 +97,19 @@ final class ChatController {
 	}
 
 	/**
-	 * GET /chat/list — List conversations.
+	 * GET /chat/list — List conversations, newest first, after the first `offset` ones.
 	 */
 	public function list( \WP_REST_Request $request ): \WP_REST_Response {
 		$manager = new ConversationManager();
-		$convs   = $manager->list( 50, 0 );
+		$convs   = $manager->list( self::LIST_SIZE + 1, absint( $request->get_param( 'offset' ) ) );
 
-		return $this->respond( array( 'conversations' => $convs ), true );
+		return $this->respond(
+			array(
+				'conversations' => array_slice( $convs, 0, self::LIST_SIZE ),
+				'has_more'      => count( $convs ) > self::LIST_SIZE,
+			),
+			true
+		);
 	}
 
 	/**

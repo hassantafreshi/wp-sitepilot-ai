@@ -173,7 +173,7 @@ final class ConversationManager {
 
 		$rows = $this->db->get_results(
 			$this->db->prepare(
-				"SELECT id, user_id, title, message_count, created_at, updated_at FROM {$table} WHERE user_id = %d ORDER BY updated_at DESC LIMIT %d OFFSET %d", // phpcs:ignore
+				"SELECT id, user_id, title, message_count, created_at, updated_at FROM {$table} WHERE user_id = %d ORDER BY updated_at DESC, id DESC LIMIT %d OFFSET %d", // phpcs:ignore
 				$uid,
 				$limit,
 				$offset

@@ -32,6 +32,9 @@ final class RebrandMigrator {
 	/** Set once the migration has completed, so it never runs twice. */
 	private const DONE_OPTION = 'wsaisa_rebrand_migrated';
 
+	/** Before the time in that option, on a site where the old plugin ran. */
+	private const MOVED = 'sitepilot-ai ';
+
 	private const OLD_PREFIX    = 'sitepilot_';
 	private const OLD_AI_PREFIX = 'sitepilot_ai_';
 	private const NEW_PREFIX    = 'wsaisa_';
@@ -80,11 +83,14 @@ final class RebrandMigrator {
 			return;
 		}
 
-		if ( false !== get_option( self::SIGNATURE ) ) {
+		$ran = false !== get_option( self::SIGNATURE );
+		if ( $ran ) {
 			$tables_moved = self::migrate_tables();
 			self::migrate_options();
+			$post_ids = self::legacy_post_ids();
 			self::migrate_post_types();
 			self::migrate_post_meta();
+			array_map( 'clean_post_cache', $post_ids ); // A persistent object cache would go on giving out the old type and no plan.
 			self::migrate_cron();
 
 			if ( ! $tables_moved ) {
@@ -93,7 +99,14 @@ final class RebrandMigrator {
 			delete_option( self::SIGNATURE );
 		}
 
-		add_option( self::DONE_OPTION, gmdate( 'c' ), '', false );
+		add_option( self::DONE_OPTION, ( $ran ? self::MOVED : '' ) . gmdate( 'c' ), '', true ); // Read on every request, by ran_here().
+	}
+
+	/** Whether the old plugin ran on this site, so that its shortcodes may stand in the content. */
+	public static function ran_here(): bool {
+		$done = get_option( self::DONE_OPTION );
+
+		return $done ? str_starts_with( (string) $done, self::MOVED ) : false !== get_option( self::SIGNATURE );
 	}
 
 	/**
@@ -249,6 +262,16 @@ final class RebrandMigrator {
 		$prefix = str_starts_with( $old, self::OLD_AI_PREFIX ) ? self::OLD_AI_PREFIX : self::OLD_PREFIX;
 
 		return self::NEW_PREFIX . substr( $old, strlen( $prefix ) );
+	}
+
+	/** @return int[] The posts the next two methods change. */
+	private static function legacy_post_ids(): array {
+		global $wpdb;
+
+		$types = array_keys( self::POST_TYPES );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one-off migration; the cached copies are what this is about.
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN (%s, %s) UNION SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s", $types[0], $types[1], self::OLD_META_KEY ) ) );
 	}
 
 	/**

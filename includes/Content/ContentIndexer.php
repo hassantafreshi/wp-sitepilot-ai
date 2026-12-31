@@ -40,6 +40,60 @@ final class ContentIndexer {
 	 * @param array{post_types?:array<int,string>, categories?:array<int,int>} $filters
 	 */
 	public function get_total_posts( array $filters = array() ): int {
+		return $this->count_posts( $filters );
+	}
+
+	/**
+	 * How many of them were skipped because visitors cannot read them. They need no entry.
+	 *
+	 * @param array{post_types?:array<int,string>, categories?:array<int,int>} $filters
+	 */
+	public function get_hidden_posts( array $filters = array() ): int {
+		// phpcs:disable WordPress.DB.SlowDBQuery -- the key is indexed and few posts have it.
+		return $this->count_posts(
+			$filters,
+			array(
+				'meta_key'     => PageProbe::HIDDEN_META,
+				'meta_value'   => PageProbe::IN_PART,
+				'meta_compare' => '!=',
+			)
+		);
+		// phpcs:enable WordPress.DB.SlowDBQuery
+	}
+
+	/**
+	 * A few of them, others every time. They may be readable by now: nothing reports that a site was opened.
+	 *
+	 * @return int[]
+	 */
+	public function some_hidden_posts( int $limit ): array {
+		$opens = PageProbe::opens_pages(); // Otherwise only the posts that need no opened page can be checked.
+
+		// phpcs:disable WordPress.DB.SlowDBQuery -- as above.
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => $this->get_indexable_types(),
+					'post_status'    => 'publish',
+					'has_password'   => false,
+					'fields'         => 'ids',
+					'posts_per_page' => $limit,
+					'orderby'        => 'rand',
+					'meta_key'       => PageProbe::HIDDEN_META,
+					'meta_value'     => $opens ? PageProbe::IN_PART : PageProbe::NOT_PUBLIC,
+					'meta_compare'   => $opens ? '!=' : '=',
+				)
+			)
+		);
+		// phpcs:enable WordPress.DB.SlowDBQuery
+	}
+
+	/**
+	 * @param array{post_types?:array<int,string>, categories?:array<int,int>} $filters
+	 * @param array<string, string>                                            $more Further query arguments.
+	 */
+	private function count_posts( array $filters, array $more = array() ): int {
 		$types = $this->resolve_types( $filters );
 		$cats  = $this->resolve_categories( $filters );
 
@@ -53,7 +107,7 @@ final class ContentIndexer {
 				'fields'         => 'ids',
 				'posts_per_page' => 1,
 				'no_found_rows'  => false,
-			)
+			) + $more
 		);
 
 		return (int) $query->found_posts;
@@ -156,9 +210,10 @@ final class ContentIndexer {
 			$title   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 
 			$reason = '';
+			$hidden = PageProbe::is_hidden( $post_id );
 			$text   = in_array( $post_id, $public, true ) ? PageProbe::visible_text( $post, $reason ) : false;
 			if ( false === $text ) {
-				$this->remove_post( $post_id );
+				$this->hide_post( $post_id );
 				$items[] = array(
 					'post_id' => $post_id,
 					'title'   => $title,
@@ -177,6 +232,10 @@ final class ContentIndexer {
 				);
 				++$processed;
 				continue;
+			}
+			PageProbe::forget_hidden( $post_id );
+			if ( $hidden ) {
+				ContentHooks::look_again_later( $post_id ); // This pass may be limited to some posts, or be stopped.
 			}
 
 			try {
@@ -300,6 +359,9 @@ final class ContentIndexer {
 		if ( PageProbe::NO_WORDS === $reason ) {
 			return __( 'Your site sent this page without any text, so nothing was sent to the AI and an existing entry was kept. Open the page in a private browser window to see what is wrong.', 'whitestudio-ai-site-assistant' );
 		}
+		if ( PageProbe::SITE_COVERED === $reason ) {
+			return __( 'Visitors get the same page everywhere on your site, such as a “Coming soon” page, so nothing was sent to the AI and an existing entry was kept. Index again when your site is open.', 'whitestudio-ai-site-assistant' );
+		}
 
 		return __( 'Your site could not open this page the way a visitor does, so its text was not sent to the AI. Please try again later.', 'whitestudio-ai-site-assistant' );
 	}
@@ -366,7 +428,7 @@ final class ContentIndexer {
 		}
 
 		if ( ! PublicPosts::is_public( $post ) ) {
-			$this->remove_post( $post_id );
+			$this->hide_post( $post_id );
 			return array(
 				'status'  => 'skipped',
 				'message' => $this->not_public_message(),
@@ -400,7 +462,7 @@ final class ContentIndexer {
 		$reason = '';
 		$text   = PageProbe::visible_text( $post, $reason );
 		if ( false === $text ) {
-			$this->remove_post( $post_id );
+			$this->hide_post( $post_id );
 			return array(
 				'status'  => 'skipped',
 				'message' => $this->not_public_message( $reason ),
@@ -409,9 +471,11 @@ final class ContentIndexer {
 		if ( null === $text ) {
 			return array(
 				'status'  => 'error',
+				'code'    => $reason,
 				'message' => $this->not_opened_message( $reason ),
 			);
 		}
+		PageProbe::forget_hidden( $post_id );
 
 		try {
 			$content_hash = $this->compute_hash( $post, $text );
@@ -420,6 +484,7 @@ final class ContentIndexer {
 			if ( $existing && $existing['content_hash'] === $content_hash ) {
 				return array(
 					'status'  => 'skipped',
+					'code'    => 'unchanged',
 					'message' => __( 'Content unchanged.', 'whitestudio-ai-site-assistant' ),
 				);
 			}
@@ -476,6 +541,12 @@ final class ContentIndexer {
 		if ( $this->kb->delete_by_post_id( $post_id ) ) {
 			$this->logger->info( 'kb_remove', sprintf( 'Removed post %d from KB', $post_id ) );
 		}
+	}
+
+	/** Remove a post that visitors cannot read from the KB, and do not wait for its entry any more. */
+	private function hide_post( int $post_id ): void {
+		PageProbe::remember_hidden( $post_id );
+		$this->remove_post( $post_id );
 	}
 
 	/** At the end of a pass: remove the entries of posts that were deleted, unpublished or locked while the plugin was off. */
@@ -574,16 +645,17 @@ final class ContentIndexer {
 	 * Indexable post types with a friendly label and the number of published items an index pass reads,
 	 * so without password-protected ones. Used to build the pre-index picker and the Site Knowledge counts.
 	 *
-	 * @return array<int, array{slug:string, label:string, count:int}>
+	 * @return array<int, array{slug:string, label:string, count:int, hidden:int}> hidden: how many of them visitors cannot read.
 	 */
 	public function get_indexable_types_with_counts(): array {
 		$out = array();
 		foreach ( $this->get_indexable_types() as $slug ) {
 			$obj   = get_post_type_object( $slug );
 			$out[] = array(
-				'slug'  => $slug,
-				'label' => $obj && isset( $obj->labels->name ) ? $obj->labels->name : $slug,
-				'count' => $obj ? $this->get_total_posts( array( 'post_types' => array( $slug ) ) ) : 0,
+				'slug'   => $slug,
+				'label'  => $obj && isset( $obj->labels->name ) ? $obj->labels->name : $slug,
+				'count'  => $obj ? $this->get_total_posts( array( 'post_types' => array( $slug ) ) ) : 0,
+				'hidden' => $obj ? $this->get_hidden_posts( array( 'post_types' => array( $slug ) ) ) : 0,
 			);
 		}
 

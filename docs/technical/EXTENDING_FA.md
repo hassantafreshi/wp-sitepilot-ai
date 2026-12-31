@@ -7,6 +7,7 @@
 | `wsaisa_provider_presets` | آرایهٔ presetها | افزودن یا تغییر provider در فهرست Setup. هر preset باید `label`، `group`، `api` (`openai` یا `anthropic`)، `baseUrl`، `model`، `models`، `embeddings` و `note` داشته باشد. |
 | `wsaisa_allow_insecure_provider_url` | `bool $allow`، `string $endpoint` | اجازهٔ HTTP ساده برای provider یا تبدیل گفتار در شبکهٔ خصوصی مورد اعتماد. پیش‌فرض false است. خود وردپرس نشانی محلی و پورت نامعمول را رد می‌کند؛ برای آن‌ها filterهای وردپرس `http_request_host_is_external` و `http_allowed_safe_ports` هم لازم است. |
 | `wsaisa_can_index_post` | `bool $can`، `WP_Post $post` | کنار گذاشتن یک نوشته از دانش سایت و پاسخ‌ها، مثلاً وقتی افزونه‌ای آن را فقط هنگام نمایش صفحه محدود می‌کند. به‌جای بازدیدکنندهٔ واردنشده اجرا می‌شود. |
+| `wsaisa_client_ip` | `string $ip` (همان `REMOTE_ADDR`) | نشانی‌ای که محدودیت نرخ بازدیدکننده را با آن می‌شناسد، برای سایت پشت پراکسی. فقط سربرگی را برگردانید که پراکسی خودتان می‌نویسد. هر چیزی جز یک IP معتبر نادیده گرفته می‌شود. |
 | `wsaisa_layout_shortcodes` | آرایهٔ نام shortcodeها | افزودن shortcode چیدمانی که متن درونش برای همه دیده می‌شود. محتوای هر shortcode ناشناخته خوانده نمی‌شود. |
 | `wsaisa_is_restricted_block` | `bool $restricted`، `array $block` | علامت زدن بلوکی که محتوایش فقط برای بعضی بازدیدکنندگان است |
 | `wsaisa_efb_available` | `bool` | بازنویسی نتیجهٔ تشخیص EFB، مثلاً در آزمون |
@@ -18,6 +19,7 @@
 |---|---|
 | `[wsaisa_chat]` | برای سازگاری پذیرفته می‌شود و خودش چیزی چاپ نمی‌کند؛ ویجت شناور همان صفحه، با همان دروازه‌های نمایش، یک‌بار در footer می‌آید |
 | `[wsaisa_form id="123"]` | نمایش فرم بومی تأییدشده. پاسخ‌ها فقط ایمیل می‌شوند. |
+| `[sitepilot_form id="123"]`، `[sitepilot_chat]` | همان دو، فقط در سایتی که دادهٔ افزونهٔ `sitepilot-ai` به این افزونه منتقل شده است |
 
 ## افزودن connector فرم
 

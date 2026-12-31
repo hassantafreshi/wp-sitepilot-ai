@@ -11,9 +11,10 @@ use WSAISA\Content\KnowledgeBase;
 use WSAISA\Core\Settings;
 use WSAISA\Core\WpConnectors;
 use WSAISA\Providers\ProviderManager;
+use WSAISA\Security\RateLimiter;
 
 /**
- * Truthful read model for the seven Health checks in the redesign mockup.
+ * Truthful read model for the seven Health checks in the redesign mockup, and an eighth where a proxy hides the visitors' addresses.
  *
  * Only the saved provider configuration is ever tested here. The persisted
  * result deliberately contains an HMAC fingerprint, outcome code, timestamp
@@ -37,14 +38,17 @@ final class HealthDiagnostics {
 
 		return array(
 			'checked_at' => null === $snapshot ? 0 : $snapshot['checked_at'],
-			'checks'     => array(
-				$this->provider_row( $config, $snapshot ),
-				$this->api_key_row( $config, $snapshot ),
-				$this->key_storage_row( $config ),
-				$this->embeddings_row(),
-				$this->cron_row(),
-				$this->index_freshness_row(),
-				$this->runtime_row(),
+			'checks'     => array_merge(
+				array(
+					$this->provider_row( $config, $snapshot ),
+					$this->api_key_row( $config, $snapshot ),
+					$this->key_storage_row( $config ),
+					$this->embeddings_row(),
+					$this->cron_row(),
+					$this->index_freshness_row(),
+					$this->runtime_row(),
+				),
+				$this->hidden_address_rows()
 			),
 		);
 	}
@@ -367,22 +371,11 @@ final class HealthDiagnostics {
 		);
 	}
 
-	/** When the first waiting index job is due. wp_next_scheduled() needs the post ID each job was queued with. */
-	private function next_index_job(): ?int {
-		foreach ( (array) _get_cron_array() as $time => $hooks ) {
-			if ( isset( $hooks[ ContentHooks::CRON_ACTION ] ) ) {
-				return (int) $time;
-			}
-		}
-
-		return null;
-	}
-
 	/**
 	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
 	 */
 	private function cron_row(): array {
-		$next = $this->next_index_job();
+		$next = ContentHooks::next_job();
 		if ( null !== $next && $next < time() - HOUR_IN_SECONDS ) {
 			return $this->row(
 				'cron',
@@ -467,6 +460,23 @@ final class HealthDiagnostics {
 			);
 		}
 
+		$hidden  = min( $total, $indexer->get_hidden_posts() );
+		$total  -= $hidden;
+		$skipped = 0 === $hidden ? '' : ' ' . sprintf(
+			/* translators: %s: number of published posts and pages that were not indexed because visitors could not read them. */
+			_n( '%s more is left out because visitors could not read it when it was last checked.', '%s more are left out because visitors could not read them when they were last checked.', $hidden, 'whitestudio-ai-site-assistant' ),
+			number_format_i18n( $hidden )
+		);
+		if ( 0 === $total ) {
+			// A site for members only, or one that was still closed when it was indexed. Only a new pass can tell.
+			return $this->row(
+				'index_freshness',
+				__( 'Index freshness', 'whitestudio-ai-site-assistant' ),
+				__( 'Visitors could not read any post or page when your site was last indexed, so none of them has an index entry. If your site is open now, index it again in Site Knowledge.', 'whitestudio-ai-site-assistant' ),
+				__( 'Needs attention', 'whitestudio-ai-site-assistant' ),
+				'warn'
+			);
+		}
 		$covered = min( $indexed, $total );
 		$behind  = max( 0, $total - $covered ) + $pending;
 		if ( $behind > 0 ) {
@@ -479,7 +489,7 @@ final class HealthDiagnostics {
 					number_format_i18n( $covered ),
 					number_format_i18n( $total ),
 					number_format_i18n( $behind )
-				),
+				) . $skipped,
 				__( 'Catching up', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
@@ -493,7 +503,7 @@ final class HealthDiagnostics {
 			__( '%1$s of %2$s current sources have index entries.', 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $covered ),
 			number_format_i18n( $total )
-		);
+		) . $skipped;
 		if ( '' !== $last ) {
 			$detail .= ' ' . sprintf(
 				/* translators: %s: stored Knowledge Base index timestamp. */
@@ -530,6 +540,29 @@ final class HealthDiagnostics {
 			),
 			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
+		);
+	}
+
+	/**
+	 * Behind a proxy that does not pass on the visitors' addresses, all visitors share one limit on questions and forms.
+	 *
+	 * @return array<int, array{id:string,label:string,detail:string,state:string,tone:string}>
+	 */
+	private function hidden_address_rows(): array {
+		// The address of a proxy is one of the private network, or none at all behind a socket. The header is only looked for, never believed.
+		if ( ! isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) || has_filter( 'wsaisa_client_ip' )
+			|| false !== filter_var( RateLimiter::client_ip(), FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+			return array();
+		}
+
+		return array(
+			$this->row(
+				'visitor_address',
+				__( 'Visitor addresses', 'whitestudio-ai-site-assistant' ),
+				__( 'Your site runs behind a proxy and sees every visitor with the address of that proxy, so all visitors together share the limits for questions and forms. Ask your host to pass on the visitor’s address, or see the FAQ in the plugin’s readme.', 'whitestudio-ai-site-assistant' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
+				'warn'
+			),
 		);
 	}
 
