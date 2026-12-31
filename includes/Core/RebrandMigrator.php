@@ -18,7 +18,8 @@ use WSAISA\Content\KnowledgeBase;
  *
  * Runs from the activation hook until it completes, guarded by
  * {@see self::DONE_OPTION}. While a legacy table could not be renamed, the
- * migration stays open and {@see Schema::ensure_all()} runs it again.
+ * migration stays open, no empty table takes its place, and
+ * {@see Schema::ensure_all()} runs it again.
  *
  * Note that the encrypted provider keys survive untouched: KeyVault derives its
  * encryption key from a salt that is deliberately frozen at the old slug, so
@@ -32,6 +33,26 @@ final class RebrandMigrator {
 	private const OLD_PREFIX    = 'sitepilot_';
 	private const OLD_AI_PREFIX = 'sitepilot_ai_';
 	private const NEW_PREFIX    = 'wsaisa_';
+
+	/** Seeded by the old plugin on activation. Without it the old plugin never ran here and nothing is migrated. */
+	private const SIGNATURE = 'sitepilot_ai_settings';
+
+	/** Every durable option the old plugin wrote. Another plugin may use the same prefix, so the prefix alone proves nothing. */
+	private const OPTIONS = array(
+		self::SIGNATURE,
+		'sitepilot_ai_provider_key',
+		'sitepilot_ai_embedding_key',
+		'sitepilot_ai_handoff_secrets',
+		'sitepilot_ai_wp_connector_key',
+		'sitepilot_ai_logs',
+		'sitepilot_ai_usage_log',
+		'sitepilot_ai_usage_totals',
+		'sitepilot_ai_monthly_budget',
+		'sitepilot_ai_voice_usage_log',
+		'sitepilot_kb_gaps',
+		'sitepilot_kb_answer_cache',
+		'sitepilot_kb_version',
+	);
 
 	/** Legacy table suffix => current table suffix. */
 	private const TABLES = array(
@@ -57,15 +78,39 @@ final class RebrandMigrator {
 			return;
 		}
 
-		$tables_moved = self::migrate_tables();
-		self::migrate_options();
-		self::migrate_post_types();
-		self::migrate_post_meta();
-		self::migrate_cron();
+		if ( false !== get_option( self::SIGNATURE ) ) {
+			$tables_moved = self::migrate_tables();
+			self::migrate_options();
+			self::migrate_post_types();
+			self::migrate_post_meta();
+			self::migrate_cron();
 
-		if ( $tables_moved ) {
-			add_option( self::DONE_OPTION, gmdate( 'c' ), '', false );
+			if ( ! $tables_moved ) {
+				return;
+			}
+			delete_option( self::SIGNATURE );
 		}
+
+		add_option( self::DONE_OPTION, gmdate( 'c' ), '', false );
+	}
+
+	/**
+	 * Whether rows of the old plugin still wait to be renamed to this table.
+	 *
+	 * @param string $table Full current table name.
+	 */
+	public static function awaits_rename( string $table ): bool {
+		global $wpdb;
+
+		if ( get_option( self::DONE_OPTION ) || false === get_option( self::SIGNATURE ) ) {
+			return false;
+		}
+		foreach ( self::TABLES as $old_suffix => $new_suffix ) {
+			if ( $wpdb->prefix . $new_suffix === $table ) {
+				return self::table_exists( $wpdb->prefix . $old_suffix ) && ! self::table_exists( $table );
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -126,11 +171,11 @@ final class RebrandMigrator {
 	}
 
 	/**
-	 * Move every legacy option to its new key.
+	 * Move the old plugin's options to their new keys.
 	 *
-	 * The list is discovered from the database rather than hard-coded so that
-	 * any option added before the rename is carried over, and the autoload flag
-	 * is preserved so hot options stay hot and cold ones stay cold.
+	 * The autoload flag is preserved so hot options stay hot and cold ones stay
+	 * cold. The signature option is only copied here: run() deletes it at the
+	 * end, because an unfinished migration needs it to continue.
 	 */
 	private static function migrate_options(): void {
 		global $wpdb;
@@ -158,7 +203,9 @@ final class RebrandMigrator {
 			}
 
 			add_option( $new, $value, '', self::is_autoloaded( (string) $row->autoload ) );
-			delete_option( $old );
+			if ( self::SIGNATURE !== $old ) {
+				delete_option( $old );
+			}
 		}
 	}
 
@@ -194,14 +241,12 @@ final class RebrandMigrator {
 	 * carries the "AI" itself: `sitepilot_ai_settings` → `wsaisa_settings`.
 	 */
 	private static function rename_key( string $old ): ?string {
-		if ( str_starts_with( $old, self::OLD_AI_PREFIX ) ) {
-			return self::NEW_PREFIX . substr( $old, strlen( self::OLD_AI_PREFIX ) );
+		if ( ! in_array( $old, self::OPTIONS, true ) ) {
+			return null;
 		}
-		if ( str_starts_with( $old, self::OLD_PREFIX ) ) {
-			return self::NEW_PREFIX . substr( $old, strlen( self::OLD_PREFIX ) );
-		}
+		$prefix = str_starts_with( $old, self::OLD_AI_PREFIX ) ? self::OLD_AI_PREFIX : self::OLD_PREFIX;
 
-		return null;
+		return self::NEW_PREFIX . substr( $old, strlen( $prefix ) );
 	}
 
 	/**

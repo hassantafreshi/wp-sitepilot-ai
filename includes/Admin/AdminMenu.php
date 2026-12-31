@@ -196,7 +196,7 @@ final class AdminMenu {
 	 */
 	public function tables_notice(): void {
 		$screen = get_current_screen();
-		if ( null === $this->current_screen_slug() && ( ! $screen || 'plugins' !== $screen->id ) ) {
+		if ( null === $this->current_screen_slug() && ( ! $screen || ! in_array( $screen->id, array( 'plugins', 'plugins-network' ), true ) ) ) {
 			return;
 		}
 		if ( ! current_user_can( 'activate_plugins' ) ) {
@@ -216,7 +216,7 @@ final class AdminMenu {
 					?>
 				</strong>
 			</p>
-			<p><?php esc_html_e( 'The features that store data in them stay empty until this is fixed. Ask your hosting provider to let the WordPress database user create and alter tables. The plugin tries again every five minutes; to try right away, deactivate it and activate it again.', 'whitestudio-ai-site-assistant' ); ?></p>
+			<p><?php esc_html_e( 'The features that store data in them stay empty until this is fixed. Ask your hosting provider to let the WordPress database user create, alter and drop tables. The plugin tries again every five minutes; to try right away, deactivate it and activate it again.', 'whitestudio-ai-site-assistant' ); ?></p>
 		</div>
 		<?php
 	}

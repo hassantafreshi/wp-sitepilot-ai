@@ -55,12 +55,33 @@ final class Schema {
 	 */
 	public static function missing_tables(): array {
 		$missing = array();
-		foreach ( array( new KnowledgeBase(), new ConversationManager(), new VisitorConversationStore(), new HandoffInbox() ) as $store ) {
+		foreach ( self::stores() as $store ) {
 			if ( ! $store->is_ready() ) {
 				$missing[] = $store->table();
 			}
 		}
 		return $missing;
+	}
+
+	/**
+	 * Adds the plugin's tables to those WordPress drops when a site of a network is deleted.
+	 *
+	 * WordPress switches to that site first, so the names below carry its prefix.
+	 *
+	 * @param string[] $tables
+	 * @return string[]
+	 */
+	public static function drop_with_site( $tables ): array {
+		$tables = (array) $tables;
+		foreach ( self::stores() as $store ) {
+			$tables[] = $store->table();
+		}
+		return $tables;
+	}
+
+	/** @return array{KnowledgeBase,ConversationManager,VisitorConversationStore,HandoffInbox} */
+	private static function stores(): array {
+		return array( new KnowledgeBase(), new ConversationManager(), new VisitorConversationStore(), new HandoffInbox() );
 	}
 
 	/** Whether the table was verified at this version. */
@@ -82,7 +103,13 @@ final class Schema {
 			return false;
 		}
 		// Autoloaded: this is read on every request, before anything decides whether a table is needed.
-		update_option( $option, $version, true );
+		if ( ! update_option( $option, $version, true ) ) {
+			// A parallel request stored this version first. WordPress then changes no row and keeps the older
+			// value this request had cached, and the table just verified would still count as missing here.
+			wp_cache_delete( $option, 'options' );
+			wp_cache_delete( 'alloptions', 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+		}
 		return true;
 	}
 
@@ -92,6 +119,11 @@ final class Schema {
 	 * @param string[] $columns Columns the table must have afterwards.
 	 */
 	public static function create_table( \wpdb $db, string $table, string $sql, array $columns ): bool {
+		// An empty table under the new name would block the rename for good, so this one stays missing until it works.
+		if ( RebrandMigrator::awaits_rename( $table ) ) {
+			return false;
+		}
+
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
 		// A refused statement is still written to the debug log. It is not printed, because output
