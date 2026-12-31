@@ -122,8 +122,11 @@ $t->requests = array();
 $chat();
 $t->rest( 'POST', 'provider/test' );
 $t->check( array() === $t->requests && 'none' === WpConnectors::get_effective_api_key_source() && 'none' === WpConnectors::get_active_mode() && '' === WpConnectors::get_effective_api_key(), 'After the vault key is removed nothing is sent with the server key' );
-$t->check( 'server_key' === $missing() && str_contains( $html, 'WSAISA_API_KEY is set on your server, but it is not confirmed' ) && str_contains( $cases( $html ), 'keyvault:saved' ), 'Setup says that the server key is not used until it is checked and saved' );
-$t->check( $connect( $openai ) && array( 'sk-deepseek-server' ) === array_values( array_unique( $keys() ) ) && '' === $missing(), 'The owner can still take it into use there' );
+$t->check( 'server_key' === $missing() && str_contains( $html, 'was confirmed for another AI service' ) && ! $connect( $openai ) && array() === $t->requests, 'It still belongs to the service it was confirmed for, and Setup says so' );
+$server( 'sk-openai-server' );
+$html = $render();
+$t->check( 'server_key' === $missing() && str_contains( $html, 'WSAISA_API_KEY is set on your server, but it is not confirmed' ) && str_contains( $cases( $html ), 'keyvault:saved' ), 'Setup says that a new server key is not used until it is checked and saved' );
+$t->check( $connect( $openai ) && array( 'sk-openai-server' ) === array_values( array_unique( $keys() ) ) && '' === $missing(), 'The owner can take it into use there' );
 
 // The same key moved from the vault to the server belongs to the saved service.
 $begin();
@@ -258,6 +261,29 @@ if ( WpConnectors::is_available() ) {
 		$t->check( $first && $refused && $back && $vault && ! $connect( $connected + $anthropic ) && array() === $t->requests, 'After WordPress AI or a vault key, the OpenAI key in ' . $place . ' still goes to OpenAI only' );
 	}
 
+	// A vault key keeps its service while the Connector storage is used for another one.
+	$service = static fn( string $html ): string => preg_match( '/data-vault-key-service="([^"]*)"/', $html, $m ) ? $m[1] : 'absent';
+	$begin();
+	$server();
+	$first = $connect( array( 'api_key' => 'sk-openai-vault' ) + $openai );
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-deepseek-conn' );
+	$second = $connect( $connected + $deepseek );
+	delete_option( WpConnectors::WP_OPTION_KEY );
+	$t->requests = array();
+	$t->check( $first && $second && ! $connect( $deepseek ) && array() === $t->requests && 'openai|api.openai.com' === $service( $render() ), 'The vault key of OpenAI is not sent to the service that the Connector storage was used for, and Setup knows whose it is' );
+	$t->check( $connect( $openai ) && array( 'sk-openai-vault' ) === array_values( array_unique( $keys() ) ), 'It can be used for OpenAI again without typing it' );
+
+	// The same for two keys outside the vault.
+	$begin();
+	update_option( WpConnectors::WP_OPTION_KEY, 'sk-openai-conn' );
+	$first = $connect( $connected + $openai );
+	$server( 'sk-deepseek-server' );
+	$second = $connect( $connected + $deepseek );
+	$server();
+	$lost        = str_contains( $notice(), 'AI features are stopped' );
+	$t->requests = array();
+	$t->check( $first && $second && $lost && ! $connect( $connected + $deepseek ) && ! $connect( $connected + $anthropic ) && array() === $t->requests && $connect( $connected + $openai ), 'A Connectors key keeps its service while a server key was used for another one' );
+
 	// It never uses a key of this plugin either, so there is none to take into use.
 	$begin();
 	$server();
@@ -347,3 +373,23 @@ $saved_host = $host();
 $works      = 'sk-embedding' === Settings::get_embedding_key();
 Settings::update( array( 'embedding_base_url' => 'https://api.mistral.ai/v1' ) );
 $t->check( 'api.openai.com' === $saved_host && $works && '' === Settings::get_embedding_key(), 'The update records the host of the embedding key, so it goes to no other host' );
+
+// A server key that is removed stops AI without the owner; removing the vault key is the owner's own decision.
+$begin();
+$server( 'sk-server' );
+$works = $connect( $openai );
+$told  = static function (): array {
+	set_current_screen( 'dashboard' );
+	ob_start();
+	( new WSAISA\Admin\AdminMenu() )->provider_notice();
+	$text = (string) ob_get_clean();
+	set_current_screen( 'front' );
+	return array( str_contains( $text, 'AI features are stopped' ), str_contains( $text, 'The API key of your AI provider is missing' ) );
+};
+$quiet = $told();
+$server();
+$gone = $told();
+$t->check( $works && array( false, false ) === $quiet && array( true, true ) === $gone && str_contains( $render(), 'The API key of your AI provider is missing' ), 'The Dashboard and Setup say that the server key is gone, also with the vault storage' );
+$connect( array( 'api_key' => 'sk-vault' ) + $openai );
+$remove();
+$t->check( array( false, false ) === $told(), 'They do not after the owner removed the vault key' );

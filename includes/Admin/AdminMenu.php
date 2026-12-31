@@ -240,7 +240,7 @@ final class AdminMenu {
 			return;
 		}
 		$manager = new ProviderManager();
-		if ( in_array( $manager->missing(), array( 'server_key', 'stored_key' ), true ) && (int) get_option( SettingsPage::VERIFIED_OPTION, 0 ) > 0 ) {
+		if ( $manager->has_lost_key() && (int) get_option( SettingsPage::VERIFIED_OPTION, 0 ) > 0 ) {
 			// A saved connection stopped without a decision of the owner, usually because the key on the server was replaced or removed.
 			?>
 			<div class="notice notice-warning">

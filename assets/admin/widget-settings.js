@@ -166,7 +166,11 @@
 		stage.style.setProperty( '--wc-mic', readable( palette.msgs, [] ) === '#ffffff' ? '#374151' : '#ffffff' );
 		stage.style.setProperty( '--wc-muted', readable( palette.msgs, muted ) );
 		stage.style.setProperty( '--wc-input-text', readable( palette.input, muted ) );
-		stage.style.setProperty( '--wc-user-text', readable( palette.user, [ '#ffffff', '#1f2937' ] ) );
+		var onColor = [ '#ffffff', '#1f2937' ];
+		stage.style.setProperty( '--wc-user-text', readable( palette.user, onColor ) );
+		stage.style.setProperty( '--wc-head-text', readable( [ palette.head_from, palette.head_to ], onColor ) );
+		stage.style.setProperty( '--wc-send-text', readable( palette.send, onColor, 3 ) );
+		stage.style.setProperty( '--wc-bubble-text', readable( palette.bubble, onColor, 3 ) );
 		stage.style.setProperty( '--wc-handoff-text', readable( palette.msgs, [ palette.handoff, '#e5e7eb' ], 3 ) );
 	}
 

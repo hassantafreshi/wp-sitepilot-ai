@@ -406,7 +406,7 @@ final class AnswerConversationsPage {
 				<h2 class="sp-h3 sp-mb0" id="sp-answer-preview-title"><?php esc_html_e( 'How it looks on your site', 'whitestudio-ai-site-assistant' ); ?></h2>
 				<a href="<?php echo esc_url( AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET ) ); ?>"><?php esc_html_e( 'Settings', 'whitestudio-ai-site-assistant' ); ?></a>
 			</div>
-			<div class="sp-answer-preview__widget<?php echo '' !== $palette ? ' sp-widget-palette' : ''; ?>" dir="<?php echo esc_attr( $preview_dir ); ?>" style="--sp-answer-accent:<?php echo esc_attr( $brand . ';' . $palette ); ?>">
+			<div class="sp-answer-preview__widget<?php echo '' !== $palette ? ' sp-widget-palette' : ''; ?>" dir="<?php echo esc_attr( $preview_dir ); ?>" style="--sp-answer-accent:<?php echo esc_attr( $brand . ';' . $palette . '--sp-wp-head-text:' . Settings::widget_text_colors( Settings::widget_colors( $widget ), (string) ( $widget['theme'] ?? 'light' ) )['head_text'] . ';' ); ?>">
 				<?php /* F15-2 (T17): copy the owner typed may be in another script than the admin; dir="auto" keeps its punctuation in place, as the widget itself does. */ ?>
 				<div class="sp-answer-preview__header">
 					<strong dir="auto"><?php echo esc_html( '' !== $title ? $title : __( 'Answer Desk', 'whitestudio-ai-site-assistant' ) ); ?></strong>

@@ -50,7 +50,9 @@
 		if ( preview ) {
 			preview.style.setProperty( '--sp-answer-widget-accent', nextColor );
 			if ( root.getAttribute( 'data-sp-widget-custom-colors' ) !== '1' ) {
-				preview.style.setProperty( '--sp-wp-user-text', window.WSAISAShell.readable( nextColor, [ '#ffffff', '#1f2937' ] ) );
+				[ 'user', 'head' ].forEach( function ( part ) {
+					preview.style.setProperty( '--sp-wp-' + part + '-text', window.WSAISAShell.readable( nextColor, [ '#ffffff', '#1f2937' ] ) );
+				} );
 			}
 		}
 		Array.prototype.forEach.call( root.querySelectorAll( '[data-sp-widget-color]' ), function ( swatch ) {

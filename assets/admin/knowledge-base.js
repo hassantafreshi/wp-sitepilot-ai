@@ -568,6 +568,17 @@
 		if ( shell && typeof shell.toast === 'function' ) { shell.toast( message ); }
 	}
 
+	/** An empty hash stands for all questions. */
+	function dismissGaps( hash ) {
+		return api( 'kb/gaps/dismiss', { hash: hash } ).then( function ( res ) {
+			if ( ! res.data || ! res.data.ok ) { throw new Error( 'dismiss_failed' ); }
+			return loadGaps();
+		} ).catch( function () {
+			toast( window.WSAISAShell.failure( t( 'dismissFailed', 'Could not remove this from the list. Please try again.' ) ) );
+			throw new Error( 'dismiss_failed' );
+		} );
+	}
+
 	function loadGaps() {
 		return apiGet( 'kb/gaps?_locale=user&window=' + encodeURIComponent( gapsWindow ) ).then( function ( res ) {
 			if ( ! res.data.ok ) { return; }
@@ -751,7 +762,11 @@
 			} );
 			dismiss.addEventListener( 'click', function () {
 				row.style.opacity = '0.4';
-				api( 'kb/gaps/dismiss', { hash: g.hash } ).then( loadGaps );
+				dismiss.disabled = true;
+				dismissGaps( g.hash ).catch( function () {
+					row.style.opacity = '';
+					dismiss.disabled = false;
+				} );
 			} );
 			list.appendChild( row );
 		} );
@@ -990,7 +1005,7 @@
 		if ( gapsClear ) {
 			gapsClear.addEventListener( 'click', function () {
 				confirmAction( { title: t( 'confirmGaps' ), body: t( 'gapsBody' ), confirmLabel: t( 'gapsCta' ), danger: true } ).then( function ( yes ) {
-					if ( yes ) { api( 'kb/gaps/dismiss', { hash: '' } ).then( loadGaps ); }
+					if ( yes ) { dismissGaps( '' ).catch( function () {} ); }
 				} );
 			} );
 		}

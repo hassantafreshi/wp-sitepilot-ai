@@ -50,9 +50,23 @@ final class ProviderManager {
 		return '' === (string) Settings::get( 'base_url' ) || '' === (string) Settings::get( 'model' ) ? 'details' : '';
 	}
 
+	/** Whether a connection that worked stopped because the key outside this plugin was replaced or removed, not because the owner removed it here. */
+	public function has_lost_key(): bool {
+		$missing = $this->missing();
+
+		return in_array( $missing, array( 'server_key', 'stored_key' ), true )
+			|| ( in_array( $missing, array( 'key', 'connector_key' ), true ) && Settings::get( 'external_key_server', false ) && ! Settings::get( 'external_key_stopped', false ) );
+	}
+
 	/** Tells the site owner what missing() found and where to fix it. */
 	public function missing_message(): string {
-		return match ( $this->missing() ) {
+		$missing = $this->missing();
+		if ( in_array( $missing, array( 'server_key', 'stored_key' ), true )
+			&& '' === WpConnectors::saved_key_for( Settings::saved_provider(), (string) Settings::get( 'base_url', '' ), WpConnectors::is_connector_mode() ? 'wp_connectors' : 'keyvault' ) ) {
+			return __( 'The API key on your server or in Settings → Connectors was confirmed for another AI service, so it is not sent to this one. Enter a key of this service, or choose the other service again, in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' );
+		}
+
+		return match ( $missing ) {
 			''              => '',
 			'provider'      => __( 'No AI provider is chosen yet. Choose one in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
 			'connector_key' => __( 'The AI provider key is missing in Settings → Connectors. Add it there, or choose where the key is kept again in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),

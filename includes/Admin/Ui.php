@@ -304,6 +304,17 @@ final class Ui {
 		<?php
 	}
 
+	/** Whether this person can activate a plugin that is installed but not active. */
+	public static function can_activate( string $plugin ): bool {
+		$files = array(
+			'WooCommerce'       => 'woocommerce/woocommerce.php',
+			'Easy Form Builder' => 'easy-form-builder/emsfb.php',
+		);
+
+		return isset( $files[ $plugin ] ) && file_exists( WP_PLUGIN_DIR . '/' . $files[ $plugin ] )
+			&& ! is_plugin_active( $files[ $plugin ] ) && current_user_can( 'activate_plugins' );
+	}
+
 	/** What to do about a missing plugin, for people WordPress does not let install or activate one: a link would end at an error page. */
 	public static function plugin_manager_note( string $plugin ): string {
 		/* translators: %s: plugin name, such as WooCommerce. */
@@ -330,6 +341,7 @@ final class Ui {
 			unset( $colors['head_from'], $colors['head_to'], $colors['user'] );
 		}
 		$colors['user_text'] = $text['user_text'];
+		$colors['head_text'] = $text['head_text'];
 		$colors['hint']      = $text['input_secondary'];
 		// The colours the dark widget gives its suggested questions; no setting changes them.
 		if ( $dark ) {

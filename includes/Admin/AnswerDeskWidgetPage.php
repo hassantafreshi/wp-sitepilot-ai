@@ -130,7 +130,7 @@ final class AnswerDeskWidgetPage {
 
 					<section class="sp-card sp-answer-widget-preview" data-sp-widget-preview aria-labelledby="sp-answer-widget-preview-title" style="--sp-answer-widget-accent:<?php echo esc_attr( $preview ); ?>">
 						<h2 class="sp-h3" id="sp-answer-widget-preview-title"><?php esc_html_e( 'Live preview', 'whitestudio-ai-site-assistant' ); ?></h2>
-						<figure class="sp-answer-widget-preview__frame<?php echo '' !== $palette ? ' sp-widget-palette' : ''; ?>" style="<?php echo esc_attr( $palette ); ?>" dir="<?php echo esc_attr( is_rtl() ? 'rtl' : 'ltr' ); ?>">
+						<figure class="sp-answer-widget-preview__frame<?php echo '' !== $palette ? ' sp-widget-palette' : ''; ?>" style="<?php echo esc_attr( $palette . '--sp-wp-head-text:' . Settings::widget_text_colors( Settings::widget_colors( $widget ), (string) ( $widget['theme'] ?? 'light' ) )['head_text'] . ';' ); ?>" dir="<?php echo esc_attr( is_rtl() ? 'rtl' : 'ltr' ); ?>">
 							<div class="sp-answer-widget-preview__head">
 								<strong><?php echo esc_html( $copy['title'] ); ?></strong>
 								<span><?php echo esc_html( $copy['subtitle'] ); ?></span>

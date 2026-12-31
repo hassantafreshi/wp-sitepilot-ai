@@ -516,6 +516,11 @@ final class SettingsPage {
 		}
 		$wp_version    = (string) get_bloginfo( 'version' );
 		$has_vault_key = Settings::has_api_key();
+		$vault_key     = Settings::get_api_key();
+		$vault_service = WpConnectors::service_of( $vault_key );
+		if ( '' === $vault_service && '' !== $vault_key && WpConnectors::get_effective_api_key() === $vault_key ) {
+			$vault_service = WpConnectors::service( $provider, (string) $settings['base_url'] );
+		}
 		$is_verified   = self::is_verified();
 		$efb_ready     = ( new EasyFormBuilderConnector() )->is_available();
 		$woo_available = WooCommerceConnector::is_active();
@@ -553,6 +558,8 @@ final class SettingsPage {
 			data-verified="<?php echo $is_verified ? '1' : '0'; ?>"
 			data-wp-connectors="<?php echo $wp_connectors ? '1' : '0'; ?>"
 			data-has-vault-key="<?php echo $has_vault_key ? '1' : '0'; ?>"
+			data-vault-key-service="<?php echo esc_attr( $vault_service ); ?>"
+			data-server-key-service="<?php echo esc_attr( WpConnectors::server_key_service() ); ?>"
 			data-server-key="<?php echo esc_attr( self::server_key_cases( $provider, (string) $settings['base_url'] ) ); ?>"
 			data-saved-provider="<?php echo esc_attr( $provider ); ?>"
 			data-saved-base-url="<?php echo esc_attr( (string) $settings['base_url'] ); ?>"
@@ -581,7 +588,7 @@ final class SettingsPage {
 				<?php if ( 'connector_key' === ( new ProviderManager() )->missing() ) : ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html__( 'No key is saved in Settings → Connectors, so AI features are stopped. Save the key there and check the connection again, or let AI Site Assistant keep the key.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
-				<?php if ( in_array( ( new ProviderManager() )->missing(), array( 'server_key', 'stored_key' ), true ) ) : ?>
+				<?php if ( ( new ProviderManager() )->has_lost_key() && 'connector_key' !== ( new ProviderManager() )->missing() ) : // That one has its own text above. ?>
 					<?php Ui::alert( 'warn', 'warning', esc_html( ( new ProviderManager() )->missing_message() ) ); ?>
 				<?php endif; ?>
 				<?php if ( ! Settings::uses_wp_ai_client() && WpConnectors::has_server_key() && WpConnectors::is_connector_mode() && 'wordpress_connectors' === WpConnectors::get_effective_api_key_source() ) : ?>
@@ -1112,7 +1119,8 @@ final class SettingsPage {
 		$on       = ! empty( $card['on'] );
 		$id       = (string) $card['id'];
 		// WordPress answers a person who may not install plugins with an error page.
-		$can_install = current_user_can( 'install_plugins' );
+		$can_activate = Ui::can_activate( $requires );
+		$can_install  = ! $can_activate && current_user_can( 'install_plugins' );
 		if ( $core ) {
 			$state = __( 'Always on', 'whitestudio-ai-site-assistant' );
 		} elseif ( '' !== $requires ) {
@@ -1136,7 +1144,7 @@ final class SettingsPage {
 						<?php echo wp_kses( Ui::icon( 'triangle', 13, 'currentColor', 2.2 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 						<?php
 						/* translators: %s: required plugin name. */
-						echo esc_html( sprintf( __( '%s is not active on this site', 'whitestudio-ai-site-assistant' ), $requires ) . ( $can_install ? '' : '. ' . Ui::plugin_manager_note( $requires ) ) );
+						echo esc_html( sprintf( __( '%s is not active on this site', 'whitestudio-ai-site-assistant' ), $requires ) . ( $can_install || $can_activate ? '' : '. ' . Ui::plugin_manager_note( $requires ) ) );
 						?>
 					</div>
 				<?php endif; ?>
@@ -1150,7 +1158,14 @@ final class SettingsPage {
 					</label>
 				<?php endif; ?>
 			</div>
-			<?php if ( '' !== $requires && $can_install ) : ?>
+			<?php if ( $can_activate ) : ?>
+				<a class="sp-wizard-btn sp-wizard-btn--outline sp-wizard-btn--sm" href="<?php echo esc_url( admin_url( 'plugins.php?s=' . rawurlencode( strtolower( $requires ) ) ) ); ?>">
+					<?php
+					/* translators: %s: required plugin name. */
+					echo esc_html( sprintf( __( 'Activate %s', 'whitestudio-ai-site-assistant' ), $requires ) );
+					?>
+				</a>
+			<?php elseif ( '' !== $requires && $can_install ) : ?>
 				<a class="sp-wizard-btn sp-wizard-btn--outline sp-wizard-btn--sm" href="<?php echo esc_url( (string) $card['install'] ); ?>">
 					<?php
 					/* translators: %s: required plugin name. */
@@ -1445,9 +1460,7 @@ final class SettingsPage {
 
 		// AI stops here, also when a key is set on the server. The same key there still belongs to the saved service only.
 		$other = WpConnectors::get_api_key();
-		if ( '' !== $vault && $vault === $other ) {
-			Settings::update( array( 'external_key_owner' => WpConnectors::key_owner( $other, Settings::saved_provider(), (string) Settings::get( 'base_url', '' ) ) ) );
-		}
+		WpConnectors::remember_service( $vault, Settings::saved_provider(), (string) Settings::get( 'base_url', '' ) );
 		Settings::update(
 			array(
 				'external_key_id'      => '' === $vault ? (string) Settings::get( 'external_key_id', '' ) : ( $vault === $other ? WpConnectors::key_id( $other ) : '' ),
@@ -1606,8 +1619,8 @@ final class SettingsPage {
 
 		$in_vault = 'keyvault' === $key_mgmt && '' !== Settings::get_api_key();
 		$external = $in_vault || ! Settings::preset_needs_key( $provider ) ? '' : WpConnectors::key_id( $submitted_config['api_key'] );
-		if ( '' !== $external ) {
-			Settings::update( array( 'external_key_owner' => WpConnectors::key_owner( $submitted_config['api_key'], $provider, (string) Settings::get( 'base_url', '' ) ) ) );
+		if ( Settings::preset_needs_key( $provider ) ) {
+			WpConnectors::remember_service( $submitted_config['api_key'], $provider, (string) Settings::get( 'base_url', '' ) );
 		}
 		Settings::update(
 			array(

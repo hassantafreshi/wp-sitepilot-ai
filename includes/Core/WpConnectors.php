@@ -277,13 +277,13 @@ final class WpConnectors {
 	 * empty string.
 	 *
 	 * A key belongs to the provider it was issued by, so it is reused only for
-	 * the saved provider and host. A key kept outside the vault (Settings →
-	 * Connectors, constant, environment) can be replaced without this plugin
-	 * noticing: it is refused for another provider only while it is still the
-	 * key that was in use at the last save, or was confirmed for another service before. Setup names the service that gets a
-	 * key set on the server; see uses_server_key(). With the Connector storage that
-	 * key comes first, also while the one saved there is in use: Settings → Connectors
-	 * shows it as the key and lets nobody change it.
+	 * the provider and host it was confirmed for, whatever was in use since then.
+	 * A key kept outside the vault (Settings → Connectors, constant, environment)
+	 * can be replaced without this plugin noticing: a new one may be tried with
+	 * any service. Setup names the service that gets a key set on the server; see
+	 * uses_server_key(). With the Connector storage that key comes first, also while
+	 * the one saved there is in use: Settings → Connectors shows it as the key and
+	 * lets nobody change it.
 	 *
 	 * @param string $key_mode Key storage chosen in Setup. Without it only the key in use is returned.
 	 */
@@ -297,13 +297,12 @@ final class WpConnectors {
 
 		$vault = $connector ? '' : Settings::get_api_key();
 		$key   = $connector ? self::get_api_key() : ( '' !== $vault ? $vault : self::get_server_key() );
-		if ( $saved ) {
-			return $key;
+		$owner = self::service_of( $key );
+		if ( '' !== $owner ) {
+			return self::service( $provider, $base_url ) === $owner ? $key : '';
 		}
-
-		$owner = (string) Settings::get( 'external_key_owner', '' );
-		if ( '' === $vault && '' !== $key && str_starts_with( $owner, self::key_id( $key ) . '|' ) ) {
-			return self::key_owner( $key, $provider, $base_url ) === $owner ? $key : '';
+		if ( $saved && ( '' === $vault || $vault === $in_use ) ) { // A vault key that is not in use was left by some earlier service.
+			return $key;
 		}
 
 		$known = '' !== $vault
@@ -328,9 +327,33 @@ final class WpConnectors {
 		return '' === $key ? '' : hash_hmac( 'sha256', $key, 'wsaisa_external_key' );
 	}
 
-	/** A key kept outside the vault together with the service it was confirmed for, without storing the key. */
-	public static function key_owner( string $key, string $provider, string $base_url ): string {
-		return self::key_id( $key ) . '|' . $provider . '|' . strtolower( (string) wp_parse_url( $base_url, PHP_URL_HOST ) );
+	/** A provider and its host, as setup-wizard.js writes them too. */
+	public static function service( string $provider, string $base_url ): string {
+		return $provider . '|' . strtolower( (string) wp_parse_url( $base_url, PHP_URL_HOST ) );
+	}
+
+	/** The service a key was confirmed for, or an empty string. */
+	public static function service_of( string $key ): string {
+		$owners = (array) Settings::get( 'key_owners', array() );
+
+		return '' === $key ? '' : (string) ( $owners[ self::key_id( $key ) ] ?? '' );
+	}
+
+	/** The same for the key set on the server. */
+	public static function server_key_service(): string {
+		return self::service_of( self::get_server_key() );
+	}
+
+	/** Notes the service a key was confirmed for, without storing the key. The newest twenty are kept. */
+	public static function remember_service( string $key, string $provider, string $base_url ): void {
+		if ( '' === $key || '' === $provider ) {
+			return;
+		}
+		$id     = self::key_id( $key );
+		$owners = array_diff_key( (array) Settings::get( 'key_owners', array() ), array( $id => 1 ) );
+
+		$owners[ $id ] = self::service( $provider, $base_url );
+		Settings::update( array( 'key_owners' => array_slice( $owners, -20, null, true ) ) );
 	}
 
 	/**

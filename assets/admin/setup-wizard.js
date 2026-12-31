@@ -110,8 +110,19 @@
 		}
 	}
 
+	// Provider and host, as WpConnectors::service() writes them: a key is kept for the service it was confirmed for.
+	function service() {
+		try {
+			return providerKey() + '|' + new URL( value( 'sp-base-url' ) ).hostname;
+		} catch ( e ) {
+			return '';
+		}
+	}
+
 	// Whether a blank key field means the WSAISA_API_KEY set on the server.
 	function usesServerKey() {
+		var owner = root.getAttribute( 'data-server-key-service' );
+		if ( owner ) { return owner === service() && ( keyMode() === 'wp_connectors' || root.getAttribute( 'data-has-vault-key' ) !== '1' ); }
 		var cases = ( root.getAttribute( 'data-server-key' ) || '' ).split( ' ' );
 		return cases.indexOf( keyMode() + ':' + ( onSavedEndpoint() ? 'saved' : 'other' ) ) !== -1;
 	}
@@ -372,7 +383,7 @@
 			if ( connector ) { input.value = ''; }
 			if ( connector ) {
 				input.placeholder = '';
-			} else if ( root.getAttribute( 'data-has-vault-key' ) === '1' && onSavedEndpoint() ) {
+			} else if ( service() && root.getAttribute( 'data-vault-key-service' ) === service() ) {
 				input.placeholder = t( 'keySavedPlaceholder', '•••••••• saved — leave blank to keep it' );
 			} else {
 				input.placeholder = entry.keyPrefix ? entry.keyPrefix + '…' : t( 'keyPlaceholder', 'Paste your key' );
@@ -873,6 +884,7 @@
 		if ( state.tested ) { state.testedModel = value( 'sp-model' ); }
 		var embeddings = one( '[data-sp-embeddings]' );
 		state.semantic = !! embeddings && embeddings.checked;
+		filterProviders(); // selectProvider() does it only once a service is chosen.
 		selectProvider( providerKey(), false );
 		syncKeyMode();
 		paintTemperature();

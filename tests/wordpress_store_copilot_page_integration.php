@@ -86,7 +86,21 @@ try {
 	};
 	$card      = array( 'id' => 'store', 'name' => 'Store Assistant', 'icon' => 'cart', 'desc' => '', 'field' => 'woocommerce_enabled', 'on' => false, 'requires' => 'WooCommerce', 'install' => admin_url( 'plugin-install.php?s=woocommerce' ) );
 	$notices   = static fn(): array => array( $print( new StoreCopilotPage(), 'render_availability_notice', array( false, true, true ) ), $print( new \WSAISA\Admin\SettingsPage(), 'render_wizard_integration', array( $card ) ) );
-	$no_plugins = static fn( array $caps ): array => array_merge( $caps, array( 'install_plugins' => false ) );
+	$no_plugins = static fn( array $caps ): array => array_merge( $caps, array( 'install_plugins' => false, 'activate_plugins' => false ) );
+	// Installed but not active, on a host that blocks file changes: whoever may activate plugins needs nobody else.
+	$inactive = static fn() => array();
+	$no_files = static fn( array $caps ): array => array_merge( $caps, array( 'install_plugins' => false ) );
+	add_filter( 'pre_option_active_plugins', $inactive );
+	add_filter( 'user_has_cap', $no_files );
+	$can_start = $notices();
+	remove_filter( 'user_has_cap', $no_files );
+	remove_filter( 'pre_option_active_plugins', $inactive );
+	foreach ( array( 'Store Assistant', 'The setup wizard' ) as $i => $screen ) {
+		$check(
+			str_contains( $can_start[ $i ], 'plugins.php?s=woocommerce' ) && str_contains( $can_start[ $i ], 'Activate WooCommerce' ) && ! str_contains( $can_start[ $i ], 'Ask the person' ),
+			$screen . ' offers to activate an installed WooCommerce'
+		);
+	}
 	$allowed   = $notices();
 	add_filter( 'user_has_cap', $no_plugins );
 	$refused = $notices();

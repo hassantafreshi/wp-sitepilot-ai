@@ -73,7 +73,7 @@
   - `WSAISAShell.toast(message)`
   - `WSAISAShell.confirm({ title, body, confirmLabel, cancelLabel, danger })`، که `Promise<boolean>` برمی‌گرداند
   - `WSAISAShell.session(data)`: هر helper درخواست، پاسخ JSON سرور را از آن می‌گذراند. وقتی نشست کاربر پایان یافته است (`rest_cookie_invalid_nonce` یا 401)، پیام به جملهٔ مشترک `sessionExpired` عوض می‌شود. `WSAISAShell.failure(message)` همان جمله را به صفحه‌ای می‌دهد که متن خطای خودش را نشان می‌دهد.
-  - `WSAISAShell.readable(background, wanted, minimum)`: رنگ متن خوانا روی یک زمینه، همان قاعدهٔ `Settings::readable_color()`
+  - `WSAISAShell.readable(background, wanted, minimum)`: رنگ متن خوانا روی یک زمینه یا هر دو سر یک گرادیان، همان قاعدهٔ `Settings::readable_color()`
   - `WSAISAShell.direction(text)`: جهت بیشتر حروف یک متن بدون تگ‌های HTML آن (`rtl`، `ltr` یا خالی)، برای جایی که `dir="auto"` از روی حرف اشتباه تصمیم می‌گیرد: متن خامِ مقاله با تگ‌هایش و placeholder
 
   متن‌های پوسته در `WSAISAShellConfig` محلی‌سازی می‌شوند.

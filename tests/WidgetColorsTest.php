@@ -35,9 +35,9 @@ final class WidgetColorsTest extends TestCase {
 				foreach ( $steps as $g ) {
 					foreach ( $steps as $b ) {
 						$background = "#$r$g$b";
-						$colors     = array_merge( Settings::widget_derived_colors( '#202a8d', $theme ), array_fill_keys( array( 'panel', 'msgs', 'input', 'user' ), $background ) );
+						$colors     = array_merge( Settings::widget_derived_colors( '#202a8d', $theme ), array_fill_keys( array( 'panel', 'msgs', 'input', 'user', 'head_from', 'head_to', 'handoff', 'send', 'bubble' ), $background ) );
 						$text       = Settings::widget_text_colors( $colors, $theme );
-						foreach ( array( 'user_text', 'panel_text', 'msgs_text', 'input_text', 'input_secondary', 'input_faint', 'msgs_faint', 'panel_faint' ) as $role ) {
+						foreach ( array( 'user_text', 'head_text', 'handoff_text', 'panel_text', 'msgs_text', 'input_text', 'input_secondary', 'input_faint', 'msgs_faint', 'panel_faint' ) as $role ) {
 							$this->assertGreaterThanOrEqual( 4.5, self::contrast( $text[ $role ], $background ), "$role on $background, $theme" );
 						}
 					}
@@ -54,6 +54,26 @@ final class WidgetColorsTest extends TestCase {
 			$this->assertSame( array( '#f3f4f6', '#9ca3af', '#9098a6', '#e5e7eb' ), array( $dark[ $part . '_text' ], $dark[ $part . '_secondary' ], $dark[ $part . '_faint' ], $dark[ $part . '_accent' ] ) );
 		}
 		$this->assertSame( array( '#ffffff', '#ffffff' ), array( $light['user_text'], $dark['user_text'] ) );
+	}
+
+	/** Links, buttons and icons in the owner's brand colour, on the standard light and dark widget. */
+	public function test_every_brand_colour_stays_readable(): void {
+		foreach ( array( '#ffe14d', '#ffffff', '#25d366', '#0ea5e9', '#ff455f', '#202a8d', '#000000' ) as $brand ) {
+			foreach ( array( 'light', 'dark' ) as $theme ) {
+				$colors = Settings::widget_derived_colors( $brand, $theme );
+				$text   = Settings::widget_text_colors( $colors, $theme );
+				foreach ( array( 'panel', 'msgs', 'input' ) as $part ) {
+					$this->assertGreaterThanOrEqual( 4.5, self::contrast( $text[ $part . '_accent' ], $colors[ $part ] ), "$part link, $brand, $theme" );
+				}
+				$this->assertGreaterThanOrEqual( 4.5, self::contrast( $text['head_text'], $colors['head_from'] ), "header, $brand, $theme" );
+				$this->assertGreaterThanOrEqual( 4.5, self::contrast( $text['handoff_text'], $colors['handoff'] ), "button, $brand, $theme" );
+				$this->assertGreaterThanOrEqual( 4.5, self::contrast( $text['chip_text'], '#ffffff' ), "suggestion, $brand, $theme" );
+				$this->assertGreaterThanOrEqual( 3, self::contrast( $text['send_text'], $colors['send'] ), "send, $brand, $theme" );
+				$this->assertGreaterThanOrEqual( 3, self::contrast( $text['bubble_text'], $colors['bubble'] ), "launcher, $brand, $theme" );
+			}
+		}
+		$this->assertSame( '#ffffff', Settings::readable_color( array( '#202a8d', '#3b46b8' ), array( '#ffffff', '#1f2937' ) ) );
+		$this->assertSame( '#1f2937', Settings::readable_color( array( '#ffe14d', '#ffffff' ), array( '#ffffff', '#1f2937' ) ) );
 	}
 
 	public function test_the_first_wanted_colour_with_enough_contrast_wins(): void {

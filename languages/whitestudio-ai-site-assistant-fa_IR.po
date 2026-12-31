@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: WhiteStudio AI Site Assistant 0.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/whitestudio-ai-site-assistant\n"
 "POT-Creation-Date: 2026-12-05T23:57:50+00:00\n"
-"PO-Revision-Date: 2026-12-31T18:44:34+00:00\n"
+"PO-Revision-Date: 2026-12-31T19:43:57+00:00\n"
 "Last-Translator: WhiteStudio AI Site Assistant <info@aiss.whitestudio.team>\n"
 "Language-Team: Persian <fa@li.org>\n"
 "Language: fa_IR\n"
@@ -75,11 +75,11 @@ msgstr "بررسی"
 msgid "Recorded"
 msgstr "ثبت‌شده"
 
-#: includes/Activity/ActivityTimeline.php:136 includes/Activity/ActivityTimeline.php:146 includes/Admin/AdminMenu.php:80 includes/Admin/CopilotPage.php:291 includes/Admin/CopilotPage.php:421 includes/Admin/HistoryPage.php:50 includes/Admin/HomePage.php:376 includes/Admin/IntegrationsPage.php:116 includes/Admin/IntegrationsPage.php:334 includes/Admin/SettingsPage.php:1097
+#: includes/Activity/ActivityTimeline.php:136 includes/Activity/ActivityTimeline.php:146 includes/Admin/AdminMenu.php:80 includes/Admin/CopilotPage.php:291 includes/Admin/CopilotPage.php:421 includes/Admin/HistoryPage.php:50 includes/Admin/HomePage.php:376 includes/Admin/IntegrationsPage.php:116 includes/Admin/IntegrationsPage.php:334 includes/Admin/SettingsPage.php:1104
 msgid "Content Studio"
 msgstr "استودیوی محتوا"
 
-#: includes/Activity/ActivityTimeline.php:139 includes/Activity/ActivityTimeline.php:149 includes/Admin/AdminMenu.php:78 includes/Admin/HomePage.php:355 includes/Admin/IntegrationsPage.php:132 includes/Admin/SettingsPage.php:1065 includes/Admin/StoreCopilotPage.php:69
+#: includes/Activity/ActivityTimeline.php:139 includes/Activity/ActivityTimeline.php:149 includes/Admin/AdminMenu.php:78 includes/Admin/HomePage.php:355 includes/Admin/IntegrationsPage.php:132 includes/Admin/SettingsPage.php:1072 includes/Admin/StoreCopilotPage.php:69
 msgid "Store Assistant"
 msgstr "دستیار فروشگاه"
 
@@ -87,19 +87,19 @@ msgstr "دستیار فروشگاه"
 msgid "AI Site Assistant"
 msgstr "AI Site Assistant"
 
-#: includes/Activity/ActivityTimeline.php:152 includes/Admin/AdminMenu.php:69 includes/Admin/HomePage.php:341 includes/Admin/IntegrationsPage.php:51 includes/Admin/IntegrationsPage.php:292 includes/Admin/KnowledgeBasePage.php:98 includes/Admin/SettingsPage.php:1039
+#: includes/Activity/ActivityTimeline.php:152 includes/Admin/AdminMenu.php:69 includes/Admin/HomePage.php:341 includes/Admin/IntegrationsPage.php:51 includes/Admin/IntegrationsPage.php:292 includes/Admin/KnowledgeBasePage.php:98 includes/Admin/SettingsPage.php:1046
 msgid "Site Knowledge"
 msgstr "دانش سایت"
 
-#: includes/Activity/ActivityTimeline.php:155 includes/Admin/AdminMenu.php:70 includes/Admin/AdminMenu.php:139 includes/Admin/AnswerConversationsPage.php:60 includes/Admin/AnswerConversationsPage.php:412 includes/Admin/AnswerDeskHandoffPage.php:42 includes/Admin/AnswerDeskVoicePage.php:42 includes/Admin/AnswerDeskWidgetPage.php:55 includes/Admin/HandoffInboxPage.php:36 includes/Admin/HomePage.php:348 includes/Admin/IntegrationsPage.php:67 includes/Admin/IntegrationsPage.php:302 includes/Admin/SettingsPage.php:1052 includes/Frontend/ChatWidgetSettings.php:93
+#: includes/Activity/ActivityTimeline.php:155 includes/Admin/AdminMenu.php:70 includes/Admin/AdminMenu.php:139 includes/Admin/AnswerConversationsPage.php:60 includes/Admin/AnswerConversationsPage.php:412 includes/Admin/AnswerDeskHandoffPage.php:42 includes/Admin/AnswerDeskVoicePage.php:42 includes/Admin/AnswerDeskWidgetPage.php:55 includes/Admin/HandoffInboxPage.php:36 includes/Admin/HomePage.php:348 includes/Admin/IntegrationsPage.php:67 includes/Admin/IntegrationsPage.php:302 includes/Admin/SettingsPage.php:1059 includes/Frontend/ChatWidgetSettings.php:93
 msgid "Answer Desk"
 msgstr "میز پاسخ‌گویی"
 
-#: includes/Activity/ActivityTimeline.php:160 includes/Admin/HomePage.php:369 includes/Admin/IntegrationsPage.php:97 includes/Admin/IntegrationsPage.php:324 includes/Admin/SettingsPage.php:1085
+#: includes/Activity/ActivityTimeline.php:160 includes/Admin/HomePage.php:369 includes/Admin/IntegrationsPage.php:97 includes/Admin/IntegrationsPage.php:324 includes/Admin/SettingsPage.php:1092
 msgid "Easy Form Builder Assistant"
 msgstr "دستیار Easy Form Builder"
 
-#: includes/Activity/ActivityTimeline.php:163 includes/Admin/AdminMenu.php:85 includes/Admin/CopilotPage.php:104 includes/Admin/HomePage.php:362 includes/Admin/IntegrationsPage.php:83 includes/Admin/IntegrationsPage.php:312 includes/Admin/SettingsPage.php:1077
+#: includes/Activity/ActivityTimeline.php:163 includes/Admin/AdminMenu.php:85 includes/Admin/CopilotPage.php:104 includes/Admin/HomePage.php:362 includes/Admin/IntegrationsPage.php:83 includes/Admin/IntegrationsPage.php:312 includes/Admin/SettingsPage.php:1084
 msgid "Form Studio"
 msgstr "استودیوی فرم"
 
@@ -119,7 +119,7 @@ msgstr "باز کردن پیش‌نویس"
 msgid "Open in WordPress"
 msgstr "باز کردن در وردپرس"
 
-#: includes/Admin/AdminMenu.php:66 includes/Admin/HomePage.php:60 includes/Admin/KnowledgeBasePage.php:563 includes/Admin/OverviewNavigation.php:99
+#: includes/Admin/AdminMenu.php:66 includes/Admin/HomePage.php:60 includes/Admin/KnowledgeBasePage.php:564 includes/Admin/OverviewNavigation.php:99
 msgid "Overview"
 msgstr "نمای کلی"
 
@@ -127,7 +127,7 @@ msgstr "نمای کلی"
 msgid "Setup & Connection"
 msgstr "راه‌اندازی و اتصال"
 
-#: includes/Admin/AdminMenu.php:68 includes/Admin/IntegrationsPage.php:157 includes/Admin/SettingsPage.php:538
+#: includes/Admin/AdminMenu.php:68 includes/Admin/IntegrationsPage.php:157 includes/Admin/SettingsPage.php:543
 msgid "Integrations"
 msgstr "یکپارچه‌سازی‌ها"
 
@@ -209,7 +209,7 @@ msgstr "کلید یا endpoint پذیرفته نشد"
 msgid "Replace the key or check the custom endpoint."
 msgstr "کلید را جایگزین کنید یا endpoint سفارشی را بررسی کنید."
 
-#: includes/Admin/AdminMenu.php:388 includes/Admin/ChatPage.php:284 includes/Admin/CopilotPage.php:534 includes/Admin/SettingsPage.php:1324 includes/Admin/StoreCopilotPage.php:109 includes/Efb/EfbBuilderButton.php:89
+#: includes/Admin/AdminMenu.php:388 includes/Admin/ChatPage.php:284 includes/Admin/CopilotPage.php:534 includes/Admin/SettingsPage.php:1339 includes/Admin/StoreCopilotPage.php:109 includes/Efb/EfbBuilderButton.php:89
 msgid "Network error. Please try again."
 msgstr "خطای شبکه. لطفاً دوباره تلاش کنید."
 
@@ -363,7 +363,7 @@ msgstr "خروجی گفتار در این مرورگر در دسترس نیست.
 msgid "This browser could not play the test phrase."
 msgstr "این مرورگر نتوانست عبارت آزمایشی را پخش کند."
 
-#: includes/Admin/AdminMenu.php:436 includes/Admin/AnswerDeskVoicePage.php:69 includes/Admin/HomePage.php:349 includes/Admin/HomePage.php:356 includes/Admin/HomePage.php:363 includes/Admin/HomePage.php:370 includes/Admin/HomePage.php:377 includes/Admin/IntegrationsPage.php:69 includes/Admin/IntegrationsPage.php:85 includes/Admin/IntegrationsPage.php:102 includes/Admin/IntegrationsPage.php:118 includes/Admin/IntegrationsPage.php:137 includes/Admin/SettingsPage.php:1122 includes/Admin/SettingsPage.php:1327
+#: includes/Admin/AdminMenu.php:436 includes/Admin/AnswerDeskVoicePage.php:69 includes/Admin/HomePage.php:349 includes/Admin/HomePage.php:356 includes/Admin/HomePage.php:363 includes/Admin/HomePage.php:370 includes/Admin/HomePage.php:377 includes/Admin/IntegrationsPage.php:69 includes/Admin/IntegrationsPage.php:85 includes/Admin/IntegrationsPage.php:102 includes/Admin/IntegrationsPage.php:118 includes/Admin/IntegrationsPage.php:137 includes/Admin/SettingsPage.php:1130 includes/Admin/SettingsPage.php:1342
 msgid "On"
 msgstr "روشن"
 
@@ -419,7 +419,7 @@ msgstr "همین حالا"
 msgid "Post"
 msgstr "نوشته"
 
-#: includes/Admin/AdminMenu.php:451 includes/Admin/KnowledgeBasePage.php:590
+#: includes/Admin/AdminMenu.php:451 includes/Admin/KnowledgeBasePage.php:591
 msgid "Page"
 msgstr "برگه"
 
@@ -443,7 +443,7 @@ msgstr "زیاد"
 msgid "Choose a key-storage option to continue."
 msgstr "برای ادامه، محل نگهداری کلید را انتخاب کنید."
 
-#: includes/Admin/AdminMenu.php:457 includes/Admin/SettingsPage.php:1481
+#: includes/Admin/AdminMenu.php:457 includes/Admin/SettingsPage.php:1494
 msgid "Choose an AI service to continue."
 msgstr "برای ادامه، یک سرویس هوش مصنوعی انتخاب کنید."
 
@@ -463,11 +463,11 @@ msgstr "هنوز آزمایش نشده"
 msgid "Run a short connection test before continuing."
 msgstr "پیش از ادامه، یک آزمون کوتاه اتصال اجرا کنید."
 
-#: includes/Admin/AdminMenu.php:462 includes/Admin/SettingsPage.php:1272
+#: includes/Admin/AdminMenu.php:462 includes/Admin/SettingsPage.php:1287
 msgid "Add an API key"
 msgstr "یک کلید API اضافه کنید"
 
-#: includes/Admin/AdminMenu.php:463 includes/Admin/SettingsPage.php:1273
+#: includes/Admin/AdminMenu.php:463 includes/Admin/SettingsPage.php:1288
 msgid "That key was rejected"
 msgstr "این کلید پذیرفته نشد"
 
@@ -479,15 +479,15 @@ msgstr "نیاز به اقدام در صورت‌حساب"
 msgid "Provider is rate limiting"
 msgstr "سرویس‌دهنده درخواست‌ها را محدود کرده است"
 
-#: includes/Admin/AdminMenu.php:466 includes/Admin/SettingsPage.php:1276
+#: includes/Admin/AdminMenu.php:466 includes/Admin/SettingsPage.php:1291
 msgid "Your server could not reach the provider"
 msgstr "سرور شما به سرویس‌دهنده دسترسی پیدا نکرد"
 
-#: includes/Admin/AdminMenu.php:467 includes/Admin/SettingsPage.php:1277
+#: includes/Admin/AdminMenu.php:467 includes/Admin/SettingsPage.php:1292
 msgid "Wrong endpoint or model"
 msgstr "آدرس یا مدل نادرست است"
 
-#: includes/Admin/AdminMenu.php:468 includes/Admin/SettingsPage.php:1278
+#: includes/Admin/AdminMenu.php:468 includes/Admin/SettingsPage.php:1293
 msgid "Connection details are incomplete"
 msgstr "اطلاعات اتصال کامل نیست"
 
@@ -495,7 +495,7 @@ msgstr "اطلاعات اتصال کامل نیست"
 msgid "The key works, but no models came back. Type a model name or enable model access with the provider."
 msgstr "کلید کار می‌کند اما هیچ مدلی برنگشت. نام مدل را بنویسید یا دسترسی به مدل را نزد سرویس‌دهنده فعال کنید."
 
-#: includes/Admin/AdminMenu.php:470 includes/Admin/SettingsPage.php:1318
+#: includes/Admin/AdminMenu.php:470 includes/Admin/SettingsPage.php:1333
 msgid "This provider does not publish a model list. Type its model name above."
 msgstr "این سرویس‌دهنده فهرست مدل منتشر نمی‌کند. نام مدل را بالا بنویسید."
 
@@ -639,7 +639,7 @@ msgstr "بازدیدکننده"
 msgid "How it looks on your site"
 msgstr "نمای آن در سایت شما"
 
-#: includes/Admin/AnswerConversationsPage.php:407 includes/Admin/StoreCopilotPage.php:318
+#: includes/Admin/AnswerConversationsPage.php:407 includes/Admin/StoreCopilotPage.php:330
 msgid "Settings"
 msgstr "تنظیمات"
 
@@ -828,7 +828,7 @@ msgstr "نشانی وب‌سایت"
 msgid "Useful when visitors ask about their own site or business."
 msgstr "وقتی بازدیدکننده دربارهٔ سایت یا کسب‌وکار خودش می‌پرسد، به کار می‌آید."
 
-#: includes/Admin/AnswerDeskHandoffPage.php:334 includes/Admin/HomePage.php:349 includes/Admin/HomePage.php:356 includes/Admin/HomePage.php:363 includes/Admin/HomePage.php:370 includes/Admin/HomePage.php:377 includes/Admin/IntegrationsPage.php:69 includes/Admin/IntegrationsPage.php:85 includes/Admin/IntegrationsPage.php:102 includes/Admin/IntegrationsPage.php:118 includes/Admin/IntegrationsPage.php:137 includes/Admin/SettingsPage.php:904 includes/Admin/SettingsPage.php:1122 includes/Admin/SettingsPage.php:1328
+#: includes/Admin/AnswerDeskHandoffPage.php:334 includes/Admin/HomePage.php:349 includes/Admin/HomePage.php:356 includes/Admin/HomePage.php:363 includes/Admin/HomePage.php:370 includes/Admin/HomePage.php:377 includes/Admin/IntegrationsPage.php:69 includes/Admin/IntegrationsPage.php:85 includes/Admin/IntegrationsPage.php:102 includes/Admin/IntegrationsPage.php:118 includes/Admin/IntegrationsPage.php:137 includes/Admin/SettingsPage.php:911 includes/Admin/SettingsPage.php:1130 includes/Admin/SettingsPage.php:1343
 msgid "Off"
 msgstr "خاموش"
 
@@ -862,7 +862,7 @@ msgstr "روشن/خاموش کردن انتقال %s"
 msgid "Save configuration"
 msgstr "ذخیرهٔ پیکربندی"
 
-#: includes/Admin/AnswerDeskHandoffPage.php:411 includes/Admin/CopilotPage.php:80 includes/Admin/CopilotPage.php:284 includes/Admin/SettingsPage.php:769 includes/Admin/SettingsPage.php:1260
+#: includes/Admin/AnswerDeskHandoffPage.php:411 includes/Admin/CopilotPage.php:80 includes/Admin/CopilotPage.php:284 includes/Admin/SettingsPage.php:776 includes/Admin/SettingsPage.php:1275
 msgid "Check connection"
 msgstr "بررسی اتصال"
 
@@ -978,7 +978,7 @@ msgstr "این گزینه نمایش برای بازدیدکنندگان را ک
 msgid "Sit in the bottom-right corner"
 msgstr "قرار گرفتن در گوشهٔ پایین سمت راست"
 
-#: includes/Admin/AnswerDeskWidgetPage.php:92 includes/Admin/SettingsPage.php:829 includes/Admin/SettingsPage.php:881
+#: includes/Admin/AnswerDeskWidgetPage.php:92 includes/Admin/SettingsPage.php:836 includes/Admin/SettingsPage.php:888
 msgid "Advanced"
 msgstr "پیشرفته"
 
@@ -2339,7 +2339,7 @@ msgstr "درخواست‌ها به کجا فرستاده می‌شوند"
 msgid "Configure channels"
 msgstr "پیکربندی کانال‌ها"
 
-#: includes/Admin/HandoffInboxPage.php:199 includes/Admin/KnowledgeBasePage.php:381 includes/Admin/NativeFormsPage.php:130 includes/Admin/StoreCopilotPage.php:306
+#: includes/Admin/HandoffInboxPage.php:199 includes/Admin/KnowledgeBasePage.php:381 includes/Admin/NativeFormsPage.php:130 includes/Admin/StoreCopilotPage.php:318
 msgid "Status"
 msgstr "وضعیت"
 
@@ -2514,7 +2514,7 @@ msgstr "سرویس‌دهندهٔ ذخیره‌شده در %1$d میلی‌ثا�
 msgid "Good"
 msgstr "خوب"
 
-#: includes/Admin/HealthDiagnostics.php:163 includes/Admin/HealthDiagnostics.php:166 includes/Admin/HealthDiagnostics.php:172 includes/Admin/HealthDiagnostics.php:182 includes/Admin/HealthDiagnostics.php:192 includes/Admin/HealthDiagnostics.php:202 includes/Admin/HealthDiagnostics.php:211 includes/Admin/SettingsPage.php:758
+#: includes/Admin/HealthDiagnostics.php:163 includes/Admin/HealthDiagnostics.php:166 includes/Admin/HealthDiagnostics.php:172 includes/Admin/HealthDiagnostics.php:182 includes/Admin/HealthDiagnostics.php:192 includes/Admin/HealthDiagnostics.php:202 includes/Admin/HealthDiagnostics.php:211 includes/Admin/SettingsPage.php:765
 msgid "API key"
 msgstr "کلید API"
 
@@ -2598,7 +2598,7 @@ msgstr "%1$s مطلب نمایه‌شده برای %2$s بردار دارند."
 msgid "Choose an AI provider first."
 msgstr "نخست یک سرویس هوش مصنوعی انتخاب کنید."
 
-#: includes/Admin/HealthDiagnostics.php:368 includes/Core/WpConnectors.php:341
+#: includes/Admin/HealthDiagnostics.php:368 includes/Core/WpConnectors.php:364
 msgid "Managed by WordPress in Settings → Connectors. This plugin needs no key of its own."
 msgstr "وردپرس آن را در «تنظیمات ← Connectors» مدیریت می‌کند. این افزونه به کلید جداگانه‌ای نیاز ندارد."
 
@@ -2726,7 +2726,7 @@ msgstr "بررسی سرویس ذخیره‌شده کامل نشد. راه‌ان
 msgid "Previous"
 msgstr ""
 
-#: includes/Admin/HistoryPage.php:39 includes/Admin/NativeFormsPage.php:62 includes/Admin/SettingsPage.php:957
+#: includes/Admin/HistoryPage.php:39 includes/Admin/NativeFormsPage.php:62 includes/Admin/SettingsPage.php:964
 msgid "Next"
 msgstr "بعدی"
 
@@ -2931,7 +2931,7 @@ msgstr "افزونه نصب شده اما الان سازگار نیست، بن�
 msgid "Review it"
 msgstr "بازبینی"
 
-#: includes/Admin/HomePage.php:342 includes/Admin/IntegrationsPage.php:53 includes/Admin/SettingsPage.php:1117
+#: includes/Admin/HomePage.php:342 includes/Admin/IntegrationsPage.php:53 includes/Admin/SettingsPage.php:1125
 msgid "Always on"
 msgstr "همیشه روشن"
 
@@ -2939,7 +2939,7 @@ msgstr "همیشه روشن"
 msgid "You do not have permission to access this page."
 msgstr "اجازهٔ دسترسی به این صفحه را ندارید."
 
-#: includes/Admin/IntegrationsPage.php:52 includes/Admin/SettingsPage.php:1041
+#: includes/Admin/IntegrationsPage.php:52 includes/Admin/SettingsPage.php:1048
 msgid "Keeps answers grounded in your published site content and its cited sources."
 msgstr "پاسخ‌ها را بر پایهٔ محتوای منتشرشدهٔ سایت و منابع ذکرشده نگه می‌دارد."
 
@@ -2947,19 +2947,19 @@ msgstr "پاسخ‌ها را بر پایهٔ محتوای منتشرشدهٔ س�
 msgid "Configure"
 msgstr "پیکربندی"
 
-#: includes/Admin/IntegrationsPage.php:68 includes/Admin/SettingsPage.php:1054
+#: includes/Admin/IntegrationsPage.php:68 includes/Admin/SettingsPage.php:1061
 msgid "Lets visitors ask grounded questions through the read-only public assistant."
 msgstr "بازدیدکنندگان می‌توانند از طریق دستیار عمومی فقط‌خواندنی، سؤال‌های مستند بپرسند."
 
-#: includes/Admin/IntegrationsPage.php:84 includes/Admin/SettingsPage.php:1079
+#: includes/Admin/IntegrationsPage.php:84 includes/Admin/SettingsPage.php:1086
 msgid "Creates reviewable native forms with email-only delivery and server-side validation."
 msgstr "فرم‌های داخلی قابل بازبینی با ارسال فقط از طریق ایمیل و اعتبارسنجی سمت سرور می‌سازد."
 
-#: includes/Admin/IntegrationsPage.php:99 includes/Admin/SettingsPage.php:1088
+#: includes/Admin/IntegrationsPage.php:99 includes/Admin/SettingsPage.php:1095
 msgid "Adds an approved AI helper to a compatible Easy Form Builder editor."
 msgstr "یک دستیار هوش مصنوعی تأییدشده به ویرایشگر سازگار Easy Form Builder اضافه می‌کند."
 
-#: includes/Admin/IntegrationsPage.php:100 includes/Admin/SettingsPage.php:1089
+#: includes/Admin/IntegrationsPage.php:100 includes/Admin/SettingsPage.php:1096
 msgid "A compatible Easy Form Builder installation is required before this helper can run."
 msgstr "برای اجرای این دستیار، نصب سازگار Easy Form Builder لازم است."
 
@@ -2967,15 +2967,15 @@ msgstr "برای اجرای این دستیار، نصب سازگار Easy Form 
 msgid "Needs Easy Form Builder"
 msgstr "نیازمند Easy Form Builder"
 
-#: includes/Admin/IntegrationsPage.php:117 includes/Admin/SettingsPage.php:1099
+#: includes/Admin/IntegrationsPage.php:117 includes/Admin/SettingsPage.php:1106
 msgid "Creates reviewable WordPress page and post drafts; publishing always stays with you."
 msgstr "پیش‌نویس‌های قابل بازبینی برای برگه و نوشتهٔ وردپرس می‌سازد؛ انتشار همیشه با شماست."
 
-#: includes/Admin/IntegrationsPage.php:134 includes/Admin/SettingsPage.php:1068
+#: includes/Admin/IntegrationsPage.php:134 includes/Admin/SettingsPage.php:1075
 msgid "Creates reviewed simple-product drafts and shows store insights and recent orders."
 msgstr ""
 
-#: includes/Admin/IntegrationsPage.php:135 includes/Admin/SettingsPage.php:1069
+#: includes/Admin/IntegrationsPage.php:135 includes/Admin/SettingsPage.php:1076
 msgid "WooCommerce must be installed and active before Store Assistant can be used."
 msgstr "برای استفاده از دستیار فروشگاه، ووکامرس باید نصب و فعال باشد."
 
@@ -3147,7 +3147,7 @@ msgstr ""
 msgid "Close dialog"
 msgstr "بستن پنجره"
 
-#: includes/Admin/IntegrationsPage.php:394 includes/Admin/SettingsPage.php:1226
+#: includes/Admin/IntegrationsPage.php:394 includes/Admin/SettingsPage.php:1241
 msgid "Done"
 msgstr "انجام شد"
 
@@ -3271,7 +3271,7 @@ msgstr "هنوز پاسخ ذخیره‌شده‌ای نیست. به یکی از 
 msgid "Saved answers could not be loaded. Reload the page to try again."
 msgstr "پاسخ‌های ذخیره‌شده بارگذاری نشدند. صفحه را دوباره بارگذاری کنید."
 
-#: includes/Admin/KnowledgeBasePage.php:268 includes/Admin/KnowledgeBasePage.php:564
+#: includes/Admin/KnowledgeBasePage.php:268 includes/Admin/KnowledgeBasePage.php:565
 msgid "Collections"
 msgstr "مجموعه‌ها"
 
@@ -3617,59 +3617,63 @@ msgstr "پاسخ ذخیره‌شده حذف شد."
 msgid "Could not delete the saved answer. Please try again."
 msgstr "پاسخ ذخیره‌شده حذف نشد. دوباره تلاش کنید."
 
-#: includes/Admin/KnowledgeBasePage.php:520 includes/Admin/UsagePage.php:126
+#: includes/Admin/KnowledgeBasePage.php:520
+msgid "Could not remove this from the list. Please try again."
+msgstr "حذف از فهرست انجام نشد. دوباره امتحان کنید."
+
+#: includes/Admin/KnowledgeBasePage.php:521 includes/Admin/UsagePage.php:126
 msgid "Not used yet"
 msgstr "هنوز استفاده نشده"
 
 #. translators: %s: how many times a saved answer was sent.
-#: includes/Admin/KnowledgeBasePage.php:522 includes/Admin/KnowledgeBasePage.php:524
+#: includes/Admin/KnowledgeBasePage.php:523 includes/Admin/KnowledgeBasePage.php:525
 #, php-format
 msgid "Used %s time"
 msgid_plural "Used %s times"
 msgstr[0] "%s بار استفاده شده"
 msgstr[1] "%s بار استفاده شده"
 
-#: includes/Admin/KnowledgeBasePage.php:541
+#: includes/Admin/KnowledgeBasePage.php:542
 msgid "Preparing the indexing pass…"
 msgstr "در حال آماده‌سازی نمایه‌سازی…"
 
-#: includes/Admin/KnowledgeBasePage.php:542
+#: includes/Admin/KnowledgeBasePage.php:543
 msgid "This pass continues only while this browser tab stays open. If your monthly token budget (set in Usage & Cost) pauses it, raise or reset the budget there, then resume here."
 msgstr ""
 
-#: includes/Admin/KnowledgeBasePage.php:549
+#: includes/Admin/KnowledgeBasePage.php:550
 msgid "Resume indexing"
 msgstr "ادامهٔ نمایه‌سازی"
 
-#: includes/Admin/KnowledgeBasePage.php:565
+#: includes/Admin/KnowledgeBasePage.php:566
 msgid "Sync Sources"
 msgstr "منابع همگام‌سازی"
 
-#: includes/Admin/KnowledgeBasePage.php:586
+#: includes/Admin/KnowledgeBasePage.php:587
 msgid "Tutorial / Guide"
 msgstr "آموزش / راهنما"
 
-#: includes/Admin/KnowledgeBasePage.php:587
+#: includes/Admin/KnowledgeBasePage.php:588
 msgid "Product"
 msgstr "ویرایش محصول"
 
-#: includes/Admin/KnowledgeBasePage.php:588 includes/Admin/SettingsPage.php:289
+#: includes/Admin/KnowledgeBasePage.php:589 includes/Admin/SettingsPage.php:289
 msgid "Service"
 msgstr "خدمت"
 
-#: includes/Admin/KnowledgeBasePage.php:589
+#: includes/Admin/KnowledgeBasePage.php:590
 msgid "Article"
 msgstr "مقاله"
 
-#: includes/Admin/KnowledgeBasePage.php:591
+#: includes/Admin/KnowledgeBasePage.php:592
 msgid "FAQ"
 msgstr "پرسش‌های متداول"
 
-#: includes/Admin/KnowledgeBasePage.php:592
+#: includes/Admin/KnowledgeBasePage.php:593
 msgid "News"
 msgstr "خبر"
 
-#: includes/Admin/KnowledgeBasePage.php:593
+#: includes/Admin/KnowledgeBasePage.php:594
 msgid "Other"
 msgstr "سایر"
 
@@ -3783,11 +3787,11 @@ msgstr ""
 msgid "Overview sections"
 msgstr "بخش‌های نمای کلی"
 
-#: includes/Admin/SettingsPage.php:234 includes/Admin/SettingsPage.php:279 includes/Admin/SettingsPage.php:535 includes/Admin/Ui.php:243
+#: includes/Admin/SettingsPage.php:234 includes/Admin/SettingsPage.php:279 includes/Admin/SettingsPage.php:540 includes/Admin/Ui.php:243
 msgid "Connection"
 msgstr "اتصال"
 
-#: includes/Admin/SettingsPage.php:235 includes/Admin/SettingsPage.php:316 includes/Admin/SettingsPage.php:851
+#: includes/Admin/SettingsPage.php:235 includes/Admin/SettingsPage.php:316 includes/Admin/SettingsPage.php:858
 msgid "Semantic search"
 msgstr "جست‌وجوی معنایی"
 
@@ -3831,7 +3835,7 @@ msgstr "باز کردن راه‌اندازی گام‌به‌گام"
 msgid "Your service, model and key are set in the setup wizard, where the connection is checked before it can be saved. They cannot be edited here."
 msgstr "سرویس، مدل و کلید در راه‌اندازی گام‌به‌گام تنظیم می‌شوند و اتصال پیش از ذخیره بررسی می‌شود. این موارد اینجا ویرایش نمی‌شوند."
 
-#: includes/Admin/SettingsPage.php:293 includes/Admin/SettingsPage.php:810 includes/Admin/SettingsPage.php:815
+#: includes/Admin/SettingsPage.php:293 includes/Admin/SettingsPage.php:817 includes/Admin/SettingsPage.php:822
 msgid "Model"
 msgstr "مدل"
 
@@ -3843,7 +3847,7 @@ msgstr "نقطهٔ اتصال"
 msgid "Key stored in"
 msgstr "محل نگهداری کلید"
 
-#: includes/Admin/SettingsPage.php:305 includes/Admin/SettingsPage.php:837
+#: includes/Admin/SettingsPage.php:305 includes/Admin/SettingsPage.php:844
 msgid "Temperature"
 msgstr "دما (Temperature)"
 
@@ -3935,7 +3939,7 @@ msgstr "فعال"
 msgid "Built in. Simple forms whose submissions are emailed to you."
 msgstr "داخلی. فرم‌های ساده‌ای که پاسخ‌هایشان برای شما ایمیل می‌شود."
 
-#: includes/Admin/SettingsPage.php:419 includes/Admin/StoreCopilotPage.php:269
+#: includes/Admin/SettingsPage.php:419 includes/Admin/StoreCopilotPage.php:281
 msgid "Not active"
 msgstr "فعال نیست"
 
@@ -3997,7 +4001,7 @@ msgstr "تغییرات ذخیره‌نشده"
 msgid "Unsaved changes on this page"
 msgstr "تغییرهای ذخیره‌نشده در این صفحه"
 
-#: includes/Admin/SettingsPage.php:477 includes/Admin/StoreCopilotPage.php:231 includes/Efb/EfbBuilderButton.php:86 includes/Frontend/ChatWidgetSettings.php:370
+#: includes/Admin/SettingsPage.php:477 includes/Admin/StoreCopilotPage.php:243 includes/Efb/EfbBuilderButton.php:86 includes/Frontend/ChatWidgetSettings.php:370
 msgid "Discard"
 msgstr "رد کردن"
 
@@ -4013,730 +4017,736 @@ msgstr "تنظیمات پیشرفته به آخرین مقادیر ذخیره‌
 msgid "Discard changes"
 msgstr "کنار گذاشتن تغییرات"
 
-#: includes/Admin/SettingsPage.php:536
+#: includes/Admin/SettingsPage.php:541
 msgid "AI service"
 msgstr "سرویس هوش مصنوعی"
 
-#: includes/Admin/SettingsPage.php:537
+#: includes/Admin/SettingsPage.php:542
 msgid "Key & model"
 msgstr "کلید و مدل"
 
-#: includes/Admin/SettingsPage.php:566
+#: includes/Admin/SettingsPage.php:573
 msgid "Set up AI Site Assistant"
 msgstr "راه‌اندازی AI Site Assistant"
 
-#: includes/Admin/SettingsPage.php:567
+#: includes/Admin/SettingsPage.php:574
 msgid "Four short steps. Everything after this is optional."
 msgstr "چهار گام کوتاه. هر چیز بعد از آن اختیاری است."
 
 #. translators: 1: current setup step, 2: number of setup steps.
-#: includes/Admin/SettingsPage.php:572
+#: includes/Admin/SettingsPage.php:579
 #, php-format
 msgid "Step %1$s of %2$s"
 msgstr "گام %1$s از %2$s"
 
-#: includes/Admin/SettingsPage.php:582
+#: includes/Admin/SettingsPage.php:589
 msgid "No key is saved in Settings → Connectors, so AI features are stopped. Save the key there and check the connection again, or let AI Site Assistant keep the key."
 msgstr "کلیدی در تنظیمات ← Connectors ذخیره نشده است، پس قابلیت‌های هوش مصنوعی متوقف‌اند. کلید را آنجا ذخیره کنید و اتصال را دوباره بررسی کنید، یا نگهداری کلید را به AI Site Assistant بسپارید."
 
-#: includes/Admin/SettingsPage.php:588
+#: includes/Admin/SettingsPage.php:595
 msgid "A WSAISA_API_KEY is set on your server, but AI still uses the key saved in Settings → Connectors. To use the key on your server, check the connection in step 3 and finish Setup."
 msgstr "روی سرور شما کلید WSAISA_API_KEY تنظیم شده است، اما هوش مصنوعی هنوز از کلید ذخیره‌شده در تنظیمات ← Connectors استفاده می‌کند. برای استفاده از کلید سرور، در مرحلهٔ ۳ اتصال را بررسی کنید و راه‌اندازی را به پایان برسانید."
 
-#: includes/Admin/SettingsPage.php:591
+#: includes/Admin/SettingsPage.php:598
 msgid "The saved API key was removed."
 msgstr "کلید API ذخیره‌شده حذف شد."
 
-#: includes/Admin/SettingsPage.php:598
+#: includes/Admin/SettingsPage.php:605
 msgid "Setup progress"
 msgstr "پیشرفت راه‌اندازی"
 
-#: includes/Admin/SettingsPage.php:614
+#: includes/Admin/SettingsPage.php:621
 msgid "Where should your API key live?"
 msgstr "کلید API کجا نگهداری شود؟"
 
-#: includes/Admin/SettingsPage.php:615
+#: includes/Admin/SettingsPage.php:622
 msgid "Both options keep the key on your own server. Pick the first one if you are not sure."
 msgstr "هر دو گزینه کلید را روی سرور خود شما نگه می‌دارند. اگر مطمئن نیستید، گزینهٔ اول را انتخاب کنید."
 
-#: includes/Admin/SettingsPage.php:623
+#: includes/Admin/SettingsPage.php:630
 msgid "Managed by AI Site Assistant"
 msgstr "مدیریت با AI Site Assistant"
 
-#: includes/Admin/SettingsPage.php:624 includes/Admin/SettingsPage.php:1313 includes/Admin/SettingsPage.php:1335
+#: includes/Admin/SettingsPage.php:631 includes/Admin/SettingsPage.php:1328 includes/Admin/SettingsPage.php:1350
 msgid "Recommended"
 msgstr "پیشنهادی"
 
-#: includes/Admin/SettingsPage.php:626
+#: includes/Admin/SettingsPage.php:633
 msgid "You paste an API key once. We encrypt it in your database and only this plugin can read it."
 msgstr "کلید API را یک بار وارد می‌کنید. آن را در پایگاه‌داده رمزنگاری می‌کنیم و فقط همین افزونه می‌تواند آن را بخواند."
 
 #. translators: %s: minimum WordPress version.
-#: includes/Admin/SettingsPage.php:631
+#: includes/Admin/SettingsPage.php:638
 #, php-format
 msgid "Works on WordPress %s and up"
 msgstr "روی وردپرس %s و بالاتر کار می‌کند"
 
-#: includes/Admin/SettingsPage.php:643
+#: includes/Admin/SettingsPage.php:650
 msgid "WordPress Connector"
 msgstr "Connector وردپرس"
 
-#: includes/Admin/SettingsPage.php:645
+#: includes/Admin/SettingsPage.php:652
 msgid "WP 7.0+"
 msgstr "وردپرس ۷+"
 
-#: includes/Admin/SettingsPage.php:648
+#: includes/Admin/SettingsPage.php:655
 msgid "The key lives in Settings → Connectors, where WordPress shares it with any plugin you allow."
 msgstr "کلید در «تنظیمات ← Connectors» نگهداری می‌شود و وردپرس آن را با افزونه‌هایی که اجازه می‌دهید به اشتراک می‌گذارد."
 
 #. translators: %s: the WordPress version this site runs.
-#: includes/Admin/SettingsPage.php:654
+#: includes/Admin/SettingsPage.php:661
 #, php-format
 msgid "Needs WordPress 7.0 — this site runs %s"
 msgstr "نیازمند وردپرس ۷٫۰ — این سایت نسخهٔ %s است"
 
-#: includes/Admin/SettingsPage.php:660
+#: includes/Admin/SettingsPage.php:667
 msgid "A key is already saved in Settings → Connectors"
 msgstr "یک کلید از قبل در «تنظیمات ← Connectors» ذخیره شده است"
 
 #. translators: %s: the WordPress version this site runs.
-#: includes/Admin/SettingsPage.php:667
+#: includes/Admin/SettingsPage.php:674
 #, php-format
 msgid "Detected WordPress %s on this site"
 msgstr "وردپرس %s روی این سایت شناسایی شد"
 
-#: includes/Admin/SettingsPage.php:679
+#: includes/Admin/SettingsPage.php:686
 msgid "A WSAISA_API_KEY is set on your server, so this choice uses it, and Settings → Connectors cannot change it. Check it in step 3."
 msgstr "روی سرور شما کلید WSAISA_API_KEY تنظیم شده است؛ این گزینه از همان کلید استفاده می‌کند و در تنظیمات ← Connectors نمی‌توان آن را تغییر داد. آن را در مرحلهٔ ۳ بررسی کنید."
 
-#: includes/Admin/SettingsPage.php:681
+#: includes/Admin/SettingsPage.php:688
 msgid "Save the provider key in Settings → Connectors first, then come back and check it here."
 msgstr "اول کلید سرویس‌دهنده را در «تنظیمات ← Connectors» ذخیره کنید، سپس برگردید و اینجا بررسی‌اش کنید."
 
-#: includes/Admin/SettingsPage.php:682 includes/Admin/SettingsPage.php:1304
+#: includes/Admin/SettingsPage.php:689 includes/Admin/SettingsPage.php:1319
 msgid "Open Connectors"
 msgstr "باز کردن Connectors"
 
-#: includes/Admin/SettingsPage.php:689
+#: includes/Admin/SettingsPage.php:696
 msgid "Which AI service will you use?"
 msgstr "از کدام سرویس هوش مصنوعی استفاده می‌کنید؟"
 
-#: includes/Admin/SettingsPage.php:690
+#: includes/Admin/SettingsPage.php:697
 msgid "You need an account with one of them. Search by name, or pick a popular one below."
 msgstr "به یک حساب در یکی از آن‌ها نیاز دارید. با نام جست‌وجو کنید یا یکی از گزینه‌های پرکاربرد زیر را انتخاب کنید."
 
-#: includes/Admin/SettingsPage.php:693
+#: includes/Admin/SettingsPage.php:700
 msgid "Search AI services"
 msgstr "جست‌وجوی سرویس‌های هوش مصنوعی"
 
 #. translators: %s: number of AI services.
-#: includes/Admin/SettingsPage.php:699
+#: includes/Admin/SettingsPage.php:706
 #, php-format
 msgid "Search %s services — OpenAI, Claude, Gemini, DeepSeek…"
 msgstr "جست‌وجو در %s سرویس — OpenAI، Claude، Gemini، DeepSeek…"
 
-#: includes/Admin/SettingsPage.php:703 includes/Admin/SettingsPage.php:1232
+#: includes/Admin/SettingsPage.php:710 includes/Admin/SettingsPage.php:1247
 msgid "Popular with WordPress sites"
 msgstr "پرکاربرد در سایت‌های وردپرسی"
 
-#: includes/Admin/SettingsPage.php:737
+#: includes/Admin/SettingsPage.php:744
 msgid "If it speaks the OpenAI API, add it as a custom endpoint."
 msgstr "اگر با API سازگار با OpenAI کار می‌کند، آن را به‌عنوان آدرس سفارشی اضافه کنید."
 
-#: includes/Admin/SettingsPage.php:738
+#: includes/Admin/SettingsPage.php:745
 msgid "Use a custom endpoint"
 msgstr "استفاده از آدرس سفارشی"
 
 #. translators: %s: number of AI services.
-#: includes/Admin/SettingsPage.php:746
+#: includes/Admin/SettingsPage.php:753
 #, php-format
 msgid "See all %s services"
 msgstr "دیدن همهٔ %s سرویس"
 
-#: includes/Admin/SettingsPage.php:753
+#: includes/Admin/SettingsPage.php:760
 msgid "Connect your key"
 msgstr "کلید خود را وصل کنید"
 
-#: includes/Admin/SettingsPage.php:760 includes/Admin/SettingsPage.php:1215
+#: includes/Admin/SettingsPage.php:767 includes/Admin/SettingsPage.php:1230
 msgid "Get a key"
 msgstr "دریافت کلید"
 
-#: includes/Admin/SettingsPage.php:762
+#: includes/Admin/SettingsPage.php:769
 msgid "(opens in a new tab)"
 msgstr "(در زبانهٔ تازه باز می‌شود)"
 
-#: includes/Admin/SettingsPage.php:772 includes/Admin/SettingsPage.php:1256
+#: includes/Admin/SettingsPage.php:779 includes/Admin/SettingsPage.php:1271
 msgid "Nothing is saved until the check passes."
 msgstr "تا وقتی بررسی موفق نشود، چیزی ذخیره نمی‌شود."
 
-#: includes/Admin/SettingsPage.php:775
+#: includes/Admin/SettingsPage.php:782
 msgid "Remove the saved vault key"
 msgstr "حذف کلید ذخیره‌شده در گاوصندوق"
 
-#: includes/Admin/SettingsPage.php:779
+#: includes/Admin/SettingsPage.php:786
 msgid "API base URL"
 msgstr "نشانی پایهٔ API"
 
-#: includes/Admin/SettingsPage.php:781
+#: includes/Admin/SettingsPage.php:788
 msgid "Paste the base URL only, up to /v1 — not the full path and not a trailing slash."
 msgstr "فقط نشانی پایه را تا ‎/v1‎ وارد کنید — نه مسیر کامل و نه اسلش پایانی."
 
-#: includes/Admin/SettingsPage.php:783 includes/Admin/SettingsPage.php:1325
+#: includes/Admin/SettingsPage.php:790 includes/Admin/SettingsPage.php:1340
 msgid "Change the endpoint"
 msgstr "تغییر آدرس"
 
-#: includes/Admin/SettingsPage.php:789
+#: includes/Admin/SettingsPage.php:796
 msgid "Previously verified"
 msgstr "قبلاً تأیید شده"
 
-#: includes/Admin/SettingsPage.php:790
+#: includes/Admin/SettingsPage.php:797
 msgid "The saved provider passed a previous connection check. Changing these values requires another test."
 msgstr "سرویس‌دهندهٔ ذخیره‌شده قبلاً بررسی اتصال را با موفقیت گذرانده است. تغییر این مقادیر آزمون دوباره لازم دارد."
 
-#: includes/Admin/SettingsPage.php:792
+#: includes/Admin/SettingsPage.php:799
 msgid "Reaching the provider"
 msgstr "دسترسی به سرویس‌دهنده"
 
-#: includes/Admin/SettingsPage.php:793
+#: includes/Admin/SettingsPage.php:800
 msgid "Checking the key"
 msgstr "بررسی کلید"
 
-#: includes/Admin/SettingsPage.php:794
+#: includes/Admin/SettingsPage.php:801
 msgid "Sending a one-word test"
 msgstr "ارسال آزمون یک‌کلمه‌ای"
 
-#: includes/Admin/SettingsPage.php:795
+#: includes/Admin/SettingsPage.php:802
 msgid "Listing available models"
 msgstr "دریافت فهرست مدل‌ها"
 
-#: includes/Admin/SettingsPage.php:798
+#: includes/Admin/SettingsPage.php:805
 msgid "How to fix it"
 msgstr "راه رفع مشکل"
 
-#: includes/Admin/SettingsPage.php:813
+#: includes/Admin/SettingsPage.php:820
 msgid "Chosen for you"
 msgstr "برای شما انتخاب شده"
 
-#: includes/Admin/SettingsPage.php:818
+#: includes/Admin/SettingsPage.php:825
 msgid "Model name"
 msgstr "نام مدل"
 
-#: includes/Admin/SettingsPage.php:821
+#: includes/Admin/SettingsPage.php:828
 msgid "Refresh from provider"
 msgstr "تازه‌سازی از سرویس‌دهنده"
 
-#: includes/Admin/SettingsPage.php:830
+#: includes/Admin/SettingsPage.php:837
 msgid "Temperature, semantic search"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:841
+#: includes/Admin/SettingsPage.php:848
 msgid "Predictable"
 msgstr "قابل پیش‌بینی"
 
-#: includes/Admin/SettingsPage.php:841
+#: includes/Admin/SettingsPage.php:848
 msgid "Creative"
 msgstr "خلاق"
 
-#: includes/Admin/SettingsPage.php:852
+#: includes/Admin/SettingsPage.php:859
 msgid "Ranks your content by meaning instead of matching words. Needs a provider with an embeddings endpoint."
 msgstr "محتوای شما را بر اساس معنا رتبه‌بندی می‌کند، نه تطبیق کلمه‌ها. به سرویس‌دهنده‌ای با Embedding نیاز دارد."
 
-#: includes/Admin/SettingsPage.php:861
+#: includes/Admin/SettingsPage.php:868
 msgid "Embedding provider, voice model and form delivery live in the full settings."
 msgstr "سرویس‌دهندهٔ Embedding، مدل صدا و ارسال فرم در تنظیمات کامل قرار دارند."
 
-#: includes/Admin/SettingsPage.php:862
+#: includes/Admin/SettingsPage.php:869
 msgid "Open advanced settings"
 msgstr "باز کردن تنظیمات پیشرفته"
 
-#: includes/Admin/SettingsPage.php:869
+#: includes/Admin/SettingsPage.php:876
 msgid "Turn on what you need"
 msgstr "آنچه لازم دارید را روشن کنید"
 
-#: includes/Admin/SettingsPage.php:870
+#: includes/Admin/SettingsPage.php:877
 msgid "We checked your site and pre-selected what fits. Change any of it later."
 msgstr "سایت شما را بررسی کردیم و گزینه‌های مناسب را از پیش انتخاب کردیم. هر کدام را بعداً می‌توانید تغییر دهید."
 
-#: includes/Admin/SettingsPage.php:882
+#: includes/Admin/SettingsPage.php:889
 msgid "Approval of AI changes, monthly token budget"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:889
+#: includes/Admin/SettingsPage.php:896
 msgid "You approve every change"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:890
+#: includes/Admin/SettingsPage.php:897
 msgid "Every AI change is shown to you as a preview and runs only after you approve it."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:897 includes/Admin/UsagePage.php:88
+#: includes/Admin/SettingsPage.php:904 includes/Admin/UsagePage.php:88
 msgid "Monthly token budget"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:903
+#: includes/Admin/SettingsPage.php:910
 #, php-format
 msgid "Set: %s tokens a month"
 msgstr ""
 
 #. translators: %s: monthly token budget.
-#: includes/Admin/SettingsPage.php:913
+#: includes/Admin/SettingsPage.php:920
 #, php-format
 msgid "AI features pause once this month passes %s tokens."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:915
+#: includes/Admin/SettingsPage.php:922
 msgid "Optional. With no budget set, AI features keep running all month."
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:918
+#: includes/Admin/SettingsPage.php:925
 msgid "Set it in Usage & Cost"
 msgstr "در «مصرف و هزینه» تنظیم کنید"
 
-#: includes/Admin/SettingsPage.php:928
+#: includes/Admin/SettingsPage.php:935
 msgid "AI Site Assistant is live"
 msgstr "AI Site Assistant فعال شد"
 
 #. translators: 1: AI provider label, 2: model ID, 3: number of enabled features, 4: comma-separated feature names.
-#: includes/Admin/SettingsPage.php:934
+#: includes/Admin/SettingsPage.php:941
 #, php-format
 msgid "%1$s is connected on %2$s. %3$s feature is on: %4$s."
 msgid_plural "%1$s is connected on %2$s. %3$s features are on: %4$s."
 msgstr[0] "%1$s با مدل %2$s وصل است. %3$s قابلیت روشن است: %4$s."
 msgstr[1] "%1$s با مدل %2$s وصل است. %3$s قابلیت روشن است: %4$s."
 
-#: includes/Admin/SettingsPage.php:936
+#: includes/Admin/SettingsPage.php:943
 msgid "the recommended model"
 msgstr "مدل پیشنهادی"
 
-#: includes/Admin/SettingsPage.php:944
+#: includes/Admin/SettingsPage.php:951
 msgid "Open the dashboard"
 msgstr "باز کردن داشبورد"
 
-#: includes/Admin/SettingsPage.php:945
+#: includes/Admin/SettingsPage.php:952
 msgid "Review integrations"
 msgstr "بازبینی یکپارچه‌سازی‌ها"
 
-#: includes/Admin/SettingsPage.php:952
+#: includes/Admin/SettingsPage.php:959
 msgid "Back"
 msgstr "قبلی"
 
-#: includes/Admin/SettingsPage.php:961
+#: includes/Admin/SettingsPage.php:968
 msgid "Finish setup"
 msgstr "پایان راه‌اندازی"
 
-#: includes/Admin/SettingsPage.php:1046
+#: includes/Admin/SettingsPage.php:1053
 msgid "Re-read content automatically when it is published"
 msgstr "خواندن دوبارهٔ خودکار محتوا هنگام انتشار"
 
-#: includes/Admin/SettingsPage.php:1059
+#: includes/Admin/SettingsPage.php:1066
 msgid "Show the chat launcher to visitors"
 msgstr "نمایش دکمهٔ گفت‌وگو به بازدیدکنندگان"
 
 #. translators: %s: required plugin name.
-#: includes/Admin/SettingsPage.php:1120
+#: includes/Admin/SettingsPage.php:1128
 #, php-format
 msgid "Needs %s"
 msgstr "نیازمند %s"
 
 #. translators: %s: required plugin name.
-#: includes/Admin/SettingsPage.php:1139
+#: includes/Admin/SettingsPage.php:1147
 #, php-format
 msgid "%s is not active on this site"
 msgstr "%s روی این سایت فعال نیست"
 
 #. translators: %s: required plugin name.
-#: includes/Admin/SettingsPage.php:1157
+#: includes/Admin/SettingsPage.php:1165
+#, php-format
+msgid "Activate %s"
+msgstr "فعال‌سازی %s"
+
+#. translators: %s: required plugin name.
+#: includes/Admin/SettingsPage.php:1172
 #, php-format
 msgid "Install %s"
 msgstr "نصب %s"
 
-#: includes/Admin/SettingsPage.php:1214
+#: includes/Admin/SettingsPage.php:1229
 msgid "Other — type a model name"
 msgstr "دیگر — نام مدل را بنویسید"
 
-#: includes/Admin/SettingsPage.php:1216
+#: includes/Admin/SettingsPage.php:1231
 msgid "Loading models…"
 msgstr "در حال بارگذاری مدل‌ها…"
 
-#: includes/Admin/SettingsPage.php:1217
+#: includes/Admin/SettingsPage.php:1232
 msgid "Saved model"
 msgstr "مدل ذخیره‌شده"
 
-#: includes/Admin/SettingsPage.php:1218
+#: includes/Admin/SettingsPage.php:1233
 msgid "Remove the saved API key?"
 msgstr "کلید API ذخیره‌شده حذف شود؟"
 
-#: includes/Admin/SettingsPage.php:1220
+#: includes/Admin/SettingsPage.php:1235
 msgid "AI features stop until you connect a key again."
 msgstr "قابلیت‌های هوش مصنوعی تا وقتی دوباره کلیدی وصل کنید متوقف می‌شوند."
 
-#: includes/Admin/SettingsPage.php:1221
+#: includes/Admin/SettingsPage.php:1236
 msgid "Your AI connection does not use this key, so it keeps working."
 msgstr "اتصال هوش مصنوعی شما از این کلید استفاده نمی‌کند و به کار خود ادامه می‌دهد."
 
-#: includes/Admin/SettingsPage.php:1222
+#: includes/Admin/SettingsPage.php:1237
 msgid "Remove key"
 msgstr "حذف کلید"
 
 #. translators: {step}: current step number.
-#: includes/Admin/SettingsPage.php:1225
+#: includes/Admin/SettingsPage.php:1240
 msgid "Step {step} of 4"
 msgstr "گام {step} از ۴"
 
-#: includes/Admin/SettingsPage.php:1227
+#: includes/Admin/SettingsPage.php:1242
 msgid "Pick one to continue"
 msgstr "برای ادامه یکی را انتخاب کنید"
 
-#: includes/Admin/SettingsPage.php:1228
+#: includes/Admin/SettingsPage.php:1243
 msgid "Pick a service to continue"
 msgstr "برای ادامه یک سرویس انتخاب کنید"
 
-#: includes/Admin/SettingsPage.php:1229
+#: includes/Admin/SettingsPage.php:1244
 msgid "Connect a working key to continue"
 msgstr "برای ادامه یک کلید سالم وصل کنید"
 
-#: includes/Admin/SettingsPage.php:1230
+#: includes/Admin/SettingsPage.php:1245
 msgid "Choose a model to continue"
 msgstr "برای ادامه یک مدل انتخاب کنید"
 
-#: includes/Admin/SettingsPage.php:1231
+#: includes/Admin/SettingsPage.php:1246
 msgid "Check the connection with this model to continue"
 msgstr "برای ادامه، اتصال را با این مدل بررسی کنید"
 
 #. translators: {count}: number of AI services.
-#: includes/Admin/SettingsPage.php:1234
+#: includes/Admin/SettingsPage.php:1249
 msgid "All {count} services"
 msgstr "همهٔ {count} سرویس"
 
 #. translators: {count}: number of matching AI services.
-#: includes/Admin/SettingsPage.php:1236
+#: includes/Admin/SettingsPage.php:1251
 msgid "{count} matches"
 msgstr "{count} نتیجه"
 
-#: includes/Admin/SettingsPage.php:1237
+#: includes/Admin/SettingsPage.php:1252
 msgid "1 match"
 msgstr "۱ نتیجه"
 
 #. translators: {count}: number of AI services.
-#: includes/Admin/SettingsPage.php:1239
+#: includes/Admin/SettingsPage.php:1254
 msgid "See all {count} services"
 msgstr "دیدن همهٔ {count} سرویس"
 
-#: includes/Admin/SettingsPage.php:1240
+#: includes/Admin/SettingsPage.php:1255
 msgid "Show fewer"
 msgstr "نمایش کمتر"
 
 #. translators: {query}: what the administrator searched for.
-#: includes/Admin/SettingsPage.php:1242
+#: includes/Admin/SettingsPage.php:1257
 msgid "No service called “{query}”"
 msgstr "سرویسی با نام «{query}» پیدا نشد"
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1244
+#: includes/Admin/SettingsPage.php:1259
 msgid "Connect your {provider} key"
 msgstr "کلید {provider} خود را وصل کنید"
 
-#: includes/Admin/SettingsPage.php:1245
+#: includes/Admin/SettingsPage.php:1260
 msgid "Use the AI connected to WordPress"
 msgstr "استفاده از هوش مصنوعی متصل به وردپرس"
 
-#: includes/Admin/SettingsPage.php:1246
+#: includes/Admin/SettingsPage.php:1261
 msgid "Requests go through the AI provider connected in Settings → Connectors. This plugin stores no key in this mode."
 msgstr "درخواست‌ها از طریق ارائه‌دهندهٔ هوش مصنوعی متصل در تنظیمات ← Connectors ارسال می‌شوند. این افزونه در این حالت هیچ کلیدی ذخیره نمی‌کند."
 
 #. translators: {host}: provider API host name.
-#: includes/Admin/SettingsPage.php:1248
+#: includes/Admin/SettingsPage.php:1263
 msgid "We store it encrypted on this site and never send it anywhere except {host}."
 msgstr "آن را رمزنگاری‌شده روی همین سایت نگه می‌داریم و جز {host} به هیچ جای دیگری نمی‌فرستیم."
 
 #. translators: {host}: provider API host name.
-#: includes/Admin/SettingsPage.php:1250
+#: includes/Admin/SettingsPage.php:1265
 msgid "The key stays in Settings → Connectors. AI Site Assistant sends it only to {host}."
 msgstr "کلید در «تنظیمات ← Connectors» می‌ماند. AI Site Assistant آن را فقط به {host} می‌فرستد."
 
 #. translators: 1: {provider} AI service name, 2: {host} provider API host name.
-#: includes/Admin/SettingsPage.php:1252
+#: includes/Admin/SettingsPage.php:1267
 msgid "Leave the field empty to use the WSAISA_API_KEY set on your server. It is then sent to {provider} at {host}. A key you paste here is stored encrypted on this site and used instead."
 msgstr "برای استفاده از WSAISA_API_KEY که روی سرور شما تنظیم شده، این فیلد را خالی بگذارید. در این صورت آن کلید به {provider} در نشانی {host} فرستاده می‌شود. اگر کلیدی اینجا وارد کنید، رمزشده در همین سایت ذخیره و به‌جای آن استفاده می‌شود."
 
 #. translators: 1: {provider} AI service name, 2: {host} provider API host name.
-#: includes/Admin/SettingsPage.php:1254
+#: includes/Admin/SettingsPage.php:1269
 msgid "The WSAISA_API_KEY set on your server is used, not a key from Settings → Connectors. It is sent to {provider} at {host}."
 msgstr "از WSAISA_API_KEY که روی سرور شما تنظیم شده استفاده می‌شود، نه از کلید «تنظیمات ← Connectors». این کلید به {provider} در نشانی {host} فرستاده می‌شود."
 
-#: includes/Admin/SettingsPage.php:1255
+#: includes/Admin/SettingsPage.php:1270
 msgid "your endpoint"
 msgstr "آدرس شما"
 
-#: includes/Admin/SettingsPage.php:1257
+#: includes/Admin/SettingsPage.php:1272
 msgid "•••••••• saved — leave blank to keep it"
 msgstr "•••••••• ذخیره شده — برای حفظ آن خالی بگذارید"
 
-#: includes/Admin/SettingsPage.php:1258
+#: includes/Admin/SettingsPage.php:1273
 msgid "Paste your key"
 msgstr "کلید خود را وارد کنید"
 
-#: includes/Admin/SettingsPage.php:1259
+#: includes/Admin/SettingsPage.php:1274
 msgid "This choice uses the key saved in Settings → Connectors."
 msgstr "این گزینه از کلید ذخیره‌شده در «تنظیمات ← Connectors» استفاده می‌کند."
 
-#: includes/Admin/SettingsPage.php:1261
+#: includes/Admin/SettingsPage.php:1276
 msgid "Checking"
 msgstr "در حال بررسی"
 
-#: includes/Admin/SettingsPage.php:1262
+#: includes/Admin/SettingsPage.php:1277
 msgid "Check again"
 msgstr "بررسی دوباره"
 
 #. translators: {label}: name of the check that failed.
-#: includes/Admin/SettingsPage.php:1264
+#: includes/Admin/SettingsPage.php:1279
 msgid "{label} — failed"
 msgstr "{label} — ناموفق"
 
-#: includes/Admin/SettingsPage.php:1265
+#: includes/Admin/SettingsPage.php:1280
 msgid "Checking your key…"
 msgstr "در حال بررسی کلید…"
 
 #. translators: {host}: provider API host name.
-#: includes/Admin/SettingsPage.php:1267
+#: includes/Admin/SettingsPage.php:1282
 msgid "A short test request is on its way to {host}."
 msgstr "یک درخواست آزمایشی کوتاه به {host} فرستاده شد."
 
-#: includes/Admin/SettingsPage.php:1268
+#: includes/Admin/SettingsPage.php:1283
 msgid "Connected"
 msgstr "وصل شد"
 
 #. translators: {count}: number of models the key can use.
-#: includes/Admin/SettingsPage.php:1270
+#: includes/Admin/SettingsPage.php:1285
 msgid "Your key works and {count} models are available on this account."
 msgstr "کلید شما کار می‌کند و {count} مدل در این حساب در دسترس است."
 
-#: includes/Admin/SettingsPage.php:1271
+#: includes/Admin/SettingsPage.php:1286
 msgid "Your key works. This provider does not publish a model list, so type the model you want below."
 msgstr "کلید شما کار می‌کند. این سرویس‌دهنده فهرست مدل منتشر نمی‌کند؛ نام مدل موردنظر را پایین بنویسید."
 
-#: includes/Admin/SettingsPage.php:1274
+#: includes/Admin/SettingsPage.php:1289
 msgid "The key is valid, the account is empty"
 msgstr "کلید معتبر است، اما حساب اعتبار ندارد"
 
-#: includes/Admin/SettingsPage.php:1275
+#: includes/Admin/SettingsPage.php:1290
 msgid "Too many requests right now"
 msgstr "در حال حاضر درخواست‌ها بیش از حد است"
 
-#: includes/Admin/SettingsPage.php:1279
+#: includes/Admin/SettingsPage.php:1294
 msgid "The key works, but no models came back"
 msgstr "کلید کار می‌کند، اما هیچ مدلی برنگشت"
 
-#: includes/Admin/SettingsPage.php:1280
+#: includes/Admin/SettingsPage.php:1295
 msgid "The check did not pass"
 msgstr "بررسی موفق نبود"
 
-#: includes/Admin/SettingsPage.php:1281
+#: includes/Admin/SettingsPage.php:1296
 msgid "Paste the key from your provider dashboard, then check again."
 msgstr "کلید را از داشبورد سرویس‌دهنده کپی کنید و دوباره بررسی کنید."
 
 #. translators: 1: {provider} AI service name, 2: {prefix} documented key prefix.
-#: includes/Admin/SettingsPage.php:1283
+#: includes/Admin/SettingsPage.php:1298
 msgid "Keys for {provider} start with {prefix}. Copy the whole line, including that prefix, and make sure no space slipped in at the end."
 msgstr "کلیدهای {provider} با {prefix} شروع می‌شوند. کل خط را همراه همین پیشوند کپی کنید و مطمئن شوید فاصله‌ای در انتها نمانده است."
 
-#: includes/Admin/SettingsPage.php:1284
+#: includes/Admin/SettingsPage.php:1299
 msgid "Correct the WSAISA_API_KEY in wp-config.php or in the environment of your server, then check again. Settings → Connectors cannot change it."
 msgstr "کلید WSAISA_API_KEY را در wp-config.php یا در متغیرهای محیطی سرور اصلاح کنید و دوباره بررسی کنید. در تنظیمات ← Connectors نمی‌توان آن را تغییر داد."
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1286
+#: includes/Admin/SettingsPage.php:1301
 msgid "Save or correct the {provider} key in Settings → Connectors, then check again."
 msgstr "کلید {provider} را در «تنظیمات ← Connectors» ذخیره یا اصلاح کنید، سپس دوباره بررسی کنید."
 
-#: includes/Admin/SettingsPage.php:1287
+#: includes/Admin/SettingsPage.php:1302
 msgid "Copy the key again from the provider dashboard — a trailing space is the usual cause."
 msgstr "کلید را دوباره از داشبورد سرویس‌دهنده کپی کنید — معمولاً یک فاصلهٔ اضافه در انتها علت مشکل است."
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1289
+#: includes/Admin/SettingsPage.php:1304
 msgid "Add credit in your {provider} billing page, then check again. Nothing is wrong with your setup."
 msgstr "در صفحهٔ صورت‌حساب {provider} اعتبار اضافه کنید و دوباره بررسی کنید. تنظیمات شما مشکلی ندارد."
 
-#: includes/Admin/SettingsPage.php:1290
+#: includes/Admin/SettingsPage.php:1305
 msgid "Wait a moment and check again. Your provider limits how many requests an account can send at once."
 msgstr ""
 
 #. translators: {host}: provider API host name.
-#: includes/Admin/SettingsPage.php:1292
+#: includes/Admin/SettingsPage.php:1307
 msgid "Usually a host firewall or WP_HTTP_BLOCK_EXTERNAL in wp-config.php. Ask your host to allow outbound HTTPS to {host}, or add it to WP_ACCESSIBLE_HOSTS."
 msgstr "معمولاً دیوار آتش میزبان یا WP_HTTP_BLOCK_EXTERNAL در wp-config.php علت است. از میزبان بخواهید اتصال HTTPS خروجی به {host} را مجاز کند یا آن را به WP_ACCESSIBLE_HOSTS اضافه کنید."
 
-#: includes/Admin/SettingsPage.php:1293
+#: includes/Admin/SettingsPage.php:1308
 msgid "Paste the base URL only, up to /v1 — not the full path and not a trailing slash. If the endpoint is right, pick a model this account can use."
 msgstr "فقط نشانی پایه را تا ‎/v1‎ وارد کنید — نه مسیر کامل و نه اسلش پایانی. اگر آدرس درست است، مدلی انتخاب کنید که این حساب به آن دسترسی دارد."
 
-#: includes/Admin/SettingsPage.php:1294
+#: includes/Admin/SettingsPage.php:1309
 msgid "Add the base URL and a model name, then check again."
 msgstr "نشانی پایه و نام مدل را وارد کنید و دوباره بررسی کنید."
 
-#: includes/Admin/SettingsPage.php:1295
+#: includes/Admin/SettingsPage.php:1310
 msgid "Enable at least one chat model for this project in your provider dashboard, or type the model name by hand."
 msgstr "در داشبورد سرویس‌دهنده دست‌کم یک مدل گفت‌وگو برای این پروژه فعال کنید یا نام مدل را دستی بنویسید."
 
-#: includes/Admin/SettingsPage.php:1296
+#: includes/Admin/SettingsPage.php:1311
 msgid "Paste it again"
 msgstr "دوباره وارد کنید"
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1298
+#: includes/Admin/SettingsPage.php:1313
 msgid "Open {provider} keys"
 msgstr "باز کردن کلیدهای {provider}"
 
-#: includes/Admin/SettingsPage.php:1299
+#: includes/Admin/SettingsPage.php:1314
 msgid "Pick another service"
 msgstr "انتخاب سرویس دیگر"
 
-#: includes/Admin/SettingsPage.php:1300
+#: includes/Admin/SettingsPage.php:1315
 msgid "Retry"
 msgstr "تلاش دوباره"
 
-#: includes/Admin/SettingsPage.php:1301
+#: includes/Admin/SettingsPage.php:1316
 msgid "Run the full network test"
 msgstr "اجرای آزمون کامل شبکه"
 
-#: includes/Admin/SettingsPage.php:1302
+#: includes/Admin/SettingsPage.php:1317
 msgid "Edit the endpoint"
 msgstr "ویرایش آدرس"
 
-#: includes/Admin/SettingsPage.php:1303
+#: includes/Admin/SettingsPage.php:1318
 msgid "Type a model name"
 msgstr "نوشتن نام مدل"
 
 #. translators: {count}: number of models.
-#: includes/Admin/SettingsPage.php:1308
+#: includes/Admin/SettingsPage.php:1323
 msgid "{count} models available — we picked the one that fits a WordPress site"
 msgstr "{count} مدل در دسترس است — مناسب‌ترین را برای سایت وردپرسی انتخاب کردیم"
 
 #. translators: {count}: number of models.
-#: includes/Admin/SettingsPage.php:1310
+#: includes/Admin/SettingsPage.php:1325
 msgid "{count} models available. Choose one below."
 msgstr "{count} مدل در دسترس است. یکی را در پایین انتخاب کنید."
 
-#: includes/Admin/SettingsPage.php:1311
+#: includes/Admin/SettingsPage.php:1326
 msgid "Models this service is known to offer. Refresh to read your account’s own list."
 msgstr "مدل‌هایی که این سرویس معمولاً ارائه می‌دهد. برای دیدن فهرست حساب خودتان، تازه‌سازی کنید."
 
-#: includes/Admin/SettingsPage.php:1312
+#: includes/Admin/SettingsPage.php:1327
 msgid "This service has no fixed list. Type the model or deployment name below."
 msgstr "این سرویس فهرست ثابتی ندارد. نام مدل یا استقرار را پایین بنویسید."
 
 #. translators: {count}: number of models.
-#: includes/Admin/SettingsPage.php:1315
+#: includes/Admin/SettingsPage.php:1330
 msgid "Show all {count} models"
 msgstr "نمایش همهٔ {count} مدل"
 
-#: includes/Admin/SettingsPage.php:1316
+#: includes/Admin/SettingsPage.php:1331
 msgid "Show fewer models"
 msgstr "نمایش مدل‌های کمتر"
 
-#: includes/Admin/SettingsPage.php:1317
+#: includes/Admin/SettingsPage.php:1332
 msgid "You picked a different model. Check the connection again to confirm this account can use it."
 msgstr "مدل دیگری انتخاب کردید. اتصال را دوباره بررسی کنید تا مطمئن شوید این حساب به آن دسترسی دارد."
 
-#: includes/Admin/SettingsPage.php:1319
+#: includes/Admin/SettingsPage.php:1334
 msgid "Low: the same question gets almost the same answer. Best for support replies."
 msgstr "کم: یک سؤال تقریباً همیشه همان پاسخ را می‌گیرد. بهترین گزینه برای پاسخ‌های پشتیبانی."
 
-#: includes/Admin/SettingsPage.php:1320
+#: includes/Admin/SettingsPage.php:1335
 msgid "Balanced: reliable for support, still varied enough for writing."
 msgstr "متعادل: برای پشتیبانی قابل اعتماد و برای نوشتن به‌اندازهٔ کافی متنوع."
 
-#: includes/Admin/SettingsPage.php:1321
+#: includes/Admin/SettingsPage.php:1336
 msgid "High: more inventive wording, and more likely to wander off."
 msgstr "زیاد: عبارت‌پردازی خلاقانه‌تر، با احتمال بیشتر دور شدن از موضوع."
 
 #. translators: {provider}: AI service name.
-#: includes/Admin/SettingsPage.php:1323
+#: includes/Admin/SettingsPage.php:1338
 msgid "{provider} has no embeddings endpoint. Add a separate embedding key in advanced settings, or leave semantic search off and AI Site Assistant matches on keywords."
 msgstr "{provider} نقطهٔ دسترسی Embedding ندارد. در تنظیمات پیشرفته یک کلید Embedding جداگانه اضافه کنید یا جست‌وجوی معنایی را خاموش بگذارید تا AI Site Assistant با کلیدواژه جست‌وجو کند."
 
-#: includes/Admin/SettingsPage.php:1326
+#: includes/Admin/SettingsPage.php:1341
 msgid "Hide the endpoint"
 msgstr "پنهان کردن آدرس"
 
-#: includes/Admin/SettingsPage.php:1338
+#: includes/Admin/SettingsPage.php:1353
 msgid "One key, many models"
 msgstr "یک کلید، مدل‌های فراوان"
 
-#: includes/Admin/SettingsPage.php:1355
+#: includes/Admin/SettingsPage.php:1370
 msgid "No key stored by this plugin"
 msgstr "این افزونه کلیدی ذخیره نمی‌کند"
 
-#: includes/Admin/SettingsPage.php:1356
+#: includes/Admin/SettingsPage.php:1371
 msgid "Most widely supported"
 msgstr "پرپشتیبانی‌ترین"
 
-#: includes/Admin/SettingsPage.php:1357
+#: includes/Admin/SettingsPage.php:1372
 msgid "Claude models"
 msgstr "مدل‌های Claude"
 
-#: includes/Admin/SettingsPage.php:1358
+#: includes/Admin/SettingsPage.php:1373
 msgid "Google Gemini models"
 msgstr ""
 
-#: includes/Admin/SettingsPage.php:1359
+#: includes/Admin/SettingsPage.php:1374
 msgid "Reasoning focused"
 msgstr "متمرکز بر استدلال"
 
-#: includes/Admin/SettingsPage.php:1360
+#: includes/Admin/SettingsPage.php:1375
 msgid "Alibaba Cloud models"
 msgstr "مدل‌های Alibaba Cloud"
 
-#: includes/Admin/SettingsPage.php:1361
+#: includes/Admin/SettingsPage.php:1376
 msgid "EU-hosted"
 msgstr "میزبانی در اتحادیهٔ اروپا"
 
-#: includes/Admin/SettingsPage.php:1362
+#: includes/Admin/SettingsPage.php:1377
 msgid "Fast inference"
 msgstr "پاسخ‌دهی سریع"
 
-#: includes/Admin/SettingsPage.php:1363
+#: includes/Admin/SettingsPage.php:1378
 msgid "One key, every vendor"
 msgstr "یک کلید برای همهٔ سرویس‌ها"
 
-#: includes/Admin/SettingsPage.php:1364
+#: includes/Admin/SettingsPage.php:1379
 msgid "Answers from live web"
 msgstr "پاسخ از وب زنده"
 
-#: includes/Admin/SettingsPage.php:1365
+#: includes/Admin/SettingsPage.php:1380
 msgid "Your own Azure deployments"
 msgstr "استقرارهای Azure خود شما"
 
-#: includes/Admin/SettingsPage.php:1366
+#: includes/Admin/SettingsPage.php:1381
 msgid "1000+ models, one key"
 msgstr "بیش از ۱۰۰۰ مدل با یک کلید"
 
-#: includes/Admin/SettingsPage.php:1367
+#: includes/Admin/SettingsPage.php:1382
 msgid "Open-weight models"
 msgstr "مدل‌های با وزن باز"
 
-#: includes/Admin/SettingsPage.php:1368
+#: includes/Admin/SettingsPage.php:1383
 msgid "Multi-vendor gateway"
 msgstr "درگاه چندسرویسه"
 
-#: includes/Admin/SettingsPage.php:1369
+#: includes/Admin/SettingsPage.php:1384
 msgid "Any OpenAI-compatible API"
 msgstr "هر API سازگار با OpenAI"
 
-#: includes/Admin/SettingsPage.php:1377
+#: includes/Admin/SettingsPage.php:1392
 msgid "Provider gateway"
 msgstr "درگاه سرویس‌دهنده"
 
-#: includes/Admin/SettingsPage.php:1378
+#: includes/Admin/SettingsPage.php:1393
 msgid "Direct provider endpoint"
 msgstr "آدرس مستقیم سرویس‌دهنده"
 
-#: includes/Admin/SettingsPage.php:1524
+#: includes/Admin/SettingsPage.php:1537
 msgid "Test this exact provider, key and model before saving Setup."
 msgstr "پیش از ذخیرهٔ راه‌اندازی، همین سرویس‌دهنده، کلید و مدل را آزمایش کنید."
 
-#: includes/Admin/SettingsPage.php:1529
+#: includes/Admin/SettingsPage.php:1542
 msgid "Enter the API key of the new AI service. The saved key belongs to another service."
 msgstr "کلید API سرویس هوش مصنوعی جدید را وارد کنید. کلید ذخیره‌شده متعلق به سرویس دیگری است."
 
@@ -4806,356 +4816,362 @@ msgstr "محصول تازه"
 msgid "What it can do"
 msgstr "چه کارهایی می‌تواند"
 
-#: includes/Admin/StoreCopilotPage.php:142 includes/Admin/StoreCopilotPage.php:280 includes/Admin/StoreCopilotPage.php:310 includes/Admin/StoreCopilotPage.php:547
+#: includes/Admin/StoreCopilotPage.php:142 includes/Admin/StoreCopilotPage.php:292 includes/Admin/StoreCopilotPage.php:322 includes/Admin/StoreCopilotPage.php:559
 msgid "Products"
 msgstr "محصولات"
 
-#: includes/Admin/StoreCopilotPage.php:143 includes/Admin/StoreCopilotPage.php:287
+#: includes/Admin/StoreCopilotPage.php:143 includes/Admin/StoreCopilotPage.php:299
 msgid "Orders"
 msgstr "سفارش‌ها"
 
-#: includes/Admin/StoreCopilotPage.php:160
+#. translators: %s: address of the Plugins screen.
+#: includes/Admin/StoreCopilotPage.php:165
+#, php-format
+msgid "WooCommerce is not active. Store Assistant cannot read products, orders, or create drafts until it is active. <a href=\"%s\">Activate WooCommerce</a>."
+msgstr "ووکامرس فعال نیست. تا فعال نشود، دستیار فروشگاه نمی‌تواند محصولات و سفارش‌ها را بخواند یا پیش‌نویس بسازد. <a href=\"%s\">فعال‌سازی ووکامرس</a>."
+
+#: includes/Admin/StoreCopilotPage.php:172
 msgid "WooCommerce is not active. Store Assistant cannot read products, orders, or create drafts until it is active."
 msgstr "ووکامرس فعال نیست. تا فعال نشود، دستیار فروشگاه نمی‌تواند محصولات و سفارش‌ها را بخواند یا پیش‌نویس بسازد."
 
 #. translators: %s: WooCommerce installation URL.
-#: includes/Admin/StoreCopilotPage.php:169
+#: includes/Admin/StoreCopilotPage.php:181
 #, php-format
 msgid "WooCommerce is not active. Store Assistant cannot read products, orders, or create drafts until it is active. <a href=\"%s\">Install WooCommerce</a>."
 msgstr "ووکامرس فعال نیست. تا فعال نشود، دستیار فروشگاه نمی‌تواند محصولات و سفارش‌ها را بخواند یا پیش‌نویس بسازد. <a href=\"%s\">نصب ووکامرس</a>."
 
-#: includes/Admin/StoreCopilotPage.php:180
+#: includes/Admin/StoreCopilotPage.php:192
 msgid "Your account does not have WooCommerce management access. Store Assistant needs an account that can manage the store."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:189
+#: includes/Admin/StoreCopilotPage.php:201
 msgid "The WooCommerce AI connector is paused. It cannot read store data or create a draft until you turn it on in What it can do."
 msgstr "رابط هوش مصنوعی ووکامرس متوقف است. تا آن را در «چه کارهایی می‌تواند» روشن نکنید، نه داده‌های فروشگاه را می‌خواند و نه پیش‌نویس می‌سازد."
 
-#: includes/Admin/StoreCopilotPage.php:198
+#: includes/Admin/StoreCopilotPage.php:210
 msgid "Describe the product"
 msgstr "محصول را توصیف کنید"
 
-#: includes/Admin/StoreCopilotPage.php:199
+#: includes/Admin/StoreCopilotPage.php:211
 msgid "One product at a time. AI Site Assistant writes a proposal, you read it, and only then does it create a draft in WooCommerce."
 msgstr "هر بار یک محصول. AI Site Assistant پیشنهاد می‌نویسد، شما آن را می‌خوانید و فقط پس از آن پیش‌نویس در ووکامرس ساخته می‌شود."
 
-#: includes/Admin/StoreCopilotPage.php:200
+#: includes/Admin/StoreCopilotPage.php:212
 msgid "Product draft prompt"
 msgstr "توضیح پیش‌نویس محصول"
 
-#: includes/Admin/StoreCopilotPage.php:201
+#: includes/Admin/StoreCopilotPage.php:213
 msgid "A linen camp collar shirt for summer, 89 euros, in Shirts..."
 msgstr "یک پیراهن کتان یقه‌کوبایی تابستانی، ۸۹ یورو، در دستهٔ پیراهن‌ها..."
 
-#: includes/Admin/StoreCopilotPage.php:203
+#: includes/Admin/StoreCopilotPage.php:215
 msgid "Write proposal"
 msgstr "نوشتن پیشنهاد"
 
-#: includes/Admin/StoreCopilotPage.php:205
+#: includes/Admin/StoreCopilotPage.php:217
 msgid "Nothing is written to your store at this step."
 msgstr "در این گام چیزی در فروشگاه شما نوشته نمی‌شود."
 
-#: includes/Admin/StoreCopilotPage.php:212
+#: includes/Admin/StoreCopilotPage.php:224
 msgid "Product examples"
 msgstr "نمونه‌های محصول"
 
-#: includes/Admin/StoreCopilotPage.php:213
+#: includes/Admin/StoreCopilotPage.php:225
 msgid "Try one of these"
 msgstr "یکی از این‌ها را امتحان کنید"
 
-#: includes/Admin/StoreCopilotPage.php:214
+#: includes/Admin/StoreCopilotPage.php:226
 msgid "A simple 500g organic Arabic coffee, with a short description, SKU and introductory price."
 msgstr "یک قهوهٔ عربی ارگانیک ساده ۵۰۰ گرمی، با توضیح کوتاه، شناسهٔ کالا و قیمت معرفی."
 
-#: includes/Admin/StoreCopilotPage.php:214
+#: includes/Admin/StoreCopilotPage.php:226
 msgid "A simple 500g organic Arabic coffee with a SKU and introductory price"
 msgstr "یک قهوهٔ عربی ارگانیک ساده ۵۰۰ گرمی با شناسهٔ کالا و قیمت معرفی"
 
-#: includes/Admin/StoreCopilotPage.php:215
+#: includes/Admin/StoreCopilotPage.php:227
 msgid "A linen camp collar shirt for summer, 89 euros, in Shirts."
 msgstr "یک پیراهن کتان یقه‌کوبایی تابستانی، ۸۹ یورو، در دستهٔ پیراهن‌ها."
 
-#: includes/Admin/StoreCopilotPage.php:215
+#: includes/Admin/StoreCopilotPage.php:227
 msgid "A linen camp collar shirt for summer, 89 euros, in Shirts"
 msgstr "یک پیراهن کتان یقه‌کوبایی تابستانی، ۸۹ یورو، در دستهٔ پیراهن‌ها"
 
-#: includes/Admin/StoreCopilotPage.php:216
+#: includes/Admin/StoreCopilotPage.php:228
 msgid "A simple ceramic travel mug, with a short description and stock status."
 msgstr "یک ماگ سفری سرامیکی ساده، با توضیح کوتاه و وضعیت موجودی."
 
-#: includes/Admin/StoreCopilotPage.php:216
+#: includes/Admin/StoreCopilotPage.php:228
 msgid "A simple ceramic travel mug with stock status"
 msgstr "یک ماگ سفری سرامیکی ساده با وضعیت موجودی"
 
-#: includes/Admin/StoreCopilotPage.php:222
+#: includes/Admin/StoreCopilotPage.php:234
 msgid "Proposal - read it before approving"
 msgstr "پیشنهاد — پیش از تأیید آن را بخوانید"
 
-#: includes/Admin/StoreCopilotPage.php:223
+#: includes/Admin/StoreCopilotPage.php:235
 msgid "Not created yet"
 msgstr "هنوز ساخته نشده"
 
-#: includes/Admin/StoreCopilotPage.php:229
+#: includes/Admin/StoreCopilotPage.php:241
 msgid "Approve - create the draft"
 msgstr "تأیید — ساخت پیش‌نویس"
 
-#: includes/Admin/StoreCopilotPage.php:230
+#: includes/Admin/StoreCopilotPage.php:242
 msgid "Propose again"
 msgstr "پیشنهاد دوباره"
 
-#: includes/Admin/StoreCopilotPage.php:232
+#: includes/Admin/StoreCopilotPage.php:244
 msgid "Creates a draft only. You publish it yourself."
 msgstr "فقط پیش‌نویس می‌سازد. انتشار با خود شماست."
 
-#: includes/Admin/StoreCopilotPage.php:243
+#: includes/Admin/StoreCopilotPage.php:255
 msgid "Activate WooCommerce before Store Assistant can make a proposal."
 msgstr "پیش از آنکه دستیار فروشگاه پیشنهاد بدهد، ووکامرس را فعال کنید."
 
-#: includes/Admin/StoreCopilotPage.php:246
+#: includes/Admin/StoreCopilotPage.php:258
 msgid "WooCommerce management access is required before a proposal can be approved."
 msgstr "برای تأیید پیشنهاد، دسترسی مدیریت ووکامرس لازم است."
 
-#: includes/Admin/StoreCopilotPage.php:249
+#: includes/Admin/StoreCopilotPage.php:261
 msgid "Turn on the WooCommerce AI connector in What it can do before writing a proposal."
 msgstr "پیش از نوشتن پیشنهاد، رابط هوش مصنوعی ووکامرس را در «چه کارهایی می‌تواند» روشن کنید."
 
-#: includes/Admin/StoreCopilotPage.php:252
+#: includes/Admin/StoreCopilotPage.php:264
 msgid "Connect an AI provider in Setup before Store Assistant can write a proposal."
 msgstr "پیش از آنکه دستیار فروشگاه پیشنهاد بنویسد، در راه‌اندازی یک سرویس‌دهندهٔ هوش مصنوعی وصل کنید."
 
 #. translators: %s: active WooCommerce version.
-#: includes/Admin/StoreCopilotPage.php:266
+#: includes/Admin/StoreCopilotPage.php:278
 #, php-format
 msgid "Active · %s"
 msgstr "فعال · %s"
 
-#: includes/Admin/StoreCopilotPage.php:275
+#: includes/Admin/StoreCopilotPage.php:287
 msgid "What Store Assistant does"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:276
+#: includes/Admin/StoreCopilotPage.php:288
 msgid "A tick means it is ready for your account"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:282
+#: includes/Admin/StoreCopilotPage.php:294
 msgid "Read your products and categories"
 msgstr "خواندن محصولات و دسته‌ها"
 
-#: includes/Admin/StoreCopilotPage.php:283
+#: includes/Admin/StoreCopilotPage.php:295
 msgid "Propose one simple product and save it as a draft"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:289
+#: includes/Admin/StoreCopilotPage.php:301
 msgid "List recent orders for a store manager"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:293
+#: includes/Admin/StoreCopilotPage.php:305
 msgid "Analytics"
 msgstr "آنالیتیکس"
 
-#: includes/Admin/StoreCopilotPage.php:295
+#: includes/Admin/StoreCopilotPage.php:307
 msgid "Read store analytics"
 msgstr "خواندن آمار فروشگاه"
 
-#: includes/Admin/StoreCopilotPage.php:308
+#: includes/Admin/StoreCopilotPage.php:320
 msgid "WooCommerce"
 msgstr "ووکامرس"
 
-#: includes/Admin/StoreCopilotPage.php:309
+#: includes/Admin/StoreCopilotPage.php:321
 msgid "Your access"
 msgstr "دسترسی شما"
 
-#: includes/Admin/StoreCopilotPage.php:311
+#: includes/Admin/StoreCopilotPage.php:323
 msgid "Categories"
 msgstr "دسته‌بندی‌ها"
 
-#: includes/Admin/StoreCopilotPage.php:312
+#: includes/Admin/StoreCopilotPage.php:324
 msgid "Product tags"
 msgstr "برچسب‌های محصول"
 
-#: includes/Admin/StoreCopilotPage.php:313
+#: includes/Admin/StoreCopilotPage.php:325
 msgid "Draft workflow"
 msgstr "روند پیش‌نویس"
 
-#: includes/Admin/StoreCopilotPage.php:313
+#: includes/Admin/StoreCopilotPage.php:325
 msgid "Always saves as draft"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:313
+#: includes/Admin/StoreCopilotPage.php:325
 msgid "Connector paused"
 msgstr "رابط متوقف است"
 
-#: includes/Admin/StoreCopilotPage.php:320
+#: includes/Admin/StoreCopilotPage.php:332
 msgid "WooCommerce AI connector"
 msgstr "رابط هوش مصنوعی ووکامرس"
 
-#: includes/Admin/StoreCopilotPage.php:320
+#: includes/Admin/StoreCopilotPage.php:332
 msgid "Off means no proposals, drafts, or Store Assistant reads."
 msgstr "خاموش یعنی نه پیشنهاد، نه پیش‌نویس و نه خواندن داده توسط دستیار فروشگاه."
 
-#: includes/Admin/StoreCopilotPage.php:321
+#: includes/Admin/StoreCopilotPage.php:333
 msgid "New products are always saved as drafts, so you review and publish them in WooCommerce."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:349
+#: includes/Admin/StoreCopilotPage.php:361
 msgid "Store insights"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:350
+#: includes/Admin/StoreCopilotPage.php:362
 msgid "This month, from WooCommerce"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:353
+#: includes/Admin/StoreCopilotPage.php:365
 msgid "Store insights appear here when WooCommerce is active, the AI connector is on, and your account can manage the store."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:355
+#: includes/Admin/StoreCopilotPage.php:367
 msgid "Store insights could not be loaded. Please reload the page."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:358
+#: includes/Admin/StoreCopilotPage.php:370
 msgid "Sales this month"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:359
+#: includes/Admin/StoreCopilotPage.php:371
 msgid "Paid orders this month"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:360
+#: includes/Admin/StoreCopilotPage.php:372
 msgid "Average order"
 msgstr ""
 
 #. translators: 1: number of orders, 2: store currency code, such as USD.
-#: includes/Admin/StoreCopilotPage.php:369
+#: includes/Admin/StoreCopilotPage.php:381
 #, php-format
 msgid "These figures are in %2$s. %1$s paid order in another currency is left out."
 msgid_plural "These figures are in %2$s. %1$s paid orders in other currencies are left out."
 msgstr[0] "این ارقام به %2$s است. %1$s سفارش پرداخت‌شده با ارز دیگر حساب نشده است."
 msgstr[1] "این ارقام به %2$s است. %1$s سفارش پرداخت‌شده با ارزهای دیگر حساب نشده است."
 
-#: includes/Admin/StoreCopilotPage.php:377
+#: includes/Admin/StoreCopilotPage.php:389
 msgid "Best sellers this month"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:379
+#: includes/Admin/StoreCopilotPage.php:391
 msgid "No paid orders this month yet."
 msgstr ""
 
 #. translators: %s: number of units sold this month.
-#: includes/Admin/StoreCopilotPage.php:390
+#: includes/Admin/StoreCopilotPage.php:402
 #, php-format
 msgid "%s sold"
 msgid_plural "%s sold"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/StoreCopilotPage.php:401
+#: includes/Admin/StoreCopilotPage.php:413
 msgid "Low stock"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:403
+#: includes/Admin/StoreCopilotPage.php:415
 msgid "No published product with managed stock is at or below your WooCommerce low stock threshold."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:415
+#: includes/Admin/StoreCopilotPage.php:427
 #, php-format
 msgid "SKU %s"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:416
+#: includes/Admin/StoreCopilotPage.php:428
 msgid "No SKU"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:426
+#: includes/Admin/StoreCopilotPage.php:438
 msgid "Out of stock"
 msgstr ""
 
 #. translators: %s: units left in stock.
-#: includes/Admin/StoreCopilotPage.php:429
+#: includes/Admin/StoreCopilotPage.php:441
 #, php-format
 msgid "%s in stock"
 msgstr ""
 
 #. translators: %s: number of further low-stock products.
-#: includes/Admin/StoreCopilotPage.php:449
+#: includes/Admin/StoreCopilotPage.php:461
 #, php-format
 msgid "%s more product is low on stock."
 msgid_plural "%s more products are low on stock."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/StoreCopilotPage.php:460
+#: includes/Admin/StoreCopilotPage.php:472
 msgid "Open WooCommerce Analytics for full reports"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:462
+#: includes/Admin/StoreCopilotPage.php:474
 msgid "Insights are read from WooCommerce and never change your store."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:524
+#: includes/Admin/StoreCopilotPage.php:536
 msgid "No store-management access"
 msgstr "بدون دسترسی مدیریت فروشگاه"
 
-#: includes/Admin/StoreCopilotPage.php:548
+#: includes/Admin/StoreCopilotPage.php:560
 msgid "Your most recently changed products"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:551
+#: includes/Admin/StoreCopilotPage.php:563
 msgid "Products become available here when WooCommerce and its AI connector are active."
 msgstr "وقتی ووکامرس و رابط هوش مصنوعی آن فعال باشند، محصولات اینجا نمایش داده می‌شوند."
 
-#: includes/Admin/StoreCopilotPage.php:553
+#: includes/Admin/StoreCopilotPage.php:565
 msgid "No WooCommerce products were found yet. Drafts created by AI Site Assistant will be marked here."
 msgstr "هنوز محصولی در ووکامرس پیدا نشد. پیش‌نویس‌هایی که AI Site Assistant بسازد اینجا علامت می‌خورند."
 
-#: includes/Admin/StoreCopilotPage.php:567
+#: includes/Admin/StoreCopilotPage.php:579
 msgid "Drafts created by AI Site Assistant are marked."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:569
+#: includes/Admin/StoreCopilotPage.php:581
 msgid "View all products in WooCommerce"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:589
+#: includes/Admin/StoreCopilotPage.php:601
 msgid "Recent orders"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:590
+#: includes/Admin/StoreCopilotPage.php:602
 msgid "Open an order in WooCommerce to work on it"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:593
+#: includes/Admin/StoreCopilotPage.php:605
 msgid "Recent orders appear here when WooCommerce is active, the AI connector is on, and your account can manage the store."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:595
+#: includes/Admin/StoreCopilotPage.php:607
 msgid "Recent orders could not be loaded. Please reload the page."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:597
+#: includes/Admin/StoreCopilotPage.php:609
 msgid "No orders yet. New WooCommerce orders will appear here."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:607
+#: includes/Admin/StoreCopilotPage.php:619
 msgid "Registered customer"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:608
+#: includes/Admin/StoreCopilotPage.php:620
 msgid "Guest"
 msgstr ""
 
 #. translators: %s: WooCommerce order number.
-#: includes/Admin/StoreCopilotPage.php:615
+#: includes/Admin/StoreCopilotPage.php:627
 #, php-format
 msgid "Order #%s"
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:636
+#: includes/Admin/StoreCopilotPage.php:648
 msgid "Store Assistant reads the order number, date, status, total and customer name. It does not change orders."
 msgstr ""
 
-#: includes/Admin/StoreCopilotPage.php:638
+#: includes/Admin/StoreCopilotPage.php:650
 msgid "View all orders in WooCommerce"
 msgstr ""
 
@@ -5168,16 +5184,16 @@ msgid "Page sections"
 msgstr "بخش‌های صفحه"
 
 #. translators: %s: plugin name, such as WooCommerce.
-#: includes/Admin/Ui.php:310
+#: includes/Admin/Ui.php:321
 #, php-format
 msgid "Ask the person who manages the plugins of this site to install and activate %s."
 msgstr "از کسی که افزونه‌های این سایت را مدیریت می‌کند بخواهید %s را نصب و فعال کند."
 
-#: includes/Admin/Ui.php:366
+#: includes/Admin/Ui.php:378
 msgid "Drop a PNG"
 msgstr "یک PNG رها کنید"
 
-#: includes/Admin/Ui.php:368
+#: includes/Admin/Ui.php:380
 msgid "Remove image"
 msgstr "حذف تصویر"
 
@@ -6324,23 +6340,23 @@ msgstr "پیش‌فرض سایت (انتخاب وردپرس)"
 msgid "Uses the AI provider connected in Settings → Connectors. This plugin stores no key in this mode."
 msgstr "از ارائه‌دهندهٔ هوش مصنوعی متصل در تنظیمات ← Connectors استفاده می‌کند. این افزونه در این حالت هیچ کلیدی ذخیره نمی‌کند."
 
-#: includes/Core/Settings.php:707
+#: includes/Core/Settings.php:724
 msgid "Chat with us"
 msgstr "با ما گفت‌وگو کنید"
 
-#: includes/Core/Settings.php:708
+#: includes/Core/Settings.php:725
 msgid "AI Assistant"
 msgstr "دستیار AI"
 
-#: includes/Core/Settings.php:709
+#: includes/Core/Settings.php:726
 msgid "Hi! How can I help you?"
 msgstr "سلام! چطور می‌توانم کمکتان کنم؟"
 
-#: includes/Core/Settings.php:710
+#: includes/Core/Settings.php:727
 msgid "This conversation may be recorded to help our support team."
 msgstr "این گفت‌وگو ممکن است برای کمک به تیم پشتیبانی ما ثبت شود."
 
-#: includes/Core/Settings.php:711 includes/Frontend/ChatWidget.php:49 includes/Frontend/ChatWidgetSettings.php:309 includes/Frontend/ChatWidgetSettings.php:692
+#: includes/Core/Settings.php:728 includes/Frontend/ChatWidget.php:49 includes/Frontend/ChatWidgetSettings.php:309 includes/Frontend/ChatWidgetSettings.php:695
 msgid "Talk to a human"
 msgstr "صحبت با انسان"
 
@@ -6360,27 +6376,27 @@ msgstr "کلید API سرویس هوش مصنوعی خود را وارد کنی�
 msgid "The AI provider key AI Site Assistant uses when Setup is set to WordPress Connector."
 msgstr "کلید سرویس‌دهندهٔ هوش مصنوعی که AI Site Assistant وقتی راه‌اندازی روی Connector وردپرس است استفاده می‌کند."
 
-#: includes/Core/WpConnectors.php:345
+#: includes/Core/WpConnectors.php:368
 msgid "AI Site Assistant Encrypted Vault"
 msgstr "مخزن رمزنگاری‌شدهٔ AI Site Assistant"
 
-#: includes/Core/WpConnectors.php:346
+#: includes/Core/WpConnectors.php:369
 msgid "The WSAISA_API_KEY constant"
 msgstr "ثابت WSAISA_API_KEY"
 
-#: includes/Core/WpConnectors.php:347
+#: includes/Core/WpConnectors.php:370
 msgid "The WSAISA_API_KEY environment variable"
 msgstr "متغیر محیطی WSAISA_API_KEY"
 
-#: includes/Core/WpConnectors.php:348
+#: includes/Core/WpConnectors.php:371
 msgid "WordPress Connectors (Settings → Connectors)"
 msgstr "WordPress Connectors (تنظیمات ← Connectors)"
 
-#: includes/Core/WpConnectors.php:350
+#: includes/Core/WpConnectors.php:373
 msgid "Settings → Connectors, but no key is saved there"
 msgstr "تنظیمات ← Connectors، ولی کلیدی در آن ذخیره نشده است"
 
-#: includes/Core/WpConnectors.php:351
+#: includes/Core/WpConnectors.php:374
 msgid "No API key configured"
 msgstr "کلید API پیکربندی نشده است"
 
@@ -7256,87 +7272,87 @@ msgstr "همین قاعده‌ها برای کد کوتاه [wsaisa_chat] هم �
 msgid "(no title) #%d"
 msgstr "(بدون عنوان) #%d"
 
-#: includes/Frontend/ChatWidgetSettings.php:679
+#: includes/Frontend/ChatWidgetSettings.php:682
 msgid "Do you ship to Shiraz?"
 msgstr "به شیراز ارسال دارید؟"
 
-#: includes/Frontend/ChatWidgetSettings.php:708
+#: includes/Frontend/ChatWidgetSettings.php:711
 msgid "Type your message…"
 msgstr "پیامتان را بنویسید…"
 
-#: includes/Frontend/ChatWidgetSettings.php:729
+#: includes/Frontend/ChatWidgetSettings.php:732
 msgid "Bottom Left"
 msgstr "پایین چپ"
 
-#: includes/Frontend/ChatWidgetSettings.php:731
+#: includes/Frontend/ChatWidgetSettings.php:734
 msgid "Top Right"
 msgstr "بالا راست"
 
-#: includes/Frontend/ChatWidgetSettings.php:733
+#: includes/Frontend/ChatWidgetSettings.php:736
 msgid "Top Left"
 msgstr "بالا چپ"
 
-#: includes/Frontend/ChatWidgetSettings.php:735
+#: includes/Frontend/ChatWidgetSettings.php:738
 msgid "Bottom Right"
 msgstr "پایین راست"
 
-#: includes/Frontend/ChatWidgetSettings.php:742
+#: includes/Frontend/ChatWidgetSettings.php:745
 msgid "Rounded"
 msgstr "گردگوشه"
 
-#: includes/Frontend/ChatWidgetSettings.php:744
+#: includes/Frontend/ChatWidgetSettings.php:747
 msgid "Square"
 msgstr "مربع"
 
-#: includes/Frontend/ChatWidgetSettings.php:746
+#: includes/Frontend/ChatWidgetSettings.php:749
 msgid "Circle"
 msgstr "دایره"
 
-#: includes/Frontend/ChatWidgetSettings.php:755
+#: includes/Frontend/ChatWidgetSettings.php:758
 msgid "Header from"
 msgstr "هدر — از"
 
-#: includes/Frontend/ChatWidgetSettings.php:756
+#: includes/Frontend/ChatWidgetSettings.php:759
 msgid "Header to"
 msgstr "هدر — تا"
 
-#: includes/Frontend/ChatWidgetSettings.php:757
+#: includes/Frontend/ChatWidgetSettings.php:760
 msgid "User bubble"
 msgstr "حباب کاربر"
 
-#: includes/Frontend/ChatWidgetSettings.php:758
+#: includes/Frontend/ChatWidgetSettings.php:761
 msgid "Assistant bubble"
 msgstr "حباب دستیار"
 
-#: includes/Frontend/ChatWidgetSettings.php:759
+#: includes/Frontend/ChatWidgetSettings.php:762
 msgid "Assistant text"
 msgstr "متن دستیار"
 
-#: includes/Frontend/ChatWidgetSettings.php:760
+#: includes/Frontend/ChatWidgetSettings.php:763
 msgid "Panel background"
 msgstr "پس‌زمینهٔ پنل"
 
-#: includes/Frontend/ChatWidgetSettings.php:761
+#: includes/Frontend/ChatWidgetSettings.php:764
 msgid "Messages background"
 msgstr "پس‌زمینهٔ گفت‌وگو"
 
-#: includes/Frontend/ChatWidgetSettings.php:762
+#: includes/Frontend/ChatWidgetSettings.php:765
 msgid "Border"
 msgstr "کادر و خطوط"
 
-#: includes/Frontend/ChatWidgetSettings.php:763
+#: includes/Frontend/ChatWidgetSettings.php:766
 msgid "Input background"
 msgstr "پس‌زمینهٔ ورودی"
 
-#: includes/Frontend/ChatWidgetSettings.php:764
+#: includes/Frontend/ChatWidgetSettings.php:767
 msgid "Send button"
 msgstr "دکمهٔ ارسال"
 
-#: includes/Frontend/ChatWidgetSettings.php:765
+#: includes/Frontend/ChatWidgetSettings.php:768
 msgid "Handoff button"
 msgstr "دکمهٔ انتقال"
 
-#: includes/Frontend/ChatWidgetSettings.php:766
+#: includes/Frontend/ChatWidgetSettings.php:769
 msgid "Floating button"
 msgstr "دکمهٔ شناور"
 
@@ -7574,52 +7590,56 @@ msgstr "هوش مصنوعی پاسخ خالی فرستاد. لطفاً دوبا�
 msgid "The AI provider could not complete this request. Check that the configured base URL and model are supported by your provider, then test the connection in AI Site Assistant → Setup & Connection. No changes were made."
 msgstr "سرویس هوش مصنوعی نتوانست این درخواست را انجام دهد. بررسی کنید که سرویس شما از نشانی پایه و مدل تنظیم‌شده پشتیبانی می‌کند و سپس اتصال را در AI Site Assistant ← راه‌اندازی و اتصال بیازمایید. تغییری انجام نشد."
 
-#: includes/Providers/ProviderManager.php:57
+#: includes/Providers/ProviderManager.php:66
+msgid "The API key on your server or in Settings → Connectors was confirmed for another AI service, so it is not sent to this one. Enter a key of this service, or choose the other service again, in AI Site Assistant → Setup & Connection."
+msgstr "کلید API روی سرور شما یا در «تنظیمات ← Connectors» برای سرویس هوش مصنوعی دیگری تأیید شده است، پس به این سرویس فرستاده نمی‌شود. در «AI Site Assistant ← راه‌اندازی و اتصال» کلید همین سرویس را وارد کنید یا آن سرویس را دوباره انتخاب کنید."
+
+#: includes/Providers/ProviderManager.php:71
 msgid "No AI provider is chosen yet. Choose one in AI Site Assistant → Setup & Connection."
 msgstr "هنوز سرویس هوش مصنوعی انتخاب نشده است. آن را در AI Site Assistant ← راه‌اندازی و اتصال انتخاب کنید."
 
-#: includes/Providers/ProviderManager.php:58
+#: includes/Providers/ProviderManager.php:72
 msgid "The AI provider key is missing in Settings → Connectors. Add it there, or choose where the key is kept again in AI Site Assistant → Setup & Connection."
 msgstr "کلید سرویس هوش مصنوعی در تنظیمات ← Connectors نیست. آن را همان‌جا اضافه کنید، یا در AI Site Assistant ← راه‌اندازی و اتصال دوباره محل نگهداری کلید را انتخاب کنید."
 
-#: includes/Providers/ProviderManager.php:59
+#: includes/Providers/ProviderManager.php:73
 msgid "The WSAISA_API_KEY that your AI service used is no longer on your server. The key saved in Settings → Connectors is not confirmed for that service, so nothing is sent. To use it, check the connection and save in AI Site Assistant → Setup & Connection."
 msgstr "کلید WSAISA_API_KEY که سرویس هوش مصنوعی شما از آن استفاده می‌کرد دیگر روی سرور نیست. کلید ذخیره‌شده در تنظیمات ← Connectors برای آن سرویس تأیید نشده است، پس چیزی ارسال نمی‌شود. برای استفاده از آن، در AI Site Assistant ← راه‌اندازی و اتصال، اتصال را بررسی و ذخیره کنید."
 
-#: includes/Providers/ProviderManager.php:60
+#: includes/Providers/ProviderManager.php:74
 msgid "A WSAISA_API_KEY is set on your server, but it is not confirmed for your AI service, so nothing is sent. To use it, check the connection and save in AI Site Assistant → Setup & Connection."
 msgstr "یک WSAISA_API_KEY روی سرور شما تنظیم شده، اما برای سرویس هوش مصنوعی شما تأیید نشده است؛ برای همین چیزی فرستاده نمی‌شود. برای استفاده از آن، در «دستیار هوشمند سایت ← راه‌اندازی و اتصال» اتصال را بررسی و ذخیره کنید."
 
-#: includes/Providers/ProviderManager.php:61
+#: includes/Providers/ProviderManager.php:75
 msgid "The API key of your AI provider is missing. Add it in AI Site Assistant → Setup & Connection."
 msgstr "کلید API سرویس هوش مصنوعی شما وارد نشده است. آن را در AI Site Assistant ← راه‌اندازی و اتصال اضافه کنید."
 
-#: includes/Providers/ProviderManager.php:62 includes/Providers/WordPressAiClientProvider.php:100
+#: includes/Providers/ProviderManager.php:76 includes/Providers/WordPressAiClientProvider.php:100
 msgid "No AI provider that can generate text is connected in Settings → Connectors, or AI has been turned off on this site."
 msgstr "هیچ ارائه‌دهندهٔ هوش مصنوعی‌ای که بتواند متن تولید کند در تنظیمات ← Connectors متصل نیست، یا هوش مصنوعی در این سایت خاموش شده است."
 
-#: includes/Providers/ProviderManager.php:63
+#: includes/Providers/ProviderManager.php:77
 msgid "The base URL or the model of your AI provider is missing. Add it in AI Site Assistant → Setup & Connection."
 msgstr "نشانی پایه یا مدل سرویس هوش مصنوعی شما وارد نشده است. آن را در AI Site Assistant ← راه‌اندازی و اتصال اضافه کنید."
 
-#: includes/Providers/ProviderManager.php:162
+#: includes/Providers/ProviderManager.php:176
 msgid "Semantic search needs an AI provider. Choose one in AI Site Assistant → Setup & Connection first."
 msgstr "جست‌وجوی معنایی به یک سرویس هوش مصنوعی نیاز دارد. نخست آن را در AI Site Assistant ← راه‌اندازی و اتصال انتخاب کنید."
 
-#: includes/Providers/ProviderManager.php:163
+#: includes/Providers/ProviderManager.php:177
 msgid "Semantic search needs an embedding model. Enter one in Advanced settings first."
 msgstr "جست‌وجوی معنایی به یک مدل embedding نیاز دارد. نخست آن را در تنظیمات پیشرفته وارد کنید."
 
-#: includes/Providers/ProviderManager.php:164
+#: includes/Providers/ProviderManager.php:178
 msgid "Semantic search needs a key for the separate embedding endpoint. Enter it in Advanced settings first."
 msgstr "جست‌وجوی معنایی برای نشانی جداگانهٔ embedding به کلید نیاز دارد. نخست آن را در تنظیمات پیشرفته وارد کنید."
 
-#: includes/Providers/ProviderManager.php:165
+#: includes/Providers/ProviderManager.php:179
 msgid "Semantic search cannot use this embedding endpoint. It must start with https://, contain no user name or password, and be a public address on port 443 or 8080."
 msgstr "جست‌وجوی معنایی نمی‌تواند از این نشانی embedding استفاده کند. نشانی باید با https:// شروع شود، نام کاربری یا رمز نداشته باشد و یک نشانی عمومی روی پورت 443 یا 8080 باشد."
 
 #. translators: %s: AI service name, such as DeepSeek.
-#: includes/Providers/ProviderManager.php:167
+#: includes/Providers/ProviderManager.php:181
 #, php-format
 msgid "Semantic search needs an embeddings endpoint and %s has none. Add a separate endpoint and key in Advanced settings first."
 msgstr "جست‌وجوی معنایی به نشانی embedding نیاز دارد و %s آن را ندارد. نخست در تنظیمات پیشرفته نشانی و کلید جداگانه اضافه کنید."

@@ -44,6 +44,11 @@ function check( ok, name, detail ) {
 
 		await open();
 		await next();
+		const cards = () => page.locator( '[data-sp-provider-card]:visible' ).count();
+		const few = await cards();
+		await page.click( '[data-sp-provider-toggle-label]' );
+		check( few > 0 && few < await cards(), 'the popular services are shown first, and "See all" shows more', few );
+		await page.click( '[data-sp-provider-toggle-label]' );
 		check( await page.locator( '#sp-provider' ).inputValue() === '' && await page.locator( '[data-sp-provider-card].is-selected' ).count() === 0, 'no service is chosen beforehand' );
 		check( await page.locator( '[data-sp-setup-next]' ).getAttribute( 'aria-disabled' ) === 'true', 'Continue waits for a service' );
 
@@ -120,6 +125,7 @@ function check( ok, name, detail ) {
 				node.setAttribute( 'data-has-vault-key', '1' );
 				node.setAttribute( 'data-saved-provider', document.getElementById( 'sp-provider' ).value );
 				node.setAttribute( 'data-saved-base-url', document.getElementById( 'sp-base-url' ).value );
+				node.setAttribute( 'data-vault-key-service', document.getElementById( 'sp-provider' ).value + '|' + new URL( document.getElementById( 'sp-base-url' ).value ).hostname );
 			} );
 			await back();
 			await page.click( '[data-sp-key-mode="wp_connectors"]' );

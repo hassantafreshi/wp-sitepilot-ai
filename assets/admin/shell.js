@@ -56,14 +56,15 @@
 		}, 0 );
 	}
 
-	/** The first wanted colour that reads well on the background, or black or white: Settings::readable_color(). */
+	/** The first wanted colour that reads well on the background (or on both ends of a gradient), or black or white: Settings::readable_color(). */
 	function readable( background, wanted, minimum ) {
-		var behind = luminance( background );
-		var fits = wanted.filter( function ( color ) {
+		var behind = [].concat( background ).map( luminance );
+		function contrast( color ) {
 			var front = luminance( color );
-			return ( Math.max( front, behind ) + 0.05 ) / ( Math.min( front, behind ) + 0.05 ) >= ( minimum || 4.5 );
-		} );
-		return fits[0] || ( behind > 0.179 ? '#000000' : '#ffffff' );
+			return Math.min.apply( null, behind.map( function ( back ) { return ( Math.max( front, back ) + 0.05 ) / ( Math.min( front, back ) + 0.05 ); } ) );
+		}
+		var fits = wanted.filter( function ( color ) { return contrast( color ) >= ( minimum || 4.5 ); } );
+		return fits[0] || ( contrast( '#000000' ) > contrast( '#ffffff' ) ? '#000000' : '#ffffff' );
 	}
 
 	/**

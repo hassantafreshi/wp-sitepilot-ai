@@ -147,7 +147,11 @@
 		expiresAt = Number( data.expires_at || 0 ) * 1000;
 		updateExpiry();
 		if ( expiresAt ) { expiryTimer = window.setInterval( updateExpiry, 1000 ); }
+		reveal( review );
 	}
+
+	// On a phone the answer comes below the visible part of the page.
+	function reveal( node ) { node.scrollIntoView( { block: 'nearest' } ); }
 
 	function showResult( tone, title, body, link ) {
 		var result = byId( 'sp-woo-result' );
@@ -166,6 +170,7 @@
 			result.appendChild( anchor );
 		}
 		result.hidden = false;
+		reveal( result );
 	}
 
 	function hideResult() {

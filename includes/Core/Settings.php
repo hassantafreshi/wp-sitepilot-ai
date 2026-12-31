@@ -412,8 +412,8 @@ final class Settings {
 			'key_management'           => 'keyvault',
 			// Which key kept outside the vault belongs to the saved provider; see WpConnectors::saved_key_for().
 			'external_key_id'          => '',
-			// The last such key and the service it was confirmed for; kept while another kind of key is in use.
-			'external_key_owner'       => '',
+			// The service each key was confirmed for, by WpConnectors::key_id(); kept while another key is in use.
+			'key_owners'               => array(),
 			// Whether that key was the one set on the server; see WpConnectors::get_usable_stored_key().
 			'external_key_server'      => false,
 			// Set when the vault key is removed: that key is then not used either until Setup is saved again.
@@ -540,7 +540,8 @@ final class Settings {
 	 * assets/admin/widget-settings.js draws its live preview by the same rules.
 	 *
 	 * @param array<string, string> $colors From widget_colors().
-	 * @return array<string, string> text, secondary, faint and accent for each of panel, msgs and input ("msgs_text"), and user_text.
+	 * @return array<string, string> text, secondary, faint and accent for each of panel, msgs and input ("msgs_text"), and what stands on
+	 *                               the coloured parts: user_text, head_text, handoff_text, chip_text and the icons send_text and bubble_text.
 	 */
 	public static function widget_text_colors( array $colors, string $theme ): array {
 		$neutral = array(
@@ -549,13 +550,24 @@ final class Settings {
 			'faint'     => array( '#686b8a', '#9098a6' ),
 		);
 
-		$out = array( 'user_text' => self::readable_color( $colors['user'], array( '#ffffff', '#1f2937' ) ) );
+		$on_color = array( '#ffffff', '#1f2937' );
+
+		$out = array(
+			'user_text'    => self::readable_color( $colors['user'], $on_color ),
+			'head_text'    => self::readable_color( array( $colors['head_from'], $colors['head_to'] ), $on_color ),
+			'handoff_text' => self::readable_color( $colors['handoff'], $on_color ),
+			'chip_text'    => self::readable_color( '#ffffff', array( $colors['head_from'], '#1f2937' ) ),
+			'send_text'    => self::readable_color( $colors['send'], $on_color, 3 ),
+			'bubble_text'  => self::readable_color( $colors['bubble'], $on_color, 3 ),
+		);
 		foreach ( array( 'panel', 'msgs', 'input' ) as $part ) {
 			foreach ( $neutral as $role => $wanted ) {
 				$out[ $part . '_' . $role ] = self::readable_color( $colors[ $part ], 'dark' === $theme ? array_reverse( $wanted ) : $wanted );
 			}
 			// A brand colour chosen for white disappears on a dark background.
-			$out[ $part . '_accent' ] = '#ffffff' === self::readable_color( $colors[ $part ], array() ) ? '#e5e7eb' : $colors['head_from'];
+			$out[ $part . '_accent' ] = '#ffffff' === self::readable_color( $colors[ $part ], array() )
+				? '#e5e7eb'
+				: self::readable_color( $colors[ $part ], array( $colors['head_from'], '#1f2937' ) );
 		}
 
 		return $out;
@@ -564,19 +576,24 @@ final class Settings {
 	/**
 	 * The first of the wanted colours with enough contrast to the background, or else black or white, of which one always has it.
 	 *
-	 * @param string[] $wanted  Hex colours, best first.
-	 * @param float    $minimum Contrast ratio; WCAG asks 4.5 for text.
+	 * @param string|string[] $background Hex colour, or both ends of a gradient. Black and white may then both be too weak: the better one is returned.
+	 * @param string[]        $wanted     Hex colours, best first.
+	 * @param float           $minimum    Contrast ratio; WCAG asks 4.5 for text and 3 for icons.
 	 */
-	public static function readable_color( string $background, array $wanted, float $minimum = 4.5 ): string {
-		$behind = self::luminance( $background );
-		foreach ( $wanted as $color ) {
+	public static function readable_color( $background, array $wanted, float $minimum = 4.5 ): string {
+		$behind   = array_map( array( self::class, 'luminance' ), (array) $background );
+		$contrast = static function ( string $color ) use ( $behind ): float {
 			$front = self::luminance( $color );
-			if ( ( max( $front, $behind ) + 0.05 ) / ( min( $front, $behind ) + 0.05 ) >= $minimum ) {
+
+			return min( array_map( static fn( float $back ): float => ( max( $front, $back ) + 0.05 ) / ( min( $front, $back ) + 0.05 ), $behind ) );
+		};
+		foreach ( $wanted as $color ) {
+			if ( $contrast( $color ) >= $minimum ) {
 				return $color;
 			}
 		}
 
-		return $behind > 0.179 ? '#000000' : '#ffffff';
+		return $contrast( '#000000' ) > $contrast( '#ffffff' ) ? '#000000' : '#ffffff';
 	}
 
 	/** Relative luminance of a hex colour (WCAG), 0 for black to 1 for white. */
@@ -1150,7 +1167,9 @@ final class Settings {
 		}
 
 		$settings['key_revision'] = 1;
-		if ( ! in_array( (string) self::get( 'provider', '' ), array( '', \WSAISA\Providers\WordPressAiClientProvider::PRESET ), true ) && ( WpConnectors::is_connector_mode() || '' === self::get_api_key() ) ) {
+		if ( ! WpConnectors::is_connector_mode() && '' !== self::get_api_key() && ! self::uses_wp_ai_client() && '' !== self::saved_provider() ) {
+			$settings['key_owners'] = array( WpConnectors::key_id( self::get_api_key() ) => WpConnectors::service( self::saved_provider(), (string) self::get( 'base_url', '' ) ) );
+		} elseif ( ! in_array( (string) self::get( 'provider', '' ), array( '', \WSAISA\Providers\WordPressAiClientProvider::PRESET ), true ) && ( WpConnectors::is_connector_mode() || '' === self::get_api_key() ) ) {
 			$key    = WpConnectors::is_connector_mode() || WpConnectors::has_server_key() ? WpConnectors::get_api_key() : '';
 			$worked = (int) get_option( 'wsaisa_provider_verified', 0 ) > 0;
 			if ( ! WpConnectors::has_server_key() && $worked && 'cli' === PHP_SAPI ) {
@@ -1160,7 +1179,7 @@ final class Settings {
 				$settings['external_key_id']     = $worked || ! WpConnectors::has_server_key() ? WpConnectors::key_id( $key ) : '';
 				$settings['external_key_server'] = WpConnectors::has_server_key();
 				if ( '' !== $settings['external_key_id'] ) {
-					$settings['external_key_owner'] = WpConnectors::key_owner( $key, (string) self::get( 'provider', '' ), (string) self::get( 'base_url', '' ) );
+					$settings['key_owners'] = array( $settings['external_key_id'] => WpConnectors::service( self::saved_provider(), (string) self::get( 'base_url', '' ) ) );
 				}
 			}
 		}

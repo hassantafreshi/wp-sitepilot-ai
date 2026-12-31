@@ -517,6 +517,7 @@ final class KnowledgeBasePage {
 				'deleteCta'      => __( 'Delete answer', 'whitestudio-ai-site-assistant' ),
 				'deleted'        => __( 'Saved answer deleted.', 'whitestudio-ai-site-assistant' ),
 				'deleteFailed'   => __( 'Could not delete the saved answer. Please try again.', 'whitestudio-ai-site-assistant' ),
+				'dismissFailed'  => __( 'Could not remove this from the list. Please try again.', 'whitestudio-ai-site-assistant' ),
 				'usedNever'      => __( 'Not used yet', 'whitestudio-ai-site-assistant' ),
 				/* translators: %s: how many times a saved answer was sent. */
 				'usedOne'        => _n( 'Used %s time', 'Used %s times', 1, 'whitestudio-ai-site-assistant' ),

@@ -281,6 +281,16 @@ foreach ( $ids as $id ) {
 	$kb->delete_by_post_id( $id );
 }
 
+// A membership plugin that shows the front page in place of a post: the "Not found" page of the site still differs, so this is no cover.
+$indexer->index_single( $club );
+$had              = null !== $kb->get_by_post_id( $club );
+$instead[ $club ] = 'Latest news of the shop';
+$next();
+$one = $indexer->index_single( $club );
+$t->check( $had && 'skipped' === $one['status'] && null === $kb->get_by_post_id( $club ) && 'page' === get_post_meta( $club, PageProbe::HIDDEN_META, true ), 'A post in whose place visitors get the front page loses its entry' );
+unset( $instead[ $club ] );
+$next();
+
 // 4) A membership plugin that is off for a while: only the owner's own pass or an edit of the post sends its text.
 $make( 'Tour', 'This tour leads along the river to the old mill and back to our shop.' );
 $instead[ $club ] = 'Please sign in to read on.';

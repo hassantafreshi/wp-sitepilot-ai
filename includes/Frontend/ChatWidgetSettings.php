@@ -612,7 +612,7 @@ final class ChatWidgetSettings {
 	private function preview( array $w, array $colors, array $icons, string $position, string $theme, bool $recording, int $bubble_radius ): void {
 		$text  = Settings::widget_text_colors( $colors, $theme );
 		$style = sprintf(
-			'--wc-panel:%s;--wc-msgs:%s;--wc-border:%s;--wc-ai-bg:%s;--wc-ai-text:%s;--wc-user:%s;--wc-send:%s;--wc-handoff:%s;--wc-bubble:%s;--wc-input:%s;--wc-head-from:%s;--wc-head-to:%s;--wc-mic:%s;--wc-muted:%s;--wc-input-text:%s;--wc-user-text:%s;--wc-handoff-text:%s;--wp-radius:%dpx;--wp-msg-radius:%dpx;--wp-bubble-radius:%dpx',
+			'--wc-panel:%s;--wc-msgs:%s;--wc-border:%s;--wc-ai-bg:%s;--wc-ai-text:%s;--wc-user:%s;--wc-send:%s;--wc-handoff:%s;--wc-bubble:%s;--wc-input:%s;--wc-head-from:%s;--wc-head-to:%s;--wc-mic:%s;--wc-muted:%s;--wc-input-text:%s;--wc-user-text:%s;--wc-handoff-text:%s;--wc-head-text:%s;--wc-send-text:%s;--wc-bubble-text:%s;--wp-radius:%dpx;--wp-msg-radius:%dpx;--wp-bubble-radius:%dpx',
 			esc_attr( $colors['panel'] ),
 			esc_attr( $colors['msgs'] ),
 			esc_attr( $colors['border'] ),
@@ -631,6 +631,9 @@ final class ChatWidgetSettings {
 			esc_attr( $text['user_text'] ),
 			// The button stands for the owner's colour, but the preview must show it: like the widget, light on a dark background.
 			esc_attr( Settings::readable_color( $colors['msgs'], array( $colors['handoff'], '#e5e7eb' ), 3 ) ),
+			esc_attr( $text['head_text'] ),
+			esc_attr( $text['send_text'] ),
+			esc_attr( $text['bubble_text'] ),
 			(int) $w['panel_radius'],
 			(int) $w['msg_radius'],
 			$bubble_radius

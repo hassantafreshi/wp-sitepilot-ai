@@ -310,7 +310,9 @@ final class ChatWidget {
 		);
 		$text = Settings::widget_text_colors( $colors, $theme );
 
-		$map['--spw-user-text'] = $text['user_text'];
+		foreach ( array( 'user', 'head', 'handoff', 'chip', 'send', 'bubble' ) as $part ) {
+			$map[ '--spw-' . $part . '-text' ] = $text[ $part . '_text' ];
+		}
 		foreach ( array(
 			'panel' => '',
 			'msgs'  => 'msgs-',

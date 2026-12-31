@@ -2999,6 +2999,15 @@ async function kbAnswersHealthy( page ) {
 		await allResponse;
 		await gapRow( ids.old ).waitFor( { state: 'visible', timeout: 10000 } );
 
+		// A refused removal is reported, and the question stays usable.
+		const refuseDismiss = ( route ) => route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: false } ) } );
+		await page.route( '**/kb/gaps/dismiss**', refuseDismiss );
+		const dismissButton = ship.locator( '[data-sp-kb-gap-dismiss]' );
+		await dismissButton.click();
+		const dismissToast = await page.locator( '#sp-toast' ).waitFor( { state: 'visible', timeout: 5000 } ).then( () => true, () => false );
+		check( dismissToast && await dismissButton.isEnabled() && '1' === await ship.evaluate( ( node ) => getComputedStyle( node ).opacity ), 'A refused removal of an unanswered question says so and restores the row' );
+		await page.unroute( '**/kb/gaps/dismiss**', refuseDismiss );
+
 		// Answer it: Escape closes the editor, then a saved answer moves the question to Saved answers.
 		const answerIt = ship.locator( '[data-sp-kb-gap-answer]' );
 		await answerIt.click();

@@ -222,19 +222,25 @@ final class PageProbe {
 		if ( '' === $words ) {
 			return false;
 		}
-		$other = home_url( '/' );
-		if ( self::is_same_address( $url, $other ) ) {
-			$other = add_query_arg( 'p', '2147483647', $other ); // No post has this number, so without such a page it is a "Not found".
+		$own    = '' !== self::words( implode( ' ', $lines ) );
+		$others = array( add_query_arg( 'p', '2147483647', home_url( '/' ) ) ); // No post has this number, so without such a page it is a "Not found".
+		if ( ! self::is_same_address( $url, home_url( '/' ) ) ) {
+			$others[] = home_url( '/' ); // Not enough alone: a membership plugin may show the front page in place of some posts.
 		}
-		if ( ! isset( self::$words_at[ $other ] ) ) {
-			$body = '';
-			$html = self::open( 0, $other, array(), $body );
+		foreach ( $others as $other ) {
+			if ( ! isset( self::$words_at[ $other ] ) ) {
+				$body    = '';
+				$refused = false === self::open( 0, $other, array(), $body );
 
-			self::$words_at[ $other ] = array( self::words_without_numbers( $body ), false === $html );
+				self::$words_at[ $other ] = array( self::words_without_numbers( $body ), $refused );
+			}
+			list( $same, $refused ) = self::$words_at[ $other ];
+			if ( $same !== $words || ( $refused && ! $own ) ) {
+				return false;
+			}
 		}
-		list( $same, $refused ) = self::$words_at[ $other ];
 
-		return $same === $words && ( ! $refused || '' !== self::words( implode( ' ', $lines ) ) );
+		return true;
 	}
 
 	/** The words on a page. Numbers may count down to the opening. */

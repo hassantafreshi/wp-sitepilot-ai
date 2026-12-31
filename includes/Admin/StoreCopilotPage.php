@@ -156,6 +156,18 @@ final class StoreCopilotPage {
 
 	private function render_availability_notice( bool $active, bool $can_manage, bool $enabled ): void {
 		if ( ! $active ) {
+			if ( Ui::can_activate( 'WooCommerce' ) ) {
+				Ui::alert(
+					'warn',
+					'warning',
+					sprintf(
+						/* translators: %s: address of the Plugins screen. */
+						__( 'WooCommerce is not active. Store Assistant cannot read products, orders, or create drafts until it is active. <a href="%s">Activate WooCommerce</a>.', 'whitestudio-ai-site-assistant' ),
+						esc_url( admin_url( 'plugins.php?s=woocommerce' ) )
+					)
+				);
+				return;
+			}
 			if ( ! current_user_can( 'install_plugins' ) ) {
 				Ui::alert( 'warn', 'warning', esc_html( __( 'WooCommerce is not active. Store Assistant cannot read products, orders, or create drafts until it is active.', 'whitestudio-ai-site-assistant' ) . ' ' . Ui::plugin_manager_note( 'WooCommerce' ) ) );
 				return;
