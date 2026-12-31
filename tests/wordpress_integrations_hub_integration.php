@@ -181,6 +181,21 @@ try {
 		'The Answer Desk card switch persists its public assistant setting'
 	);
 
+	Settings::update( array( 'voice_responses_enabled' => true ) );
+	$answer_configured = $submit_hub(
+		array(
+			'wsaisa_integration_action' => 'configure',
+			'wsaisa_integration'        => 'answer-desk',
+			'public_assistant_enabled'  => '1',
+		)
+	);
+	$check(
+		false === strpos( $answer_configured, 'voice_responses_enabled' )
+		&& false !== strpos( $answer_configured, 'Integration settings saved.' )
+		&& ! empty( Settings::get( 'voice_responses_enabled', false ) ),
+		'The Answer Desk dialog has no switch for the Easy Form Builder voice and leaves that setting alone'
+	);
+
 	$knowledge_saved = $submit_hub(
 		array(
 			'wsaisa_integration_action' => 'configure',

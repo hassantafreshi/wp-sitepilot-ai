@@ -303,7 +303,6 @@ final class IntegrationsPage {
 			<form method="post" class="sp-integration-dialog__form">
 				<?php $this->dialog_fields( 'answer-desk' ); ?>
 				<?php $this->render_config_checkbox( 'public_assistant_enabled', __( 'Enable the public assistant', 'whitestudio-ai-site-assistant' ), __( 'Allows visitors to ask grounded questions; it never edits site content.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['public_assistant_enabled'] ) ); ?>
-				<?php $this->render_config_checkbox( 'voice_responses_enabled', __( 'Enable voice responses', 'whitestudio-ai-site-assistant' ), __( 'Uses the configured voice response capability when it is available.', 'whitestudio-ai-site-assistant' ), ! empty( $settings['voice_responses_enabled'] ) ); ?>
 				<a class="sp-integration-dialog__link" href="<?php echo esc_url( $widget_url ); ?>"><?php esc_html_e( 'Customize the visitor widget', 'whitestudio-ai-site-assistant' ); ?> <span aria-hidden="true">&rarr;</span></a>
 				<?php $this->dialog_actions(); ?>
 			</form>
@@ -456,12 +455,7 @@ final class IntegrationsPage {
 				Settings::update( array( 'kb_auto_index' => $this->posted_enabled( 'kb_auto_index' ) ) );
 				return true;
 			case 'answer-desk':
-				Settings::update(
-					array(
-						'public_assistant_enabled' => $this->posted_enabled( 'public_assistant_enabled' ),
-						'voice_responses_enabled'  => $this->posted_enabled( 'voice_responses_enabled' ),
-					)
-				);
+				Settings::update( array( 'public_assistant_enabled' => $this->posted_enabled( 'public_assistant_enabled' ) ) );
 				return true;
 			case 'form-composer':
 				Settings::update( array( 'form_composer_enabled' => $this->posted_enabled( 'form_composer_enabled' ) ) );
