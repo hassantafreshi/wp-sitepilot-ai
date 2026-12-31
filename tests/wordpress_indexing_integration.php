@@ -72,6 +72,8 @@ add_shortcode(
 );
 $indexer->index_single( $make( '[qa_row width="1/2 ]"][qa_text]We are open 9 to 17.[/qa_text][/qa_row][qa_leaf id=3] Bye [qa_members_only]for paying members[/qa_members_only] [not_a_shortcode]' ) );
 $t->check( 'We are open 9 to 17. Bye [not_a_shortcode]' === $sent && 0 === $ran, 'Text inside layout shortcodes is read, no shortcode runs, members-only text stays out' );
+$indexer->index_single( $make( "[qa_row title=it's]" . str_repeat( 'Long text. ', 200 ) . '[/qa_row][qa_row css="' . str_repeat( 'a]', 60000 ) . '"]Last words[/qa_row]' ) );
+$t->check( str_starts_with( $sent, 'Long text.' ) && str_ends_with( $sent, 'Last words' ), 'An unpaired quote or a very long attribute does not lose the text' );
 $pattern = $make( '<!-- wp:paragraph --><p>Pattern text</p><!-- /wp:paragraph -->', array( 'post_type' => 'wp_block' ) );
 wp_update_post(
 	array(

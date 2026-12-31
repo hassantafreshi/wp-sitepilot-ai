@@ -77,10 +77,14 @@ final class PostText {
 
 		$hidden = array_values( preg_grep( self::HIDDEN_SHORTCODES, $tags ) );
 		if ( array() !== $hidden ) {
-			$content = (string) preg_replace( '/' . get_shortcode_regex( $hidden ) . '/s', ' ', $content );
+			$content = (string) preg_replace( '/' . get_shortcode_regex( $hidden ) . '/s', ' ', $content ); // On a regex error nothing is read, rather than hidden text.
 		}
 		$names = implode( '|', array_map( static fn( string $tag ): string => preg_quote( $tag, '/' ), $tags ) );
 
-		return (string) preg_replace( '/\[\/?(?:' . $names . ')(?![\w-])(?:[^\]"\']|"[^"]*"|\'[^\']*\')*\]/', ' ', $content );
+		// A quoted value may contain a closing bracket; the second pattern takes tags with an unpaired quote.
+		$tag     = '/\[\/?(?:' . $names . ')(?![\w-])';
+		$content = preg_replace( $tag . '(?:[^\]"\']++|"[^"]*+"|\'[^\']*+\')*+\]/', ' ', $content ) ?? $content;
+
+		return preg_replace( $tag . '[^\]]*+\]/', ' ', $content ) ?? $content;
 	}
 }
