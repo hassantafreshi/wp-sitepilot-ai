@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+
+namespace WSAISA\Tests;
+
+use PHPUnit\Framework\TestCase;
+use WSAISA\Support\Text;
+
+final class TextTest extends TestCase {
+
+	private const ROOT = __DIR__ . '/..';
+
+	public function test_lower(): void {
+		$this->assertSame( 'straße ünïcode سلام', Text::lower( 'Straße ÜNÏCODE سلام' ) );
+	}
+
+	/** WordPress has no fallback for these functions, so a host without mbstring would stop with a fatal error. */
+	public function test_mbstring_functions_without_a_wordpress_fallback_are_guarded(): void {
+		$bare  = array();
+		$files = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( self::ROOT . '/includes', \FilesystemIterator::SKIP_DOTS ) );
+		foreach ( $files as $file ) {
+			foreach ( 'php' === $file->getExtension() ? file( $file->getPathname() ) : array() as $number => $line ) {
+				if ( preg_match_all( '/\b(mb_\w+)\s*\(/', $line, $matches ) && ! str_contains( $line, 'function_exists' ) && ! preg_match( '/^\s*(?:\*|\/)/', $line )
+					&& array() !== array_diff( $matches[1], array( 'mb_substr', 'mb_strlen' ) ) ) {
+					$bare[] = $file->getFilename() . ':' . ( $number + 1 );
+				}
+			}
+		}
+		$this->assertSame( array(), $bare, 'Use Support\Text or function_exists() for: ' . implode( ', ', $bare ) );
+	}
+}

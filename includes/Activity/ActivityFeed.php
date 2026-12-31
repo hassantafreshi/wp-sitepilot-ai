@@ -5,6 +5,7 @@ namespace WSAISA\Activity;
 
 use WSAISA\Logging\Logger;
 use WSAISA\Security\Redactor;
+use WSAISA\Support\Text;
 
 /**
  * Read model for the single operational timeline. It intentionally consumes
@@ -25,7 +26,7 @@ final class ActivityFeed {
 	public function recent( int $limit = 100, string $level = '', string $search = '' ): array {
 		$limit  = max( 1, min( 100, $limit ) );
 		$level  = sanitize_key( $level );
-		$search = mb_strtolower( sanitize_text_field( $search ) );
+		$search = Text::lower( sanitize_text_field( $search ) );
 		$items  = array();
 
 		foreach ( $this->logger->recent( 200 ) as $entry ) {
@@ -35,14 +36,14 @@ final class ActivityFeed {
 			$entry_level = sanitize_key( $this->text( $entry['level'] ?? '' ) );
 			// Events are dotted identifiers (e.g. "plan.created"), so keep the
 			// period that sanitize_key() would otherwise strip.
-			$event   = (string) preg_replace( '/[^a-z0-9_.\-]/', '', mb_strtolower( $this->text( $entry['event'] ?? '' ) ) );
+			$event   = (string) preg_replace( '/[^a-z0-9_.\-]/', '', Text::lower( $this->text( $entry['event'] ?? '' ) ) );
 			$message = $this->text( $entry['message'] ?? '' );
 			$context = is_array( $entry['context'] ?? null ) ? $entry['context'] : array();
 			if ( '' !== $level && $level !== $entry_level ) {
 				continue;
 			}
-			$haystack = mb_strtolower( $message . ' ' . $event . ' ' . $this->text( $context['trace_id'] ?? '' ) );
-			if ( '' !== $search && false === mb_strpos( $haystack, $search ) ) {
+			$haystack = Text::lower( $message . ' ' . $event . ' ' . $this->text( $context['trace_id'] ?? '' ) );
+			if ( ! str_contains( $haystack, $search ) ) {
 				continue;
 			}
 			$items[] = array(
