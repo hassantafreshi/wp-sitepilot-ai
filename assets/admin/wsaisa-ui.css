@@ -3342,7 +3342,8 @@ button.sp-store-example:hover { text-decoration: underline; }
 	font-size: 12.5px;
 	line-height: 1.6;
 }
-.sp-store-proposal__body { margin-block-start: 10px; padding-block-start: 12px; border-block-start: 1px solid #f2f3f9; }
+.sp-store-proposal__body { margin-block-start: 10px; padding-block-start: 12px; border-block-start: 1px solid #f2f3f9; white-space: pre-line; }
+.sp-store-proposal__warning { margin: 10px 0 0; color: var(--sp-warn-ink); font-size: 12.5px; line-height: 1.6; }
 /* T16: one value column after a fixed key column, plain notes at the far end (Store Assistant proposal). */
 .sp-store-proposal__fields .sp-kv__row { flex-wrap: wrap; justify-content: flex-start; padding-inline: 20px; }
 .sp-store-proposal__fields .sp-kv__k { flex: 0 0 144px; }

@@ -82,7 +82,7 @@ class WooCommerceAnalyticsSkill {
 				$total          = (float) $order->get_total() - (float) $order->get_total_refunded();
 				$total_revenue += $total;
 				++$total_orders;
-				$total_items += $order->get_item_count() - $order->get_item_count_refunded();
+				$total_items += (int) $order->get_item_count() - (int) $order->get_item_count_refunded();
 
 				$day = $order->get_date_created() ? $order->get_date_created()->date( 'Y-m-d' ) : 'unknown';
 				if ( ! isset( $daily_sales[ $day ] ) ) {

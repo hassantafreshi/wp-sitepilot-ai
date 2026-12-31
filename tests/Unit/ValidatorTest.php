@@ -5,6 +5,7 @@ namespace WSAISA\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use WSAISA\Skills\ProductPlanValidator;
+use WSAISA\Skills\ProductPrice;
 
 /**
  * Unit tests for ProductPlanValidator.
@@ -157,5 +158,87 @@ class ValidatorTest extends TestCase {
 		$this->assertArrayNotHasKey( 'dimensions', $clean );
 		$this->assertSame( 'draft', $clean['status'] );
 		$this->assertSame( 'simple', $clean['type'] );
+	}
+
+	/** @return array<string,mixed> */
+	private function normalize( array $fields ): array {
+		return $this->validator->normalize( array_merge( array( 'name' => 'Mug', 'regular_price' => '29.99' ), $fields ) );
+	}
+
+	/**
+	 * A model answers with JSON numbers as often as with text.
+	 */
+	public function test_numbers_are_read_like_text(): void {
+		$result = $this->normalize( array( 'price' => 29.99, 'regular_price' => 30, 'sale_price' => 19.5, 'stock_quantity' => '10', 'manage_stock' => 'true', 'sku' => 12345, 'weight' => 0.5 ) );
+
+		$this->assertSame( array(), $result['errors'] );
+		$this->assertSame( '29.99', $result['plan']['price'] );
+		$this->assertSame( '30', $result['plan']['regular_price'] );
+		$this->assertSame( '19.5', $result['plan']['sale_price'] );
+		$this->assertSame( 10, $result['plan']['stock_quantity'] );
+		$this->assertTrue( $result['plan']['manage_stock'] );
+		$this->assertSame( '12345', $result['plan']['sku'] );
+		$this->assertSame( '0.5', $result['plan']['weight'] );
+		$this->assertTrue( $this->validator->validate( $result['plan'] )['ok'], 'The stored plan passes the second check.' );
+	}
+
+	public function test_a_sale_price_of_zero_means_no_sale(): void {
+		foreach ( array( 0, 0.0, '0', '0.00', '', null ) as $sale ) {
+			$result = $this->normalize( array( 'sale_price' => $sale ) );
+			$this->assertSame( array(), $result['errors'] );
+			$this->assertSame( array(), $result['warnings'] );
+			$this->assertSame( '', $result['plan']['sale_price'] );
+		}
+	}
+
+	public function test_a_sale_price_that_is_not_lower_is_left_out_with_a_warning(): void {
+		$result = $this->normalize( array( 'sale_price' => '29.99' ) );
+		$this->assertSame( '', $result['plan']['sale_price'] );
+		$this->assertCount( 1, $result['warnings'] );
+		$this->assertStringContainsString( '29.99', $result['warnings'][0] );
+	}
+
+	public function test_an_ambiguous_price_is_refused_with_the_text_in_question(): void {
+		$result = $this->normalize( array( 'regular_price' => '1.250' ) );
+		$this->assertCount( 1, $result['errors'] );
+		$this->assertStringContainsString( '1.250', $result['errors'][0] );
+	}
+
+	public function test_a_store_with_three_decimals_keeps_them(): void {
+		$validator = new ProductPlanValidator( new ProductPrice( 3, '.', ',' ) );
+		$result    = $validator->normalize( array( 'name' => 'Oud', 'regular_price' => '1.250' ) );
+		$this->assertSame( array(), $result['errors'] );
+		$this->assertSame( '1.250', $result['plan']['regular_price'] );
+		$this->assertTrue( $validator->validate( $result['plan'] )['ok'] );
+	}
+
+	/**
+	 * A list where a single value belongs is an error of the reply, not of PHP.
+	 */
+	public function test_lists_are_missing_values(): void {
+		$bad    = array( 'x' );
+		$result = $this->normalize( array( 'name' => $bad, 'description' => $bad, 'short_description' => $bad, 'price' => $bad, 'sku' => $bad, 'weight' => $bad, 'stock_status' => $bad, 'stock_quantity' => $bad, 'type' => $bad ) );
+
+		$this->assertSame( '', $result['plan']['name'] );
+		$this->assertSame( '', $result['plan']['description'] );
+		$this->assertSame( '', $result['plan']['sku'] );
+		$this->assertContains( 'Product name is required.', $result['errors'] );
+		$this->assertContains( 'Price must be a valid number (e.g. 29.99).', $result['errors'] );
+		$this->assertContains( 'Stock quantity must be a non-negative integer.', $result['errors'] );
+		$this->assertFalse( $this->validator->validate( array( 'name' => 'Mug', 'price' => $bad ) )['ok'] );
+	}
+
+	public function test_a_name_of_markup_only_is_missing(): void {
+		$this->assertContains( 'Product name is required.', $this->normalize( array( 'name' => '<b></b>' ) )['errors'] );
+	}
+
+	public function test_what_the_reply_asks_for_is_still_refused(): void {
+		$errors = $this->normalize( array( 'status' => 'publish', 'type' => 'variable', 'stock_status' => 'soon' ) )['errors'];
+		$this->assertCount( 3, $errors );
+	}
+
+	public function test_a_weight_with_a_unit_is_left_out(): void {
+		$this->assertSame( '', $this->normalize( array( 'weight' => '500 g' ) )['plan']['weight'] );
+		$this->assertSame( '0.5', $this->normalize( array( 'weight' => '0,5' ) )['plan']['weight'] );
 	}
 }

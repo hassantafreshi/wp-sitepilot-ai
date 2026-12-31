@@ -108,7 +108,16 @@
 		ttl.textContent = t( 'expires_in', 'Expires in %s' ).replace( '%s', formatRemaining( remaining ) );
 	}
 
-	function showProposal( plan, expiry ) {
+	// The description is saved as HTML and reviewed as the text a customer reads.
+	function readableText( html ) {
+		var spaced = String( html || '' ).replace( /<li[^>]*>/gi, '$&• ' ).replace( /<\/(?:p|h[1-6]|li|div|tr|blockquote)>|<br\s*\/?>/gi, '$&\n' );
+		return new DOMParser().parseFromString( spaced, 'text/html' ).body.textContent.replace( /\n\s*\n\s*/g, '\n' ).trim();
+	}
+
+	function showProposal( data ) {
+		var plan = data.plan;
+		var currency = data.currency ? ' ' + data.currency : '';
+		var price = plan.regular_price || plan.price;
 		var review = byId( 'sp-woo-review' );
 		var summary = byId( 'sp-woo-review-summary' );
 		var fields = byId( 'sp-woo-review-fields' );
@@ -116,23 +125,25 @@
 
 		clear( summary );
 		appendText( summary, 'h3', 'sp-store-proposal__name', plan.name || '' );
-		if ( plan.short_description ) { appendText( summary, 'p', 'sp-store-proposal__short', plan.short_description ); }
-		if ( plan.description ) { appendText( summary, 'p', 'sp-store-proposal__body', plan.description ); }
+		if ( plan.short_description ) { appendText( summary, 'p', 'sp-store-proposal__short', readableText( plan.short_description ) ); }
+		if ( plan.description ) { appendText( summary, 'p', 'sp-store-proposal__body', readableText( plan.description ) ); }
+		( data.warnings || [] ).forEach( function ( warning ) { appendText( summary, 'p', 'sp-store-proposal__warning', warning ); } );
 
 		clear( fields );
 		field( fields, 'type', plan.type || 'simple', t( 'note_simple', 'Simple product' ) );
 		field( fields, 'status', 'draft', t( 'note_draft', 'Saved as a draft' ) );
-		field( fields, 'regular_price', plan.regular_price || plan.price );
-		field( fields, 'sale_price', plan.sale_price || '-' );
+		field( fields, 'regular_price', price ? price + currency : '' );
+		field( fields, 'sale_price', plan.sale_price ? plan.sale_price + currency : '-' );
 		field( fields, 'sku', plan.sku );
 		field( fields, 'stock_status', plan.stock_status );
 		field( fields, 'stock_quantity', plan.manage_stock ? plan.stock_quantity : t( 'not_managed', 'Not managed' ) );
-		field( fields, 'categories', plan.categories );
+		field( fields, 'categories', ( data.categories || [] ).join( ', ' ) );
 		field( fields, 'weight', plan.weight );
 
 		review.hidden = false;
+		if ( byId( 'sp-woo-approve' ) ) { byId( 'sp-woo-approve' ).disabled = false; }
 		stopExpiryTimer();
-		expiresAt = Number( expiry || 0 ) * 1000;
+		expiresAt = Number( data.expires_at || 0 ) * 1000;
 		updateExpiry();
 		if ( expiresAt ) { expiryTimer = window.setInterval( updateExpiry, 1000 ); }
 	}
@@ -191,7 +202,7 @@
 				return;
 			}
 			actionId = data.action_id;
-			showProposal( data.plan, data.expires_at );
+			showProposal( data );
 			setStatus( t( 'proposal_ready', 'Read the proposal before creating the draft.' ), 'ok' );
 		} ).catch( function () {
 			setStatus( t( 'network_error', 'Network error. Please try again.' ), 'error' );
@@ -207,6 +218,12 @@
 			if ( ! data.ok ) {
 				setStatus( '', '' );
 				showResult( 'err', errorMessage( data ), '' );
+				// An approval works once. Only while the store is unavailable is it not used up.
+				if ( data.code !== 'connector_not_available' ) {
+					actionId = '';
+					stopExpiryTimer();
+					if ( byId( 'sp-woo-ttl' ) ) { byId( 'sp-woo-ttl' ).textContent = ''; }
+				}
 				return;
 			}
 			actionId = '';
@@ -222,7 +239,7 @@
 			setStatus( '', '' );
 		} ).catch( function () {
 			setStatus( t( 'network_error', 'Network error. Please try again.' ), 'error' );
-		} ).finally( function () { button.disabled = false; } );
+		} ).finally( function () { button.disabled = ! actionId; } );
 	}
 
 	function applySettings( next ) {
