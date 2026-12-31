@@ -280,7 +280,7 @@ final class WpConnectors {
 	 * the saved provider and host. A key kept outside the vault (Settings →
 	 * Connectors, constant, environment) can be replaced without this plugin
 	 * noticing: it is refused for another provider only while it is still the
-	 * key that was in use at the last save. Setup names the service that gets a
+	 * key that was in use at the last save, or was confirmed for another service before. Setup names the service that gets a
 	 * key set on the server; see uses_server_key(). With the Connector storage that
 	 * key comes first, also while the one saved there is in use: Settings → Connectors
 	 * shows it as the key and lets nobody change it.
@@ -299,6 +299,11 @@ final class WpConnectors {
 		$key   = $connector ? self::get_api_key() : ( '' !== $vault ? $vault : self::get_server_key() );
 		if ( $saved ) {
 			return $key;
+		}
+
+		$owner = (string) Settings::get( 'external_key_owner', '' );
+		if ( '' === $vault && '' !== $key && str_starts_with( $owner, self::key_id( $key ) . '|' ) ) {
+			return self::key_owner( $key, $provider, $base_url ) === $owner ? $key : '';
 		}
 
 		$known = '' !== $vault
@@ -323,10 +328,19 @@ final class WpConnectors {
 		return '' === $key ? '' : hash_hmac( 'sha256', $key, 'wsaisa_external_key' );
 	}
 
+	/** A key kept outside the vault together with the service it was confirmed for, without storing the key. */
+	public static function key_owner( string $key, string $provider, string $base_url ): string {
+		return self::key_id( $key ) . '|' . $provider . '|' . strtolower( (string) wp_parse_url( $base_url, PHP_URL_HOST ) );
+	}
+
 	/**
 	 * Get a human-readable label for the active key source.
 	 */
 	public static function get_key_source_label(): string {
+		if ( Settings::uses_wp_ai_client() ) {
+			return __( 'Managed by WordPress in Settings → Connectors. This plugin needs no key of its own.', 'whitestudio-ai-site-assistant' );
+		}
+
 		return match ( self::get_effective_api_key_source() ) {
 			'keyvault'             => __( 'AI Site Assistant Encrypted Vault', 'whitestudio-ai-site-assistant' ),
 			'constant'             => __( 'The WSAISA_API_KEY constant', 'whitestudio-ai-site-assistant' ),

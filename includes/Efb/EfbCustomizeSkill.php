@@ -534,7 +534,7 @@ final class EfbCustomizeSkill {
 	 * stay together in whatever order the AI wrote the three operations. A field for a new step is a
 	 * replacement only when no other new field can be one. A new step without a reference takes the fields up
 	 * to the next removed one; the fields after that stay with the removed field, unless the step needs them.
-	 * Two or more fields that only fill such a step replace nothing: they stay together in the step.
+	 * Two or more fields that only fill a new step replace nothing: they stay together in the step.
 	 *
 	 * @param array<mixed>      $ops
 	 * @param array<int|string> $accepted Keys of the operations that were accepted.
@@ -576,12 +576,10 @@ final class EfbCustomizeSkill {
 				$removed[ count( $removed ) - 1 ][] = $key;
 			} elseif ( 'add_field' === $name && 'steps' !== EfbFormModel::resolve_field_type( AiValue::text( $op['field']['type'] ?? '' ) ) ) {
 				$added[ count( $added ) - 1 ][] = $key;
-				if ( ! in_array( $ref, $new_steps, true ) ) {
-					if ( ! $fills_step ) {
-						$plain[] = $key;
-					} elseif ( in_array( $key, $accepted, true ) ) {
-						$filling[] = $key;
-					}
+				if ( ! $fills_step && ! in_array( $ref, $new_steps, true ) ) {
+					$plain[] = $key;
+				} elseif ( in_array( $key, $accepted, true ) ) {
+					$filling[] = $key;
 				}
 				$needs_more = false;
 			}

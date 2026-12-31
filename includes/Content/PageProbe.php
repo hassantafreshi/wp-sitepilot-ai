@@ -34,7 +34,7 @@ final class PageProbe {
 	public const HIDDEN_META = '_wsaisa_hidden';
 	public const IN_PART     = 'part';
 	private const ON_PAGE    = 'page';
-	public const NOT_PUBLIC  = 'post';
+	private const NOT_PUBLIC = 'post';
 
 	/** The key is sent both ways: no page cache knows the address, and a proxy may remove one of them. */
 	private const QUERY_VAR = 'wsaisa_page_check';
@@ -180,16 +180,6 @@ final class PageProbe {
 		if ( self::IN_PART !== self::remembered( $post_id ) ) {
 			self::remember( $post_id, '' );
 		}
-	}
-
-	/** Whether this post was found hidden, all of it, and not found readable since. */
-	public static function is_hidden( int $post_id ): bool {
-		return in_array( self::remembered( $post_id ), array( self::ON_PAGE, self::NOT_PUBLIC ), true );
-	}
-
-	/** Whether this site could open its pages the last time. */
-	public static function opens_pages(): bool {
-		return '0' === (string) get_option( self::FAILING_SINCE );
 	}
 
 	private static function remembered( int $post_id ): string {

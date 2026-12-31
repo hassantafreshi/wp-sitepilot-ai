@@ -62,34 +62,6 @@ final class ContentIndexer {
 	}
 
 	/**
-	 * A few of them, others every time. They may be readable by now: nothing reports that a site was opened.
-	 *
-	 * @return int[]
-	 */
-	public function some_hidden_posts( int $limit ): array {
-		$opens = PageProbe::opens_pages(); // Otherwise only the posts that need no opened page can be checked.
-
-		// phpcs:disable WordPress.DB.SlowDBQuery -- as above.
-		return array_map(
-			'intval',
-			get_posts(
-				array(
-					'post_type'      => $this->get_indexable_types(),
-					'post_status'    => 'publish',
-					'has_password'   => false,
-					'fields'         => 'ids',
-					'posts_per_page' => $limit,
-					'orderby'        => 'rand',
-					'meta_key'       => PageProbe::HIDDEN_META,
-					'meta_value'     => $opens ? PageProbe::IN_PART : PageProbe::NOT_PUBLIC,
-					'meta_compare'   => $opens ? '!=' : '=',
-				)
-			)
-		);
-		// phpcs:enable WordPress.DB.SlowDBQuery
-	}
-
-	/**
 	 * @param array{post_types?:array<int,string>, categories?:array<int,int>} $filters
 	 * @param array<string, string>                                            $more Further query arguments.
 	 */
@@ -210,7 +182,6 @@ final class ContentIndexer {
 			$title   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 
 			$reason = '';
-			$hidden = PageProbe::is_hidden( $post_id );
 			$text   = in_array( $post_id, $public, true ) ? PageProbe::visible_text( $post, $reason ) : false;
 			if ( false === $text ) {
 				$this->hide_post( $post_id );
@@ -234,9 +205,6 @@ final class ContentIndexer {
 				continue;
 			}
 			PageProbe::forget_hidden( $post_id );
-			if ( $hidden ) {
-				ContentHooks::look_again_later( $post_id ); // This pass may be limited to some posts, or be stopped.
-			}
 
 			try {
 				// Check if content changed since last index.
@@ -484,7 +452,6 @@ final class ContentIndexer {
 			if ( $existing && $existing['content_hash'] === $content_hash ) {
 				return array(
 					'status'  => 'skipped',
-					'code'    => 'unchanged',
 					'message' => __( 'Content unchanged.', 'whitestudio-ai-site-assistant' ),
 				);
 			}

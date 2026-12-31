@@ -464,7 +464,7 @@ final class HealthDiagnostics {
 		$total  -= $hidden;
 		$skipped = 0 === $hidden ? '' : ' ' . sprintf(
 			/* translators: %s: number of published posts and pages that were not indexed because visitors could not read them. */
-			_n( '%s more is left out because visitors could not read it when it was last checked.', '%s more are left out because visitors could not read them when they were last checked.', $hidden, 'whitestudio-ai-site-assistant' ),
+			_n( '%s more is left out because visitors could not read it when it was last checked. If they can read it now, index your content again.', '%s more are left out because visitors could not read them when they were last checked. If they can read them now, index your content again.', $hidden, 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $hidden )
 		);
 		if ( 0 === $total ) {

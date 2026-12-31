@@ -180,6 +180,7 @@ final class EfbEditionTest extends TestCase {
 			'two removals, then a new step'    => array( array( 'A', 'B', 'S', 'C', 'D' ), array( $rm( 'A' ), $rm( 'B' ), $step( 'S', '' ), $add( 'C' ), $add( 'D' ) ) ),
 			'a new step, the last of two runs' => array( array( 'C<A', 'S', 'D', 'E', 'B' ), array( $add( 'C' ), $rm( 'A' ), $step( 'S', '' ), $add( 'D' ), $add( 'E' ), $rm( 'B' ) ) ),
 			'one of the step fields refused'   => array( array( 'A', 'S', 'C', 'D' ), array( $rm( 'A' ), $step( 'S', '' ), $add( 'X', 'esign' ), $add( 'C' ), $add( 'D' ) ) ),
+			'the same with a reference'        => array( array( 'A', 'S', 'C', 'D' ), array( $rm( 'A' ), $step( 'S', 's' ), $add( 'X', 'esign', 's' ), $add( 'C', 'text', 's' ), $add( 'D', 'text', 's' ) ) ),
 			'a new step after the split'       => array( array( 'First<A', 'Last~', 'S', 'City' ), array( $rm( 'A' ), $add( 'First' ), $add( 'Last' ), $step( 'S', '' ), $add( 'City' ) ) ),
 			'a removal after a replacement'    => array( array( 'C<A', 'B' ), array( $rm( 'A' ), $add( 'C' ), $rm( 'B' ) ) ),
 			'a step sent as a field between'   => array( array( 'C<A' ), array( $rm( 'A' ), $add( 'Step', 'step' ), $add( 'C' ) ) ),

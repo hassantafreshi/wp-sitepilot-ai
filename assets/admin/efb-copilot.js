@@ -623,6 +623,9 @@
 		var ul = el( 'div', {} );
 		report.applied.forEach( function ( a ) { ul.appendChild( note( '✓ ' + a, 'applied' ) ); } );
 		report.failed.forEach( function ( f ) { var failedCode = reasonCode( f ); ul.appendChild( note( t( 'notApplied', 'Not applied: %s', reasonText( failedCode ) ), 'failed', failedCode ) ); } );
+		valj_efb.forEach( function ( it ) {
+			if ( it && it.type === 'step' && ! stepHasField( stepOf( it ), [] ) ) { ul.appendChild( note( t( 'stepEmpty', 'The step “%s” has no field now. Easy Form Builder does not save a form with an empty step: add a field to it or delete the step.', String( it.name || it.id_ ) ), 'empty-step' ) ); }
+		} );
 		box.appendChild( ul );
 		if ( ! refreshed.ok ) { box.appendChild( note( t( 'canvasRefreshFail', 'The Easy Form Builder canvas could not redraw, so the editor reloads now. Check the form before you save it; trace %s is in WhiteStudio AI Site Assistant → Activity Log.', traceId ), 'render-failed' ) ); }
 		else { box.appendChild( note( t( 'appliedSaveNote', 'Applied to the canvas. Review it, then click Save at the top of the Easy Form Builder editor to keep the changes.' ), 'save-ownership' ) ); }

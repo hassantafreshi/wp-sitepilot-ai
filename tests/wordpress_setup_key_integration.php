@@ -240,6 +240,24 @@ if ( WpConnectors::is_available() ) {
 	$save( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default', 'key_management' => 'keyvault' ), false );
 	$t->check( '' === Settings::get( 'external_key_id' ), 'A save with WordPress AI claims no key' );
 
+	// A service without a key of this plugin, or with a vault key, in between does not free the key for a third one.
+	$connected = array( 'key_management' => 'wp_connectors' );
+	foreach ( array( 'Settings → Connectors', 'WSAISA_API_KEY' ) as $place ) {
+		$begin();
+		$server( 'WSAISA_API_KEY' === $place ? 'sk-openai-ours' : '' );
+		update_option( WpConnectors::WP_OPTION_KEY, 'WSAISA_API_KEY' === $place ? '' : 'sk-openai-ours' );
+		$first = $connect( $connected + $openai );
+		Settings::update( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default' ) );
+		update_option( SettingsPage::VERIFIED_OPTION, time() );
+		$save( array( 'provider' => 'wordpress_ai', 'base_url' => '', 'model' => 'default', 'key_management' => 'wp_connectors' ), false );
+		$t->requests = array();
+		$refused     = ! $connect( $connected + $anthropic ) && array() === $t->requests;
+		$back        = $connect( $connected + $openai );
+		$vault       = $connect( array( 'api_key' => 'sk-deepseek-own' ) + $deepseek );
+		$t->requests = array();
+		$t->check( $first && $refused && $back && $vault && ! $connect( $connected + $anthropic ) && array() === $t->requests, 'After WordPress AI or a vault key, the OpenAI key in ' . $place . ' still goes to OpenAI only' );
+	}
+
 	// It never uses a key of this plugin either, so there is none to take into use.
 	$begin();
 	$server();

@@ -138,6 +138,8 @@ final class EfbBuilderButton {
 					'newFieldLabel'                  => __( 'New field', 'whitestudio-ai-site-assistant' ),
 					/* translators: %s: step title. */
 					'stepAdded'                      => __( 'Added the step “%s”', 'whitestudio-ai-site-assistant' ),
+					/* translators: %s: step title. */
+					'stepEmpty'                      => __( 'The step “%s” has no field now. Easy Form Builder does not save a form with an empty step: add a field to it or delete the step.', 'whitestudio-ai-site-assistant' ),
 					/* translators: %s: step number. */
 					'stepDefaultName'                => __( 'Step %s', 'whitestudio-ai-site-assistant' ),
 					/* translators: %s: field label or ID. */

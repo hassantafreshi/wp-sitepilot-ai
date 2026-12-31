@@ -1726,7 +1726,11 @@ async function formComposerHealthy( page ) {
 		await prompt.fill( 'Build a contact form for mobile browser QA.' );
 		await prompt.press( 'Control+Enter' );
 		await review.waitFor( { state: 'visible', timeout: 10000 } );
-		const mobileReviewRects = await Promise.all( [ reviewCanvas.boundingBox(), reviewAssistant.boundingBox() ] );
+		// Both in one step: the page may still be scrolling to the review.
+		const mobileReviewRects = await page.evaluate(
+			( nodes ) => nodes.map( ( node ) => node.getBoundingClientRect().toJSON() ),
+			await Promise.all( [ reviewCanvas.elementHandle(), reviewAssistant.elementHandle() ] )
+		);
 		const mobileReviewOverflow = await page.evaluate( () => document.documentElement.scrollWidth > window.innerWidth + 1 );
 		check(
 			planRequests === 3 && !!mobileReviewRects[0] && !!mobileReviewRects[1]
@@ -2046,7 +2050,7 @@ async function activityLogHealthy( page ) {
 		check(
 			exportLinkCount === 1
 			&& !!exportHref && exportHref.includes( 'admin-post.php?action=wsaisa_export_logs' )
-			&& csv.startsWith( 'time,level,event,trace_id,action_id,connector_id,message' )
+			&& csv.startsWith( '\uFEFFtime,level,event,trace_id,action_id,connector_id,message' ) // The byte order mark is for Excel.
 			&& ( activityLogExpectEmpty ? csv.trim().split( /\r?\n/ ).length === 1 : !activityLogFixtureDraft || csv.includes( activityLogFixtureDraft ) ),
 			'Activity Log exports its safe CSV schema by keyboard without a REST activity request'
 		);

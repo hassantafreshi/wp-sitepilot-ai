@@ -412,6 +412,8 @@ final class Settings {
 			'key_management'           => 'keyvault',
 			// Which key kept outside the vault belongs to the saved provider; see WpConnectors::saved_key_for().
 			'external_key_id'          => '',
+			// The last such key and the service it was confirmed for; kept while another kind of key is in use.
+			'external_key_owner'       => '',
 			// Whether that key was the one set on the server; see WpConnectors::get_usable_stored_key().
 			'external_key_server'      => false,
 			// Set when the vault key is removed: that key is then not used either until Setup is saved again.
@@ -1157,6 +1159,9 @@ final class Settings {
 			} else {
 				$settings['external_key_id']     = $worked || ! WpConnectors::has_server_key() ? WpConnectors::key_id( $key ) : '';
 				$settings['external_key_server'] = WpConnectors::has_server_key();
+				if ( '' !== $settings['external_key_id'] ) {
+					$settings['external_key_owner'] = WpConnectors::key_owner( $key, (string) self::get( 'provider', '' ), (string) self::get( 'base_url', '' ) );
+				}
 			}
 		}
 		if ( $before !== $settings ) {

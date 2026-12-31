@@ -86,6 +86,7 @@ async function login( page ) {
 	const HELP_SUGGESTIONS = [ { title: 'Turn on email notifications' }, { title: 'Make a form multi-step' } ];
 	const NOTE_ERROR = 'I can configure a "File upload" field but not add one — drag it in from the Easy Form Builder palette, then ask me again.';
 	const REPLACE_COMMAND = 'Replace the name with a mobile number and add a second step';
+	const EMPTY_COMMAND = 'Remove city and note';
 	const newField = ( id, label ) => ( { op: 'add_field', field: { label }, items: [ { id_: id, dataId: id + '-id', type: 'text', name: label, size: '100', step: '1', amount: '0' } ] } );
 	const replaceOps = [
 		{ op: 'add_step', label: 'Address', step_ref: 'a', item: { type: 'step', classes: 'stepNavEfb', name: 'Address', message: '', icon: 'bi-ui-checks-grid' } },
@@ -113,6 +114,9 @@ async function login( page ) {
 		}
 		if ( REPLACE_COMMAND === body.message ) {
 			return route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, code: 'ok', type: 'ops', reply: 'Replacing it.', operations: replaceOps } ) } );
+		}
+		if ( EMPTY_COMMAND === body.message ) {
+			return route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, code: 'ok', type: 'ops', reply: 'Removing them.', operations: [ { op: 'remove_field', target: 'City' }, { op: 'remove_field', target: 'Note' } ] } ) } );
 		}
 		if ( EXPIRED_COMMAND === body.message ) {
 			return route.fulfill( { status: 403, contentType: 'application/json', body: JSON.stringify( { code: 'rest_cookie_invalid_nonce', message: 'Cookie check failed', data: { status: 403 } } ) } );
@@ -522,6 +526,9 @@ async function login( page ) {
 		} ) );
 		console.log( 'REPLACED ' + JSON.stringify( replaced ) );
 		check( '#1 Mobile@1 First@1 Last@1 Message@1 #2 City@2 Note@2' === replaced.order, 'a replacement takes the place of the old field, a new field fills its own or the empty step or stands beside the first of its replacement, and a refused one removes nothing' );
+		await sendByKeyboard( EMPTY_COMMAND );
+		await page.locator( '#wsaisa-efb-messages .wsaisa-efb-msg--ai' ).last().locator( '[data-sp-efb-note="empty-step"]' ).waitFor( { state: 'visible', timeout: 10000 } );
+		check( ( await page.locator( '#wsaisa-efb-messages .wsaisa-efb-msg--ai' ).last().locator( '[data-sp-efb-note="empty-step"]' ).innerText() ).includes( 'Address' ), 'a step without a field is named, because EFB would not save the form' );
 		check( replaced.sorted, 'the EFB order numbers follow the order on the canvas' );
 
 		const unexpectedFailedResponses = failedResponses.filter( ( item ) => ! ( item.includes( '/efb/chat' ) && /^40[03] /.test( item ) ) && ! item.includes( '/wp-json/jetpack/' ) );

@@ -34,12 +34,6 @@ final class ContentHooks {
 	/** Seconds between two looks at a site that shows one page to everybody, such as "Coming soon". */
 	private const COVERED_DELAY = 2 * HOUR_IN_SECONDS;
 
-	/** How many posts that visitors could not read are checked again when another one turns out to be readable. */
-	private const LOOK_AGAIN = 5;
-
-	/** Seconds after a pass found such a post readable; the pass itself may reach the others until then. */
-	private const LOOK_AGAIN_DELAY = 10 * MINUTE_IN_SECONDS;
-
 	private Logger $logger;
 
 	public function __construct( ?Logger $logger = null ) {
@@ -128,9 +122,8 @@ final class ContentHooks {
 	 * @param int $attempt How often this version of the post failed before.
 	 */
 	public function run_deferred_index( int $post_id, int $attempt = 0 ): void {
-		$indexer    = new ContentIndexer();
-		$was_hidden = PageProbe::is_hidden( $post_id );
-		$result     = $indexer->index_single( $post_id );
+		$indexer = new ContentIndexer();
+		$result  = $indexer->index_single( $post_id );
 
 		$covered = PageProbe::SITE_COVERED === ( $result['code'] ?? '' );
 		if ( 'paused' === $result['status'] || $covered ) {
@@ -140,9 +133,6 @@ final class ContentHooks {
 			&& ! in_array( $result['code'] ?? '', array( 'not_configured', 'storage_unavailable' ), true ) ) {
 			wp_schedule_single_event( time() + self::RETRY_DELAYS[ $attempt ], self::CRON_ACTION, array( $post_id, $attempt + 1 ) );
 		}
-		if ( 'indexed' === $result['status'] || 'unchanged' === ( $result['code'] ?? '' ) ) {
-			$this->look_again( $indexer, $was_hidden );
-		}
 		if ( 'skipped' === $result['status'] || $covered ) { // The latter every two hours, for weeks: that would push everything else out of the log.
 			return;
 		}
@@ -151,29 +141,6 @@ final class ContentHooks {
 			'kb_cron',
 			sprintf( 'Deferred index post %d: %s — %s', $post_id, $result['status'], $result['message'] )
 		);
-	}
-
-	/**
-	 * Visitors can read a post, so the site may have been opened since others were found hidden: check a few of those.
-	 * Each one that was hidden and is readable now leads to more, so an opened site is done soon and one for members costs little.
-	 *
-	 * @param bool $was_hidden Whether the post is such a one. For all others, the last job of many is enough.
-	 */
-	private function look_again( ContentIndexer $indexer, bool $was_hidden ): void {
-		if ( ! Settings::get( 'kb_auto_index', true ) || ( ! $was_hidden && ( self::next_job() ?? PHP_INT_MAX ) <= time() ) ) {
-			return;
-		}
-		foreach ( $indexer->some_hidden_posts( self::LOOK_AGAIN ) as $post_id ) {
-			$this->schedule_index( $post_id );
-		}
-	}
-
-	/** The same for a pass that found this post readable. */
-	public static function look_again_later( int $post_id ): void {
-		$at = time() + self::LOOK_AGAIN_DELAY;
-		if ( Settings::get( 'kb_auto_index', true ) && ( self::next_job() ?? PHP_INT_MAX ) > $at ) {
-			wp_schedule_single_event( $at, self::CRON_ACTION, array( $post_id ) );
-		}
 	}
 
 	/** When the first waiting index job is due. wp_next_scheduled() needs the post ID each job was queued with. */

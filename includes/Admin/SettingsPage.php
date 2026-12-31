@@ -1445,6 +1445,9 @@ final class SettingsPage {
 
 		// AI stops here, also when a key is set on the server. The same key there still belongs to the saved service only.
 		$other = WpConnectors::get_api_key();
+		if ( '' !== $vault && $vault === $other ) {
+			Settings::update( array( 'external_key_owner' => WpConnectors::key_owner( $other, Settings::saved_provider(), (string) Settings::get( 'base_url', '' ) ) ) );
+		}
 		Settings::update(
 			array(
 				'external_key_id'      => '' === $vault ? (string) Settings::get( 'external_key_id', '' ) : ( $vault === $other ? WpConnectors::key_id( $other ) : '' ),
@@ -1603,6 +1606,9 @@ final class SettingsPage {
 
 		$in_vault = 'keyvault' === $key_mgmt && '' !== Settings::get_api_key();
 		$external = $in_vault || ! Settings::preset_needs_key( $provider ) ? '' : WpConnectors::key_id( $submitted_config['api_key'] );
+		if ( '' !== $external ) {
+			Settings::update( array( 'external_key_owner' => WpConnectors::key_owner( $submitted_config['api_key'], $provider, (string) Settings::get( 'base_url', '' ) ) ) );
+		}
 		Settings::update(
 			array(
 				'external_key_id'      => $external,
