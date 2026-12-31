@@ -169,9 +169,9 @@
 			return { id: String( it.id_ || it.step || '' ), label: String( it.name || '' ) };
 		} ).filter( function ( it ) { return !! it.id; } );
 	}
-	function findField( target ) {
+	function findField( target, except ) {
 		var t = efbText( target || '' ).toLowerCase();
-		return valj_efb.find( function ( it ) { return isFieldItem( it ) && ( String( it.id_ ).toLowerCase() === t || [ it.name, it[ labelKey( it ) ] ].some( function ( label ) { return efbText( label || '' ).trim().toLowerCase() === t; } ) ); } ) || null;
+		return valj_efb.find( function ( it ) { return isFieldItem( it ) && ! ( except && except.indexOf( it ) !== -1 ) && ( String( it.id_ ).toLowerCase() === t || [ it.name, it[ labelKey( it ) ] ].some( function ( label ) { return efbText( label || '' ).trim().toLowerCase() === t; } ) ); } ) || null;
 	}
 	function selectedLiveField() {
 		return selectedField ? findField( selectedField.id ) : null;
@@ -350,6 +350,37 @@
 		return true;
 	}
 	function isChoiceField( field ) { return field && [ 'select', 'radio', 'checkbox', 'multiselect' ].indexOf( field.type ) !== -1; }
+	function stepOf( item ) { return String( item.step || '1' ); }
+	function isChildItem( item ) { return item.type === 'option' || item.type === 'r_matrix'; }
+	function removeField( field, report, target ) {
+		valj_efb = valj_efb.filter( function ( it ) { return it !== field && it.parent !== field.id_; } );
+		window.valj_efb = valj_efb;
+		report.applied.push( t( 'fieldRemoved', 'Removed “%s”', target ) );
+		report.changed = true;
+	}
+	function stepHasField( step, except ) { return valj_efb.some( function ( it, i ) { return i > 0 && isFieldItem( it ) && except.indexOf( it ) === -1 && stepOf( it ) === step; } ); }
+	// EFB does not save a form with an empty step, so a field without a place of its own goes into the first
+	// empty step, or into the last one.
+	function defaultStep() {
+		var count = Number( valj_efb[ 0 ] && valj_efb[ 0 ].steps ) || 1;
+		var step = 1;
+		while ( step < count && stepHasField( String( step ), [] ) ) { step++; }
+		return String( step );
+	}
+	// EFB draws the fields in the order of the array: the first index behind everything of this step.
+	function endOfStep( step ) {
+		for ( var i = valj_efb.length - 1; i >= 0; i-- ) {
+			if ( ! isChildItem( valj_efb[ i ] ) && i > 0 && stepOf( valj_efb[ i ] ) === step ) {
+				do { i++; } while ( i < valj_efb.length && isChildItem( valj_efb[ i ] ) );
+				return i;
+			}
+		}
+		return valj_efb.length;
+	}
+	// The place of a replaced field. Of several, the one that would leave its step empty comes first.
+	function freedPlace( fields ) {
+		return fields.filter( function ( field ) { return ! stepHasField( stepOf( field ), fields ); } )[ 0 ] || fields[ 0 ];
+	}
 	function addFieldItems( op, report, index, requestedStep ) {
 		var items = Array.isArray( op.items ) ? op.items : [];
 		if ( ! items.length ) { failure( report, index, op, 'field_template_missing' ); return; }
@@ -360,17 +391,24 @@
 			if ( ! items[ i ] || ! items[ i ].id_ || ! items[ i ].type || used[ String( items[ i ].id_ ) ] ) { failure( report, index, op, 'invalid_or_duplicate_field_template' ); return; }
 			used[ String( items[ i ].id_ ) ] = true;
 		}
-		var fields = valj_efb.filter( isFieldItem );
-		var step = requestedStep ? String( requestedStep ) : ( fields.length ? String( fields[ fields.length - 1 ].step || '1' ) : '1' );
-		var amount = maxAmount();
-		var fieldLabel = op.field && op.field.label ? op.field.label : t( 'newFieldLabel', 'New field' );
-		items.forEach( function ( source ) {
-			var item = Object.assign( {}, source );
-			amount += 1;
-			item.amount = String( amount );
-			item.step = step;
-			valj_efb.push( item );
+		// The replaced fields leave only now, when nothing can refuse the new one any more.
+		var old = [];
+		var names = [];
+		( Array.isArray( op.replaces ) ? op.replaces : [] ).forEach( function ( target ) {
+			var field = findField( target, old );
+			if ( ! field ) { failure( report, index, { op: 'remove_field', target: target }, 'field_not_found' ); return; }
+			old.push( field );
+			names.push( target );
 		} );
+		var place = ! requestedStep && old.length ? freedPlace( old ) : null;
+		var step = requestedStep ? String( requestedStep ) : ( place ? stepOf( place ) : defaultStep() );
+		var at = place ? valj_efb.indexOf( place ) : endOfStep( step );
+		var fieldLabel = op.field && op.field.label ? op.field.label : t( 'newFieldLabel', 'New field' );
+		var amount = 0;
+		valj_efb.slice( 0, at ).forEach( function ( it ) { amount = Math.max( amount, Number( it.amount ) || 0 ); } );
+		valj_efb.splice.apply( valj_efb, [ at, 0 ].concat( items.map( function ( source ) { return Object.assign( {}, source, { step: step } ); } ) ) );
+		valj_efb.slice( at ).forEach( function ( it ) { amount += 1; it.amount = String( amount ); } );
+		old.forEach( function ( field, i ) { removeField( field, report, names[ i ] ); } );
 		report.applied.push( t( 'fieldAdded', 'Added “%s”', fieldLabel ) );
 		report.changed = true;
 	}
@@ -462,7 +500,7 @@
 				}
 				else if ( op.op === 'add_step' ) { var newStep = addStepItem( op, report, index ); if ( newStep && op.step_ref ) { stepRefs[ op.step_ref ] = newStep; } }
 				else if ( op.op === 'add_field' ) { addFieldItems( op, report, index, op.step_ref ? stepRefs[ op.step_ref ] : '' ); }
-				else if ( op.op === 'remove_field' ) { var rf = findField( op.target ); if ( ! rf ) { failure( report, index, op, 'field_not_found' ); return; } valj_efb = valj_efb.filter( function ( it ) { return it !== rf && it.parent !== rf.id_; } ); window.valj_efb = valj_efb; report.applied.push( t( 'fieldRemoved', 'Removed “%s”', op.target ) ); report.changed = true; }
+				else if ( op.op === 'remove_field' ) { var rf = findField( op.target ); if ( ! rf ) { failure( report, index, op, 'field_not_found' ); return; } removeField( rf, report, op.target ); }
 				else if ( op.op === 'add_option' ) {
 					var af = findField( op.target ); if ( ! af ) { failure( report, index, op, 'field_not_found' ); return; }
 					if ( ! isChoiceField( af ) ) { failure( report, index, op, 'target_is_not_a_choice_field' ); return; }

@@ -144,6 +144,51 @@ final class EfbEditionTest extends TestCase {
 		$this->assertCount( 2, $this->validate( array( $step( 'Sign here', 's' ), $add( 'esign', 'Signature', 's' ) ), 1, null )['ops'] );
 	}
 
+	/** Otherwise the old field's step stays empty, or the owner loses a field for nothing. */
+	public function test_a_replacement_is_one_change_or_none(): void {
+		$rm   = static fn( string $target ): array => array( 'op' => 'remove_field', 'target' => $target );
+		$add  = static fn( string $label, string $type = 'text', string $ref = '' ): array => array( 'op' => 'add_field', 'step_ref' => $ref, 'field' => array( 'type' => $type, 'label' => $label ) );
+		$step = static fn( string $label, string $ref ): array => array( 'op' => 'add_step', 'label' => $label, 'step_ref' => $ref );
+		$read = static fn( array $ops ): array => array_map(
+			static fn( array $op ): string => ( $op['label'] ?? $op['target'] ?? $op['field']['label'] ) . ( isset( $op['replaces'] ) ? '<' . implode( ',', $op['replaces'] ) : '' ),
+			$ops
+		);
+
+		$cases = array(
+			'in the order the prompt asks for' => array( array( 'New<Old' ), array( $rm( 'Old' ), $add( 'New' ) ) ),
+			'in the other order'               => array( array( 'New<Old' ), array( $add( 'New' ), $rm( 'Old' ) ) ),
+			'two at once'                      => array( array( 'C<A', 'D<B' ), array( $rm( 'A' ), $rm( 'B' ), $add( 'C' ), $add( 'D' ) ) ),
+			'one after the other'              => array( array( 'C<A', 'D<B' ), array( $rm( 'A' ), $add( 'C' ), $rm( 'B' ), $add( 'D' ) ) ),
+			'two become one'                   => array( array( 'C<A,B' ), array( $rm( 'A' ), $rm( 'B' ), $add( 'C' ) ) ),
+			'next to an extra field'           => array( array( 'Extra', 'C<A' ), array( $add( 'Extra' ), $rm( 'A' ), $add( 'C' ) ) ),
+			'a removal after a replacement'    => array( array( 'C<A', 'B' ), array( $rm( 'A' ), $add( 'C' ), $rm( 'B' ) ) ),
+			'a step sent as a field between'   => array( array( 'C<A' ), array( $rm( 'A' ), $add( 'Step', 'step' ), $add( 'C' ) ) ),
+			'the field without a step first'   => array( array( 'S', 'City', 'C<A' ), array( $step( 'S', 's' ), $rm( 'A' ), $add( 'City', 'text', 's' ), $add( 'C' ) ) ),
+		);
+		foreach ( $cases as $name => list( $expected, $ops ) ) {
+			$this->assertSame( $expected, $read( $this->validate( $ops, 1 )['ops'] ), $name );
+		}
+
+		// The old field stays when its replacement is refused, for whatever reason.
+		foreach ( array( $add( 'New', 'esign' ), $add( 'New', 'html' ), $add( 'New', 'select' ), $add( '' ) ) as $refused ) {
+			$result = $this->validate( array( $rm( 'Old' ), $refused, array( 'op' => 'set_form_name', 'value' => 'X' ) ), 2 );
+			$this->assertSame( array( 'set_form_name' ), array_column( $result['ops'], 'op' ) );
+			$this->assertSame( array( 'op' => 'remove_field', 'reason' => 'replacement_refused', 'target' => 'Old' ), $result['dropped'][1] );
+		}
+		$partly = $this->validate( array( $rm( 'A' ), $rm( 'B' ), $add( 'C' ), $add( 'D', 'esign' ) ), 2 );
+		$this->assertSame( array( 'C<A' ), $read( $partly['ops'] ) );
+		$this->assertSame( 'B', $partly['dropped'][1]['target'] );
+
+		// So does the one whose replacement is beyond the number of changes per message.
+		$long = array_merge( array_fill( 0, 19, array( 'op' => 'set_form_name', 'value' => 'X' ) ), array( $rm( 'Old' ), $add( 'New' ) ) );
+		$this->assertNotContains( 'remove_field', array_column( $this->validate( $long, 1 )['ops'], 'op' ) );
+
+		// A field moved to a step the edition does not allow goes into the last step, not back to its place.
+		$moved = $this->validate( array( $step( 'Three', 't' ), $rm( 'Zip' ), $add( 'Zip', 'text', 't' ) ), 2 );
+		$this->assertSame( array( 'Zip', 'Zip' ), $read( $moved['ops'] ) );
+		$this->assertSame( array( 'remove_field' ), array_column( $this->validate( array( $rm( 'Old' ) ), 2 )['ops'], 'op' ) );
+	}
+
 	public function test_paid_fields_and_settings_are_refused_in_an_open_form(): void {
 		$ops    = array(
 			array( 'op' => 'add_field', 'field' => array( 'type' => 'esign', 'label' => 'Signature' ) ),

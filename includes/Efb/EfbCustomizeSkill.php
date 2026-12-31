@@ -97,6 +97,7 @@ final class EfbCustomizeSkill {
 		$last   = null;
 		$placed = array();
 		$held   = 0;
+		$keys   = array();
 
 		foreach ( $ops as $key => $op ) {
 			++$seen;
@@ -117,6 +118,7 @@ final class EfbCustomizeSkill {
 			}
 
 			$dropped_before = count( $dropped );
+			$ops_before     = count( $out );
 			switch ( $name ) {
 				case 'set_form_name':
 				case 'set_confirmation':
@@ -426,6 +428,9 @@ final class EfbCustomizeSkill {
 					break;
 			}
 
+			if ( count( $out ) > $ops_before ) {
+				$keys[ $ops_before ] = $key;
+			}
 			if ( count( $dropped ) > $dropped_before && ! isset( $dropped[ $dropped_before ]['target'] ) ) {
 				// The reply names the field, so the owner knows which change is missing.
 				$dropped[ $dropped_before ]['target'] = self::clean( $op['target'] ?? '', 120 );
@@ -475,6 +480,30 @@ final class EfbCustomizeSkill {
 			);
 		}
 
+		// A replacement is one change: the browser puts the new field where the old
+		// one was, and an old field whose replacement was refused stays in the form.
+		$pairs = self::replacements( $ops );
+		foreach ( $keys as $i => $key ) {
+			if ( ! isset( $pairs[ $key ] ) ) {
+				continue;
+			}
+			$new = array_search( $pairs[ $key ], $keys, true );
+			if ( false !== $new ) {
+				$step = $refs[ $out[ $new ]['step_ref'] ?? '' ] ?? null;
+				if ( null !== $step && ! in_array( $step, $added, true ) ) {
+					continue; // Moved to a step the form does not get: the last step takes the field.
+				}
+				$out[ $new ]['replaces'][] = $out[ $i ]['target'];
+			} else {
+				$dropped[] = array(
+					'op'     => 'remove_field',
+					'reason' => 'replacement_refused',
+					'target' => $out[ $i ]['target'],
+				);
+			}
+			unset( $out[ $i ] );
+		}
+
 		// A field of a step that was not added goes into the last step.
 		foreach ( $out as $i => $op ) {
 			if ( 'add_field' === $op['op'] && ! in_array( $refs[ $op['step_ref'] ?? '' ] ?? null, $added, true ) ) {
@@ -483,9 +512,71 @@ final class EfbCustomizeSkill {
 		}
 
 		return array(
-			'ops'     => $out,
+			'ops'     => array_values( $out ),
 			'dropped' => $dropped,
 		);
+	}
+
+	/**
+	 * Which new field takes the place of which removed one. A removed field belongs to
+	 * the add_field after it, or to the one before it when none follows; several
+	 * removed fields are shared out in order. A field for a new step is a replacement
+	 * only when no other new field can be one.
+	 *
+	 * @param array<mixed> $ops
+	 * @return array<int|string,int|string> Key of the remove_field => key of the add_field.
+	 */
+	private static function replacements( array $ops ): array {
+		$new_steps = array();
+		foreach ( $ops as $op ) {
+			if ( is_array( $op ) && 'add_step' === AiValue::text( $op['op'] ?? '' ) ) {
+				$new_steps[] = self::clean_step_ref( $op['step_ref'] ?? '' );
+			}
+		}
+		$new_steps = array_filter( $new_steps );
+
+		$pairs   = array();
+		$removed = array();
+		$before  = array();
+		$after   = array();
+		$stepped = array();
+		$pair    = static function ( array $removed, array $added, array $stepped ): array {
+			$plain = array_diff( $added, $stepped );
+			$added = array_values( array() !== $plain ? $plain : $added );
+			$pairs = array();
+			foreach ( $removed as $i => $key ) {
+				$new = $added[ $i ] ?? end( $added );
+				if ( false !== $new ) {
+					$pairs[ $key ] = $new;
+				}
+			}
+
+			return $pairs;
+		};
+
+		foreach ( $ops as $key => $op ) {
+			$name = is_array( $op ) ? AiValue::text( $op['op'] ?? '' ) : '';
+			if ( 'remove_field' === $name ) {
+				if ( array() !== $after ) {
+					$pairs  += $pair( $removed, $after, $stepped );
+					$before  = array_diff( $after, $pairs );
+					$removed = array();
+					$after   = array();
+				}
+				$removed[] = $key;
+			} elseif ( 'add_field' === $name && 'steps' !== EfbFormModel::resolve_field_type( AiValue::text( $op['field']['type'] ?? '' ) ) ) {
+				if ( in_array( self::clean_step_ref( $op['step_ref'] ?? '' ), $new_steps, true ) ) {
+					$stepped[] = $key;
+				}
+				if ( array() !== $removed ) {
+					$after[] = $key;
+				} else {
+					$before[] = $key;
+				}
+			}
+		}
+
+		return $pairs + $pair( $removed, array() !== $after ? $after : array_slice( $before, -count( $removed ) ), $stepped );
 	}
 
 	private function system_prompt(): string {

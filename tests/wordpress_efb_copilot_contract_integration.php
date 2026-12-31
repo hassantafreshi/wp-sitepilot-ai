@@ -428,6 +428,16 @@ try {
 			'message' === $sign['type'] && __( 'Nothing in the form was changed.', 'whitestudio-ai-site-assistant' ) === $sign['reply'] && 2 === count( $sign['errors'] ) && str_contains( $sign['errors'][1], 'Sign here' ),
 			'A step that was only for a refused field is not added empty: Easy Form Builder would refuse to save the form'
 		);
+		$swap = $customize( array( array( 'op' => 'remove_field', 'target' => 'Work email' ), array( 'op' => 'add_field', 'field' => array( 'type' => 'esign', 'label' => 'Signature' ) ) ) );
+		$check(
+			'message' === $swap['type'] && __( 'Nothing in the form was changed.', 'whitestudio-ai-site-assistant' ) === $swap['reply'] && str_contains( $swap['errors'][0], 'Signature' ) && str_contains( $swap['errors'][1], 'Work email' ),
+			'A field is not removed when its replacement is refused, and the owner is told'
+		);
+		$swap = $customize( array( array( 'op' => 'add_step', 'label' => 'Two' ), array( 'op' => 'add_field', 'field' => $text( 'City' ) ), array( 'op' => 'remove_field', 'target' => 'Work email' ), array( 'op' => 'add_field', 'field' => $text( 'Phone' ) ) ) );
+		$check(
+			array( 'add_step', 'add_field', 'add_field' ) === array_column( $swap['operations'], 'op' ) && ! empty( $swap['operations'][1]['step_ref'] ) && empty( $swap['operations'][2]['step_ref'] ) && array( 'Work email' ) === $swap['operations'][2]['replaces'],
+			'A replacement stays in the place of the old field, also next to a new step'
+		);
 
 		update_option( 'emsfb_pro', 3 );
 		$paid = $design( $long );

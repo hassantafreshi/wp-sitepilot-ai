@@ -324,7 +324,7 @@ final class EfbCopilotController {
 			if ( array() === $ops ) {
 				// Never pretend success: the AI's reply may already say "Done".
 				array_unshift( $notes, __( 'Nothing in the form was changed.', 'whitestudio-ai-site-assistant' ) );
-				if ( str_starts_with( (string) ( $dropped[0]['reason'] ?? '' ), 'edition_' ) ) {
+				if ( str_starts_with( (string) ( $dropped[0]['reason'] ?? '' ), 'edition_' ) || in_array( 'replacement_refused', array_column( $dropped, 'reason' ), true ) ) {
 					$reply = (string) array_shift( $notes );
 				}
 				return $this->respond(
@@ -521,13 +521,15 @@ final class EfbCopilotController {
 	/**
 	 * Give new steps stable per-response references and attach following fields
 	 * when the model omitted the reference. This preserves operation order and
-	 * lets the browser place "Address" in the Step just created above it.
+	 * lets the browser place "Address" in the Step just created above it. A field
+	 * that replaces another one stays in its place, unless the new Step is still empty.
 	 *
 	 * @param array<int,array<string,mixed>> $ops
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function bind_new_step_references( array $ops ): array {
 		$active_ref = '';
+		$filled     = false;
 		$number     = 0;
 		foreach ( $ops as &$op ) {
 			if ( 'add_step' === ( $op['op'] ?? '' ) ) {
@@ -535,8 +537,12 @@ final class EfbCopilotController {
 				$ref            = sanitize_key( (string) ( $op['step_ref'] ?? '' ) );
 				$active_ref     = '' !== $ref ? $ref : 'new_step_' . $number;
 				$op['step_ref'] = $active_ref;
-			} elseif ( 'add_field' === ( $op['op'] ?? '' ) && '' !== $active_ref && empty( $op['step_ref'] ) ) {
-				$op['step_ref'] = $active_ref;
+				$filled         = false;
+			} elseif ( 'add_field' === ( $op['op'] ?? '' ) && '' !== $active_ref ) {
+				if ( empty( $op['step_ref'] ) && ( ! $filled || empty( $op['replaces'] ) ) ) {
+					$op['step_ref'] = $active_ref;
+				}
+				$filled = $filled || ( $op['step_ref'] ?? '' ) === $active_ref;
 			}
 		}
 		unset( $op );
@@ -571,6 +577,9 @@ final class EfbCopilotController {
 			} elseif ( 'empty_step' === $reason ) {
 				/* translators: %s: step title. */
 				$notes[] = sprintf( __( 'The step “%s” was not added: none of its fields could be added, and Easy Form Builder does not save a form with an empty step.', 'whitestudio-ai-site-assistant' ), (string) ( $d['target'] ?? '' ) );
+			} elseif ( 'replacement_refused' === $reason ) {
+				/* translators: %s: field label. */
+				$notes[] = sprintf( __( '“%s” was not removed, because the field that was to replace it could not be added.', 'whitestudio-ai-site-assistant' ), (string) ( $d['target'] ?? '' ) );
 			} elseif ( str_starts_with( $reason, 'edition_type:' ) ) {
 				$notes[] = EfbEdition::type_note( (string) ( $d['target'] ?? '' ) );
 			} elseif ( str_starts_with( $reason, 'edition_property:' ) ) {
