@@ -16,7 +16,8 @@ use WSAISA\Security\PlainText;
  * "Hidden" removes the entry of a post, so it needs evidence from this site: its own answer sends
  * the visitor elsewhere, refuses the page, or is a page with other words on it. Every other answer,
  * such as a page without a single word, decides nothing: the entry stays and nothing is sent. So
- * neither a broken theme nor a cache can empty the index, and no text gets out unseen.
+ * neither a broken theme nor a cache can empty the index, and no text gets out unseen. Only where
+ * this site cannot open even its front page, the text is sent without this check.
  */
 final class PageProbe {
 
@@ -77,6 +78,7 @@ final class PageProbe {
 			static function () use ( $mark ): void {
 				$error  = error_get_last();
 				$broken = null !== $error && in_array( $error['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR ), true );
+				$broken = $broken || ( (int) http_response_code() >= 500 && ! did_action( 'wp' ) ); // The database failed before the post was found.
 				echo '<!--' . esc_html( self::QUERY_VAR . ':' . $mark . ( $broken ? ':broken' : '' ) ) . '-->';
 			},
 			PHP_INT_MAX
@@ -113,7 +115,8 @@ final class PageProbe {
 			$reason = self::OTHER_SITE;
 			return false;
 		}
-		$html = self::is_unreachable() ? null : self::open( $post->ID, $url );
+		$known = self::is_unreachable();
+		$html  = $known ? null : self::open( $post->ID, $url, $lines );
 		if ( null === $html ) {
 			$since = get_option( self::FAILING_SINCE );
 			if ( false !== $since && 0 === (int) $since ) {
@@ -123,11 +126,21 @@ final class PageProbe {
 			if ( false !== $since && (int) $since > time() - self::PATIENCE ) {
 				return null;
 			}
-			return self::without_page_check( $post, $lines ); // This server does not let the site open its own pages.
+			if ( $known || null === self::open( 0, home_url( '/' ) ) ) {
+				return self::without_page_check( $post, $lines ); // This server does not let the site open its own pages.
+			}
+			return null; // It does, so something is wrong with this page only.
 		}
-		update_option( self::FAILING_SINCE, '0', false );
+		if ( ! is_string( $html ) ) {
+			return $html ? null : false;
+		}
+		$text = self::on_page( $lines, $html, $reason );
+		if ( self::NO_WORDS === $reason && self::sends_away( $html, $url ) ) {
+			$reason = '';
+			return false;
+		}
 
-		return false === $html ? false : self::on_page( $lines, $html, $reason );
+		return $text;
 	}
 
 	/** @param string[] $lines */
@@ -135,27 +148,34 @@ final class PageProbe {
 		return self::has_builder_conditions( $post ) ? false : implode( ' ', $lines );
 	}
 
-	/** @return string|false|null The HTML a visitor gets; false for an error or a redirect to another page; null when this site did not answer. */
-	private static function open( int $post_id, string $url ): string|false|null {
+	/**
+	 * @param string[] $lines The text of the post.
+	 * @return string|bool|null The HTML a visitor gets; false for a refusal or a redirect to another page; true when this
+	 *                          site answered without deciding that; null when no answer of this site came.
+	 */
+	private static function open( int $post_id, string $url, array $lines = array() ): string|bool|null {
 		$mark = $post_id . '.' . time() . '.' . wp_rand(); // Never the same address twice, so that no page cache answers.
 		$key  = $mark . '.' . self::signature( $mark );
 		$url  = add_query_arg( self::QUERY_VAR, $key, $url );
+		$own  = null;
 		for ( $hop = 0; $hop < 4; $hop++ ) {
 			$response = self::request( $url, $key );
 			if ( is_wp_error( $response ) ) {
 				self::$unreachable = true;
 				set_transient( self::UNREACHABLE, (int) get_transient( self::UNREACHABLE ) + 1, self::UNREACHABLE_SECONDS );
-				return null;
+				return $own;
 			}
 			if ( false !== get_transient( self::UNREACHABLE ) ) {
 				delete_transient( self::UNREACHABLE );
 			}
+			self::$unreachable = false;
 			$code     = (int) wp_remote_retrieve_response_code( $response );
 			$body     = wp_remote_retrieve_body( $response );
 			$location = implode( '', array_slice( (array) wp_remote_retrieve_header( $response, 'location' ), -1 ) );
 			$broken   = str_contains( $body, self::QUERY_VAR . ':' . $mark . ':broken-->' );
 			$marked   = $broken || in_array( $mark, (array) wp_remote_retrieve_header( $response, self::HEADER ), true ) || str_contains( $body, self::QUERY_VAR . ':' . $mark . '-->' );
-			if ( $marked && false === get_option( self::FAILING_SINCE ) ) {
+			if ( $marked ) {
+				$own = true;
 				update_option( self::FAILING_SINCE, '0', false ); // This server lets the site open its pages, so nothing is sent without that check.
 			}
 			if ( $code >= 300 && $code < 400 && '' !== $location ) {
@@ -166,14 +186,18 @@ final class PageProbe {
 					continue;
 				}
 			}
+			if ( $marked && 500 === $code && ! $broken ) {
+				$reason = '';
+				return false !== self::on_page( $lines, $body, $reason ); // The code of wp_die(), with which plugins refuse a page.
+			}
 			if ( ! $marked || $code >= 500 || 429 === $code || $broken ) {
-				return null;
+				return $own;
 			}
 
 			return $code >= 300 ? false : $body;
 		}
 
-		return null;
+		return $own;
 	}
 
 	/** @return array<string, mixed>|\WP_Error */
@@ -217,6 +241,38 @@ final class PageProbe {
 		return '' !== $host && in_array( $host, (array) apply_filters( 'allowed_redirect_hosts', $own, $host ), true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 	}
 
+	/** Whether a page without words only sends the visitor to another address, by a script or by its head. */
+	private static function sends_away( string $html, string $url ): bool {
+		$tags = HtmlText::scripts( $html );
+		$app  = array() !== preg_grep( '/^<script\b.*\ssrc\s*=/is', array_column( $tags, 0 ) ); // Its files may fill the page later.
+		foreach ( $tags as list( $tag, $script ) ) {
+			$to = array();
+			if ( 0 === stripos( $tag, '<meta' ) ) {
+				$found = 1 === preg_match( '/\shttp-equiv\s*=\s*["\']?\s*refresh\b/i', $tag ) && 1 === preg_match( '/\scontent\s*=\s*(?:"([^"]*)|\'([^\']*)|([^\s>]*))/i', $tag, $value )
+					&& 1 === preg_match( '/^[\s\d.]*[;,\s]\s*(?:url\s*=\s*)?["\']?([^"\']+)/i', implode( '', array_slice( $value, 1 ) ), $to );
+			} else {
+				// Beside such files, what is inside a function may wait for a click.
+				$script = $app ? strstr( $script . '{', '{', true ) : $script;
+				$found  = 1 === preg_match( '/(?<![\w$.])(?:(?:window|document|self|top|parent)\s*\.\s*)*location\s*(?:(?:\.\s*href\s*)?=|\.\s*(?:replace|assign)\s*\()\s*["\']([^"\']+)["\']\s*(\+?)/', $script, $to );
+			}
+			if ( ! $found ) {
+				continue;
+			}
+			$address = trim( html_entity_decode( str_replace( array( '\\/', '\u0026', '\x26' ), array( '/', '&', '&' ), $to[1] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+			if ( '' === $address || '#' === $address[0] || false === wp_parse_url( $address ) ) {
+				continue;
+			}
+			$address = \WP_Http::make_absolute_url( $address, $url );
+			// Back to the same page, for example with an answer about cookies, says nothing. Nor does the beginning of an address that may become this page.
+			$is_here = self::is_same_address( $address, $url, true ) || ( '' !== ( $to[2] ?? '' ) && str_starts_with( self::path( $url ), self::path( $address ) ) );
+			if ( ! $is_here || ! self::is_own_address( $address ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/** Host and, when the address has one, port. */
 	private static function host( string $url ): string {
 		$port = wp_parse_url( $url, PHP_URL_PORT );
@@ -231,12 +287,21 @@ final class PageProbe {
 		return $query;
 	}
 
-	/** Whether two addresses of this site are the same, apart from the key, the protocol, the host name and a slash at the end. */
-	private static function is_same_address( string $one, string $other ): bool {
-		$path = static fn( string $url ): string => untrailingslashit( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
-		$drop = array( self::QUERY_VAR => '' );
+	private static function path( string $url ): string {
+		return untrailingslashit( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
+	}
 
-		return $path( $one ) === $path( $other ) && array_diff_key( self::query( $one ), $drop ) == array_diff_key( self::query( $other ), $drop ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual, WordPress.PHP.StrictComparisons.LooseComparison -- in any order.
+	/**
+	 * Whether two addresses of this site are the same, apart from the key, the protocol, the host name and a slash at the end.
+	 *
+	 * @param bool $more The first one may have more parameters.
+	 */
+	private static function is_same_address( string $one, string $other, bool $more = false ): bool {
+		$drop  = array( self::QUERY_VAR => '' );
+		$query = array_diff_key( self::query( $other ), $drop );
+		$has   = array_diff_key( self::query( $one ), $drop );
+
+		return self::path( $one ) === self::path( $other ) && ( $more ? array_intersect_key( $has, $query ) : $has ) == $query; // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual, WordPress.PHP.StrictComparisons.LooseComparison -- in any order.
 	}
 
 	/** Whether an address ends with the name or the number of this post, as those that WordPress makes do. */

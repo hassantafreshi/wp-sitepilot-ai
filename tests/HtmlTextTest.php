@@ -28,6 +28,11 @@ final class HtmlTextTest extends TestCase {
 		$this->assertSame( array(), HtmlText::lines( " <p>\n</p><!-- x -->" ) );
 	}
 
+	public function test_scripts_are_those_a_browser_runs(): void {
+		$html = '<META a="x>y"><!--<script>1</script>--><noscript><meta b></noscript><template><script>2</script></template><script type=a>3<b></SCRIPT ><textarea><script>4</script></textarea><script>5';
+		$this->assertSame( array( array( '<META a="x>y">', '' ), array( '<script type=a>', '3<b>' ), array( '<script>', '5' ) ), HtmlText::scripts( $html ) );
+	}
+
 	/** @return array<string,array{0:string}> */
 	public static function huge_pages(): array {
 		$n = 200000;

@@ -46,7 +46,16 @@ final class HtmlText {
 		return array_values( array_filter( $lines, static fn( string $line ): bool => '' !== $line ) );
 	}
 
-	private static function text( string $html ): string {
+	/** @return array<int, array{0:string, 1:string}> The scripts and the meta tags that a browser with scripts obeys: the tag and what is in it. */
+	public static function scripts( string $html ): array {
+		$scripts = array();
+		self::text( $html, $scripts );
+
+		return $scripts;
+	}
+
+	/** @param array<int, array{0:string, 1:string}> $scripts Filled for scripts(). */
+	private static function text( string $html, array &$scripts = array() ): string {
 		$html      = str_replace( "\r", "\n", $html );
 		$length    = strlen( $html );
 		$text      = '';
@@ -91,6 +100,9 @@ final class HtmlText {
 			} else {
 				$svg        = str_contains( self::NOT_IN_SVG, " $name " ) ? 0 : $svg;
 				$templates += 'template' === $name ? 1 : 0;
+				if ( 0 === $templates && ( 'script' === $name || 'meta' === $name ) ) {
+					$scripts[] = array( substr( $html, $tag, $at - $tag ), 'script' === $name ? substr( $html, $at, self::script_end( $html, $at ) - $at ) : '' );
+				}
 				if ( 0 === $svg && ( 'plaintext' === $name || isset( self::RAW_ELEMENTS[ $name ] ) ) ) {
 					$end = 'plaintext' === $name ? $length : ( 'script' === $name ? self::script_end( $html, $at ) : self::raw_end( $html, $name, $at ) );
 					if ( 0 === $templates && ( self::RAW_ELEMENTS[ $name ] ?? true ) ) {

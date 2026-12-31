@@ -301,8 +301,32 @@ $other = static function ( int $code, array $headers = array(), bool $marked = t
 	return $visible( $long );
 };
 $t->check( false === $other( 302, array( 'location' => '/wp-login.php' ) ) && false === $other( 302, array( 'location' => '/wp-login.php?redirect_to=%2Fpage%2F%3Fwsaisa_page_check%3D1' ) ) && false === $other( 403 ) && false === $other( 404 ) && false === $other( 200, array(), true, '<p>Please sign in.</p>' ), 'A redirect to a sign-in page, an error page or a form in place of the page means hidden' );
-$t->check( null === $other( 401, array(), false ) && null === $other( 403, array(), false ) && null === $other( 200, array(), false ) && null === $other( 503 ) && null === $other( 429 ) && '' === $reason, 'A server password, a firewall, a cached page or maintenance decides nothing' );
+$t->check( null === $other( 401, array(), false ) && null === $other( 403, array(), false ) && null === $other( 200, array(), false ) && null === $other( 503 ) && null === $other( 429 ) && null === $other( 503, array(), true, '<p>Back soon</p>' ) && '' === $reason, 'A server password, a firewall, a cached page or maintenance decides nothing' );
 $t->check( null === $other( 200 ) && PageProbe::NO_WORDS === $reason && null === $other( 200, array(), true, '<head><title>Shop</title></head><script>render("app")</script><!-- x -->' ) && PageProbe::NO_WORDS === $reason, 'Neither does a page without a word' );
+$t->check( false === $other( 500, array(), true, '<p>For members only.</p>' ) && null === $other( 500 ) && null === $other( 500, array(), true, get_post( $long )->post_content ) && null === $other( 500, array(), false, '<p>For members only.</p>' ) && null === $other( 502, array(), true, '<p>Bad gateway</p>' ), 'The page of wp_die(), which has the code 500, means hidden; without words, with the text of the post or without the mark it does not' );
+$here = (string) wp_parse_url( get_permalink( $long ), PHP_URL_PATH ) . '?' . wp_parse_url( get_permalink( $long ), PHP_URL_QUERY );
+$bad  = '';
+foreach ( array(
+	'<script>window.location.href="/wp-login.php"</script>'                                          => false,
+	"<html><head><title>x</title><script type='text/javascript'>\nwindow.location = 'login/';</script>" => false,
+	'<script>setTimeout(function(){ document.location.replace("https:\/\/example.org\/") }, 0)</script>' => false,
+	'<script src="/a.js"></script><script>top.location.assign("/wp-login.php?to=" + location.href)</script>' => false,
+	'<meta http-equiv="refresh" content="0; url=/wp-login.php">'                                     => false,
+	"<META content='3;URL=\"/join/\"' HTTP-EQUIV=Refresh />"                                         => false,
+	'<div id="app"></div><script src="/app.js"></script><script>b.onclick=function(){location.href="/cart"}</script>' => null,
+	'<noscript><meta http-equiv="refresh" content="0;url=/no-script"></noscript><script src="/app.js"></script>' => null,
+	'<!--<script>location.href="/x"</script>--><template><script>location.href="/x"</script></template>' => null,
+	'<meta http-equiv="refresh" content="300"><meta name="x" content="0;url=/x">'                     => null,
+	'<meta http-equiv="refresh" content="0;url=' . esc_attr( $here ) . '&amp;age=18">'                => null,
+	'<script>document.cookie="a=1";location.href="' . $here . '"</script>'                            => null,
+	'<script>location.href="' . $here . '&a=1#top"</script>'                                          => null,
+	'<script>location.reload();location.href="https://" + location.host;x.location="/y"</script>'     => null,
+	'<script>location.href=location.href.replace("http:","https:");if(location=="/a")location="#a"</script>' => null,
+	'<script>location.href="/" + slug</script>'                                                       => null,
+) as $page => $want ) {
+	$bad .= $want === $other( 200, array(), true, $page ) && ( null === $want ? PageProbe::NO_WORDS : '' ) === $reason ? '' : ' ' . $page;
+}
+$t->check( '' === $bad, 'A page without words that sends the visitor elsewhere by script or meta refresh means hidden, other scripts decide nothing' . $bad );
 $t->page_responder = static function ( string $url, string $key ) use ( $answer ): array {
 	return str_contains( $url, 'lang=en' ) ? $answer( $url, $key ) : array( 'headers' => array( 'location' => $url . '&lang=en' ), 'body' => '', 'response' => array( 'code' => 301, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 };
@@ -355,7 +379,7 @@ remove_all_filters( 'woocommerce_coming_soon_exclude' );
 $t->check( null === $other( 200, array(), false, '<p>The header</p>' ), 'A page without the mark of this site decides nothing' );
 $t->page_responder = static fn( string $url, string $key ): array => array( 'headers' => array(), 'body' => '<p>The header</p><!--wsaisa_page_check:' . substr( $key, 0, (int) strrpos( $key, '.' ) ) . ':broken-->', 'response' => array( 'code' => 200, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 delete_option( $failing );
-$t->check( null === $visible( $long ) && (int) get_option( $failing ) > 0, 'Nor does a page cut off by a PHP error, and its text is not sent unchecked although no page was opened before' );
+$t->check( null === $visible( $long ) && '0' === get_option( $failing ), 'Nor does a page cut off by a PHP error, and its text is not sent unchecked although no page was opened before' );
 
 $asked             = array();
 $t->page_responder = static function ( string $url ) use ( &$asked ): WP_Error {
@@ -399,15 +423,40 @@ $unreachable->setValue( null, false );
 delete_transient( 'wsaisa_page_check_unreachable' ); // What happens to it after that time.
 $t->page_responder = $answer;
 $again             = $visible( $long );
-$t->check( 2 === $worked_before && 1 === $never && ( wp_using_ext_object_cache() || ( $expiry > time() && $expiry <= time() + 5 * MINUTE_IN_SECONDS ) ) && is_string( $again ) && '0' === get_option( $failing ), 'After one or two failures the site is not asked for some minutes, then it is' );
+$t->check( 2 === $worked_before && 2 === $never && ( wp_using_ext_object_cache() || ( $expiry > time() && $expiry <= time() + 5 * MINUTE_IN_SECONDS ) ) && is_string( $again ) && '0' === get_option( $failing ), 'After two failures, the second at the front page if no page was opened before, the site is not asked for some minutes, then it is' );
 
 // The site cannot open its pages: at once a passing failure, later a fact.
-$other( 503 );
+$other( 503, array(), false );
 $since = (int) get_option( $failing );
 $now   = $visible( $long );
 update_option( $failing, time() - DAY_IN_SECONDS );
 $later = $visible( $long );
 $t->check( $since > time() - 60 && null === $now && is_string( $later ) && str_contains( $later, 'last words' ), 'After a failure nothing is decided for some hours; if it stays, only the other checks count' );
+// But no text goes out unseen where the site answers for itself, or opens its front page.
+$unseen = '';
+foreach ( array( false, '0', (string) ( time() - DAY_IN_SECONDS ) ) as $state ) {
+	foreach ( array( 503, 429, 502 ) as $code ) {
+		false === $state ? delete_option( $failing ) : update_option( $failing, $state );
+		$unseen .= null === $other( $code, array(), true, '<p>Back soon</p>' ) && '0' === get_option( $failing ) ? '' : " $code after " . wp_json_encode( $state );
+	}
+}
+$refused           = new WP_Error( 'x', 'x' );
+$t->page_responder = static function ( string $url, string $key ) use ( $answer, &$refused ) {
+	return 0 === (int) $key ? $answer( $url, $key ) : $refused;
+};
+foreach ( array( $refused, array( 'headers' => array(), 'body' => 'Forbidden', 'response' => array( 'code' => 403, 'message' => '' ), 'cookies' => array(), 'filename' => null ) ) as $refused ) { // phpcs:ignore
+	foreach ( array( false, (string) ( time() - DAY_IN_SECONDS ) ) as $state ) {
+		false === $state ? delete_option( $failing ) : update_option( $failing, $state );
+		$unreachable->setValue( null, false );
+		delete_transient( 'wsaisa_page_check_unreachable' );
+		$unseen .= null === $visible( $long ) && '0' === get_option( $failing ) ? '' : ' only this page after ' . wp_json_encode( $state );
+	}
+}
+$t->check( '' === $unseen, 'An answer of the site itself never leads to unchecked text, nor does one page that cannot be opened' . $unseen );
+delete_transient( 'wsaisa_page_check_unreachable' );
+$unreachable->setValue( null, false );
+update_option( $failing, time() - DAY_IN_SECONDS );
+$t->page_responder = null;
 $bad = '';
 foreach ( array( '"enabled_visibility":"yes"', '"stax_visibility_enabled":"yes"', '"e_display_conditions":["[{}]"]' ) as $setting ) {
 	update_post_meta( $long, '_elementor_data', wp_slash( '[{"id":"a","settings":{' . $setting . '}}]' ) );
