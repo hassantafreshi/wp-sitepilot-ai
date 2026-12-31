@@ -16,12 +16,30 @@ use WSAISA\Content\ContentStudioReadModel;
  */
 final class HistoryPage {
 
+	public const PER_PAGE = 50;
+
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'whitestudio-ai-site-assistant' ) );
 		}
 
-		$rows = ( new ContentStudioReadModel() )->history( 50 );
+		$model       = new ContentStudioReadModel();
+		$total_pages = $model->history_pages( self::PER_PAGE );
+		$paged       = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list pagination.
+		$paged       = min( $paged, max( 1, $total_pages ) );
+		$rows        = $model->history( self::PER_PAGE, $paged );
+		$pagination  = $total_pages > 1
+			? paginate_links(
+				array(
+					'base'      => add_query_arg( 'paged', '%#%', ContentStudioNavigation::url( ContentStudioNavigation::TAB_HISTORY ) ),
+					'format'    => '',
+					'current'   => $paged,
+					'total'     => $total_pages,
+					'prev_text' => __( 'Previous', 'whitestudio-ai-site-assistant' ),
+					'next_text' => __( 'Next', 'whitestudio-ai-site-assistant' ),
+				)
+			)
+			: '';
 
 		Ui::grad_defs();
 		?>
@@ -90,6 +108,11 @@ final class HistoryPage {
 							<?php endif; ?>
 						</div>
 					</section>
+					<?php if ( is_string( $pagination ) && '' !== $pagination ) : ?>
+						<nav class="sp-native-forms__pages" data-content-history-pages aria-label="<?php esc_attr_e( 'History', 'whitestudio-ai-site-assistant' ); ?>">
+							<?php echo wp_kses_post( $pagination ); ?>
+						</nav>
+					<?php endif; ?>
 				</div>
 			</section>
 			<?php Ui::overlays(); ?>

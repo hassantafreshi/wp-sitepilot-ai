@@ -108,6 +108,47 @@ try {
 		'Content Studio History removes unrelated Activity Log controls and fake dollar costs'
 	);
 
+	for ( $i = 1; $i <= HistoryPage::PER_PAGE + 1; $i++ ) {
+		// One shared date: only the ID keeps the order of the pages stable.
+		$paged_id = $create(
+			array(
+				'post_type'     => 'post',
+				'post_status'   => 'draft',
+				'post_title'    => $prefix . ' bulk ' . $i . '.',
+				'post_date'     => '2024-02-01 08:00:00',
+				'post_date_gmt' => '2024-02-01 08:00:00',
+			)
+		);
+		update_post_meta( $paged_id, '_wsaisa_generated', '1' );
+		$fixture_ids[] = $paged_id;
+	}
+	$first_page    = $render();
+	$_GET['paged'] = '2'; // phpcs:ignore WordPress.Variables.GlobalVariables.OverrideProhibited -- isolated local renderer assertion.
+	$second_page   = $render();
+	$_GET['paged'] = '99'; // phpcs:ignore WordPress.Variables.GlobalVariables.OverrideProhibited -- isolated local renderer assertion.
+	$past_the_end  = $render();
+	unset( $_GET['paged'] );
+	$missing = 0;
+	for ( $i = 1; $i <= HistoryPage::PER_PAGE + 1; $i++ ) {
+		$missing += false === strpos( $first_page . $second_page, $prefix . ' bulk ' . $i . '.' ) ? 1 : 0;
+	}
+	$check(
+		HistoryPage::PER_PAGE === substr_count( $first_page, 'data-content-history-row' )
+		&& 2 === substr_count( $second_page, 'data-content-history-row' )
+		&& 0 === $missing
+		&& false !== strpos( $first_page, 'data-content-history-pages' )
+		&& false === strpos( $html, 'data-content-history-pages' ),
+		'Content Studio History reaches every saved draft when there is more than one page'
+	);
+	$check(
+		2 === substr_count( $past_the_end, 'data-content-history-row' ),
+		'Content Studio History shows the last page for a page number past the end'
+	);
+	$check(
+		HistoryPage::PER_PAGE + 2 === count( ( new ContentStudioHistoryExport() )->records() ),
+		'Content Studio History exports every saved draft'
+	);
+
 	$force_empty = true;
 	$empty_html  = $render();
 	$check(

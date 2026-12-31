@@ -37,15 +37,20 @@ final class ContentStudioHistoryExport {
 	 */
 	public function records(): array {
 		$records = array();
-		foreach ( ( new ContentStudioReadModel() )->history( 100 ) as $row ) {
-			$records[] = array(
-				'created_at'  => (string) ( $row['created_at_iso'] ?? '' ),
-				'title'       => (string) ( $row['title'] ?? '' ),
-				'destination' => (string) ( $row['kind'] ?? '' ),
-				'state'       => (string) ( $row['state'] ?? '' ),
-				'edit_url'    => (string) ( $row['edit_url'] ?? '' ),
-			);
-		}
+		$model   = new ContentStudioReadModel();
+		$page    = 1;
+		do {
+			$rows = $model->history( 100, $page++ );
+			foreach ( $rows as $row ) {
+				$records[] = array(
+					'created_at'  => (string) ( $row['created_at_iso'] ?? '' ),
+					'title'       => (string) ( $row['title'] ?? '' ),
+					'destination' => (string) ( $row['kind'] ?? '' ),
+					'state'       => (string) ( $row['state'] ?? '' ),
+					'edit_url'    => (string) ( $row['edit_url'] ?? '' ),
+				);
+			}
+		} while ( 100 === count( $rows ) );
 
 		return $records;
 	}
