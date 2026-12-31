@@ -215,6 +215,7 @@ try {
 	);
 
 	$numbers = array();
+	$echoed  = array();
 	foreach ( array(
 		array( '+1 (555) 000-0000', '+۱ ۵۵۵ ۰۱۹ ۴۴۷۱' ),
 		array( 'Northwind', '+15550194471' ),
@@ -224,6 +225,7 @@ try {
 		$response  = $dispatch( 1, array( 'channel' => 'twilio', 'enabled' => false, 'twilio_from' => $from, 'twilio_to' => $to ) );
 		$after     = (array) Settings::get( 'widget', array() );
 		$numbers[] = array( $response->get_status(), $after['handoff_twilio_from'], $after['handoff_twilio_to'] );
+		$echoed[]  = array( 'twilio_from' => $after['handoff_twilio_from'], 'twilio_to' => $after['handoff_twilio_to'] ) === ( $response->get_data()['channel']['values'] ?? null );
 	}
 	$check(
 		array(
@@ -233,6 +235,15 @@ try {
 			array( 200, '', '' ),
 		) === $numbers,
 		'Phone numbers are stored the way Twilio takes them; a sender name, a short code, WhatsApp and an empty field stay possible'
+	);
+
+	$chat_reply  = $dispatch( 1, array( 'channel' => 'telegram', 'enabled' => false, 'telegram_chat' => '-۱۰۰۱۲۳۴۵۶۷۸۹۰' ) )->get_data();
+	$email_reply = $dispatch( 1, array( 'channel' => 'email', 'enabled' => false, 'email_to' => ' desk@example.test ' ) )->get_data();
+	$check(
+		array_fill( 0, 4, true ) === $echoed
+		&& array( 'telegram_chat' => '-1001234567890' ) === ( $chat_reply['channel']['values'] ?? null )
+		&& array( 'email_to' => 'desk@example.test' ) === ( $email_reply['channel']['values'] ?? null ),
+		'The answer to a save holds the values as they were stored, so the form can show them, and no credential'
 	);
 
 	Settings::update( array( 'widget' => array( 'handoff_twilio_from' => 'My long old sender', 'handoff_twilio_to' => '0555 019 4471', 'handoff_telegram_chat' => 'old chat' ) ) );

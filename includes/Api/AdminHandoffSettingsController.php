@@ -14,7 +14,7 @@ use WSAISA\Support\HandoffEmail;
  *
  * Credentials are accepted only when a manager deliberately submits a new
  * value. They are stored by Settings outside the normal settings option and
- * never included in this endpoint's response.
+ * never included in this endpoint's response; the other values are, as stored.
  */
 final class AdminHandoffSettingsController {
 
@@ -274,6 +274,7 @@ final class AdminHandoffSettingsController {
 				'id'         => $channel,
 				'enabled'    => $enabled,
 				'configured' => false !== is_email( HandoffEmail::resolve_recipient( $widget ) ),
+				'values'     => array( 'email_to' => (string) ( $widget['handoff_email_to'] ?? '' ) ),
 			);
 		}
 
@@ -283,6 +284,7 @@ final class AdminHandoffSettingsController {
 				'enabled'    => $enabled,
 				'configured' => Settings::has_handoff_secret( 'handoff_telegram_token' ) && '' !== trim( (string) ( $widget['handoff_telegram_chat'] ?? '' ) ),
 				'has_secret' => Settings::has_handoff_secret( 'handoff_telegram_token' ),
+				'values'     => array( 'telegram_chat' => (string) ( $widget['handoff_telegram_chat'] ?? '' ) ),
 			);
 		}
 
@@ -295,6 +297,10 @@ final class AdminHandoffSettingsController {
 				&& '' !== trim( (string) ( $widget['handoff_twilio_to'] ?? '' ) ),
 			'has_sid'    => Settings::has_handoff_secret( 'handoff_twilio_sid' ),
 			'has_token'  => Settings::has_handoff_secret( 'handoff_twilio_token' ),
+			'values'     => array(
+				'twilio_from' => (string) ( $widget['handoff_twilio_from'] ?? '' ),
+				'twilio_to'   => (string) ( $widget['handoff_twilio_to'] ?? '' ),
+			),
 		);
 	}
 

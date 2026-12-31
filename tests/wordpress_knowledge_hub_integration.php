@@ -203,6 +203,19 @@ try {
 	);
 	$check( array( 1, 1, 1, 0 ) === $found, 'Straight quotes, a hyphen and three dots find a title with typographic ones' );
 
+	$finds = static function ( string $title, string $search ) use ( $knowledge_base, $post_id ): bool {
+		// The title as WordPress shows it, which is what the index reads.
+		$title = html_entity_decode( wptexturize( $title ), ENT_QUOTES, 'UTF-8' );
+		$knowledge_base->upsert( array( 'post_id' => $post_id, 'post_type' => 'post', 'title' => $title, 'summary' => '', 'keywords' => '', 'category' => '', 'content_type' => 'article', 'content_hash' => 'fixture', 'token_count' => 1 ) );
+		return in_array( $post_id, array_map( 'intval', array_column( $knowledge_base->get_all( 1, 20, $search )['items'], 'post_id' ) ), true );
+	};
+	$check(
+		$finds( 'Zorb care -- guide', 'Zorb care -- guide' ) && $finds( 'Zorb care --- guide', 'Zorb care --- guide' )
+		&& $finds( 'Zorb size 10x20 mats', '10x20 mats' ) && $finds( 'Zorb size 10x20 mats', '10×20 mats' )
+		&& ! $finds( 'Zorb size 10x20 mats', '10x30 mats' ) && ! $finds( 'Zorb size 10x20 mats', 'Zorb si_e' ),
+		'A title typed with two or three hyphens or with an x between digits is found the way it was typed'
+	);
+
 	Settings::update( array( 'kb_auto_index' => true ) );
 	$auto_sync_overview = $render();
 	$check(

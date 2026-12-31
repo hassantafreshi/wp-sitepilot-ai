@@ -1680,7 +1680,7 @@ html[dir="rtl"] .sp-send svg { transform: scaleX(-1); }
 .sp-modal__icon { display: inline-flex; align-items: center; justify-content: center; inline-size: 38px; block-size: 38px; margin-block-end: 12px; border-radius: 11px; background: var(--sp-tint); color: var(--sp-primary); }
 .sp-modal__icon.is-danger { background: #fdebee; color: #a2233a; }
 .sp-app .sp-modal__title { font-size: 16px; color: var(--sp-ink); }
-.sp-app .sp-modal__text { line-height: 1.6; color: #4d5075; }
+.sp-app .sp-modal__text { margin: 0 0 14px; line-height: 1.6; color: #4d5075; }
 .sp-btn.sp-btn--danger-solid { border-color: #a2233a; background: #a2233a; color: #fff; }
 .sp-btn.sp-btn--danger-solid:hover, .sp-btn.sp-btn--danger-solid:focus-visible { border-color: #8a1d31; background: #8a1d31; color: #fff; }
 .sp-modal__ack { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; background: var(--sp-tint); border: 1px solid var(--sp-line-soft); border-radius: 10px; padding: 12px; margin-bottom: 16px; cursor: pointer; }

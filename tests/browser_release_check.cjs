@@ -708,15 +708,42 @@ async function answerHandoffHealthy( page ) {
 		&& ( persianAdmin ? /[\u0600-\u06FF]/.test( await email.locator( '[data-sp-handoff-state]' ).textContent() || '' ) : await email.locator( '[data-sp-handoff-state]' ).textContent() === 'Paused' ),
 		'Answer Desk Human handoff saves a real Email recipient without silently resuming a paused channel'
 	);
+	// Without a reload: Close resets the form and the switch sends it, so its default has to be the stored value.
+	await email.locator( '[data-sp-handoff-edit]' ).click();
+	for ( const on of [ '1', '0' ] ) {
+		const switched = page.waitForResponse( ( response ) => response.url().includes( '/handoff/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
+		await email.locator( '[data-sp-handoff-toggle]' ).click();
+		await switched;
+		await page.waitForFunction( ( value ) => document.querySelector( '[data-sp-handoff-channel="email"]' ).getAttribute( 'data-sp-handoff-enabled' ) === value, on );
+	}
+	check( await email.locator( 'input[name="email_to"]' ).inputValue() === 'browser-handoff@example.test', 'Closing a handoff card after a save keeps the saved value on screen' );
 
 	await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
 	await root.waitFor( { state: 'attached', timeout: 10000 } );
 	check(
 		await email.getAttribute( 'data-sp-handoff-enabled' ) === '0'
 		&& await email.locator( 'input[name="email_to"]' ).inputValue() === 'browser-handoff@example.test',
-		'Answer Desk Human handoff retains the saved Email channel after reload'
+		'Answer Desk Human handoff retains the saved Email channel after closing the card, off and on, and a reload'
 	);
+	await addSection.locator( '[data-sp-handoff-add="twilio"]' ).click();
+	await twilio.locator( 'input[name="twilio_from"]' ).fill( '+1 (555) 000-0000' );
+	await twilio.locator( 'input[name="twilio_to"]' ).fill( '+۹۸ ۹۱۲ ۳۴۵ ۶۷۸۹' );
+	await twilio.locator( '[data-sp-handoff-save]' ).click();
+	await twilio.locator( '[data-sp-handoff-status][data-state="saved"]' ).waitFor( { state: 'visible', timeout: 10000 } );
+	check(
+		await twilio.locator( 'input[name="twilio_from"]' ).inputValue() === '+15550000000'
+		&& await twilio.locator( 'input[name="twilio_to"]' ).inputValue() === '+989123456789',
+		'A saved handoff card shows the numbers as they were stored'
+	);
+	// Empty and off again, so the card is hidden after the next load, as before this check.
+	await twilio.locator( 'input[name="twilio_from"]' ).fill( '' );
+	await twilio.locator( 'input[name="twilio_to"]' ).fill( '' );
+	const emptied = page.waitForResponse( ( response ) => response.url().includes( '/handoff/admin-settings' ) && response.ok() );
+	await twilio.locator( '[data-sp-handoff-toggle]' ).click();
+	await emptied;
 
+	// Going Back in the browser puts text that was typed and never saved into the closed form; the switch must not store it.
+	await email.locator( 'input[name="email_to"]' ).evaluate( ( input ) => { input.value = 'never-saved@example.test'; } );
 	const enableResponsePromise = page.waitForResponse( ( response ) => response.url().includes( '/handoff/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
 	await email.locator( '[data-sp-handoff-toggle]' ).click();
 	await enableResponsePromise;
@@ -735,7 +762,9 @@ async function answerHandoffHealthy( page ) {
 	await email.locator( '[data-sp-handoff-toggle]' ).click();
 	await restoreResponsePromise;
 	await page.waitForFunction( () => document.querySelector( '[data-sp-handoff-channel="email"]' ).getAttribute( 'data-sp-handoff-enabled' ) === '1' );
-	check( await root.getAttribute( 'data-sp-handoff-available' ) === '1', 'Answer Desk Human handoff can restore its ready channel without altering the recipient' );
+	await page.reload( { waitUntil: 'domcontentloaded', timeout: 20000 } );
+	await root.waitFor( { state: 'attached', timeout: 10000 } );
+	check( await root.getAttribute( 'data-sp-handoff-available' ) === '1' && await email.locator( 'input[name="email_to"]' ).inputValue() === 'browser-handoff@example.test', 'Answer Desk Human handoff can restore its ready channel without altering the recipient' );
 
 	// Details the visitor's handoff card asks for: Off, Optional or Required per detail.
 	const details = page.locator( '[data-sp-handoff-details-form]' );

@@ -136,12 +136,15 @@
 			badge.textContent = visual.label;
 			badge.className = 'sp-answer-handoff-state is-' + visual.key;
 		}
-		var summaryNode = card.querySelector( '[data-sp-handoff-summary]' );
-		if ( summaryNode ) { summaryNode.textContent = summary( card, channel ); }
 		var test = card.querySelector( '[data-sp-handoff-test]' );
 		if ( test ) { test.disabled = ! configured; }
 		var form = card.querySelector( '[data-sp-handoff-form]' );
 		if ( form ) {
+			// The fields hold what was stored, also as their default: Close resets the form, and the switch sends it.
+			Object.keys( channel.values || {} ).forEach( function ( name ) {
+				form.elements[ name ].defaultValue = channel.values[ name ];
+				form.elements[ name ].value = channel.values[ name ];
+			} );
 			Array.prototype.forEach.call( form.querySelectorAll( '[data-sp-handoff-secret]' ), function ( input ) {
 				var stored = !!channel[ input.getAttribute( 'data-sp-handoff-secret' ) ];
 				var clear = form.elements[ 'clear_' + input.name ];
@@ -152,6 +155,8 @@
 				clear.closest( 'label' ).hidden = ! stored;
 			} );
 		}
+		var summaryNode = card.querySelector( '[data-sp-handoff-summary]' );
+		if ( summaryNode ) { summaryNode.textContent = summary( card, channel ); }
 	}
 
 	function save( card, enabled ) {
@@ -230,6 +235,8 @@
 				openCard( toggleCard, true );
 				return;
 			}
+			// A closed form holds the stored values, not what the browser put back into it on the way Back.
+			if ( ! toggleCard.classList.contains( 'is-open' ) ) { toggleCard.querySelector( '[data-sp-handoff-form]' ).reset(); }
 			save( toggleCard, ! cardEnabled( toggleCard ) ).catch( function () {} );
 			return;
 		}
