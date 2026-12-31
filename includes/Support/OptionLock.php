@@ -32,6 +32,22 @@ final class OptionLock {
 	}
 
 	/**
+	 * Runs a task under the lock of one option or transient name, for a value this class does not store itself.
+	 *
+	 * @template T
+	 * @param callable():T $task
+	 * @return T
+	 */
+	public static function with_lock( string $name, callable $task ) {
+		$lock = self::acquire( $name );
+		try {
+			return $task();
+		} finally {
+			self::release( $lock );
+		}
+	}
+
+	/**
 	 * The stored array read straight from the database, bypassing a cached copy that another request made stale.
 	 *
 	 * @return array<string,mixed>

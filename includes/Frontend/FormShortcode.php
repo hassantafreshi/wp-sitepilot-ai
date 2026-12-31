@@ -6,6 +6,7 @@ namespace WSAISA\Frontend;
 use WSAISA\Connectors\NativeFormConnector;
 use WSAISA\Forms\NativeFormSubmission;
 use WSAISA\Logging\Logger;
+use WSAISA\Security\RateLimiter;
 
 /**
  * Renders [wsaisa_form id="123"] and delivers submissions by email only.
@@ -219,7 +220,8 @@ final class FormShortcode {
 
 	/** @param array<string,mixed> $plan */
 	private function email_subject( array $plan ): string {
-		$site  = str_replace( array( "\r", "\n" ), '', wp_strip_all_tags( (string) get_bloginfo( 'name' ) ) );
+		// WordPress stores the site name with HTML entities; a subject is plain text.
+		$site  = str_replace( array( "\r", "\n" ), '', wp_specialchars_decode( wp_strip_all_tags( (string) get_bloginfo( 'name' ) ), ENT_QUOTES ) );
 		$title = str_replace( array( "\r", "\n" ), '', wp_strip_all_tags( (string) ( $plan['title'] ?? __( 'Form', 'whitestudio-ai-site-assistant' ) ) ) );
 		return sprintf( '[%s] %s', $site, $title );
 	}
@@ -265,21 +267,7 @@ final class FormShortcode {
 	}
 
 	private function is_rate_limited( int $form_id ): bool {
-		$key   = $this->rate_limit_key( $form_id );
-		$count = (int) get_transient( $key );
-		if ( $count >= self::RATE_LIMIT ) {
-			return true;
-		}
-		set_transient( $key, $count + 1, self::RATE_WINDOW );
-		return false;
-	}
-
-	private function rate_limit_key( int $form_id ): string {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
-			$ip = 'unknown';
-		}
-		return 'wsaisa_form_rate_' . $form_id . '_' . substr( hash_hmac( 'sha256', $form_id . '|' . $ip, wp_salt( 'nonce' ) ), 0, 20 );
+		return ! RateLimiter::allow( 'form_' . $form_id, self::RATE_LIMIT, self::RATE_WINDOW );
 	}
 
 	private function redirect( int $form_id, string $state ): void {

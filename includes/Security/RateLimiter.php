@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Security;
 
+use WSAISA\Support\OptionLock;
+
 /**
  * Small, privacy-preserving fixed-window limiter for unauthenticated and
  * privileged REST actions. The stored transient contains only a keyed hash of
@@ -23,15 +25,32 @@ final class RateLimiter {
 			return false;
 		}
 
-		$key   = self::PREFIX . $scope . '_' . self::identity_hash( $scope );
-		$count = (int) get_transient( $key );
-		if ( $count >= $limit ) {
-			return false;
-		}
+		$key = self::PREFIX . $scope . '_' . self::identity_hash( $scope );
 
-		set_transient( $key, $count + 1, $window_seconds );
+		// Locked, so that parallel requests cannot all read the same count and pass together.
+		return OptionLock::with_lock(
+			$key,
+			static function () use ( $key, $limit, $window_seconds ): bool {
+				$now    = time();
+				$window = get_transient( $key );
+				if ( ! is_array( $window ) || (int) ( $window['reset'] ?? 0 ) <= $now ) {
+					$window = array(
+						'count' => 0,
+						'reset' => $now + $window_seconds,
+					);
+				}
+				if ( (int) $window['count'] >= $limit ) {
+					return false;
+				}
 
-		return true;
+				++$window['count'];
+				// The window keeps the end it opened with. Renewing it on every request would never let a
+				// steady visitor, or an office behind one address, start again at zero.
+				set_transient( $key, $window, $window['reset'] - $now );
+
+				return true;
+			}
+		);
 	}
 
 	private static function identity_hash( string $scope ): string {

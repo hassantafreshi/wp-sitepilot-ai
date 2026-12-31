@@ -401,7 +401,14 @@ try {
 	);
 	$no_channel = $send_handoff( array( 'messages' => $transcript ) );
 	$configure();
-	set_transient( $rate_key, 5, HOUR_IN_SECONDS );
+	set_transient(
+		$rate_key,
+		array(
+			'count' => 5,
+			'reset' => time() + HOUR_IN_SECONDS,
+		),
+		HOUR_IN_SECONDS
+	);
 	$limited = $send_handoff( array( 'messages' => $transcript ), false );
 	$check(
 		400 === $empty->get_status() && 'no_messages' === ( ( (array) $empty->get_data() )['code'] ?? '' )
