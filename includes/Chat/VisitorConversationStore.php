@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WSAISA\Chat;
 
 use WSAISA\Core\Schema;
+use WSAISA\Security\PlainText;
 
 /** Private audit store for widget conversations when the site owner opts in. */
 final class VisitorConversationStore {
@@ -58,13 +59,13 @@ final class VisitorConversationStore {
 		$now        = gmdate( 'c' );
 		$messages[] = array(
 			'role'    => 'user',
-			'content' => mb_substr( sanitize_textarea_field( $question ), 0, 1500 ),
+			'content' => PlainText::clean( $question, 1500 ),
 			'sources' => array(),
 			'time'    => $now,
 		);
 		$messages[] = array(
 			'role'    => 'assistant',
-			'content' => mb_substr( sanitize_textarea_field( $answer ), 0, 5000 ),
+			'content' => PlainText::clean( $answer, 5000 ),
 			'sources' => $this->clean_sources( $sources ),
 			'time'    => $now,
 		);

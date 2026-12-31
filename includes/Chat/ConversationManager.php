@@ -119,7 +119,7 @@ final class ConversationManager {
 		$title = $row['title'];
 		// A conversation created under a translated locale stores the translated placeholder.
 		if ( 'user' === $message['role'] && in_array( (string) $title, array( '', 'New conversation', __( 'New conversation', 'whitestudio-ai-site-assistant' ) ), true ) ) {
-			$title = mb_substr( wp_strip_all_tags( $message['content'] ), 0, 60 );
+			$title = mb_substr( (string) $message['content'], 0, 60 ); // Plain text; the console escapes it.
 		}
 
 		$now = current_time( 'mysql', true );

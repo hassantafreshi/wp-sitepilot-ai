@@ -71,7 +71,7 @@ final class KbCache {
 		$key   = $this->key( $question );
 
 		$store[ $key ] = array(
-			'question' => mb_substr( trim( wp_strip_all_tags( $question ) ), 0, 300 ),
+			'question' => mb_substr( trim( $question ), 0, 300 ),
 			'answer'   => $answer,
 			'sources'  => $sources,
 			'version'  => self::version(),
@@ -105,7 +105,9 @@ final class KbCache {
 	}
 
 	private function key( string $question ): string {
-		$q = mb_strtolower( trim( wp_strip_all_tags( $question ) ) );
+		// Questions are plain text. Stripping tags would drop everything after a "<", so "under <100" and
+		// "under <200" would share one answer.
+		$q = mb_strtolower( trim( $question ) );
 		$q = (string) preg_replace( '/\s+/u', ' ', $q );
 
 		return md5( $q );
