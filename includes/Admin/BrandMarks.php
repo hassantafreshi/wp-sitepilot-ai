@@ -49,7 +49,6 @@ final class BrandMarks {
 		'aimlapi' => 'A',
 		'novita'  => 'N',
 		'edenai'  => 'E',
-		'clusy'   => 'C',
 	);
 
 	/**

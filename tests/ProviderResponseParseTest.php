@@ -32,4 +32,30 @@ final class ProviderResponseParseTest extends TestCase {
 		$this->expectException( ProviderException::class );
 		OpenAiCompatibleProvider::extract_json( 'this is not json at all' );
 	}
+
+	public function test_only_a_named_unsupported_parameter_is_dropped_or_renamed(): void {
+		$body  = array(
+			'model'       => 'm',
+			'max_tokens'  => 9,
+			'temperature' => 0.2,
+		);
+		$error = static fn( string $message, ?string $param = null ): array => array(
+			'error' => array(
+				'message' => $message,
+				'param'   => $param,
+			),
+		);
+		$fix   = static fn( array $b, array $decoded ): ?array => OpenAiCompatibleProvider::without_rejected_parameter( $b, $decoded );
+
+		$renamed = $fix( $body, $error( "Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead." ) );
+		$this->assertSame( 9, $renamed['max_completion_tokens'] ?? null );
+		$this->assertArrayNotHasKey( 'max_tokens', $renamed );
+		$this->assertSame( 0.2, $renamed['temperature'] );
+
+		$this->assertSame( array( 'model' => 'm', 'max_tokens' => 9 ), $fix( $body, $error( 'Only the default is not supported.', 'temperature' ) ) );
+		$this->assertSame( array( 'max_tokens' => 9 ), $fix( array( 'max_completion_tokens' => 9 ), array( 'detail' => 'Unrecognized request argument supplied: max_completion_tokens' ) ) );
+		$this->assertNull( $fix( $body, $error( 'max_tokens is too large: 9' ) ) );
+		$this->assertNull( $fix( $body, $error( "Unsupported value for 'response_format', temperature aside", 'response_format' ) ) );
+		$this->assertNull( $fix( $body, array() ) );
+	}
 }

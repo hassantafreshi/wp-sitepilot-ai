@@ -11,10 +11,19 @@ declare(strict_types=1);
 if ( ! class_exists( 'WP_Error' ) ) {
 	class WP_Error { // phpcs:ignore
 		private string $message;
+		/** @var mixed */
+		private $data;
 
-		public function __construct( string $code = '', string $message = '' ) {
+		/** @param mixed $data */
+		public function __construct( string $code = '', string $message = '', $data = '' ) {
 			unset( $code );
 			$this->message = $message;
+			$this->data    = $data;
+		}
+
+		/** @return mixed */
+		public function get_error_data() {
+			return $this->data;
 		}
 
 		public function get_error_message(): string {
@@ -57,10 +66,12 @@ final class WSAISA_Fake_Ai_Builder { // phpcs:ignore
 		$GLOBALS['wsaisa_fake_ai']['calls'][] = array( $name, $args[0] ?? null );
 
 		if ( 'is_supported_for_text_generation' === $name ) {
-			return (bool) $GLOBALS['wsaisa_fake_ai']['supported'];
+			$supported = $GLOBALS['wsaisa_fake_ai']['supported'];
+			return is_array( $supported ) ? (bool) array_shift( $GLOBALS['wsaisa_fake_ai']['supported'] ) : (bool) $supported;
 		}
 		if ( 'generate_text_result' === $name ) {
-			return $GLOBALS['wsaisa_fake_ai']['result'];
+			$result = $GLOBALS['wsaisa_fake_ai']['result'];
+			return is_array( $result ) ? array_shift( $GLOBALS['wsaisa_fake_ai']['result'] ) : $result;
 		}
 
 		return $this;

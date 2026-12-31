@@ -11,6 +11,7 @@ namespace WSAISA\Providers;
  */
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 
+use WSAISA\Security\Redactor;
 use WSAISA\Usage\UsageTracker;
 
 /**
@@ -21,6 +22,9 @@ use WSAISA\Usage\UsageTracker;
 final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogInterface {
 
 	use SafeHttp;
+
+	/** Statuses a provider uses for a request it does not accept as written. */
+	public const REJECTED_STATUSES = array( 400, 422 );
 
 	private string $base_url;
 	private string $model;
@@ -61,9 +65,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	}
 
 	public function generate_structured_output( string $system_prompt, string $user_prompt ): array {
-		$body = array(
-			'model'           => $this->model,
-			'temperature'     => $this->temperature,
+		$body = $this->chat_options() + array(
 			'response_format' => array( 'type' => 'json_object' ),
 			'messages'        => array(
 				array(
@@ -77,20 +79,12 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			),
 		);
 
-		$result  = $this->request_chat( $body );
-		$content = $result['content'];
-
-		// Track usage.
-		$this->track_usage( $result['usage'], 'structured_output' );
-
-		return self::extract_json( $content );
+		return self::extract_json( $this->request_chat( $body, 'structured_output' )['content'] );
 	}
 
 	public function generate_text( string $system_prompt, string $user_prompt ): array {
-		$body = array(
-			'model'       => $this->model,
-			'temperature' => $this->temperature,
-			'messages'    => array(
+		$body = $this->chat_options() + array(
+			'messages' => array(
 				array(
 					'role'    => 'system',
 					'content' => $system_prompt,
@@ -102,12 +96,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			),
 		);
 
-		$result = $this->request_chat( $body );
-
-		// Track usage.
-		$this->track_usage( $result['usage'], 'text_generation' );
-
-		return $result;
+		return $this->request_chat( $body, 'text_generation' );
 	}
 
 	public function generate_embedding( string $text ): array {
@@ -119,7 +108,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 		$endpoint = self::join_endpoint( $this->embedding_base_url, '/embeddings' );
 		$response = $this->post_json(
 			$endpoint,
-			$this->auth_headers( $this->embedding_api_key ),
+			self::key_headers( $this->embedding_auth(), $this->embedding_api_key ),
 			array(
 				'model' => $this->embedding_model,
 				'input' => $text,
@@ -173,7 +162,8 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 				'completion_tokens' => 0,
 				'total_tokens'      => $usage['total_tokens'],
 			),
-			'embedding'
+			'embedding',
+			$this->embedding_model
 		);
 
 		return array(
@@ -204,9 +194,9 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 
 		try {
 			$body = array(
-				'model'      => $this->model,
-				'max_tokens' => 5,
-				'messages'   => array(
+				'model'                   => $this->model,
+				$this->max_tokens_field() => self::HEALTH_CHECK_TOKENS,
+				'messages'                => array(
 					array(
 						'role'    => 'user',
 						'content' => 'ping',
@@ -326,12 +316,12 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	 *
 	 * @return array<string, string>
 	 */
-	private function auth_headers( string $key ): array {
+	private static function key_headers( string $auth, string $key ): array {
 		$headers = array( 'Content-Type' => 'application/json' );
 
-		if ( 'api-key' === $this->auth ) {
+		if ( 'api-key' === $auth ) {
 			$headers['api-key'] = $key;
-		} elseif ( 'x-api-key' === $this->auth ) {
+		} elseif ( 'x-api-key' === $auth ) {
 			$headers['x-api-key'] = $key;
 		} else {
 			$headers['Authorization'] = 'Bearer ' . $key;
@@ -341,20 +331,150 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	}
 
 	/**
+	 * The key header for the embedding endpoint, which may belong to another
+	 * company than the chat endpoint: only Azure hosts read `api-key`, and only
+	 * the chat provider's own host is known to share its header.
+	 */
+	private function embedding_auth(): string {
+		$host = self::host( $this->embedding_base_url );
+		if ( 1 === preg_match( '/\.azure\.(?:com|us|cn)$/', $host ) ) {
+			return 'api-key';
+		}
+
+		return self::host( $this->base_url ) === $host ? $this->auth : 'bearer';
+	}
+
+	private static function host( string $url ): string {
+		return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+	}
+
+	/** OpenAI's own API, including its regional hosts such as eu.api.openai.com. */
+	private function is_openai(): bool {
+		return 1 === preg_match( '/(?:^|\.)api\.openai\.com$/', self::host( $this->base_url ) );
+	}
+
+	/** OpenAI replaced `max_tokens`, and its reasoning models reject the old name. Other providers still expect it. */
+	private function max_tokens_field(): string {
+		return $this->is_openai() ? 'max_completion_tokens' : 'max_tokens';
+	}
+
+	/**
+	 * Model and sampling parameters of a chat request.
+	 *
+	 * OpenAI's reasoning models answer 400 to `temperature`. Leaving it out is
+	 * always valid, so at OpenAI it is sent only to the older families known to
+	 * take it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function chat_options(): array {
+		$options = array( 'model' => $this->model );
+		if ( ! $this->is_openai() || 1 === preg_match( '/^(?:ft:)?(?:chatgpt-4|gpt-[34])/', $this->model ) ) {
+			$options['temperature'] = $this->temperature;
+		}
+
+		return $options;
+	}
+
+	/**
+	 * Whether an error text says that a request parameter is not supported.
+	 *
+	 * @param string $param The parameter the provider named in a separate field, if any.
+	 */
+	public static function rejects_parameter( string $name, string $message, string $param = '' ): bool {
+		$named = '' !== $param ? $param === $name : 1 === preg_match( '/(?<!\w)' . preg_quote( $name, '/' ) . '(?!\w)/', $message );
+
+		return $named && 1 === preg_match( '/unsupported|not support|unrecogni[sz]ed|unknown|unexpected|not (?:permitted|allowed)|forbidden|deprecated/i', $message );
+	}
+
+	/**
+	 * The same request without the parameter a 400 answer refused, or null when
+	 * the answer is about something else.
+	 *
+	 * @param array<string, mixed> $body
+	 * @param array<mixed>         $decoded Decoded error answer.
+	 * @return array<string, mixed>|null
+	 */
+	public static function without_rejected_parameter( array $body, array $decoded ): ?array {
+		$error   = is_array( $decoded['error'] ?? null ) ? $decoded['error'] : array();
+		$param   = is_string( $error['param'] ?? null ) ? $error['param'] : '';
+		$message = (string) wp_json_encode( $decoded );
+		$renamed = array(
+			'max_tokens'            => 'max_completion_tokens',
+			'max_completion_tokens' => 'max_tokens',
+		);
+
+		foreach ( array( 'max_tokens', 'max_completion_tokens', 'temperature', 'top_p' ) as $name ) {
+			if ( ! isset( $body[ $name ] ) || ! self::rejects_parameter( $name, $message, $param ) ) {
+				continue;
+			}
+			if ( isset( $renamed[ $name ] ) ) {
+				$body[ $renamed[ $name ] ] = $body[ $name ];
+			}
+			unset( $body[ $name ] );
+
+			return $body;
+		}
+
+		return null;
+	}
+
+	/**
+	 * The provider's own error text without any key it may repeat.
+	 *
+	 * @param array<mixed> $decoded
+	 */
+	private function error_text( array $decoded ): string {
+		$message = is_array( $decoded['error'] ?? null ) ? ( $decoded['error']['message'] ?? '' ) : '';
+		if ( ! is_string( $message ) ) {
+			return '';
+		}
+
+		// Not every vendor's key has a shape the redactor knows.
+		return Redactor::text( str_replace( $this->api_key, '[REDACTED]', $message ) );
+	}
+
+	/**
+	 * Token usage the provider reported; all zero when it reported none.
+	 *
+	 * @param array<mixed> $decoded
+	 * @return array{prompt_tokens:int, completion_tokens:int, total_tokens:int}
+	 */
+	private static function reported_usage( array $decoded ): array {
+		$usage = is_array( $decoded['usage'] ?? null ) ? $decoded['usage'] : array();
+
+		return array(
+			'prompt_tokens'     => (int) ( $usage['prompt_tokens'] ?? 0 ),
+			'completion_tokens' => (int) ( $usage['completion_tokens'] ?? 0 ),
+			'total_tokens'      => (int) ( $usage['total_tokens'] ?? 0 ),
+		);
+	}
+
+	/**
 	 * Perform the HTTP call and return content + usage.
 	 *
 	 * @param array<string, mixed> $body
+	 * @param string               $context Usage context; empty for calls that are not counted.
 	 * @return array{content:string, usage:array{prompt_tokens:int, completion_tokens:int, total_tokens:int}}
 	 * @throws ProviderException
 	 */
-	private function request_chat( array $body ): array {
+	private function request_chat( array $body, string $context = '' ): array {
 		$endpoint = self::join_endpoint( $this->base_url, '/chat/completions' );
 
-		$response = $this->post_json(
-			$endpoint,
-			$this->auth_headers( $this->api_key ),
-			$body
-		);
+		$headers  = self::key_headers( $this->auth, $this->api_key );
+		$response = $this->post_json( $endpoint, $headers, $body );
+
+		// Which parameters a model takes differs per model and cannot be asked beforehand.
+		if ( in_array( (int) wp_remote_retrieve_response_code( $response ), self::REJECTED_STATUSES, true ) ) {
+			$refused = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+			$refused = is_array( $refused ) ? $refused : array();
+			$retry   = self::without_rejected_parameter( $body, $refused );
+			if ( null !== $retry ) {
+				$this->track_usage( self::reported_usage( $refused ), $context );
+				$body     = $retry;
+				$response = $this->post_json( $endpoint, $headers, $body );
+			}
+		}
 
 		if ( is_wp_error( $response ) ) {
 			$error_msg = $response->get_error_message();
@@ -375,11 +495,15 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			$decoded = array();
 		}
 
+		// Counted before anything can throw: a reply without text was billed as well.
+		$usage = self::reported_usage( $decoded );
+		$this->track_usage( $usage, $context );
+
 		if ( 401 === $code || 403 === $code ) {
 			throw new ProviderException( 'provider_unauthorized', __( 'The AI provider rejected your API key.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 404 === $code ) {
-			$provider_msg = $decoded['error']['message'] ?? '';
+			$provider_msg = $this->error_text( $decoded );
 			$message      = '' !== $provider_msg
 				? sprintf(
 					/* translators: 1: provider error message */
@@ -396,7 +520,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			throw new ProviderException( 'provider_rate_limited', __( 'The AI provider is rate-limiting requests. Please try again shortly.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( $code < 200 || $code >= 300 ) {
-			$provider_msg = $decoded['error']['message'] ?? '';
+			$provider_msg = $this->error_text( $decoded );
 			$message      = '' !== $provider_msg
 				? sprintf(
 					/* translators: 1: HTTP status code, 2: provider error message */
@@ -405,7 +529,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 					$provider_msg
 				)
 				: sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code );
-			throw new ProviderException( 'provider_error', $message );
+			throw new ProviderException( 'provider_error', $message, $code );
 		}
 
 		$content = $decoded['choices'][0]['message']['content'] ?? null;
@@ -414,18 +538,12 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 			throw new ProviderException( 'provider_empty_response', __( 'The AI provider returned an empty response.', 'whitestudio-ai-site-assistant' ) );
 		}
 
-		// Extract usage from the API response.
-		$usage = array(
-			'prompt_tokens'     => (int) ( $decoded['usage']['prompt_tokens'] ?? 0 ),
-			'completion_tokens' => (int) ( $decoded['usage']['completion_tokens'] ?? 0 ),
-			'total_tokens'      => (int) ( $decoded['usage']['total_tokens'] ?? 0 ),
-		);
-
 		// Fallback: estimate if the provider didn't return usage.
 		if ( 0 === $usage['total_tokens'] ) {
 			$usage['prompt_tokens']     = (int) ceil( mb_strlen( $body['messages'][1]['content'] ?? '' ) / 4 );
 			$usage['completion_tokens'] = (int) ceil( mb_strlen( $content ) / 4 );
 			$usage['total_tokens']      = $usage['prompt_tokens'] + $usage['completion_tokens'];
+			$this->track_usage( $usage, $context );
 		}
 
 		return array(
@@ -439,11 +557,14 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	 *
 	 * @param array{prompt_tokens:int, completion_tokens:int, total_tokens:int} $usage
 	 */
-	private function track_usage( array $usage, string $context ): void {
+	private function track_usage( array $usage, string $context, string $model = '' ): void {
+		if ( '' === $context || 0 === $usage['total_tokens'] ) {
+			return;
+		}
 		try {
 			$tracker = new UsageTracker();
 			$tracker->record(
-				$this->model,
+				'' !== $model ? $model : $this->model,
 				$usage['prompt_tokens'],
 				$usage['completion_tokens'],
 				$context
@@ -468,7 +589,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	 * @return array|\WP_Error
 	 */
 	private function get_json( string $endpoint ) {
-		return $this->remote_json( 'GET', $endpoint, $this->auth_headers( $this->api_key ), null, min( 20, $this->timeout ) );
+		return $this->remote_json( 'GET', $endpoint, self::key_headers( $this->auth, $this->api_key ), null, min( 20, $this->timeout ) );
 	}
 
 	/**

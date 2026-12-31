@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace WSAISA\Providers;
 
+use WSAISA\Security\Redactor;
 use WSAISA\Usage\UsageTracker;
 
 /**
@@ -99,7 +100,7 @@ final class WordPressAiClientProvider implements ProviderInterface {
 		}
 
 		try {
-			$this->generate( '', 'ping', false, 'health_check', 5 );
+			$this->generate( '', 'ping', false, 'health_check', self::HEALTH_CHECK_TOKENS );
 
 			return array(
 				'ok'      => true,
@@ -118,6 +119,10 @@ final class WordPressAiClientProvider implements ProviderInterface {
 	/**
 	 * Run one prompt through the AI Client.
 	 *
+	 * Reasoning models refuse `temperature`, and which model WordPress picks is
+	 * not known beforehand, so a request refused because of it is sent once more
+	 * without it.
+	 *
 	 * @return array{content:string, usage:array{prompt_tokens:int, completion_tokens:int, total_tokens:int}}
 	 * @throws ProviderException
 	 */
@@ -127,46 +132,59 @@ final class WordPressAiClientProvider implements ProviderInterface {
 		}
 
 		try {
-			$builder = wp_ai_client_prompt( $user_prompt );
-			if ( '' !== trim( $system_prompt ) ) {
-				$builder = $builder->using_system_instruction( $system_prompt );
+			$result = $this->run( $system_prompt, $user_prompt, $json, $max_tokens, true );
+			if ( null === $result || ( is_wp_error( $result ) && OpenAiCompatibleProvider::rejects_parameter( 'temperature', $result->get_error_message() ) ) ) {
+				$result = $this->run( $system_prompt, $user_prompt, $json, $max_tokens, false );
 			}
-			$builder = $builder->using_temperature( $this->temperature );
-			if ( $max_tokens > 0 ) {
-				$builder = $builder->using_max_tokens( $max_tokens );
-			}
-			if ( '' !== $this->model && self::SITE_DEFAULT_MODEL !== $this->model ) {
-				// A preference, not a requirement: WordPress falls back to any
-				// suitable model the connected provider offers.
-				$builder = $builder->using_model_preference( $this->model );
-			}
-			if ( $json ) {
-				$builder = $builder->as_json_response();
-			}
-
-			if ( ! $builder->is_supported_for_text_generation() ) {
-				throw new ProviderException( 'wp_ai_not_configured', esc_html__( 'No AI provider that can generate text is connected in Settings → Connectors.', 'whitestudio-ai-site-assistant' ) );
-			}
-
-			$result = $builder->generate_text_result();
-		} catch ( ProviderException $e ) {
-			throw $e;
 		} catch ( \Throwable $e ) {
-			throw new ProviderException( 'provider_error', esc_html( sanitize_text_field( $e->getMessage() ) ) );
+			throw new ProviderException( 'provider_error', esc_html( Redactor::text( sanitize_text_field( $e->getMessage() ) ) ) );
 		}
 
+		if ( null === $result ) {
+			throw new ProviderException( 'wp_ai_not_configured', esc_html__( 'No AI provider that can generate text is connected in Settings → Connectors.', 'whitestudio-ai-site-assistant' ) );
+		}
 		if ( is_wp_error( $result ) ) {
-			throw new ProviderException( 'provider_error', esc_html( sanitize_text_field( $result->get_error_message() ) ) );
+			$data   = $result->get_error_data();
+			$status = is_array( $data ) ? (int) ( $data['status'] ?? 0 ) : 0;
+			throw new ProviderException( 'provider_error', esc_html( Redactor::text( sanitize_text_field( $result->get_error_message() ) ) ), (int) $status );
 		}
 
-		$content = self::result_text( $result );
-		$usage   = self::result_usage( $result );
+		// Counted first: a reply without text was billed as well.
+		$usage = self::result_usage( $result );
 		$this->track_usage( $usage, $context );
 
 		return array(
-			'content' => $content,
+			'content' => self::result_text( $result ),
 			'usage'   => $usage,
 		);
+	}
+
+	/**
+	 * One AI Client call.
+	 *
+	 * @return mixed The client's result, a WP_Error, or null when no connected model supports the request.
+	 */
+	private function run( string $system_prompt, string $user_prompt, bool $json, int $max_tokens, bool $with_temperature ) {
+		$builder = wp_ai_client_prompt( $user_prompt );
+		if ( '' !== trim( $system_prompt ) ) {
+			$builder = $builder->using_system_instruction( $system_prompt );
+		}
+		if ( $with_temperature ) {
+			$builder = $builder->using_temperature( $this->temperature );
+		}
+		if ( $max_tokens > 0 ) {
+			$builder = $builder->using_max_tokens( $max_tokens );
+		}
+		if ( '' !== $this->model && self::SITE_DEFAULT_MODEL !== $this->model ) {
+			// A preference, not a requirement: WordPress falls back to any
+			// suitable model the connected provider offers.
+			$builder = $builder->using_model_preference( $this->model );
+		}
+		if ( $json ) {
+			$builder = $builder->as_json_response();
+		}
+
+		return $builder->is_supported_for_text_generation() ? $builder->generate_text_result() : null;
 	}
 
 	/**
@@ -179,7 +197,12 @@ final class WordPressAiClientProvider implements ProviderInterface {
 			return $result;
 		}
 		if ( is_object( $result ) && is_callable( array( $result, 'toText' ) ) ) {
-			return (string) $result->toText();
+			try {
+				return (string) $result->toText();
+			} catch ( \Throwable $e ) {
+				// The client throws when the reply holds no text part.
+				unset( $e );
+			}
 		}
 
 		throw new ProviderException( 'provider_bad_response', esc_html__( 'The WordPress AI Client returned an empty response.', 'whitestudio-ai-site-assistant' ) );

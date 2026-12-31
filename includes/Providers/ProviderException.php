@@ -9,14 +9,24 @@ namespace WSAISA\Providers;
 final class ProviderException extends \RuntimeException {
 
 	private string $error_code;
+	private int $provider_status;
 
-	public function __construct( string $error_code, string $message ) {
+	/**
+	 * @param int $provider_status HTTP status the provider answered with, 0 when there was none.
+	 */
+	public function __construct( string $error_code, string $message, int $provider_status = 0 ) {
 		parent::__construct( $message );
-		$this->error_code = $error_code;
+		$this->error_code      = $error_code;
+		$this->provider_status = $provider_status;
 	}
 
 	public function error_code(): string {
 		return $this->error_code;
+	}
+
+	/** HTTP status of the provider's own answer, 0 when unknown. */
+	public function provider_status(): int {
+		return $this->provider_status;
 	}
 
 	/**

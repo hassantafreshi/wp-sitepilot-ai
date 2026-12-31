@@ -57,20 +57,15 @@ final class Settings {
 				'model'      => 'gpt-5.6-luna',
 				'key_url'    => 'https://platform.openai.com/api-keys',
 				'models'     => array(
-					'gpt-5.6-sol'         => 'GPT-5.6 Sol (flagship)',
-					'gpt-5.6-terra'       => 'GPT-5.6 Terra (balanced)',
-					'gpt-5.6-luna'        => 'GPT-5.6 Luna (cost-optimised)',
-					'gpt-5.5'             => 'GPT-5.5',
-					'gpt-5.5-pro'         => 'GPT-5.5 Pro',
-					'gpt-5.4'             => 'GPT-5.4',
-					'gpt-5.4-mini'        => 'GPT-5.4 mini',
-					'gpt-5.4-nano'        => 'GPT-5.4 nano',
-					'gpt-5.3-chat-latest' => 'GPT-5.3 Chat (latest)',
-					'gpt-5.2'             => 'GPT-5.2',
-					'gpt-5.1'             => 'GPT-5.1',
-					'gpt-4.1'             => 'GPT-4.1',
-					'gpt-4.1-mini'        => 'GPT-4.1 mini',
-					'gpt-4.1-nano'        => 'GPT-4.1 nano',
+					'gpt-5.6-sol'   => 'GPT-5.6 Sol (flagship)',
+					'gpt-5.6-terra' => 'GPT-5.6 Terra (balanced)',
+					'gpt-5.6-luna'  => 'GPT-5.6 Luna (cost-optimised)',
+					'gpt-5.5'       => 'GPT-5.5',
+					'gpt-5.4'       => 'GPT-5.4',
+					'gpt-5.4-mini'  => 'GPT-5.4 mini',
+					'gpt-5.4-nano'  => 'GPT-5.4 nano',
+					'gpt-5.2'       => 'GPT-5.2',
+					'gpt-5.1'       => 'GPT-5.1',
 				),
 				'embeddings' => array(
 					'text-embedding-3-small' => 'text-embedding-3-small',
@@ -169,17 +164,11 @@ final class Settings {
 			'groq'       => array(
 				'label'    => 'Groq',
 				'base_url' => 'https://api.groq.com/openai/v1',
-				'model'    => 'llama-3.1-8b-instant',
+				'model'    => 'openai/gpt-oss-20b',
 				'key_url'  => 'https://console.groq.com/keys',
 				'models'   => array(
-					'meta-llama/llama-4-scout-17b-16e-instruct' => 'Llama 4 Scout 17B',
-					'meta-llama/llama-4-maverick-17b-128e-instruct' => 'Llama 4 Maverick 17B',
-					'llama-3.3-70b-versatile' => 'Llama 3.3 70B Versatile',
-					'llama-3.1-8b-instant'    => 'Llama 3.1 8B Instant',
-					'openai/gpt-oss-120b'     => 'GPT-OSS 120B',
-					'openai/gpt-oss-20b'      => 'GPT-OSS 20B',
-					'groq/compound'           => 'Groq Compound',
-					'groq/compound-mini'      => 'Groq Compound Mini',
+					'openai/gpt-oss-120b' => 'GPT-OSS 120B',
+					'openai/gpt-oss-20b'  => 'GPT-OSS 20B',
 				),
 				'note'     => __( 'Groq is very fast but has no embeddings endpoint — pick a separate embedding provider for semantic search.', 'whitestudio-ai-site-assistant' ),
 			),
@@ -217,7 +206,6 @@ final class Settings {
 					'anthropic/claude-sonnet-5'  => 'Anthropic Claude Sonnet 5',
 					'google/gemini-3.6-flash'    => 'Google Gemini 3.6 Flash',
 					'deepseek/deepseek-v4-flash' => 'DeepSeek V4 Flash',
-					'mistralai/mistral-large-3'  => 'Mistral Large 3',
 				),
 				'note'     => __( 'One key for many vendors. Use “Refresh from provider” to pull OpenRouter’s current catalogue.', 'whitestudio-ai-site-assistant' ),
 			),
@@ -244,14 +232,6 @@ final class Settings {
 				'key_url'  => 'https://app.edenai.run/admin/iam/api-keys',
 				'group'    => 'gateway',
 				'note'     => __( 'Multi-provider gateway. Model names are vendor-prefixed — use “Refresh from provider” to load them.', 'whitestudio-ai-site-assistant' ),
-			),
-			'clusy'      => array(
-				'label'    => 'Clusy.io',
-				'base_url' => 'https://api.clusy.io/v1',
-				'model'    => 'clusy-chat',
-				'key_url'  => 'https://clusy.io/dashboard/api-keys',
-				'group'    => 'gateway',
-				'models'   => array( 'clusy-chat' => 'clusy-chat' ),
 			),
 			'custom'     => array(
 				'label' => __( 'Custom (OpenAI-compatible)', 'whitestudio-ai-site-assistant' ),
@@ -309,6 +289,23 @@ final class Settings {
 	}
 
 	/**
+	 * The saved provider, or `custom` when its preset no longer exists. Its saved
+	 * URL and model keep working, because an unknown preset speaks the OpenAI format.
+	 */
+	public static function saved_provider(): string {
+		$provider = (string) self::get( 'provider', '' );
+
+		return isset( self::presets()[ $provider ] ) ? $provider : 'custom';
+	}
+
+	/** Whether these are the saved provider and the host the saved key was entered for. */
+	public static function is_saved_endpoint( string $provider, string $base_url ): bool {
+		$host = static fn( string $url ): string => strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+
+		return self::saved_provider() === $provider && $host( (string) self::get( 'base_url', '' ) ) === $host( $base_url );
+	}
+
+	/**
 	 * The saved provider's wire format: `openai` or `anthropic`.
 	 */
 	public static function provider_api(): string {
@@ -339,6 +336,8 @@ final class Settings {
 			'temperature'              => 0.2,
 			'default_form_status'      => 'draft',
 			'key_management'           => 'keyvault',
+			// Which externally stored key was in use at the last save; see WpConnectors::saved_key_for().
+			'external_key_id'          => '',
 			'kb_post_types'            => array(),
 			'kb_auto_index'            => true,
 			'widget'                   => self::widget_defaults(),
