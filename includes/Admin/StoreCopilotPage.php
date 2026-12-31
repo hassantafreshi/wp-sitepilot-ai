@@ -353,6 +353,21 @@ final class StoreCopilotPage {
 					<?php $this->insight_row( __( 'Paid orders this month', 'whitestudio-ai-site-assistant' ), esc_html( number_format_i18n( (int) ( $sales['total_orders'] ?? 0 ) ) ) ); ?>
 					<?php $this->insight_row( __( 'Average order', 'whitestudio-ai-site-assistant' ), $this->money( (float) ( $sales['avg_order'] ?? 0 ), $currency ) ); ?>
 				</div>
+				<?php $other = (int) ( $sales['other_currency_orders'] ?? 0 ); ?>
+				<?php if ( $other > 0 ) : ?>
+					<p class="sp-help sp-store-insights__empty" data-sp-store-insight-currency>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: number of orders, 2: store currency code, such as USD. */
+								_n( 'These figures are in %2$s. %1$s paid order in another currency is left out.', 'These figures are in %2$s. %1$s paid orders in other currencies are left out.', $other, 'whitestudio-ai-site-assistant' ),
+								number_format_i18n( $other ),
+								$currency
+							)
+						);
+						?>
+					</p>
+				<?php endif; ?>
 				<h3 class="sp-store-capability-group__title"><?php esc_html_e( 'Best sellers this month', 'whitestudio-ai-site-assistant' ); ?></h3>
 				<?php if ( array() === $top ) : ?>
 					<p class="sp-help sp-store-insights__empty"><?php esc_html_e( 'No paid orders this month yet.', 'whitestudio-ai-site-assistant' ); ?></p>

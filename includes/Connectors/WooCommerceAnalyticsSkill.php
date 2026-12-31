@@ -33,8 +33,8 @@ class WooCommerceAnalyticsSkill {
 	}
 
 	/**
-	 * Get the sales report for the current month (paid orders: processing and
-	 * completed).
+	 * Get the sales report for the current month: paid orders (processing and
+	 * completed) in the store currency, minus what was refunded.
 	 *
 	 * @return array{ok:bool, report?:array, error?:string}
 	 */
@@ -54,9 +54,11 @@ class WooCommerceAnalyticsSkill {
 				'label' => __( 'This month', 'whitestudio-ai-site-assistant' ),
 			);
 
-			// Get all paid orders this month.
+			// Get all paid orders this month. Without a type WooCommerce also returns
+			// every refund, as an order of its own with a negative total.
 			$orders = wc_get_orders(
 				array(
+					'type'         => 'shop_order',
 					'date_created' => $p['from'] . '...' . $p['to'],
 					'limit'        => -1,
 					'status'       => array( 'processing', 'completed' ),
@@ -68,12 +70,19 @@ class WooCommerceAnalyticsSkill {
 			$total_items   = 0;
 			$avg_order     = 0;
 			$daily_sales   = array();
+			$currency      = get_woocommerce_currency();
+			$left_out      = 0;
 
 			foreach ( $orders as $order ) {
-				$total          = (float) $order->get_total();
+				// Amounts in different currencies cannot be added up.
+				if ( $order->get_currency() !== $currency ) {
+					++$left_out;
+					continue;
+				}
+				$total          = (float) $order->get_total() - (float) $order->get_total_refunded();
 				$total_revenue += $total;
 				++$total_orders;
-				$total_items += $order->get_item_count();
+				$total_items += $order->get_item_count() - $order->get_item_count_refunded();
 
 				$day = $order->get_date_created() ? $order->get_date_created()->date( 'Y-m-d' ) : 'unknown';
 				if ( ! isset( $daily_sales[ $day ] ) ) {
@@ -91,16 +100,17 @@ class WooCommerceAnalyticsSkill {
 			return array(
 				'ok'     => true,
 				'report' => array(
-					'period'        => 'month',
-					'label'         => $p['label'],
-					'from'          => $p['from'],
-					'to'            => $p['to'],
-					'total_revenue' => round( $total_revenue, 2 ),
-					'total_orders'  => $total_orders,
-					'total_items'   => $total_items,
-					'avg_order'     => $avg_order,
-					'daily_sales'   => $daily_sales,
-					'currency'      => get_woocommerce_currency(),
+					'period'                => 'month',
+					'label'                 => $p['label'],
+					'from'                  => $p['from'],
+					'to'                    => $p['to'],
+					'total_revenue'         => round( $total_revenue, 2 ),
+					'total_orders'          => $total_orders,
+					'total_items'           => $total_items,
+					'avg_order'             => $avg_order,
+					'daily_sales'           => $daily_sales,
+					'currency'              => $currency,
+					'other_currency_orders' => $left_out,
 				),
 			);
 
@@ -114,7 +124,8 @@ class WooCommerceAnalyticsSkill {
 	}
 
 	/**
-	 * Get the best-selling products this month, by revenue.
+	 * Get the best-selling products this month, by revenue in the store currency
+	 * and net of refunds.
 	 *
 	 * @param int $limit Number of products.
 	 * @return array{ok:bool, products?:array, error?:string}
@@ -133,6 +144,7 @@ class WooCommerceAnalyticsSkill {
 			// Get completed/processing orders.
 			$orders = wc_get_orders(
 				array(
+					'type'         => 'shop_order',
 					'date_created' => '>=' . $from,
 					'limit'        => -1,
 					'status'       => array( 'processing', 'completed' ),
@@ -140,8 +152,12 @@ class WooCommerceAnalyticsSkill {
 			);
 
 			$product_stats = array();
+			$currency      = get_woocommerce_currency();
 
 			foreach ( $orders as $order ) {
+				if ( $order->get_currency() !== $currency ) {
+					continue;
+				}
 				foreach ( $order->get_items() as $item ) {
 					if ( ! $item instanceof \WC_Order_Item_Product ) {
 						continue;
@@ -151,19 +167,25 @@ class WooCommerceAnalyticsSkill {
 						continue;
 					}
 					if ( ! isset( $product_stats[ $product_id ] ) ) {
-						$product                      = $item->get_product();
+						// The item of a variation is named after the variation, but the row
+						// counts every variation of the product.
+						$product                      = wc_get_product( $product_id );
 						$product_stats[ $product_id ] = array(
 							'id'       => $product_id,
-							'name'     => $item->get_name(),
+							'name'     => $product ? $product->get_name() : $item->get_name(),
 							'sku'      => $product ? $product->get_sku() : '',
 							'quantity' => 0,
 							'revenue'  => 0,
 						);
 					}
-					$product_stats[ $product_id ]['quantity'] += $item->get_quantity();
-					$product_stats[ $product_id ]['revenue']  += (float) $item->get_total();
+					// WooCommerce returns the refunded quantity as a negative number.
+					$product_stats[ $product_id ]['quantity'] += $item->get_quantity() + $order->get_qty_refunded_for_item( $item->get_id() );
+					$product_stats[ $product_id ]['revenue']  += (float) $item->get_total() - (float) $order->get_total_refunded_for_item( $item->get_id() );
 				}
 			}
+
+			// A product whose sales were all refunded is not a best seller.
+			$product_stats = array_filter( $product_stats, static fn( array $row ): bool => $row['quantity'] > 0 );
 
 			// Sort by revenue descending.
 			usort(
@@ -192,12 +214,12 @@ class WooCommerceAnalyticsSkill {
 	}
 
 	/**
-	 * Get low stock products.
+	 * Get published products and variations at or below their low stock threshold:
+	 * the product's own one, or else the store's.
 	 *
-	 * @param int $threshold Stock threshold.
 	 * @return array{ok:bool, products?:array, error?:string}
 	 */
-	public function low_stock( int $threshold = 5 ): array {
+	public function low_stock(): array {
 		if ( ! $this->is_available() ) {
 			return array(
 				'ok'    => false,
@@ -206,8 +228,10 @@ class WooCommerceAnalyticsSkill {
 		}
 
 		try {
+			// Variations keep their own stock and are left out unless asked for.
 			$products = wc_get_products(
 				array(
+					'type'         => array_merge( array_keys( wc_get_product_types() ), array( 'variation' ) ),
 					'status'       => 'publish',
 					'limit'        => -1,
 					'manage_stock' => true,
@@ -216,7 +240,11 @@ class WooCommerceAnalyticsSkill {
 
 			$low = array();
 			foreach ( $products as $product ) {
-				$stock = $product->get_stock_quantity();
+				if ( $product->is_type( 'variation' ) && 'publish' !== get_post_status( $product->get_parent_id() ) ) {
+					continue;
+				}
+				$stock     = $product->get_stock_quantity();
+				$threshold = wc_get_low_stock_amount( $product );
 				if ( null !== $stock && $stock <= $threshold ) {
 					$low[] = array(
 						'id'           => $product->get_id(),
@@ -238,10 +266,9 @@ class WooCommerceAnalyticsSkill {
 			);
 
 			return array(
-				'ok'        => true,
-				'products'  => $low,
-				'count'     => count( $low ),
-				'threshold' => $threshold,
+				'ok'       => true,
+				'products' => $low,
+				'count'    => count( $low ),
 			);
 
 		} catch ( \Throwable $e ) {
@@ -272,12 +299,29 @@ class WooCommerceAnalyticsSkill {
 			'woocommerce_order_status_changed',
 			'woocommerce_delete_order',
 			'woocommerce_trash_order',
+			'woocommerce_untrash_order',
+			'woocommerce_order_refunded',
+			'woocommerce_delete_order_refund',
 			'woocommerce_product_set_stock',
 			'woocommerce_variation_set_stock',
 			'woocommerce_update_product',
+			'woocommerce_update_product_variation',
+			'woocommerce_new_product_variation',
 		);
 		foreach ( $hooks as $hook ) {
 			add_action( $hook, array( self::class, 'flush_cache' ), 10, 0 );
+		}
+		// WooCommerce has no hook of its own for a product that is trashed, restored
+		// or deleted from the products list.
+		foreach ( array( 'trashed_post', 'untrashed_post', 'before_delete_post' ) as $hook ) {
+			add_action( $hook, array( self::class, 'flush_cache_for_product' ), 10, 1 );
+		}
+	}
+
+	/** Clear the cached insights when the post is a product or a variation. */
+	public static function flush_cache_for_product( int $post_id ): void {
+		if ( in_array( get_post_type( $post_id ), array( 'product', 'product_variation' ), true ) ) {
+			self::flush_cache();
 		}
 	}
 
@@ -312,7 +356,7 @@ class WooCommerceAnalyticsSkill {
 
 			$sales = $this->sales_report();
 			$top   = $this->top_products( 5 );
-			$low   = $this->low_stock( $threshold );
+			$low   = $this->low_stock();
 
 			$dashboard = array(
 				'sales'        => $sales['ok'] ? $sales['report'] : null,
