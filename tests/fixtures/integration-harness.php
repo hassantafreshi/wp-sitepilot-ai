@@ -35,6 +35,7 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 			$this->options[ $row->option_name ] = $row;
 		}
 		delete_option( 'wsaisa_page_check_failing_since' ); // Here the site cannot open its own pages.
+		delete_transient( 'wsaisa_page_check_unreachable' );
 		add_filter( 'pre_http_request', array( $this, 'answer' ), PHP_INT_MAX, 3 );
 		register_shutdown_function( array( $this, 'finish' ) );
 	}

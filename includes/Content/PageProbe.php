@@ -56,8 +56,8 @@ final class PageProbe {
 
 	/** In the opened page: mark it as an answer of this site, so that a firewall or a cache is not taken for the page. */
 	public function register(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Signed instead; a nonce would belong to a signed-in user.
-		$sent = $_SERVER['HTTP_X_WSAISA_PAGE_CHECK'] ?? $_GET[ self::QUERY_VAR ] ?? ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- In the next line.
+		// Signed instead of a nonce, which would belong to a signed-in user; cleaned in the line after.
+		$sent = $_SERVER['HTTP_X_WSAISA_PAGE_CHECK'] ?? $_GET[ self::QUERY_VAR ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
 		$key  = is_string( $sent ) ? explode( '.', sanitize_text_field( wp_unslash( $sent ) ) ) : array();
 		if ( 4 !== count( $key ) || abs( time() - (int) $key[1] ) > self::KEY_LIFETIME || ! hash_equals( self::signature( implode( '.', array_slice( $key, 0, 3 ) ) ), $key[3] ) ) {
 			return;
@@ -153,16 +153,20 @@ final class PageProbe {
 			$code     = (int) wp_remote_retrieve_response_code( $response );
 			$body     = wp_remote_retrieve_body( $response );
 			$location = implode( '', array_slice( (array) wp_remote_retrieve_header( $response, 'location' ), -1 ) );
+			$broken   = str_contains( $body, self::QUERY_VAR . ':' . $mark . ':broken-->' );
+			$marked   = $broken || in_array( $mark, (array) wp_remote_retrieve_header( $response, self::HEADER ), true ) || str_contains( $body, self::QUERY_VAR . ':' . $mark . '-->' );
+			if ( $marked && false === get_option( self::FAILING_SINCE ) ) {
+				update_option( self::FAILING_SINCE, '0', false ); // This server lets the site open its pages, so nothing is sent without that check.
+			}
 			if ( $code >= 300 && $code < 400 && '' !== $location ) {
 				$location = \WP_Http::make_absolute_url( $location, $url );
 				// Only corrects the address, or removes the key from it. A sign-in page has the question inside another value.
-				if ( self::is_own_address( $location ) && ( self::query( $location )[ self::QUERY_VAR ] ?? '' ) === $key || self::is_same_address( $location, $url ) ) {
+				if ( self::is_own_address( $location ) && ( ( self::query( $location )[ self::QUERY_VAR ] ?? '' ) === $key || self::is_same_address( $location, $url ) ) ) {
 					$url = $location;
 					continue;
 				}
 			}
-			$marked = in_array( $mark, (array) wp_remote_retrieve_header( $response, self::HEADER ), true ) || str_contains( $body, self::QUERY_VAR . ':' . $mark . '-->' );
-			if ( ! $marked || $code >= 500 || 429 === $code || str_contains( $body, self::QUERY_VAR . ':' . $mark . ':broken-->' ) ) {
+			if ( ! $marked || $code >= 500 || 429 === $code || $broken ) {
 				return null;
 			}
 
@@ -227,12 +231,12 @@ final class PageProbe {
 		return $query;
 	}
 
-	/** Whether two addresses are the same on this site, apart from the key, the protocol, the host name and a slash at the end. */
+	/** Whether two addresses of this site are the same, apart from the key, the protocol, the host name and a slash at the end. */
 	private static function is_same_address( string $one, string $other ): bool {
 		$path = static fn( string $url ): string => untrailingslashit( rawurldecode( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
 		$drop = array( self::QUERY_VAR => '' );
 
-		return self::is_own_address( $one ) && $path( $one ) === $path( $other ) && array_diff_key( self::query( $one ), $drop ) == array_diff_key( self::query( $other ), $drop ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual, WordPress.PHP.StrictComparisons.LooseComparison -- in any order.
+		return $path( $one ) === $path( $other ) && array_diff_key( self::query( $one ), $drop ) == array_diff_key( self::query( $other ), $drop ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual, WordPress.PHP.StrictComparisons.LooseComparison -- in any order.
 	}
 
 	/** Whether an address ends with the name or the number of this post, as those that WordPress makes do. */

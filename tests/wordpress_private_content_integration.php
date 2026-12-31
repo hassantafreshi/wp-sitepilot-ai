@@ -352,7 +352,10 @@ $_GET = array( 'wsaisa_page_check' => $key );
 $t->check( array() === $_GET && defined( 'DONOTCACHEPAGE' ), 'SEO plugins do not see the parameter, and page caches do not keep the answer' );
 remove_all_filters( 'content_pagination' );
 remove_all_filters( 'woocommerce_coming_soon_exclude' );
-$t->check( null === $other( 200, array(), false, '<p>The header</p><!--wsaisa_page_check:x:broken-->' ), 'A page cut off by a PHP error decides nothing' );
+$t->check( null === $other( 200, array(), false, '<p>The header</p>' ), 'A page without the mark of this site decides nothing' );
+$t->page_responder = static fn( string $url, string $key ): array => array( 'headers' => array(), 'body' => '<p>The header</p><!--wsaisa_page_check:' . substr( $key, 0, (int) strrpos( $key, '.' ) ) . ':broken-->', 'response' => array( 'code' => 200, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
+delete_option( $failing );
+$t->check( null === $visible( $long ) && (int) get_option( $failing ) > 0, 'Nor does a page cut off by a PHP error, and its text is not sent unchecked although no page was opened before' );
 
 $asked             = array();
 $t->page_responder = static function ( string $url ) use ( &$asked ): WP_Error {
