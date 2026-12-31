@@ -522,7 +522,7 @@ final class EfbCopilotController {
 	 * Give new steps stable per-response references and attach following fields
 	 * when the model omitted the reference. This preserves operation order and
 	 * lets the browser place "Address" in the Step just created above it. A field
-	 * that replaces another one stays in its place, unless the new Step is still empty.
+	 * that replaces another one stays in its place, unless the new Step would stay empty.
 	 *
 	 * @param array<int,array<string,mixed>> $ops
 	 * @return array<int,array<string,mixed>>
@@ -531,7 +531,7 @@ final class EfbCopilotController {
 		$active_ref = '';
 		$filled     = false;
 		$number     = 0;
-		foreach ( $ops as &$op ) {
+		foreach ( $ops as $i => &$op ) {
 			if ( 'add_step' === ( $op['op'] ?? '' ) ) {
 				++$number;
 				$ref            = sanitize_key( (string) ( $op['step_ref'] ?? '' ) );
@@ -539,7 +539,7 @@ final class EfbCopilotController {
 				$op['step_ref'] = $active_ref;
 				$filled         = false;
 			} elseif ( 'add_field' === ( $op['op'] ?? '' ) && '' !== $active_ref ) {
-				if ( empty( $op['step_ref'] ) && ( ! $filled || empty( $op['replaces'] ) ) ) {
+				if ( empty( $op['step_ref'] ) && ( empty( $op['replaces'] ) || ( ! $filled && ! self::is_filled_later( array_slice( $ops, $i + 1 ), $active_ref ) ) ) ) {
 					$op['step_ref'] = $active_ref;
 				}
 				$filled = $filled || ( $op['step_ref'] ?? '' ) === $active_ref;
@@ -548,6 +548,25 @@ final class EfbCopilotController {
 		unset( $op );
 
 		return $ops;
+	}
+
+	/**
+	 * Whether one of the following operations puts a field into the new step that was added last.
+	 *
+	 * @param array<int,array<string,mixed>> $ops
+	 */
+	private static function is_filled_later( array $ops, string $step_ref ): bool {
+		$is_last = true;
+		foreach ( $ops as $op ) {
+			if ( 'add_step' === ( $op['op'] ?? '' ) ) {
+				$is_last = false;
+			} elseif ( 'add_field' === ( $op['op'] ?? '' )
+				&& ( ( $op['step_ref'] ?? '' ) === $step_ref || ( $is_last && empty( $op['step_ref'] ) && empty( $op['replaces'] ) ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

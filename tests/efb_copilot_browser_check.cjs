@@ -92,6 +92,8 @@ async function login( page ) {
 		{ ...newField( 'qa_mobile', 'Mobile' ), replaces: [ 'Full name' ] },
 		newField( 'qa_city', 'City' ),
 		{ ...newField( 'qa_note', 'Note' ), step_ref: 'a' },
+		{ ...newField( 'qa_first', 'First' ), replaces: [ 'Work email' ] },
+		newField( 'qa_last', 'Last' ),
 		// A replacement the editor cannot add: the old field has to stay.
 		{ ...newField( 'qa_city', 'City again' ), replaces: [ 'Message' ] },
 	];
@@ -519,7 +521,7 @@ async function login( page ) {
 			sorted: valj_efb.slice( 1 ).every( ( item, i, all ) => 0 === i || Number( item.amount ) > Number( all[ i - 1 ].amount ) ), // eslint-disable-line no-undef
 		} ) );
 		console.log( 'REPLACED ' + JSON.stringify( replaced ) );
-		check( '#1 Mobile@1 Work email@1 Message@1 #2 City@2 Note@2' === replaced.order, 'a replacement takes the place of the old field, a new field fills its own or the empty step, and a refused one removes nothing' );
+		check( '#1 Mobile@1 First@1 Last@1 Message@1 #2 City@2 Note@2' === replaced.order, 'a replacement takes the place of the old field, a new field fills its own or the empty step or stands beside the first of its replacement, and a refused one removes nothing' );
 		check( replaced.sorted, 'the EFB order numbers follow the order on the canvas' );
 
 		const unexpectedFailedResponses = failedResponses.filter( ( item ) => ! ( item.includes( '/efb/chat' ) && /^40[03] /.test( item ) ) && ! item.includes( '/wp-json/jetpack/' ) );

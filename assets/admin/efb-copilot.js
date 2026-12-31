@@ -381,14 +381,16 @@
 	function freedPlace( fields ) {
 		return fields.filter( function ( field ) { return ! stepHasField( stepOf( field ), fields ); } )[ 0 ] || fields[ 0 ];
 	}
-	function addFieldItems( op, report, index, requestedStep ) {
+	// Returns the added field when it took the place of another one. `before` is the field such a call returned for
+	// the operation just before this one: "First name" and "Last name" instead of "Name" stay together.
+	function addFieldItems( op, report, index, requestedStep, before ) {
 		var items = Array.isArray( op.items ) ? op.items : [];
-		if ( ! items.length ) { failure( report, index, op, 'field_template_missing' ); return; }
-		if ( items.some( function ( item ) { return item && LIMITS.types.indexOf( item.type ) !== -1; } ) ) { failure( report, index, op, 'edition_type' ); return; }
+		if ( ! items.length ) { failure( report, index, op, 'field_template_missing' ); return null; }
+		if ( items.some( function ( item ) { return item && LIMITS.types.indexOf( item.type ) !== -1; } ) ) { failure( report, index, op, 'edition_type' ); return null; }
 		var used = {};
 		valj_efb.forEach( function ( item ) { if ( item && item.id_ ) { used[ String( item.id_ ) ] = true; } } );
 		for ( var i = 0; i < items.length; i++ ) {
-			if ( ! items[ i ] || ! items[ i ].id_ || ! items[ i ].type || used[ String( items[ i ].id_ ) ] ) { failure( report, index, op, 'invalid_or_duplicate_field_template' ); return; }
+			if ( ! items[ i ] || ! items[ i ].id_ || ! items[ i ].type || used[ String( items[ i ].id_ ) ] ) { failure( report, index, op, 'invalid_or_duplicate_field_template' ); return null; }
 			used[ String( items[ i ].id_ ) ] = true;
 		}
 		// The replaced fields leave only now, when nothing can refuse the new one any more.
@@ -402,7 +404,13 @@
 		} );
 		var place = ! requestedStep && old.length ? freedPlace( old ) : null;
 		var step = requestedStep ? String( requestedStep ) : ( place ? stepOf( place ) : defaultStep() );
+		var beside = ! requestedStep && ! place && before && stepHasField( step, [] ) ? valj_efb.indexOf( before ) : -1;
 		var at = place ? valj_efb.indexOf( place ) : endOfStep( step );
+		if ( beside !== -1 ) {
+			step = stepOf( before );
+			do { beside++; } while ( beside < valj_efb.length && isChildItem( valj_efb[ beside ] ) );
+			at = beside;
+		}
 		var fieldLabel = op.field && op.field.label ? op.field.label : t( 'newFieldLabel', 'New field' );
 		var amount = 0;
 		valj_efb.slice( 0, at ).forEach( function ( it ) { amount = Math.max( amount, Number( it.amount ) || 0 ); } );
@@ -411,6 +419,7 @@
 		old.forEach( function ( field, i ) { removeField( field, report, names[ i ] ); } );
 		report.applied.push( t( 'fieldAdded', 'Added “%s”', fieldLabel ) );
 		report.changed = true;
+		return place || beside !== -1 ? valj_efb.filter( function ( it ) { return it.id_ === items[ 0 ].id_; } )[ 0 ] : null;
 	}
 	function addStepItem( op, report, index ) {
 		var source = op && op.item && typeof op.item === 'object' ? op.item : null;
@@ -451,8 +460,11 @@
 		var report = { applied: [], failed: [], changed: false };
 		var stepRefs = {};
 		var caps = [];
+		var replacing = null;
 		if ( ! Array.isArray( ops ) ) { return report; }
 		efbSafe( ops ).forEach( function ( op, index ) {
+			var before = replacing;
+			replacing = null;
 			try {
 				if ( ! op || ! op.op ) { failure( report, index, op || {}, 'invalid_operation' ); return; }
 				if ( op.op === 'set_form_name' ) { valj_efb[ 0 ].formName = op.value; report.applied.push( t( 'formRenamed', 'Renamed the form to “%s”', op.value ) ); report.changed = true; }
@@ -499,7 +511,7 @@
 					report.applied.push( formPropertyApplied( op.property, catalogValue( fd, op.value, true ) ) ); report.changed = true;
 				}
 				else if ( op.op === 'add_step' ) { var newStep = addStepItem( op, report, index ); if ( newStep && op.step_ref ) { stepRefs[ op.step_ref ] = newStep; } }
-				else if ( op.op === 'add_field' ) { addFieldItems( op, report, index, op.step_ref ? stepRefs[ op.step_ref ] : '' ); }
+				else if ( op.op === 'add_field' ) { replacing = addFieldItems( op, report, index, op.step_ref ? stepRefs[ op.step_ref ] : '', before ); }
 				else if ( op.op === 'remove_field' ) { var rf = findField( op.target ); if ( ! rf ) { failure( report, index, op, 'field_not_found' ); return; } removeField( rf, report, op.target ); }
 				else if ( op.op === 'add_option' ) {
 					var af = findField( op.target ); if ( ! af ) { failure( report, index, op, 'field_not_found' ); return; }

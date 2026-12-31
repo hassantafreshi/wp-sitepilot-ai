@@ -263,6 +263,12 @@ remove_filter( 'http_request_host_is_external', '__return_true' );
 remove_filter( 'http_allowed_safe_ports', $ports );
 Settings::update( $deepseek + array( 'embeddings_enabled' => false ) );
 
+// ── Another company's embedding service needs its own key ───────────────────
+$html = $advanced( array( 'embedding_model' => 'text-embedding-3-small', 'embedding_base_url' => 'https://api.openai.com/v1' ) );
+$t->check( false === Settings::get( 'embeddings_enabled' ) && str_contains( $html, 'Semantic search needs a key for the separate embedding endpoint.' ), 'Semantic search stays off without the key of a known service' );
+$advanced( array( 'embedding_model' => 'text-embedding-3-small', 'embedding_base_url' => 'https://embeddings.example.com/v1' ) );
+$t->check( true === Settings::get( 'embeddings_enabled' ), 'An unknown server may work without a key' );
+
 // ── The embedding key can always be removed ─────────────────────────────────
 $advanced( array( 'embedding_model' => 'text-embedding-3-small', 'embedding_base_url' => 'https://api.openai.com/v1', 'embedding_api_key' => 'embed-key-0123456789' ) );
 $t->check( true === Settings::get( 'embeddings_enabled' ) && Settings::has_embedding_key(), 'A separate endpoint with its key is saved' );

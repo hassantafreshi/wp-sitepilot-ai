@@ -334,8 +334,20 @@ final class Settings {
 			return 'address';
 		}
 
+		if ( $has_key ) {
+			return '';
+		}
 		// These two never lend a key to the separate endpoint.
-		return ! $has_key && 'openai' !== self::preset( $provider )['api'] ? 'key' : '';
+		if ( 'openai' !== self::preset( $provider )['api'] ) {
+			return 'key';
+		}
+		// Another company's service needs its own key. An unknown host may be a private server without one.
+		$host = static fn( mixed $url ): string => strtolower( (string) wp_parse_url( (string) $url, PHP_URL_HOST ) );
+		$chat = trim( (string) ( $settings['base_url'] ?? '' ) );
+		$to   = $host( trim( (string) $settings['embedding_base_url'] ) );
+
+		return $host( '' !== $chat ? $chat : self::preset( $provider )['base_url'] ) !== $to
+			&& in_array( $to, array_map( $host, array_column( self::presets(), 'base_url' ) ), true ) ? 'key' : '';
 	}
 
 	/**

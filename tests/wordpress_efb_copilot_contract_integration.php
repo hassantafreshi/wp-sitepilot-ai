@@ -438,6 +438,13 @@ try {
 			array( 'add_step', 'add_field', 'add_field' ) === array_column( $swap['operations'], 'op' ) && ! empty( $swap['operations'][1]['step_ref'] ) && empty( $swap['operations'][2]['step_ref'] ) && array( 'Work email' ) === $swap['operations'][2]['replaces'],
 			'A replacement stays in the place of the old field, also next to a new step'
 		);
+		$swap = $customize( array( array( 'op' => 'add_step', 'label' => 'Two', 'step_ref' => 'b' ), array( 'op' => 'remove_field', 'target' => 'Work email' ), array( 'op' => 'add_field', 'field' => $text( 'Phone' ) ), array( 'op' => 'add_field', 'step_ref' => 'b', 'field' => $text( 'City' ) ) ) );
+		$check(
+			empty( $swap['operations'][1]['step_ref'] ) && array( 'Work email' ) === $swap['operations'][1]['replaces'] && 'b' === $swap['operations'][2]['step_ref'],
+			'The same when the field of the new step comes after the replacement'
+		);
+		$swap = $customize( array( array( 'op' => 'add_step', 'label' => 'Two', 'step_ref' => 'b' ), array( 'op' => 'remove_field', 'target' => 'Work email' ), array( 'op' => 'add_field', 'field' => $text( 'Phone' ) ) ) );
+		$check( 'b' === $swap['operations'][1]['step_ref'], 'A new step that nothing else fills gets the replacement' );
 
 		update_option( 'emsfb_pro', 3 );
 		$paid = $design( $long );
