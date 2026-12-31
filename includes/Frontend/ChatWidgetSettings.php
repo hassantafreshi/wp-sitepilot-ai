@@ -678,7 +678,7 @@ final class ChatWidgetSettings {
 						<span class="sp-wwelcome__title" data-sp-out="greeting"><?php echo esc_html( (string) $w['greeting'] ); ?></span>
 						<span class="sp-wwelcome__list" data-sp-out="suggestions">
 		<?php foreach ( $preview_suggestions as $suggestion ) : ?>
-								<span class="sp-wwelcome__chip"><?php echo esc_html( (string) $suggestion ); ?></span>
+								<span class="sp-wwelcome__chip" dir="auto"><?php echo esc_html( (string) $suggestion ); ?></span>
 		<?php endforeach; ?>
 						</span>
 					</div>

@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: WhiteStudio AI Site Assistant 0.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/whitestudio-ai-site-assistant\n"
 "POT-Creation-Date: 2026-12-05T23:57:50+00:00\n"
-"PO-Revision-Date: 2026-12-31T20:31:38+00:00\n"
+"PO-Revision-Date: 2026-12-31T21:12:22+00:00\n"
 "Last-Translator: WhiteStudio AI Site Assistant <info@aiss.whitestudio.team>\n"
 "Language-Team: Persian <fa@li.org>\n"
 "Language: fa_IR\n"
@@ -4471,7 +4471,7 @@ msgstr "برای استفاده از WSAISA_API_KEY که روی سرور شما 
 
 #. translators: {provider}: AI service name; keep it as it is.
 #: includes/Admin/SettingsPage.php:1269
-msgid "The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a {provider} key, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY."
+msgid "The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a key for {provider}, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY."
 msgstr "WSAISA_API_KEY روی سرور شما برای سرویس دیگری تأیید شده است، پس به {provider} فرستاده نمی‌شود و از «تنظیمات ← Connectors» هم نمی‌توان آن را عوض کرد. برای وارد کردن کلید {provider}، در مرحلهٔ ۱ گزینهٔ «مدیریت با AI Site Assistant» را انتخاب کنید، یا WSAISA_API_KEY را عوض کنید."
 
 #. translators: 1: {provider} AI service name, 2: {host} provider API host name.

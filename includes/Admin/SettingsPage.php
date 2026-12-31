@@ -1266,7 +1266,7 @@ final class SettingsPage {
 			/* translators: 1: {provider} AI service name, 2: {host} provider API host name. */
 			'keyLeadServerVault'    => __( 'Leave the field empty to use the WSAISA_API_KEY set on your server. It is then sent to {provider} at {host}. A key you paste here is stored encrypted on this site and used instead.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name; keep it as it is. */
-			'keyLeadServerOther'    => __( 'The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a {provider} key, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY.', 'whitestudio-ai-site-assistant' ),
+			'keyLeadServerOther'    => __( 'The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a key for {provider}, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY.', 'whitestudio-ai-site-assistant' ),
 			/* translators: 1: {provider} AI service name, 2: {host} provider API host name. */
 			'keyLeadServer'         => __( 'The WSAISA_API_KEY set on your server is used, not a key from Settings → Connectors. It is sent to {provider} at {host}.', 'whitestudio-ai-site-assistant' ),
 			'yourEndpoint'          => __( 'your endpoint', 'whitestudio-ai-site-assistant' ),

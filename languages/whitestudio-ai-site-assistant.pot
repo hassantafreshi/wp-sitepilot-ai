@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-31T20:31:37+00:00\n"
+"POT-Creation-Date: 2026-12-31T21:12:21+00:00\n"
 "Project-Id-Version: WhiteStudio AI Site Assistant 0.0.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/whitestudio-ai-site-assistant\n"
 "X-Domain: whitestudio-ai-site-assistant\n"
@@ -4914,7 +4914,7 @@ msgstr ""
 
 #. translators: {provider}: AI service name; keep it as it is.
 #: includes/Admin/SettingsPage.php:1269
-msgid "The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a {provider} key, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY."
+msgid "The WSAISA_API_KEY set on your server was confirmed for another service, so it is not sent to {provider}, and Settings → Connectors cannot change it. To paste a key for {provider}, choose “Managed by AI Site Assistant” in step 1. Or change the WSAISA_API_KEY."
 msgstr ""
 
 #. translators: 1: {provider} AI service name, 2: {host} provider API host name.

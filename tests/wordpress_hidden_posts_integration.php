@@ -314,7 +314,7 @@ foreach ( array( 'redirect' => array( true, 0, 0 ), 'code 404' => array( false, 
 		$fails = $failing_now;
 		wp_update_post( array( 'ID' => $id, 'post_excerpt' => $name ) ); // phpcs:ignore
 		$one  = $indexer->index_single( $id );
-		$bad .= 'error' === $one['status'] && ( $failing_now || PageProbe::SITE_COVERED === ( $one['code'] ?? '' ) ) && null !== $kb->get_by_post_id( $id ) && '' === get_post_meta( $id, PageProbe::HIDDEN_META, true ) ? '' : " $name $id";
+		$bad .= 'error' === $one['status'] && PageProbe::SITE_COVERED === ( $one['code'] ?? '' ) && null !== $kb->get_by_post_id( $id ) && '' === get_post_meta( $id, PageProbe::HIDDEN_META, true ) ? '' : " $name $id";
 	}
 }
 $cover          = '';
@@ -322,7 +322,20 @@ $fails          = 0;
 $lost_as        = 0;
 $lost_goes_home = false;
 $next();
-$t->check( $had && '' === $bad && '' === $sent, 'A cover is recognised with redirected unknown addresses, for a page with only an address, and an unanswered comparison decides nothing' . $bad );
+$t->check( $had && '' === $bad && '' === $sent, 'A cover is recognised with redirected unknown addresses, for a page with only an address, and one unanswered comparison decides nothing' . $bad );
+
+// A front page that never opens does not keep the text of a post that became private.
+$indexer->index_single( $club );
+$had              = null !== $kb->get_by_post_id( $club );
+$instead[ $club ] = 'Please sign in to read on.';
+$fails            = PHP_INT_MAX;
+$next();
+$one   = $indexer->index_single( $club );
+$fails = 0;
+$t->check( $had && 'skipped' === $one['status'] && null === $kb->get_by_post_id( $club ), 'A post that became private loses its entry also while the front page answers 503' );
+unset( $instead[ $club ] );
+$indexer->index_single( $club );
+$next();
 
 // 4) A membership plugin that is off for a while: only the owner's own pass or an edit of the post sends its text.
 $make( 'Tour', 'This tour leads along the river to the old mill and back to our shop.' );

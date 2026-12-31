@@ -156,12 +156,9 @@ final class PageProbe {
 			$text = $html ? null : false;
 		}
 		// A page for everybody may share an address or a name with this post, or this post has no words of its own.
-		if ( false === $text || ( is_string( $text ) && 2 * strlen( $text ) <= strlen( implode( ' ', $lines ) ) ) ) {
-			$covered = self::is_covered( $body, $url, $lines );
-			if ( false !== $covered ) {
-				$reason = $covered ? self::SITE_COVERED : '';
-				return null;
-			}
+		if ( ( false === $text || ( is_string( $text ) && 2 * strlen( $text ) <= strlen( implode( ' ', $lines ) ) ) ) && self::is_covered( $body, $url, $lines ) ) {
+			$reason = self::SITE_COVERED;
+			return null;
 		}
 		if ( false === $text ) {
 			self::remember( $post->ID, self::ON_PAGE );
@@ -219,9 +216,8 @@ final class PageProbe {
 	 *
 	 * @param string   $html  The page that came instead of the one at $url.
 	 * @param string[] $lines The text of the post. Without any of its own, its page may look like a "Not found" of the same theme.
-	 * @return bool|null Null when the page to compare with did not come.
 	 */
-	private static function is_covered( string $html, string $url, array $lines ): ?bool {
+	private static function is_covered( string $html, string $url, array $lines ): bool {
 		$words = self::words_without_numbers( $html );
 		if ( '' === $words ) {
 			return false;
@@ -236,7 +232,8 @@ final class PageProbe {
 				$body   = '';
 				$answer = self::open( 0, $other, array(), $body );
 				if ( '' === $body && ( null === $answer || true === $answer ) ) {
-					return null;
+					// One slow or refused request decides nothing. A page that never comes must not keep the text of a hidden post either.
+					$answer = self::open( 0, $other, array(), $body );
 				}
 				self::$words_at[ $other ] = array( self::words_without_numbers( $body ), false === $answer );
 			}
