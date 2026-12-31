@@ -57,17 +57,22 @@ final class FormPlanValidator {
 
 		$title = $this->clean_text( $form['title'] ?? '', 120 );
 		if ( '' === $title ) {
-			$errors[] = 'The form needs a title.';
+			$errors[] = __( 'The form needs a title.', 'whitestudio-ai-site-assistant' );
 		}
 
 		$raw_fields = $form['fields'] ?? null;
 		if ( ! is_array( $raw_fields ) || array() === $raw_fields ) {
-			$errors[]   = 'The form needs at least one field.';
+			$errors[]   = __( 'The form needs at least one field.', 'whitestudio-ai-site-assistant' );
 			$raw_fields = array();
 		}
 
 		if ( count( $raw_fields ) > $this->max_fields ) {
-			$errors[]   = sprintf( 'The plan has %1$d fields; one form accepts up to %2$d. Split it into smaller forms or remove some fields.', count( $raw_fields ), $this->max_fields );
+			$errors[]   = sprintf(
+				/* translators: 1: number of fields in the plan. 2: largest number of fields allowed. */
+				__( 'The plan has %1$d fields; one form accepts up to %2$d. Split it into smaller forms or remove some fields.', 'whitestudio-ai-site-assistant' ),
+				count( $raw_fields ),
+				$this->max_fields
+			);
 			$raw_fields = array_slice( $raw_fields, 0, $this->max_fields );
 		}
 
@@ -78,7 +83,11 @@ final class FormPlanValidator {
 		foreach ( $raw_fields as $raw_field ) {
 			++$index;
 			if ( ! is_array( $raw_field ) ) {
-				$errors[] = sprintf( 'Field #%d is not valid.', $index );
+				$errors[] = sprintf(
+					/* translators: %d: position of the field in the form. */
+					__( 'Field #%d is not valid.', 'whitestudio-ai-site-assistant' ),
+					$index
+				);
 				continue;
 			}
 
@@ -87,18 +96,32 @@ final class FormPlanValidator {
 			$label = $this->clean_text( $raw_field['label'] ?? '', 120 );
 
 			if ( in_array( $type, $this->forbidden, true ) ) {
-				$errors[] = sprintf( 'Field "%s" uses a forbidden type (%s) and was rejected for safety.', '' !== $label ? $label : 'field ' . $index, $type );
+				$errors[] = sprintf(
+					/* translators: 1: field label. 2: field type. */
+					__( 'Field "%1$s" uses a forbidden type (%2$s) and was rejected for safety.', 'whitestudio-ai-site-assistant' ),
+					'' !== $label ? $label : '#' . $index,
+					$type
+				);
 				continue;
 			}
 
 			if ( ! in_array( $type, $this->allowed, true ) ) {
-				$errors[] = sprintf( 'Field "%s" uses an unsupported type (%s).', '' !== $label ? $label : 'field ' . $index, '' !== $type ? $type : 'empty' );
+				$errors[] = sprintf(
+					/* translators: 1: field label. 2: field type. */
+					__( 'Field "%1$s" uses an unsupported type (%2$s).', 'whitestudio-ai-site-assistant' ),
+					'' !== $label ? $label : '#' . $index,
+					'' !== $type ? $type : '-'
+				);
 				continue;
 			}
 
 			// Heading is display-only: a label is enough, no input semantics.
 			if ( '' === $label ) {
-				$errors[] = sprintf( 'Field #%d is missing a label.', $index );
+				$errors[] = sprintf(
+					/* translators: %d: position of the field in the form. */
+					__( 'Field #%d is missing a label.', 'whitestudio-ai-site-assistant' ),
+					$index
+				);
 				continue;
 			}
 
@@ -121,7 +144,12 @@ final class FormPlanValidator {
 			if ( in_array( $type, $this->option_required, true ) ) {
 				$options = $this->clean_options( $raw_field['options'] ?? array() );
 				if ( array() === $options ) {
-					$errors[] = sprintf( 'Field "%s" (%s) needs at least one option.', $label, $type );
+					$errors[] = sprintf(
+						/* translators: 1: field label. 2: field type. */
+						__( 'Field "%1$s" (%2$s) needs at least one option.', 'whitestudio-ai-site-assistant' ),
+						$label,
+						$type
+					);
 					continue;
 				}
 				$field['options'] = $options;
@@ -133,7 +161,7 @@ final class FormPlanValidator {
 		}
 
 		if ( array() === $fields && array() === $errors ) {
-			$errors[] = 'No valid fields could be created from the request.';
+			$errors[] = __( 'No valid fields could be created from the request.', 'whitestudio-ai-site-assistant' );
 		}
 
 		if ( array() !== $errors ) {

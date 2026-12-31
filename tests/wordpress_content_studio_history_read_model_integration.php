@@ -123,9 +123,8 @@ try {
 		__( 'Published by you', 'whitestudio-ai-site-assistant' ) === ( $newer_row['state'] ?? '' )
 		&& 'ok' === ( $newer_row['tone'] ?? '' )
 		&& '' !== ( $newer_row['edit_url'] ?? '' )
-		&& __( 'Template not recorded', 'whitestudio-ai-site-assistant' ) === ( $newer_row['template'] ?? '' )
-		&& __( 'Usage not recorded', 'whitestudio-ai-site-assistant' ) === ( $newer_row['usage'] ?? '' ),
-		'Content Studio History exposes destination/state and never invents template or usage attribution'
+		&& ! isset( $newer_row['template'], $newer_row['usage'] ),
+		'Content Studio History exposes destination/state and no attribution that was never recorded'
 	);
 } finally {
 	if ( $query_filter instanceof Closure ) {

@@ -146,7 +146,7 @@ final class EfbBuilderButton {
 					'noChangeApplied'                => __( 'No change was applied: %s.', 'whitestudio-ai-site-assistant' ),
 					/* translators: %s: reason the change was not applied. */
 					'notApplied'                     => __( 'Not applied: %s', 'whitestudio-ai-site-assistant' ),
-					'appliedSaveNote'                => __( 'Applied to the canvas. Review it, then click Easy Form Builder’s green Save button to keep the changes.', 'whitestudio-ai-site-assistant' ),
+					'appliedSaveNote'                => __( 'Applied to the canvas. Review it, then click Save at the top of the Easy Form Builder editor to keep the changes.', 'whitestudio-ai-site-assistant' ),
 					/* translators: %s: trace ID to look up in the Activity Log. */
 					'canvasRefreshFail'              => __( 'The Easy Form Builder canvas could not redraw, so the editor reloads now. Check the form before you save it; trace %s is in WhiteStudio AI Site Assistant → Activity Log.', 'whitestudio-ai-site-assistant' ),
 					'reasonInvalidOperation'         => __( 'the operation was malformed', 'whitestudio-ai-site-assistant' ),

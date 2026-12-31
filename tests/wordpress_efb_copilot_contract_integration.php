@@ -50,6 +50,7 @@ $original_user_id = get_current_user_id();
 $subscriber_id    = 0;
 $http_filter      = null;
 $provider_prompts = array();
+$ai_reply         = '{"action":"chat","reply":"Contract reply."}';
 $other_requests   = 0;
 $marker           = 't02contract' . strtolower( wp_generate_password( 8, false, false ) );
 
@@ -151,7 +152,7 @@ try {
 	// transport; the real budget and usage are restored in finally.
 	update_option( 'wsaisa_monthly_budget', 0 );
 
-	$http_filter = static function ( $preempt, array $args, string $url ) use ( &$provider_prompts, &$other_requests ) {
+	$http_filter = static function ( $preempt, array $args, string $url ) use ( &$provider_prompts, &$other_requests, &$ai_reply ) {
 		unset( $preempt );
 		if ( AISA_EFB_CONTRACT_HOST !== (string) wp_parse_url( $url, PHP_URL_HOST ) ) {
 			++$other_requests;
@@ -168,7 +169,7 @@ try {
 					'choices' => array(
 						array(
 							'message' => array(
-								'content' => '{"action":"chat","reply":"Contract reply."}',
+								'content' => $ai_reply,
 							),
 						),
 					),
@@ -309,6 +310,54 @@ try {
 		&& array() === $log_events( $sub_trace )
 		&& count( $provider_prompts ) === $prompts_before,
 		'A subscriber is refused on /efb/log and /efb/chat with no log entry and no provider request'
+	);
+
+	// The AI's own "Done!" is never the last word: every change it asked for that is
+	// not made is named, and a reply without any usable change says so.
+	$customize = static function ( $operations ) use ( $chat, $marker, &$ai_reply ): array {
+		$default  = $ai_reply;
+		$ai_reply = (string) wp_json_encode(
+			array(
+				'action'     => 'customize',
+				'reply'      => 'Done!',
+				'operations' => $operations,
+			)
+		);
+		$result   = $chat( $marker . '-ops', '' );
+		$ai_reply = $default;
+
+		return (array) $result['response']->get_data();
+	};
+	$nothing   = $customize( array() );
+	$check(
+		'message' === $nothing['type'] && array( __( 'Nothing in the form was changed.', 'whitestudio-ai-site-assistant' ) ) === $nothing['errors'],
+		'A customize reply without operations says that nothing was changed'
+	);
+	$single = $customize(
+		array(
+			'op'     => 'set_field',
+			'target' => 'full_name',
+			'prop'   => 'label',
+			'value'  => 'Your "full" name',
+		)
+	);
+	$check(
+		'ops' === $single['type'] && 'Your “full” name' === $single['operations'][0]['value'] && empty( $single['errors'] ),
+		'One operation object is accepted as a list with one item, with typographic quotes'
+	);
+	$partly = $customize(
+		array(
+			array( 'op' => 'set_field', 'target' => 'full_name', 'prop' => 'required', 'value' => true ),
+			array( 'op' => 'set_field_property', 'target' => 'Ghost', 'property' => 'label_color', 'value' => 'red' ),
+			array( 'op' => 'set_field_property', 'target' => 'full_name', 'property' => 'nope', 'value' => 1 ),
+			array( 'op' => 'set_field', 'target' => 'full_name', 'prop' => 'width', 'value' => 'huge' ),
+			array( 'op' => 'set_field', 'target' => 'Work email', 'prop' => 'label', 'value' => '' ),
+			array( 'op' => 'fly' ),
+		)
+	);
+	$check(
+		'ops' === $partly['type'] && 1 === count( $partly['operations'] ) && 5 === count( $partly['errors'] ) && str_contains( $partly['errors'][0], 'Ghost' ),
+		'Every rejected operation is explained beside the applied one'
 	);
 
 	$valid = $chat(

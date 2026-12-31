@@ -360,7 +360,7 @@ async function login( page ) {
 		check( refusedNotes.length > 0 && refusedNotes.every( ( text ) => ( expectRtl ? /[؀-ۿ]/.test( text ) : text.includes( 'Not applied: Easy Form Builder does not accept that value' ) ) && ! text.includes( 'invalid_form_property_value' ) && ! text.includes( 'invalid form property value' ) ), 'the out-of-enum steps style is refused by the client and reported in the admin language, without the raw reason code' );
 		const saveNotes = await page.locator( '#wsaisa-efb-messages [data-sp-efb-note="save-ownership"]' ).allInnerTexts();
 		console.log( 'SAVE_NOTES ' + JSON.stringify( saveNotes.slice( -1 ) ) );
-		check( saveNotes.length > 0 && ( expectRtl ? /[؀-ۿ]/.test( saveNotes[ saveNotes.length - 1 ] ) : saveNotes[ saveNotes.length - 1 ].includes( 'green Save button' ) ), 'the note that Easy Form Builder Save keeps the change is shown in the admin language' );
+		check( saveNotes.length > 0 && ( expectRtl ? /[؀-ۿ]/.test( saveNotes[ saveNotes.length - 1 ] ) : saveNotes[ saveNotes.length - 1 ].includes( 'Save at the top of the Easy Form Builder editor' ) ), 'the note that Easy Form Builder Save keeps the change is shown in the admin language' );
 		check( expectRtl ? appliedNotes.length > 0 && appliedNotes.every( ( note ) => /[\u0600-\u06ff]/.test( note ) ) : appliedNotes.some( ( note ) => note.includes( 'Steps style set to' ) ), 'style results use the localized result messages' );
 
 		const readPanel = () => page.evaluate( () => {

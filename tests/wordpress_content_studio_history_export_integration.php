@@ -89,13 +89,12 @@ try {
 		1 === count( $records )
 		&& $prefix !== ''
 		&& false !== strpos( (string) ( $records[0]['title'] ?? '' ), $prefix )
-		&& __( 'Template not recorded', 'whitestudio-ai-site-assistant' ) === ( $records[0]['template'] ?? '' )
-		&& __( 'Usage not recorded', 'whitestudio-ai-site-assistant' ) === ( $records[0]['usage'] ?? '' )
+		&& array( 'created_at', 'title', 'destination', 'state', 'edit_url' ) === array_keys( $records[0] )
 		&& false === strpos( $csv, $prefix . ' unmarked' ),
 		'Content Studio History export contains only durable marker-owned content rows'
 	);
 	$check(
-		0 === strpos( $csv, "created_at,title,destination,state,template,usage,edit_url\n" )
+		0 === strpos( $csv, "created_at,title,destination,state,edit_url\n" )
 		&& false !== strpos( $csv, "'=HYPERLINK" )
 		&& false === strpos( $csv, 'post_content' )
 		&& false === strpos( $csv, 'connector_id' ),

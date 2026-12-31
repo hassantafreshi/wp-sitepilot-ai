@@ -5,7 +5,7 @@
   "ui_pattern": {
     "open_field_settings": "In the form editor, click the field once to select it, then click its green gear button (⚙, the green \"bi-gear\" icon on the field). The field's settings panel slides open — on the LEFT side for English/LTR sites, and on the RIGHT side for RTL sites (Persian, Arabic).",
     "open_form_settings": "Click the form title/header area (or the top-level form settings gear); the general form settings panel opens on the same side (left for LTR, right for RTL).",
-    "save": "After any change, click the green Save button (✓) at the top of the settings panel to store the form.",
+    "save": "After any change, click Save at the top of the Easy Form Builder editor to store the form.",
     "rtl_note": "Side note: the settings panel opens on the LEFT for English/LTR and on the RIGHT for RTL languages."
   },
 

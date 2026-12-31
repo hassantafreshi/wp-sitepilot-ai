@@ -8,10 +8,76 @@ namespace WSAISA\Skills;
  */
 final class ProductPlanValidator {
 
+	private ProductPrice $price;
+
+	/** @param ProductPrice|null $price How prices are read; the store's own format by default. */
+	public function __construct( ?ProductPrice $price = null ) {
+		$this->price = $price ?? ProductPrice::for_store();
+	}
+
 	/**
-	 * Validate a product plan array against the schema.
+	 * Turn an AI reply into a plan that is safe to review, store and save.
 	 *
-	 * @param array $plan The AI-generated product plan.
+	 * Run it once, on the reply. The plan it returns is stored, and validate()
+	 * checks that stored plan again before the draft is created.
+	 *
+	 * @param array<mixed> $raw The AI-generated product plan.
+	 * @return array{plan:array<string,mixed>, errors:string[], warnings:string[]}
+	 */
+	public function normalize( array $raw ): array {
+		$plan     = $this->sanitize( $raw );
+		$warnings = array();
+		$errors   = array();
+		$messages = array(
+			'price'         => __( 'Price must be a valid number (e.g. 29.99).', 'whitestudio-ai-site-assistant' ),
+			'regular_price' => __( 'Regular price must be a valid number.', 'whitestudio-ai-site-assistant' ),
+			'sale_price'    => __( 'Sale price must be a valid number.', 'whitestudio-ai-site-assistant' ),
+		);
+		foreach ( $messages as $field => $message ) {
+			$error = $this->price->parse( $raw[ $field ] ?? '' )['error'];
+			if ( ProductPrice::AMBIGUOUS === $error ) {
+				$errors[] = sprintf(
+					/* translators: %s: the price the AI wrote, such as 1.250. */
+					__( 'The AI wrote the price “%s”, which can mean two different amounts. Ask again and give the price as a plain number, such as 1250 or 1.25.', 'whitestudio-ai-site-assistant' ),
+					sanitize_text_field( AiValue::text( $raw[ $field ] ) )
+				);
+			} elseif ( '' !== $error ) {
+				$errors[] = $message;
+			}
+		}
+
+		$quantity = $raw['stock_quantity'] ?? null;
+		if ( null !== $quantity && '' !== $quantity && null === $this->quantity( $quantity ) ) {
+			$errors[] = __( 'Stock quantity must be a non-negative integer.', 'whitestudio-ai-site-assistant' );
+		}
+
+		// What the AI asked for in these fields is refused, not quietly replaced.
+		$asked  = array_intersect_key( $raw, array_flip( array( 'type', 'status', 'stock_status' ) ) );
+		$errors = array_merge( $errors, $this->validate( array_merge( $plan, $asked ) )['errors'] );
+
+		// WooCommerce ignores such a sale price without a word, so the review must not show it.
+		$regular = (float) $plan['regular_price'] > 0 ? $plan['regular_price'] : $plan['price'];
+		if ( '' !== $plan['sale_price'] && (float) $plan['sale_price'] >= (float) $regular ) {
+			$warnings[] = sprintf(
+				/* translators: 1: sale price, 2: regular price. */
+				__( 'The sale price %1$s is not lower than the regular price %2$s, so it was left out.', 'whitestudio-ai-site-assistant' ),
+				$plan['sale_price'],
+				'' === $regular ? '-' : $regular
+			);
+			$plan['sale_price'] = '';
+		}
+
+		return array(
+			'plan'     => $plan,
+			'errors'   => array_values( array_unique( $errors ) ),
+			'warnings' => $warnings,
+		);
+	}
+
+	/**
+	 * Validate a normalized product plan against the schema.
+	 *
+	 * @param array $plan The product plan.
 	 * @return array{ok:bool, errors:string[]}
 	 */
 	public function validate( array $plan ): array {
@@ -31,13 +97,13 @@ final class ProductPlanValidator {
 		}
 
 		// Price validation.
-		if ( ! empty( $plan['price'] ) && ! preg_match( '/^[0-9]+(\.[0-9]{1,2})?$/', $plan['price'] ) ) {
+		if ( ! $this->is_price( $plan['price'] ?? '' ) ) {
 			$errors[] = __( 'Price must be a valid number (e.g. 29.99).', 'whitestudio-ai-site-assistant' );
 		}
-		if ( ! empty( $plan['regular_price'] ) && ! preg_match( '/^[0-9]+(\.[0-9]{1,2})?$/', $plan['regular_price'] ) ) {
+		if ( ! $this->is_price( $plan['regular_price'] ?? '' ) ) {
 			$errors[] = __( 'Regular price must be a valid number.', 'whitestudio-ai-site-assistant' );
 		}
-		if ( ! empty( $plan['sale_price'] ) && ! preg_match( '/^[0-9]+(\.[0-9]{1,2})?$/', $plan['sale_price'] ) ) {
+		if ( ! $this->is_price( $plan['sale_price'] ?? '' ) ) {
 			$errors[] = __( 'Sale price must be a valid number.', 'whitestudio-ai-site-assistant' );
 		}
 
@@ -52,7 +118,7 @@ final class ProductPlanValidator {
 			$errors[] = sprintf(
 				/* translators: %s: the stock status the AI proposed. */
 				__( 'Invalid stock status "%s". Allowed: instock, outofstock, onbackorder.', 'whitestudio-ai-site-assistant' ),
-				$plan['stock_status']
+				AiValue::text( $plan['stock_status'] )
 			);
 		}
 
@@ -74,51 +140,66 @@ final class ProductPlanValidator {
 
 	/**
 	 * Sanitize a product plan for safe storage/execution. Every returned field
-	 * is applied by WooCommerceProductSkill::create_draft().
+	 * is applied by WooCommerceProductSkill::create_draft(). A value that cannot
+	 * be read is left out; normalize() reports it.
 	 *
 	 * @return array
 	 */
 	public function sanitize( array $plan ): array {
 
-		$stock_status = (string) ( $plan['stock_status'] ?? 'instock' );
+		$stock_status = AiValue::text( $plan['stock_status'] ?? 'instock' );
+		$sale_price   = $this->price->parse( $plan['sale_price'] ?? '' )['value'];
+		$weight       = str_replace( ',', '.', trim( AiValue::text( $plan['weight'] ?? '' ) ) );
 
 		return array(
 			'name'              => $this->sanitize_text( $plan['name'] ?? '' ),
-			'description'       => wp_kses_post( $plan['description'] ?? '' ),
-			'short_description' => wp_kses_post( $plan['short_description'] ?? '' ),
-			'price'             => $this->sanitize_price( $plan['price'] ?? '' ),
-			'regular_price'     => $this->sanitize_price( $plan['regular_price'] ?? '' ),
-			'sale_price'        => $this->sanitize_price( $plan['sale_price'] ?? '' ),
+			'description'       => wp_kses_post( AiValue::text( $plan['description'] ?? '' ) ),
+			'short_description' => wp_kses_post( AiValue::text( $plan['short_description'] ?? '' ) ),
+			'price'             => $this->price->parse( $plan['price'] ?? '' )['value'],
+			'regular_price'     => $this->price->parse( $plan['regular_price'] ?? '' )['value'],
+			// A model writes 0 for "no sale"; saved as it is, the product would sell for nothing.
+			'sale_price'        => (float) $sale_price > 0 ? $sale_price : '',
 			'categories'        => $this->sanitize_ids( (array) ( $plan['categories'] ?? array() ) ),
 			'status'            => 'draft',
 			'stock_status'      => in_array( $stock_status, ProductPlanSchema::ALLOWED_STOCK, true ) ? $stock_status : 'instock',
-			'stock_quantity'    => absint( $plan['stock_quantity'] ?? 0 ),
-			'manage_stock'      => ! empty( $plan['manage_stock'] ),
+			'stock_quantity'    => $this->quantity( $plan['stock_quantity'] ?? 0 ) ?? 0,
+			'manage_stock'      => AiValue::flag( $plan['manage_stock'] ?? false ),
 			'type'              => 'simple',
 			'sku'               => $this->sanitize_text( $plan['sku'] ?? '' ),
-			'weight'            => $this->sanitize_text( $plan['weight'] ?? '' ),
+			// WooCommerce keeps only the number of "500 g" and reads it in the store's own unit.
+			'weight'            => 1 === preg_match( '/^[0-9]+(?:\.[0-9]+)?$/', $weight ) ? $weight : '',
 		);
 	}
 
-	private function sanitize_price( $price ): string {
+	/**
+	 * An amount as ProductPrice returns it, or none. The stored plan is not parsed
+	 * a second time: "1.250" of a store with three decimals is already exact.
+	 *
+	 * @param mixed $value
+	 */
+	private function is_price( $value ): bool {
+		return null === $value || '' === $value || ( is_scalar( $value ) && ! is_bool( $value ) && $this->price->is_canonical( (string) $value ) );
+	}
 
-		$price = str_replace( ',', '.', trim( (string) $price ) );
-		if ( preg_match( '/^[0-9]+(\.[0-9]{1,2})?$/', $price ) ) {
-			return $price;
-		}
-		return '';
+	/**
+	 * A whole number of units, also when the AI wrote it as text; null when it is not one.
+	 *
+	 * @param mixed $value
+	 */
+	private function quantity( $value ): ?int {
+		return 1 === preg_match( '/^([0-9]{1,9})(?:\.0+)?$/', trim( AiValue::text( $value ) ), $match ) ? (int) $match[1] : null;
 	}
 
 	/** @param mixed $value */
 	private function sanitize_text( $value ): string {
 
-		return sanitize_text_field( wp_strip_all_tags( (string) $value, true ) );
+		return sanitize_text_field( wp_strip_all_tags( AiValue::text( $value ), true ) );
 	}
 
 	/** @param array<int,mixed> $ids @return array<int,int> */
 	private function sanitize_ids( array $ids ): array {
 
-		$clean = array_map( 'absint', $ids );
+		$clean = array_map( static fn( $id ): int => absint( AiValue::text( $id ) ), $ids );
 		$clean = array_filter( $clean, static fn( int $id ): bool => $id > 0 );
 		return array_values( array_unique( $clean ) );
 	}

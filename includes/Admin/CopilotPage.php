@@ -341,12 +341,28 @@ final class CopilotPage {
 						<?php echo wp_kses( Ui::pill( __( 'Draft only', 'whitestudio-ai-site-assistant' ), 'warn' ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?>
 					</div>
 					<div class="sp-stack sp-stack--md">
+						<div><span class="sp-label"><?php esc_html_e( 'Content type', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-type></p></div>
 						<div><span class="sp-label"><?php esc_html_e( 'Title', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-title></p></div>
 						<div><span class="sp-label"><?php esc_html_e( 'URL slug', 'whitestudio-ai-site-assistant' ); ?></span><p class="sp-mono" data-content-slug></p></div>
-						<div><span class="sp-label"><?php esc_html_e( 'Meta description', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-meta></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Excerpt', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-excerpt></p></div>
+						<div data-content-meta-block>
+							<span class="sp-label"><?php esc_html_e( 'Meta description', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-meta></p>
+							<p class="sp-help sp-help--12" data-content-meta-note>
+								<?php
+								printf(
+									/* translators: %s: name of a hidden WordPress custom field. */
+									esc_html__( 'This text is stored with the draft in the hidden field %s. SEO plugins do not read it, so copy it into your SEO plugin.', 'whitestudio-ai-site-assistant' ),
+									'<bdi dir="ltr">_wsaisa_meta_description</bdi>'
+								);
+								?>
+							</p>
+						</div>
 						<div><span class="sp-label"><?php esc_html_e( 'Body', 'whitestudio-ai-site-assistant' ); ?></span><div class="sp-content-preview" data-content-body></div></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Risk level', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-risk></p></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Note from the AI', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-notes></p></div>
 					</div>
 					<div class="sp-btn-group sp-content-review__actions"><button type="button" class="sp-btn" data-content-approve><?php esc_html_e( 'Approve & create draft', 'whitestudio-ai-site-assistant' ); ?></button><button type="button" class="sp-btn sp-btn--ghost" data-content-restart><?php esc_html_e( 'Start over', 'whitestudio-ai-site-assistant' ); ?></button></div>
+					<span class="sp-help sp-help--12 sp-content-review__status" data-content-review-status role="status" aria-live="polite"></span>
 				</div>
 
 				<div class="sp-card sp-card--ok sp-content-result" data-content-result hidden></div>

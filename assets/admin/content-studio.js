@@ -15,7 +15,9 @@
 	const recentList = root.querySelector('[data-content-recent-list]');
 	const restartButton = root.querySelector('[data-content-restart]');
 	const approveButton = root.querySelector('[data-content-approve]');
-	if (!prompt || !planButton || !status || !compose || !preview || !result || !restartButton || !approveButton) return;
+	const reviewStatus = root.querySelector('[data-content-review-status]');
+	const metaBlock = root.querySelector('[data-content-meta-block]');
+	if (!prompt || !planButton || !status || !compose || !preview || !result || !restartButton || !approveButton || !reviewStatus || !metaBlock) return;
 
 	let actionId = '';
 	let latestPreview = {};
@@ -25,6 +27,8 @@
 
 	const message = (key, fallback) => (api.i18n && api.i18n[key]) || fallback;
 	const setStatus = (value) => { status.textContent = value || ''; };
+	// The compose card is hidden during the review, so the review has a status line of its own.
+	const setReviewStatus = (value) => { reviewStatus.textContent = value || ''; };
 	const setEmptyVisible = (visible) => {
 		if (empty) empty.hidden = !visible;
 	};
@@ -45,8 +49,10 @@
 		});
 		const payload = await response.json().catch(() => ({}));
 		if (!response.ok || !payload.ok) {
-			const error = new Error(payload.message || message('networkError', 'Network error. Please try again.'));
+			const reasons = [payload.message].concat(payload.errors || []).filter(Boolean).join(' ');
+			const error = new Error(reasons || message('networkError', 'Network error. Please try again.'));
 			error.code = payload.code || '';
+			error.status = response.status;
 			throw error;
 		}
 		return payload;
@@ -95,14 +101,21 @@
 			actionId = payload.action_id || '';
 			if (!actionId) throw new Error(message('networkError', 'Network error. Please try again.'));
 			latestPreview = payload.preview || {};
+			write('[data-content-type]', latestPreview.post_type === 'page' ? message('contentPage', 'Page') : message('contentPost', 'Post'));
 			write('[data-content-title]', latestPreview.title);
 			write('[data-content-slug]', latestPreview.slug);
+			write('[data-content-excerpt]', latestPreview.excerpt);
 			write('[data-content-meta]', latestPreview.meta_description);
+			metaBlock.querySelector('[data-content-meta-note]').hidden = !latestPreview.meta_description;
 			write('[data-content-body]', latestPreview.body);
+			write('[data-content-risk]', message(`contentRisk_${latestPreview.risk_level}`, latestPreview.risk_level));
+			write('[data-content-notes]', latestPreview.notes);
 			compose.hidden = true;
 			setEmptyVisible(false);
 			preview.hidden = false;
 			result.hidden = true;
+			approveButton.disabled = false;
+			setReviewStatus('');
 			setStatus('');
 		} catch (error) {
 			setStatus(error.message);
@@ -130,7 +143,7 @@
 		if (!actionId) return;
 		const button = event.currentTarget;
 		button.disabled = true;
-		setStatus(message('contentCreating', 'Creating your WordPress draft...'));
+		setReviewStatus(message('contentCreating', 'Creating your WordPress draft...'));
 		try {
 			const payload = await request('content/execute', { action_id: actionId });
 			const data = payload.result || {};
@@ -145,6 +158,7 @@
 				link.textContent = message('contentOpenDraft', 'Open draft in WordPress');
 				result.appendChild(link);
 			}
+			if (latestPreview.meta_description) result.appendChild(metaBlock.cloneNode(true));
 			appendRecentDraft(latestPreview);
 			hasDrafts = true;
 			root.dataset.contentHasDrafts = 'true';
@@ -152,10 +166,13 @@
 			actionId = '';
 			preview.hidden = true;
 			result.hidden = false;
-			setStatus('');
+			setReviewStatus('');
 		} catch (error) {
-			setStatus(error.message);
-			button.disabled = false;
+			setReviewStatus(error.message);
+			// 422 is the server's final word on this proposal: it expired or its one approval is used up.
+			if (error.status === 422) actionId = '';
+		} finally {
+			button.disabled = !actionId;
 		}
 	});
 })();

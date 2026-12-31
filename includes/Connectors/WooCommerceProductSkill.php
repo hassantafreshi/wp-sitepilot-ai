@@ -7,6 +7,7 @@ use WSAISA\Execution\ActionStore;
 use WSAISA\Logging\Logger;
 use WSAISA\Providers\ProviderException;
 use WSAISA\Providers\ProviderManager;
+use WSAISA\Skills\AiValue;
 use WSAISA\Skills\ProductPlanValidator;
 
 /**
@@ -38,7 +39,8 @@ final class WooCommerceProductSkill {
 			return $this->failure( 'provider_not_configured', __( 'AI provider not configured.', 'whitestudio-ai-site-assistant' ) );
 		}
 
-		$categories       = WooCommerceConnector::get_categories();
+		// WordPress stores "Tea & Coffee" as "Tea &amp; Coffee"; the AI and the review get the name itself.
+		$categories       = array_map( static fn( $name ): string => html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' ), WooCommerceConnector::get_categories() );
 		$category_context = array();
 		foreach ( $categories as $id => $name ) {
 			$category_context[] = sprintf( '%d: %s', (int) $id, $name );
@@ -48,22 +50,41 @@ final class WooCommerceProductSkill {
 			. "Respond only with a JSON object matching this schema:\n"
 			. '{"name":"string","description":"string","short_description":"string","price":"29.99","regular_price":"29.99","sale_price":"","categories":[1],"sku":"string","weight":"","stock_status":"instock|outofstock|onbackorder","stock_quantity":0,"manage_stock":false,"status":"draft","type":"simple"}' . "\n"
 			. "Rules: status must be draft, type must be simple, omit fields you cannot infer, never propose an edit or a publish action.\n"
+			. sprintf( "Prices are in %s. Write every price as a plain number with a dot before the decimals: no currency symbol and no thousands separator (1299.00). Leave sale_price empty without a sale.\n", get_woocommerce_currency() )
+			. sprintf( "weight is a plain number in %s.\n", (string) get_option( 'woocommerce_weight_unit', 'kg' ) )
 			. ( $category_context ? "Available categories (use IDs only when relevant):\n" . implode( "\n", $category_context ) : '' );
 
 		try {
 			$plan = $manager->make()->generate_structured_output( $system_prompt, $prompt );
 
-			$validator  = new ProductPlanValidator();
-			$validation = $validator->validate( $plan );
-			if ( ! $validation['ok'] ) {
+			[ $ids, $unknown ]  = $this->match_categories( $plan['categories'] ?? array(), $categories );
+			$plan['categories'] = $ids;
+			$normalized         = ( new ProductPlanValidator() )->normalize( $plan );
+			if ( array() !== $normalized['errors'] ) {
 				return array(
 					'ok'     => false,
 					'code'   => 'validation_failed',
-					'errors' => $validation['errors'],
+					'errors' => $normalized['errors'],
 				);
 			}
 
-			$clean_plan = $validator->sanitize( $plan );
+			$clean_plan = $normalized['plan'];
+			$warnings   = $normalized['warnings'];
+			if ( array() !== $unknown ) {
+				$warnings[] = sprintf(
+					/* translators: %s: comma-separated category names or IDs. */
+					__( 'Your store does not have these categories, so they were left out: %s', 'whitestudio-ai-site-assistant' ),
+					implode( ', ', $unknown )
+				);
+			}
+			if ( $this->sku_is_taken( $clean_plan['sku'] ) ) {
+				$warnings[] = sprintf(
+					/* translators: %s: product SKU. */
+					__( 'Another product already has the SKU “%s”, so the draft gets no SKU. Add one in WooCommerce.', 'whitestudio-ai-site-assistant' ),
+					$clean_plan['sku']
+				);
+				$clean_plan['sku'] = '';
+			}
 			$action_id  = $this->store->create( $clean_plan, 'woocommerce_product_draft' );
 			$this->logger->info( 'woo.draft.plan_created', 'WooCommerce product draft plan generated.', array( 'category_count' => count( $clean_plan['categories'] ) ) );
 
@@ -71,6 +92,10 @@ final class WooCommerceProductSkill {
 				'ok'         => true,
 				'code'       => 'ok',
 				'plan'       => $clean_plan,
+				// For the review only: what the plan holds as IDs and plain numbers, and what was left out.
+				'categories' => array_values( array_intersect_key( $categories, array_flip( $clean_plan['categories'] ) ) ),
+				'currency'   => get_woocommerce_currency(),
+				'warnings'   => $warnings,
 				'action_id'  => $action_id,
 				'expires_at' => time() + ActionStore::ttl(),
 			);
@@ -128,8 +153,8 @@ final class WooCommerceProductSkill {
 	/** @param array<string,mixed> $plan @return array<string,mixed> */
 	private function create_draft( array $plan ): array {
 		$sku = (string) ( $plan['sku'] ?? '' );
-		if ( '' !== $sku && function_exists( 'wc_get_product_id_by_sku' ) && wc_get_product_id_by_sku( $sku ) ) {
-			return $this->failure( 'duplicate_sku', __( 'A product with this SKU already exists. Edit the proposal and use a unique SKU.', 'whitestudio-ai-site-assistant' ) );
+		if ( $this->sku_is_taken( $sku ) ) {
+			return $this->failure( 'duplicate_sku', __( 'A product with this SKU was added in the meantime. Nothing was created. Propose the product again.', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$product = new \WC_Product_Simple();
@@ -164,6 +189,46 @@ final class WooCommerceProductSkill {
 			'product_url' => get_permalink( $product_id ),
 			'message'     => __( 'Product draft created. Review it in WooCommerce before publishing.', 'whitestudio-ai-site-assistant' ),
 		);
+	}
+
+	private function sku_is_taken( string $sku ): bool {
+		return '' !== $sku && function_exists( 'wc_get_product_id_by_sku' ) && wc_get_product_id_by_sku( $sku ) > 0;
+	}
+
+	/**
+	 * Match the AI's categories, by ID or by name, with the ones of the store.
+	 *
+	 * @param mixed             $raw
+	 * @param array<int,string> $categories
+	 * @return array{0:array<int,int>,1:array<int,string>} IDs that exist, and the text of the others.
+	 */
+	private function match_categories( $raw, array $categories ): array {
+		$ids     = array();
+		$unknown = array();
+		// WordPress has no replacement for mb_strtolower() when the mbstring extension is missing.
+		$fold = static fn( string $text ): string => function_exists( 'mb_strtolower' ) ? mb_strtolower( $text ) : strtolower( $text );
+		foreach ( (array) $raw as $category ) {
+			if ( is_array( $category ) ) {
+				$category = $category['id'] ?? ( $category['name'] ?? '' );
+			}
+			$text = sanitize_text_field( AiValue::text( $category ) );
+			if ( '' === $text ) {
+				continue;
+			}
+			$id = ctype_digit( $text ) && isset( $categories[ (int) $text ] ) ? (int) $text : 0;
+			foreach ( $categories as $known_id => $name ) {
+				if ( 0 === $id && $fold( $name ) === $fold( $text ) ) {
+					$id = (int) $known_id;
+				}
+			}
+			if ( $id > 0 ) {
+				$ids[] = $id;
+			} else {
+				$unknown[] = $text;
+			}
+		}
+
+		return array( array_values( array_unique( $ids ) ), array_values( array_unique( $unknown ) ) );
 	}
 
 	private function ready(): bool {

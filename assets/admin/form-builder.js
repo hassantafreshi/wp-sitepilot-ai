@@ -545,7 +545,7 @@
 			generate.disabled = false;
 			if ( progress ) { progress.hidden = true; }
 			if ( ! response.ok || ! response.data.ok ) {
-				setStatus( response.data.message || ( response.data.errors || [] ).join( ' ' ) || t( 'genericError' ) );
+				setStatus( [ response.data.message ].concat( response.data.errors || [] ).filter( Boolean ).join( ' ' ) || t( 'genericError' ) );
 				return;
 			}
 			setStatus( t( 'submitHint' ) );

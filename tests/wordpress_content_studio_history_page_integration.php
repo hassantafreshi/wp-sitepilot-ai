@@ -88,7 +88,7 @@ try {
 	$check(
 		false !== strpos( $html, 'data-content-history' )
 		&& 3 === substr_count( $html, 'data-sp-subtab=' )
-		&& false !== strpos( $html, 'Recent saved output, usage when recorded, and its WordPress destination' )
+		&& false !== strpos( $html, 'Recent saved output and its WordPress destination' )
 		&& false !== strpos( $html, esc_url( ContentStudioHistoryExport::url() ) ),
 		'Content Studio History renders the mockup card, three-tab shell, and real CSV action'
 	);
@@ -96,9 +96,8 @@ try {
 		false !== strpos( $html, $prefix . ' owned draft' )
 		&& false === strpos( $html, $prefix . ' unmarked page' )
 		&& 1 === substr_count( $html, 'data-content-history-row' )
-		&& false !== strpos( $html, 'Template not recorded' )
-		&& false !== strpos( $html, 'Usage not recorded' ),
-		'Content Studio History shows only truthful saved-output rows and explicit unavailable attribution'
+		&& false === strpos( $html, 'not recorded' ),
+		'Content Studio History shows only saved-output rows and no values that were never recorded'
 	);
 	$check(
 		false === strpos( $html, 'sp-history-search' )

@@ -43,6 +43,10 @@ class WooCommerceOrderSkill {
 			$order  = strtoupper( (string) ( $args['order'] ?? 'DESC' ) );
 			$orders = wc_get_orders(
 				array(
+					// Refunds are orders of their own type, and the block checkout keeps an
+					// unfinished order while a visitor is still filling it in.
+					'type'    => 'shop_order',
+					'status'  => array_values( array_diff( array_keys( wc_get_order_statuses() ), array( 'wc-checkout-draft' ) ) ),
 					'limit'   => min( max( 1, (int) ( $args['limit'] ?? 20 ) ), 100 ),
 					'page'    => max( 1, (int) ( $args['page'] ?? 1 ) ),
 					'orderby' => sanitize_key( (string) ( $args['orderby'] ?? 'date' ) ),

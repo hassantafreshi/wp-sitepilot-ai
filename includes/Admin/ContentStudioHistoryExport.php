@@ -16,7 +16,7 @@ use WSAISA\Content\ContentStudioReadModel;
 final class ContentStudioHistoryExport {
 
 	private const ACTION  = 'wsaisa_export_content_studio_history';
-	private const COLUMNS = array( 'created_at', 'title', 'destination', 'state', 'template', 'usage', 'edit_url' );
+	private const COLUMNS = array( 'created_at', 'title', 'destination', 'state', 'edit_url' );
 
 	public function register(): void {
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_export' ) );
@@ -31,7 +31,7 @@ final class ContentStudioHistoryExport {
 	}
 
 	/**
-	 * @return array<int,array{created_at:string,title:string,destination:string,state:string,template:string,usage:string,edit_url:string}>
+	 * @return array<int,array{created_at:string,title:string,destination:string,state:string,edit_url:string}>
 	 */
 	public function records(): array {
 		$records = array();
@@ -41,8 +41,6 @@ final class ContentStudioHistoryExport {
 				'title'       => (string) ( $row['title'] ?? '' ),
 				'destination' => (string) ( $row['kind'] ?? '' ),
 				'state'       => (string) ( $row['state'] ?? '' ),
-				'template'    => (string) ( $row['template'] ?? '' ),
-				'usage'       => (string) ( $row['usage'] ?? '' ),
 				'edit_url'    => (string) ( $row['edit_url'] ?? '' ),
 			);
 		}

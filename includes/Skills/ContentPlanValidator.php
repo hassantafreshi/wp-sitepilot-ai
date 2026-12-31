@@ -6,55 +6,64 @@ namespace WSAISA\Skills;
 /** Validates untrusted model output before a WordPress draft can be proposed. */
 final class ContentPlanValidator {
 
+	/** The longest body, in characters, that is accepted. */
+	private const MAX_BODY = 30000;
+
 	public function validate( array $raw ): ValidationResult {
 		$content = isset( $raw['content'] ) && is_array( $raw['content'] ) ? $raw['content'] : $raw;
-		$type    = sanitize_key( (string) ( $content['post_type'] ?? 'post' ) );
-		$title   = $this->text( (string) ( $content['title'] ?? '' ), 180 );
-		$body    = $this->html( (string) ( $content['body'] ?? '' ), 30000 );
+		$type    = sanitize_key( AiValue::text( $content['post_type'] ?? 'post' ) );
+		$title   = $this->text( $content['title'] ?? '', 180 );
+		$body    = wp_kses_post( trim( AiValue::text( $content['body'] ?? '' ) ) );
 		$errors  = array();
 
 		if ( ! in_array( $type, ContentPlanSchema::POST_TYPES, true ) ) {
-			$errors[] = 'Content type must be a post or page.';
+			$errors[] = __( 'Content type must be a post or page.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( '' === $title ) {
-			$errors[] = 'The draft needs a title.';
+			$errors[] = __( 'The draft needs a title.', 'whitestudio-ai-site-assistant' );
 		}
 		if ( '' === trim( wp_strip_all_tags( $body ) ) ) {
-			$errors[] = 'The draft needs body content.';
+			$errors[] = __( 'The draft needs body content.', 'whitestudio-ai-site-assistant' );
+		}
+		// A cut could end inside a tag and drop the end of the text without a word, so a longer body is refused.
+		if ( mb_strlen( $body ) > self::MAX_BODY ) {
+			$errors[] = sprintf(
+				/* translators: %s: formatted number of characters, e.g. 30,000. */
+				__( 'The text is longer than %s characters. Ask for a shorter text, or split it into two drafts.', 'whitestudio-ai-site-assistant' ),
+				number_format_i18n( self::MAX_BODY )
+			);
 		}
 		if ( array() !== $errors ) {
 			return ValidationResult::failure( $errors );
 		}
 
-		$risk = sanitize_key( (string) ( $raw['risk_level'] ?? 'medium' ) );
+		$risk = sanitize_key( AiValue::text( $raw['risk_level'] ?? 'medium' ) );
 		if ( ! in_array( $risk, ContentPlanSchema::RISK_LEVELS, true ) ) {
 			$risk = 'medium';
 		}
+
+		$slug = AiValue::text( $content['slug'] ?? '' );
 
 		return ValidationResult::success(
 			array(
 				'intent'            => 'content_draft',
 				'post_type'         => $type,
 				'title'             => $title,
-				'excerpt'           => $this->text( (string) ( $content['excerpt'] ?? '' ), 500 ),
+				'excerpt'           => $this->text( $content['excerpt'] ?? '', 500 ),
 				'body'              => $body,
-				'meta_description'  => $this->text( (string) ( $content['meta_description'] ?? '' ), 320 ),
-				'slug'              => sanitize_title( (string) ( $content['slug'] ?? $title ) ),
+				'meta_description'  => $this->text( $content['meta_description'] ?? '', 320 ),
+				'slug'              => sanitize_title( '' !== trim( $slug ) ? $slug : $title ),
 				'risk_level'        => $risk,
-				'notes'             => $this->text( (string) ( $raw['notes'] ?? '' ), 500 ),
+				'notes'             => $this->text( $raw['notes'] ?? '', 500 ),
 				'requires_approval' => true,
 				'publish_permitted' => false,
 			)
 		);
 	}
 
-	private function text( string $value, int $limit ): string {
-		$value = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $value ) ) ?? '' );
-		return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $limit ) : substr( $value, 0, $limit );
-	}
-
-	private function html( string $value, int $limit ): string {
-		$value = wp_kses_post( trim( $value ) );
+	/** @param mixed $value */
+	private function text( $value, int $limit ): string {
+		$value = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( AiValue::text( $value ) ) ) ?? '' );
 		return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $limit ) : substr( $value, 0, $limit );
 	}
 }
