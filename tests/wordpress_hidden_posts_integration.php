@@ -150,6 +150,24 @@ $gone             = $indexer->index_single( $home );
 update_option( 'show_on_front', $show[0] );
 update_option( 'page_on_front', $show[1] );
 $t->check( array( PageProbe::SITE_COVERED, PageProbe::SITE_COVERED ) === $wait && 'skipped' === $gone['status'], 'A cover on the front page is one, also where an unknown address keeps the code 404; a front page for members is hidden' );
+
+// A front page without words, in a theme that prints nothing else on it nor on its "Not found", is no cover; with a real one it still is.
+wp_update_post( array( 'ID' => $home, 'post_content' => '<img src="/front.png">' ) ); // phpcs:ignore
+update_option( 'show_on_front', 'page' );
+update_option( 'page_on_front', $home );
+$instead = array( 0 => '' ) + $instead; // The front page and every address that does not exist.
+unset( $instead[ $home ] );
+$next();
+$bare_one = $indexer->index_single( $home );
+$next();
+$cover    = $pages['plain'][1];
+$bare_two = $indexer->index_single( $home );
+$cover    = '';
+unset( $instead[0] );
+update_option( 'show_on_front', $show[0] );
+update_option( 'page_on_front', $show[1] );
+$t->check( 'indexed' === $bare_one['status'] && PageProbe::SITE_COVERED === ( $bare_two['code'] ?? '' ) && null !== $kb->get_by_post_id( $home ), 'A front page without words is not taken for a cover because the "Not found" page has none either' );
+$next();
 wp_delete_post( $home, true );
 
 $next();
@@ -231,7 +249,7 @@ for ( $i = $others - $hidden + 1; $i > $stored; $i-- ) { // Entries for the othe
 }
 $row   = static fn(): array => array_column( ( new HealthDiagnostics() )->report()['checks'], null, 'id' )['index_freshness'];
 $ready = $row();
-$t->check( 'Good' === $ready['state'] && str_contains( $ready['detail'], 'visitors cannot read' ), 'Health is good although a post was skipped, and says so: ' . $ready['detail'] );
+$t->check( 'Good' === $ready['state'] && str_contains( $ready['detail'], 'visitors could not read' ), 'Health is good although a post was skipped, and says so: ' . $ready['detail'] );
 $marked = array();
 foreach ( get_posts( array( 'post_type' => array_column( $indexer->get_indexable_types_with_counts(), 'slug' ), 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore
 	if ( add_post_meta( $id, PageProbe::HIDDEN_META, 'page', true ) ) {
@@ -262,3 +280,84 @@ wp_delete_post( $new, true );
 foreach ( $ids as $id ) {
 	$kb->delete_by_post_id( $id );
 }
+
+// 4) A site that was closed when it was indexed is opened: the first readable post leads to the others.
+$types_of = array( 'post_type' => 'wsaisa_qa_type', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids' ); // phpcs:ignore
+delete_post_meta_by_key( PageProbe::HIDDEN_META ); // Those of the site's own posts; finish() brings them back.
+for ( $i = 1; $i <= 12; $i++ ) {
+	$make( "Tour $i", "Tour number $i leads along the river to the old mill and back to our shop." );
+}
+$waiting = static function ( int $until ): array { // The index jobs of these posts, taken out of WP-Cron.
+	$found = array();
+	foreach ( (array) _get_cron_array() as $time => $hooks ) {
+		foreach ( (int) $time <= $until ? ( $hooks[ ContentHooks::CRON_ACTION ] ?? array() ) : array() as $event ) {
+			if ( 'wsaisa_qa_type' === get_post_type( (int) $event['args'][0] ) ) {
+				$found[] = $event['args'];
+				wp_unschedule_event( (int) $time, ContentHooks::CRON_ACTION, $event['args'] );
+			}
+		}
+	}
+	return $found;
+};
+$close = static function () use ( &$instead, $types_of, $pass ): void {
+	foreach ( get_posts( $types_of ) as $id ) {
+		$instead[ $id ] = 'Please enter the password of this site.';
+	}
+	$pass();
+	$instead = array();
+};
+$run = static function () use ( $waiting, $hooks, $next ): int {
+	$done = 0;
+	for ( $round = 0; $round < 20; $round++ ) {
+		$jobs = $waiting( time() + MINUTE_IN_SECONDS );
+		foreach ( $jobs as $args ) {
+			$next();
+			$hooks->run_deferred_index( ...$args );
+			++$done;
+		}
+		if ( array() === $jobs ) {
+			break;
+		}
+	}
+	return $done;
+};
+Settings::update( array( 'kb_auto_index' => true ) );
+$cron = get_option( 'cron' );
+wp_unschedule_hook( ContentHooks::CRON_ACTION ); // Those of the site's own posts.
+$close();
+$all    = $indexer->get_total_posts( $only );
+$before = $indexer->get_hidden_posts( $only );
+$new    = $make( 'Opening', 'We have opened our site today and look forward to your visit in the shop.' );
+$instead[ $club ] = 'Please sign in to read on.';
+$ran    = $run();
+$t->check( 14 === $all && $all === $before && 1 === $indexer->get_hidden_posts( $only ) && 'page' === get_post_meta( $club, PageProbe::HIDDEN_META, true ) && null !== $kb->get_by_post_id( $about ) && array() === $waiting( PHP_INT_MAX ), "After one new post, all posts of an opened site are indexed, the one for members is not, and no job is left ($ran jobs)" );
+
+$close();
+$next();
+$indexer->process_batch( 0, $only ); // Stopped after its first posts.
+$left = $indexer->get_hidden_posts( $only );
+$soon = $waiting( time() + 5 * MINUTE_IN_SECONDS );
+$late = $waiting( PHP_INT_MAX );
+$next();
+$hooks->run_deferred_index( ...( $late[0] ?? array( 0 ) ) );
+$run();
+$t->check( 12 === $left && array() === $soon && 1 === count( $late ) && 0 === $indexer->get_hidden_posts( $only ), 'So they are after a pass that reached only some of them' );
+
+$close();
+$opened = array();
+foreach ( get_posts( $types_of ) as $id ) {
+	$instead[ $id ] = 'Please sign in to read on.';
+}
+unset( $instead[ $new ] );
+$next();
+$hooks->run_deferred_index( $new );
+$ran = $run();
+$t->check( 14 === $indexer->get_hidden_posts( $only ) && $ran > 0 && $ran <= 10, "On a site for members, a public post costs a few checks only ($ran jobs)" );
+
+$instead = array();
+Settings::update( array( 'kb_auto_index' => false ) );
+$kb->delete_by_post_id( $new );
+$next();
+$hooks->run_deferred_index( $new );
+$t->check( array() === $waiting( PHP_INT_MAX ), 'Without automatic indexing no job is queued' );
+update_option( 'cron', $cron );

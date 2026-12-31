@@ -371,22 +371,11 @@ final class HealthDiagnostics {
 		);
 	}
 
-	/** When the first waiting index job is due. wp_next_scheduled() needs the post ID each job was queued with. */
-	private function next_index_job(): ?int {
-		foreach ( (array) _get_cron_array() as $time => $hooks ) {
-			if ( isset( $hooks[ ContentHooks::CRON_ACTION ] ) ) {
-				return (int) $time;
-			}
-		}
-
-		return null;
-	}
-
 	/**
 	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
 	 */
 	private function cron_row(): array {
-		$next = $this->next_index_job();
+		$next = ContentHooks::next_job();
 		if ( null !== $next && $next < time() - HOUR_IN_SECONDS ) {
 			return $this->row(
 				'cron',
@@ -474,8 +463,8 @@ final class HealthDiagnostics {
 		$hidden  = min( $total, $indexer->get_hidden_posts() );
 		$total  -= $hidden;
 		$skipped = 0 === $hidden ? '' : ' ' . sprintf(
-			/* translators: %s: number of published posts and pages that were not indexed because visitors cannot read them. */
-			_n( '%s more is left out because visitors cannot read it.', '%s more are left out because visitors cannot read them.', $hidden, 'whitestudio-ai-site-assistant' ),
+			/* translators: %s: number of published posts and pages that were not indexed because visitors could not read them. */
+			_n( '%s more is left out because visitors could not read it when it was last checked.', '%s more are left out because visitors could not read them when they were last checked.', $hidden, 'whitestudio-ai-site-assistant' ),
 			number_format_i18n( $hidden )
 		);
 		if ( 0 === $total ) {

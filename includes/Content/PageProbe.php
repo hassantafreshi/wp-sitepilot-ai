@@ -34,7 +34,7 @@ final class PageProbe {
 	public const HIDDEN_META = '_wsaisa_hidden';
 	public const IN_PART     = 'part';
 	private const ON_PAGE    = 'page';
-	private const NOT_PUBLIC = 'post';
+	public const NOT_PUBLIC  = 'post';
 
 	/** The key is sent both ways: no page cache knows the address, and a proxy may remove one of them. */
 	private const QUERY_VAR = 'wsaisa_page_check';
@@ -66,7 +66,7 @@ final class PageProbe {
 	/** The same within one request. */
 	private static bool $unreachable = false;
 
-	/** @var array<string, string> The words on the pages that is_covered() opened, by address. */
+	/** @var array<string, array{string, bool}> The words on the pages that is_covered() opened, and whether that was an error page, by address. */
 	private static array $words_at = array();
 
 	/** In the opened page: mark it as an answer of this site, so that a firewall or a cache is not taken for the page. */
@@ -156,7 +156,7 @@ final class PageProbe {
 			$text = $html ? null : false;
 		}
 		// A page for everybody may share an address or a name with this post, or this post has no words of its own.
-		if ( ( false === $text || ( is_string( $text ) && 2 * strlen( $text ) <= strlen( implode( ' ', $lines ) ) ) ) && self::is_covered( $body, $url ) ) {
+		if ( ( false === $text || ( is_string( $text ) && 2 * strlen( $text ) <= strlen( implode( ' ', $lines ) ) ) ) && self::is_covered( $body, $url, $lines ) ) {
 			$reason = self::SITE_COVERED;
 			return null;
 		}
@@ -180,6 +180,16 @@ final class PageProbe {
 		if ( self::IN_PART !== self::remembered( $post_id ) ) {
 			self::remember( $post_id, '' );
 		}
+	}
+
+	/** Whether this post was found hidden, all of it, and not found readable since. */
+	public static function is_hidden( int $post_id ): bool {
+		return in_array( self::remembered( $post_id ), array( self::ON_PAGE, self::NOT_PUBLIC ), true );
+	}
+
+	/** Whether this site could open its pages the last time. */
+	public static function opens_pages(): bool {
+		return '0' === (string) get_option( self::FAILING_SINCE );
 	}
 
 	private static function remembered( int $post_id ): string {
@@ -214,9 +224,10 @@ final class PageProbe {
 	/**
 	 * Whether every visitor gets this same page at every address, as while the site is being built.
 	 *
-	 * @param string $html The page that came instead of the one at $url.
+	 * @param string   $html  The page that came instead of the one at $url.
+	 * @param string[] $lines The text of the post. Without a word of its own, its page may look like a "Not found" of the same theme.
 	 */
-	private static function is_covered( string $html, string $url ): bool {
+	private static function is_covered( string $html, string $url, array $lines ): bool {
 		$words = self::words_without_numbers( $html );
 		if ( '' === $words ) {
 			return false;
@@ -227,11 +238,13 @@ final class PageProbe {
 		}
 		if ( ! isset( self::$words_at[ $other ] ) ) {
 			$body = '';
-			self::open( 0, $other, array(), $body );
-			self::$words_at[ $other ] = self::words_without_numbers( $body );
-		}
+			$html = self::open( 0, $other, array(), $body );
 
-		return self::$words_at[ $other ] === $words;
+			self::$words_at[ $other ] = array( self::words_without_numbers( $body ), false === $html );
+		}
+		list( $same, $refused ) = self::$words_at[ $other ];
+
+		return $same === $words && ( ! $refused || '' !== self::words( implode( ' ', $lines ) ) );
 	}
 
 	/** The words on a page. Numbers may count down to the opening. */

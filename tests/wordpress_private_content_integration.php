@@ -515,6 +515,7 @@ remove_filter( 'the_content', $hide, 99 );
 $t->check( $first && 'indexed' === $one['status'] && 'skipped' === $again['status'] && 'indexed' === $hidden['status'] && str_contains( $sent, 'We repair bikes' ) && ! str_contains( $sent, 'SECRET' ) && ! str_contains( $sent, '4711' ), 'Once a part of a page is hidden from visitors it is indexed again without that part' );
 wp_delete_post( $secret, true );
 delete_option( $failing );
+delete_post_meta_by_key( PageProbe::HIDDEN_META ); // On a site with few pages, the batches above reached these ones too.
 $sent              = '';
 $t->page_responder = null;
 $entry( $closed );
