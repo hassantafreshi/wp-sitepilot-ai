@@ -49,7 +49,7 @@
 | `admin_menu` و `admin_enqueue_scripts` | `AdminMenu::register()` و `AdminMenu::enqueue_assets()` |
 | `rest_api_init` | `RestRoutes::register()` |
 | خروجی CSV | `LogExport` و `ContentStudioHistoryExport` روی `admin_post_*` |
-| ویجت | shortcode `[wsaisa_chat]`، `wp_enqueue_scripts` و `wp_footer`. هر سه همیشه ثبت می‌شوند و خود renderer دروازهٔ Answer Desk را می‌سنجد، تا تغییر تنظیمات بدون بارگذاری دوبارهٔ افزونه اثر کند. |
+| ویجت | shortcode `[wsaisa_chat]`، `wp_enqueue_scripts` و `wp_footer`. هر سه همیشه ثبت می‌شوند و renderer و بارگذاری assetها هنگام اجرا `ChatWidget::should_render_widget()` را می‌سنجند، تا تغییر تنظیمات بدون بارگذاری دوبارهٔ افزونه اثر کند. |
 | EFB | در مدیریت، `EfbBuilderButton` دکمه و پنل Copilot را روی صفحه‌های EFB تزریق می‌کند. |
 | دانش سایت | `ContentHooks` هم ایندکس اختیاری هنگام انتشار و هم پاک‌سازی اجباری هنگام حذف یا زباله‌دان را ثبت می‌کند. |
 | کلید وردپرس | `WpConnectors::register()` جایگاه کلید را در Connectors API وردپرس 7 ثبت می‌کند. |

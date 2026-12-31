@@ -91,7 +91,7 @@
   | صدای مدیر | 30 در 10 دقیقه |
   | ارسال هر فرم بومی | 5 در 600 ثانیه (`FormShortcode::RATE_LIMIT` و `RATE_WINDOW`)، با HMAC از شناسهٔ فرم و IP معتبر |
 
-- **ترتیب دروازه‌ها:** هر دروازهٔ «این قابلیت اصلاً روشن است؟» **پیش از** شمارندهٔ نرخ اجرا می‌شود، تا یک بازدیدکننده نتواند با کوبیدن به قابلیتی که خاموش است سهمیهٔ خودش را بسوزاند یا سایت را وادار به کاری کند. نمونه از T12: `POST /public/voice` نخست `answer_desk_enabled()` و سپس `widget.voice_enabled` را می‌سنجد (403 `assistant_disabled` و 403 `voice_disabled`) و تنها بعد از آن `RateLimiter::allow( 'public_voice', 8, HOUR )` را صدا می‌زند. پیش از T12 این route فقط Answer Desk را می‌سنجید، پس سایتی که میکروفن ویجت را خاموش کرده بود همچنان برای هر فراخوان ناشناس صدا را به provider می‌فرستاد و هزینه می‌داد.
+- **ترتیب دروازه‌ها:** هر دروازهٔ «این قابلیت اصلاً روشن است؟» **پیش از** شمارندهٔ نرخ اجرا می‌شود، تا یک بازدیدکننده نتواند با کوبیدن به قابلیتی که خاموش است سهمیهٔ خودش را بسوزاند یا سایت را وادار به کاری کند. نمونه از T12: `POST /public/voice` نخست `answer_desk_enabled()` و سپس `widget.voice_enabled` و پشتیبانی provider از تبدیل گفتار را می‌سنجد (403 `assistant_disabled` و 403 `voice_disabled`) و تنها بعد از آن `RateLimiter::allow( 'public_voice', 8, HOUR )` را صدا می‌زند. پیش از T12 این route فقط Answer Desk را می‌سنجید، پس سایتی که میکروفن ویجت را خاموش کرده بود همچنان برای هر فراخوان ناشناس صدا را به provider می‌فرستاد و هزینه می‌داد.
 
 ## بارگذاری صدا: `Voice\VoiceTranscriber`
 
@@ -103,6 +103,8 @@
 | اندازه | `1` تا `MAX_BYTES` (5,000,000 بایت) | `audio_too_large` |
 | مدت | `1` تا `MAX_DURATION_MS` (45,000 میلی‌ثانیه) | `audio_too_long` |
 | محتوا (از T20) | ۱۲ بایت نخست باید یکی از چهار container ضبط مرورگر باشد: WebM (`1A 45 DF A3`)، Ogg (`OggS`)، MP4 (`ftyp` در offset 4) یا WAV (`RIFF` + `WAVE`). `Content-Type` و نام فایلی که کلاینت فرستاده هیچ نقشی ندارند | `invalid_audio` |
+
+پس از فایل، دو دروازه برای هر چهار مسیر یکی است: `voice_unsupported` وقتی provider تبدیل گفتار ندارد (Anthropic و WordPress AI Client) و `usage_cap_reached` وقتی بودجهٔ ماهانه تمام شده است. در هر دو حالت چیزی به provider فرستاده نمی‌شود.
 
 نام و نوع فایلی که به provider می‌رود (`voice.webm`، `voice.ogg`، `voice.mp4` یا `voice.wav`) از همین بایت‌ها ساخته می‌شود، نه از سربرگ کلاینت. فایل فقط از مسیر موقت PHP خوانده می‌شود و هیچ‌جا ذخیره نمی‌شود. آزمون: `tests/LanguageAndVoiceTest.php`.
 

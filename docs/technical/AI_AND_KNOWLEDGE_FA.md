@@ -91,6 +91,7 @@
 - **`VoiceTranscriber`:**
   - تبدیل کوتاه‌مدت و سازگار با Whisper با مدل `voice_model` (پیش‌فرض `whisper-1`)؛
   - اعتبارسنجی فایل و مدت؛
+  - رد پیش از ارسال با `voice_unsupported` برای provider بدون تبدیل گفتار (`Settings::voice_input_supported()`) و با `usage_cap_reached` پس از تمام شدن بودجهٔ ماهانه؛
   - HTTP امن مشترک، با همان filter HTTP برای endpoint سفارشی.
 - **`VoiceUsageTracker`:** فقط مدت را ثبت می‌کند. صدا و متن ذخیره نمی‌شوند.
 - **مسیرهای REST:** مدیر از `/chat/voice/transcribe`، `/forms/voice/transcribe` و `/efb/voice/transcribe` استفاده می‌کند، و عموم از `/public/voice`. همه rate limit دارند.
