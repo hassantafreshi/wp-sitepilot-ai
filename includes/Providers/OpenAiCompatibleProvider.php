@@ -60,10 +60,11 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 		$this->timeout     = $timeout;
 		$this->auth        = in_array( $auth, array( 'bearer', 'api-key', 'x-api-key' ), true ) ? $auth : 'bearer';
 
-		// Embeddings can point at a different endpoint/model/key; default to the chat provider's.
+		// Embeddings can point at a different endpoint/model/key; default to the chat provider's. Its key is
+		// sent to its own host only: another host belongs to another company, which must not receive it.
 		$this->embedding_base_url = '' !== trim( $embedding_base_url ) ? rtrim( trim( $embedding_base_url ), '/' ) : $this->base_url;
 		$this->embedding_model    = '' !== trim( $embedding_model ) ? trim( $embedding_model ) : 'text-embedding-3-small';
-		$this->embedding_api_key  = '' !== trim( $embedding_api_key ) ? trim( $embedding_api_key ) : $this->api_key;
+		$this->embedding_api_key  = '' !== trim( $embedding_api_key ) ? trim( $embedding_api_key ) : ( self::host( $this->embedding_base_url ) === self::host( $this->base_url ) ? $this->api_key : '' );
 	}
 
 	public function generate_structured_output( string $system_prompt, string $user_prompt ): array {
@@ -314,13 +315,17 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 
 	/**
 	 * The key header for this provider. Azure OpenAI expects `api-key`; a Bearer
-	 * header there means an Entra ID token, not an API key.
+	 * header there means an Entra ID token, not an API key. Without a key there is
+	 * no header: a local server needs none, and others answer 401.
 	 *
 	 * @return array<string, string>
 	 */
 	private static function key_headers( string $auth, string $key ): array {
 		$headers = array( 'Content-Type' => 'application/json' );
 
+		if ( '' === $key ) {
+			return $headers;
+		}
 		if ( 'api-key' === $auth ) {
 			$headers['api-key'] = $key;
 		} elseif ( 'x-api-key' === $auth ) {
@@ -381,10 +386,17 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	/**
 	 * Whether an error text says that a request parameter is not supported.
 	 *
+	 * Sampling parameters may always be left out, so any complaint about one is
+	 * enough: providers word it in many ways ("only 1 is allowed for this model").
+	 *
 	 * @param string $param The parameter the provider named in a separate field, if any.
 	 */
 	public static function rejects_parameter( string $name, string $message, string $param = '' ): bool {
 		$named = '' !== $param ? $param === $name : 1 === preg_match( '/(?<!\w)' . preg_quote( $name, '/' ) . '(?!\w)/', $message );
+
+		if ( $named && in_array( $name, array( 'temperature', 'top_p' ), true ) ) {
+			return true;
+		}
 
 		return $named && 1 === preg_match( '/unsupported|not support|unrecogni[sz]ed|unknown|unexpected|not (?:permitted|allowed)|forbidden|deprecated/i', $message );
 	}

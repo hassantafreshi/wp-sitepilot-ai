@@ -313,11 +313,18 @@ final class KnowledgeBase {
 	}
 
 	/**
-	 * Search the KB for content relevant to a query.
-	 * Returns the top N most relevant entries.
+	 * Drop entries of posts that a membership plugin hides from visitors. SQL
+	 * cannot tell, and such a restriction may be newer than the entry.
 	 *
+	 * @param array<int, array<string, mixed>> $entries
 	 * @return array<int, array<string, mixed>>
 	 */
+	private function readable( array $entries ): array {
+		$public = PublicPosts::filter( array_column( $entries, 'post_id' ) );
+
+		return array_values( array_filter( $entries, static fn( array $entry ): bool => in_array( (int) $entry['post_id'], $public, true ) ) );
+	}
+
 	/**
 	 * SQL fragment that keeps only entries whose post is still public: published
 	 * and not password-protected. Applied on every read that can reach a visitor,
@@ -328,6 +335,12 @@ final class KnowledgeBase {
 		return "AND post_id IN (SELECT ID FROM {$this->db->posts} WHERE post_status = 'publish' AND post_password = '')";
 	}
 
+	/**
+	 * Search the KB for content relevant to a query.
+	 * Returns the top N most relevant entries.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
 	public function search( string $query, int $limit = 5 ): array {
 		if ( ! $this->is_ready() ) {
 			return array();
@@ -356,7 +369,7 @@ final class KnowledgeBase {
 			ARRAY_A
 		);
 
-		return is_array( $results ) ? $results : array();
+		return $this->readable( is_array( $results ) ? $results : array() );
 	}
 
 	/**
@@ -385,7 +398,7 @@ final class KnowledgeBase {
 			return array();
 		}
 		$entries = array();
-		foreach ( array_merge( $first, $this->match_words( $question, $limit ) ) as $entry ) {
+		foreach ( array_merge( $first, $this->readable( $this->match_words( $question, $limit ) ) ) as $entry ) {
 			$entries[ (int) $entry['post_id'] ] ??= $entry;
 		}
 		if ( count( $entries ) < $limit ) {
@@ -397,7 +410,7 @@ final class KnowledgeBase {
 				),
 				ARRAY_A
 			);
-			foreach ( is_array( $recent ) ? $recent : array() as $entry ) {
+			foreach ( $this->readable( is_array( $recent ) ? $recent : array() ) as $entry ) {
 				$entries[ (int) $entry['post_id'] ] ??= $entry;
 			}
 		}
@@ -633,7 +646,7 @@ final class KnowledgeBase {
 	}
 
 	/**
-	 * Entries without their embeddings, in the order of the given post IDs.
+	 * Public entries without their embeddings, in the order of the given post IDs.
 	 *
 	 * @param int[] $post_ids
 	 * @return array<int, array<string, mixed>>
@@ -647,7 +660,7 @@ final class KnowledgeBase {
 		$rows  = $this->db->get_results( "SELECT post_id, title, post_type, summary, keywords, category, content_type FROM {$table} WHERE post_id IN ({$list})", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers only.
 		$rows  = is_array( $rows ) ? array_column( $rows, null, 'post_id' ) : array();
 
-		return array_values( array_filter( array_map( static fn( int $id ) => $rows[ $id ] ?? null, $post_ids ) ) );
+		return $this->readable( array_values( array_filter( array_map( static fn( int $id ) => $rows[ $id ] ?? null, $post_ids ) ) ) );
 	}
 
 	/**

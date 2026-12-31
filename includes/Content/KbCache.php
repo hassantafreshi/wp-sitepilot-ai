@@ -54,6 +54,11 @@ final class KbCache {
 		if ( (int) ( $hit['version'] ?? 0 ) !== self::version() ) {
 			return null; // Stale — KB changed since this was cached.
 		}
+		// A page used for the answer may have been restricted since, without a change to the KB.
+		$posts = is_array( $hit['posts'] ?? null ) ? $hit['posts'] : array();
+		if ( count( $posts ) !== count( PublicPosts::filter( $posts ) ) ) {
+			return null;
+		}
 
 		return array(
 			'answer'  => (string) ( $hit['answer'] ?? '' ),
@@ -65,8 +70,9 @@ final class KbCache {
 	 * Store a successful answer.
 	 *
 	 * @param array<int,array<string,mixed>> $sources
+	 * @param int[]                          $post_ids Every post the model was given, not only the ones it named.
 	 */
-	public function put( string $question, string $answer, array $sources ): void {
+	public function put( string $question, string $answer, array $sources, array $post_ids ): void {
 		if ( '' === trim( $answer ) ) {
 			return;
 		}
@@ -78,6 +84,7 @@ final class KbCache {
 			'question' => mb_substr( trim( $question ), 0, 300 ),
 			'answer'   => $answer,
 			'sources'  => $sources,
+			'posts'    => array_values( array_unique( array_merge( $post_ids, array_column( $sources, 'post_id' ) ) ) ),
 			'version'  => self::version(),
 			'ts'       => time(),
 		);

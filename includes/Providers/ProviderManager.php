@@ -39,15 +39,6 @@ final class ProviderManager {
 			);
 		}
 
-		// Separate embedding key if the user set one, otherwise the effective
-		// provider key (connectors-aware) — so the fallback works in every mode.
-		// Anthropic is the exception: its key cannot buy embeddings anywhere, so
-		// reusing it would only turn a clear "set an embedding provider" message
-		// into a confusing 401 from someone else's endpoint.
-		$embedding_key = Settings::has_embedding_key()
-			? Settings::get_embedding_key()
-			: ( 'anthropic' === Settings::provider_api() ? '' : $this->resolve_api_key() );
-
 		return new UsageCappedProvider(
 			self::build(
 				array(
@@ -58,7 +49,8 @@ final class ProviderManager {
 					'temperature'        => (float) Settings::get( 'temperature', 0.2 ),
 					'embedding_base_url' => (string) Settings::get( 'embedding_base_url', '' ),
 					'embedding_model'    => (string) Settings::get( 'embedding_model', '' ),
-					'embedding_api_key'  => $embedding_key,
+					// Empty when no separate key is saved: the provider then reuses the chat key, but only at its own host.
+					'embedding_api_key'  => Settings::get_embedding_key(),
 				)
 			)
 		);

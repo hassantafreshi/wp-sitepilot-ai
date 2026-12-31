@@ -148,9 +148,23 @@ final class ContentIndexer {
 		$embeddings_on = $provider_manager->embeddings_enabled();
 		$embed_model   = $provider_manager->embedding_model();
 
+		$public = PublicPosts::filter( array_column( $posts, 'ID' ) );
+
 		foreach ( $posts as $post ) {
 			$post_id = (int) $post->ID;
 			$title   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
+
+			if ( ! in_array( $post_id, $public, true ) ) {
+				$this->remove_post( $post_id );
+				$items[] = array(
+					'post_id' => $post_id,
+					'title'   => $title,
+					'status'  => 'skipped',
+					'message' => $this->not_public_message(),
+				);
+				++$processed;
+				continue;
+			}
 
 			try {
 				// Check if content changed since last index.
@@ -242,16 +256,22 @@ final class ContentIndexer {
 		}
 
 		$new_offset = $offset + $processed;
+		$total      = max( $total, $new_offset );
 		$percent    = $total > 0 ? min( 100, (int) round( ( $new_offset / $total ) * 100 ) ) : 100;
 
 		return array(
-			'done'      => $new_offset >= $total,
+			// Not by the total: a plugin that hides posts from the current user makes it too small.
+			'done'      => count( $posts ) < self::BATCH_SIZE,
 			'processed' => $processed,
 			'total'     => $total,
 			'offset'    => $new_offset,
 			'items'     => $items,
 			'percent'   => $percent,
 		);
+	}
+
+	private function not_public_message(): string {
+		return __( 'Skipped: visitors who are not signed in cannot read this content.', 'whitestudio-ai-site-assistant' );
 	}
 
 	private function storage_message(): string {
@@ -311,6 +331,14 @@ final class ContentIndexer {
 			return array(
 				'status'  => 'skipped',
 				'message' => __( 'Post type is not indexable.', 'whitestudio-ai-site-assistant' ),
+			);
+		}
+
+		if ( ! PublicPosts::is_public( $post ) ) {
+			$this->remove_post( $post_id );
+			return array(
+				'status'  => 'skipped',
+				'message' => $this->not_public_message(),
 			);
 		}
 

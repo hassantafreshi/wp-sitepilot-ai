@@ -250,7 +250,7 @@ final class ChatEngine {
 
 		// Cache stand-alone answers so the next identical question skips retrieval.
 		if ( ! $is_followup ) {
-			$cache->put( $question, $answer, $sources );
+			$cache->put( $question, $answer, $sources, array_column( $map, 'post_id' ) );
 		}
 
 		return $this->result( $answer, $sources, 'answered' );
@@ -280,7 +280,7 @@ final class ChatEngine {
 		if ( empty( $sources ) ) {
 			( new KbGaps() )->record( $question, '', 'no_citation' );
 		} elseif ( ! $is_followup ) {
-			$cache->put( $question, $answer, $sources );
+			$cache->put( $question, $answer, $sources, array_column( $map, 'post_id' ) );
 		}
 
 		$res          = $this->result( $answer, $sources, 'answered' );

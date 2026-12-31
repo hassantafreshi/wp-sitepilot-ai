@@ -337,7 +337,8 @@ final class SettingsPage {
 								</label>
 								<div class="sp-wz-field">
 									<label class="sp-wz-field__label" for="sp-adv-embedding-key"><?php esc_html_e( 'Key (optional)', 'whitestudio-ai-site-assistant' ); ?></label>
-									<input type="password" id="sp-adv-embedding-key" name="embedding_api_key" class="sp-input sp-input--sm" autocomplete="new-password" dir="ltr" placeholder="<?php echo $has_emb_key ? esc_attr__( 'Saved securely — enter a new key to replace it', 'whitestudio-ai-site-assistant' ) : esc_attr__( 'Leave blank to reuse your key', 'whitestudio-ai-site-assistant' ); ?>" />
+									<input type="password" id="sp-adv-embedding-key" name="embedding_api_key" class="sp-input sp-input--sm" autocomplete="new-password" dir="ltr" placeholder="<?php echo $has_emb_key ? esc_attr__( 'Saved securely — enter a new key to replace it', 'whitestudio-ai-site-assistant' ) : ''; ?>" aria-describedby="sp-adv-embedding-key-help" />
+									<span class="sp-wz-field__help" id="sp-adv-embedding-key-help"><?php esc_html_e( 'Leave blank to reuse your AI service key. It is sent only to your AI service: an endpoint at another address needs its own key.', 'whitestudio-ai-site-assistant' ); ?></span>
 									<?php if ( $has_emb_key ) : ?>
 										<label class="sp-adv-check">
 											<input type="checkbox" name="clear_embedding_key" value="1" />

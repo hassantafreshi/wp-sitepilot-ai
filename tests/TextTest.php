@@ -5,6 +5,7 @@ namespace WSAISA\Tests;
 
 use PHPUnit\Framework\TestCase;
 use WSAISA\Content\KnowledgeBase;
+use WSAISA\Security\PlainText;
 use WSAISA\Support\Text;
 
 final class TextTest extends TestCase {
@@ -24,6 +25,14 @@ final class TextTest extends TestCase {
 		$this->assertSame( '', Text::from_ai( array( 'a' => 1 ) ) );
 		$this->assertSame( '', Text::from_ai( true ) );
 		$this->assertSame( '', Text::from_ai( null ) );
+	}
+
+	/** wp_check_invalid_utf8() may return false for such a text before WordPress 6.9. */
+	public function test_invalid_utf8_loses_only_the_bad_bytes(): void {
+		$this->assertSame( 'caf ok', PlainText::clean( "caf\xE9 ok" ) );
+		$this->assertSame( '3<4 & a &lt; %20 &amp;amp; "\'سلام', PlainText::clean( '3<4 & a &lt; %20 &amp;amp; "\'سلام' ) );
+		$this->assertSame( '', PlainText::clean( "\xE9" ) );
+		$this->assertDoesNotMatchRegularExpression( '/\bwp_check_invalid_utf8\( [^;]*, true \)/', (string) file_get_contents( self::ROOT . '/includes/Security/PlainText.php' ) . file_get_contents( self::ROOT . '/includes/Content/SavedAnswers.php' ) );
 	}
 
 	public function test_words_of_a_question(): void {

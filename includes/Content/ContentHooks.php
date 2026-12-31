@@ -25,6 +25,9 @@ final class ContentHooks {
 
 	public const CRON_ACTION = 'wsaisa_index_post';
 
+	/** Index jobs that waited when the plugin was deactivated. */
+	private const QUEUE_OPTION = 'wsaisa_index_queue';
+
 	/** Seconds to wait before each new attempt after a failure. */
 	private const RETRY_DELAYS = array( 5 * MINUTE_IN_SECONDS, 30 * MINUTE_IN_SECONDS, 2 * HOUR_IN_SECONDS, 12 * HOUR_IN_SECONDS );
 
@@ -134,6 +137,40 @@ final class ContentHooks {
 			'kb_cron',
 			sprintf( 'Deferred index post %d: %s — %s', $post_id, $result['status'], $result['message'] )
 		);
+	}
+
+	/**
+	 * On deactivation: take the waiting jobs out of WP-Cron, which would drop them
+	 * one by one while nothing handles them, and keep them for the next activation.
+	 */
+	public static function put_queue_away(): void {
+		$queue = array();
+		foreach ( (array) _get_cron_array() as $time => $hooks ) {
+			foreach ( $hooks[ self::CRON_ACTION ] ?? array() as $event ) {
+				$queue[] = array( (int) $time, (array) $event['args'] );
+			}
+		}
+		if ( array() !== $queue ) {
+			update_option( self::QUEUE_OPTION, $queue, false );
+		}
+		wp_unschedule_hook( self::CRON_ACTION );
+	}
+
+	/** On activation: bring those jobs back and add the indexed posts that were changed in the meantime. */
+	public static function restore_queue(): void {
+		$queue = get_option( self::QUEUE_OPTION, array() );
+		delete_option( self::QUEUE_OPTION );
+		$waiting = array();
+		foreach ( is_array( $queue ) ? $queue : array() as $job ) {
+			$waiting[] = (int) $job[1][0];
+			wp_schedule_single_event( max( (int) $job[0], time() + 5 ), self::CRON_ACTION, $job[1] );
+		}
+		if ( ! Settings::get( 'kb_auto_index', true ) ) {
+			return;
+		}
+		foreach ( array_diff( ( new KnowledgeBase() )->outdated_post_ids(), $waiting ) as $post_id ) {
+			wp_schedule_single_event( time() + 5, self::CRON_ACTION, array( $post_id ) );
+		}
 	}
 
 	/**

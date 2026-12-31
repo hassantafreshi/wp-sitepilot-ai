@@ -30,6 +30,7 @@ function wsaisa_uninstall_site(): void {
 	delete_option( 'wsaisa_kb_saved_answers' );
 	delete_option( 'wsaisa_kb_answer_cache' );
 	delete_option( 'wsaisa_kb_version' );
+	delete_option( 'wsaisa_index_queue' );
 	delete_option( 'wsaisa_usage_period' );
 	delete_option( 'wsaisa_usage_period_contexts' );
 	delete_option( 'wsaisa_usage_daily' );

@@ -10,7 +10,7 @@
 |---|---|---|
 | `wsaisa_settings` | تنظیمات عمومی (`Settings::defaults()`) و زیرآرایهٔ `widget` (`Settings::widget_defaults()`) | `Settings::all()` کلیدهای اسرار handoff را از `widget` حذف می‌کند. `Settings::update()` کلیدهای ارسال‌شده را روی مقدار موجود ادغام می‌کند. |
 | `wsaisa_provider_key` | کلید provider، رمزشده با `KeyVault` | فقط جایگزین یا حذف می‌شود و هرگز خوانده و نمایش داده نمی‌شود. |
-| `wsaisa_embedding_key` | کلید جدای embeddings، رمزشده | اختیاری است. خالی یعنی استفاده از کلید اصلی (جز Anthropic). |
+| `wsaisa_embedding_key` | کلید جدای embeddings، رمزشده | اختیاری است. خالی یعنی استفاده از کلید اصلی، فقط اگر نشانی embeddings روی همان میزبان provider باشد. |
 | `wsaisa_handoff_secrets` | توکن Telegram، SID و توکن Twilio | جدا از تنظیمات عمومی نگهداری می‌شوند. |
 | `wsaisa_wp_connector_key` | جایگاه کلید در Connectors API وردپرس 7 | با `key_management = wp_connectors` |
 | `wsaisa_provider_verified` | زمان آخرین آزمون موفق همان پیکربندی ذخیره‌شده | با تغییر provider، endpoint، مدل، کلید یا روش نگهداری پاک می‌شود. |
@@ -112,7 +112,7 @@
 | `wsaisa_form_submit` | `admin_post` و `admin_post_nopriv` | ارسال فرم عمومی. اعتبارسنجی با `NativeFormSubmission` و ارسال با ایمیل. |
 | `wsaisa_export_logs` | `admin_post` | خروجی CSV لاگ |
 | `wsaisa_export_content_studio_history` | `admin_post` | خروجی CSV تاریخچهٔ Content Studio |
-| `wsaisa_index_post` | cron تک‌رویداد، 5 ثانیه پس از ذخیره؛ پس از خطا حداکثر چهار بار دیگر با شمارهٔ تلاش در آرگومان دوم. با غیرفعال‌سازی و حذف افزونه پاک می‌شود. | ایندکس یک نوشته بدون مسدود کردن درخواست ذخیره |
+| `wsaisa_index_post` | cron تک‌رویداد، 5 ثانیه پس از ذخیره؛ پس از خطا حداکثر چهار بار دیگر با شمارهٔ تلاش در آرگومان دوم. غیرفعال‌سازی کارهای منتظر را به option `wsaisa_index_queue` می‌برد و فعال‌سازی آن‌ها را برمی‌گرداند؛ حذف افزونه هر دو را پاک می‌کند. | ایندکس یک نوشته بدون مسدود کردن درخواست ذخیره |
 
 ## حذف افزونه
 
@@ -125,7 +125,7 @@
 | جدول‌ها | `{prefix}wsaisa_kb`، `{prefix}wsaisa_chats`، `{prefix}wsaisa_widget_chats` و `{prefix}wsaisa_handoffs` (دو تای آخر دادهٔ بازدیدکننده دارند) |
 | تنظیمات و اسرار | `wsaisa_settings`، `wsaisa_provider_key`، `wsaisa_embedding_key`، `wsaisa_handoff_secrets`، `wsaisa_wp_connector_key`، `wsaisa_provider_verified` |
 | لاگ و مصرف | `wsaisa_logs`، `wsaisa_usage_log`، `wsaisa_usage_totals`، `wsaisa_monthly_budget`، `wsaisa_usage_period`، `wsaisa_usage_period_contexts`، `wsaisa_usage_daily`، `wsaisa_usage_historical_totals`، `wsaisa_usage_historical_log`، `wsaisa_usage_period_archive`، `wsaisa_voice_usage_log` |
-| دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version` |
+| دانش سایت | `wsaisa_kb_gaps`، `wsaisa_kb_saved_answers`، `wsaisa_kb_answer_cache`، `wsaisa_kb_version`، `wsaisa_index_queue` |
 | سلامت و schema | `wsaisa_health_diagnostics`، `wsaisa_kb_schema`، `wsaisa_chats_schema`، `wsaisa_handoff_inbox_schema`، `wsaisa_widget_chat_schema` |
 | قدیمی | `wsaisa_setup_step` (مکان‌نمای ویزارد نسخه‌های پیشین) و `wsaisa_last_diagnostics` (مهر صفحهٔ Connections در 1.0.4) |
 | مهاجرت | `wsaisa_rebrand_migrated` — عمداً پاک می‌شود تا نصب دوباره در کنار ردیف‌های قدیمی، مهاجرت را دوباره اجرا کند |

@@ -53,6 +53,9 @@ final class ProviderResponseParseTest extends TestCase {
 		$this->assertSame( 0.2, $renamed['temperature'] );
 
 		$this->assertSame( array( 'model' => 'm', 'max_tokens' => 9 ), $fix( $body, $error( 'Only the default is not supported.', 'temperature' ) ) );
+		foreach ( array( 'invalid temperature: only 1 is allowed for this model', '`temperature` may only be set to 1 when thinking is enabled' ) as $message ) {
+			$this->assertSame( array( 'model' => 'm', 'max_tokens' => 9 ), $fix( $body, $error( $message ) ), $message );
+		}
 		$this->assertSame( array( 'max_tokens' => 9 ), $fix( array( 'max_completion_tokens' => 9 ), array( 'detail' => 'Unrecognized request argument supplied: max_completion_tokens' ) ) );
 		$this->assertNull( $fix( $body, $error( 'max_tokens is too large: 9' ) ) );
 		$this->assertNull( $fix( $body, $error( "Unsupported value for 'response_format', temperature aside", 'response_format' ) ) );

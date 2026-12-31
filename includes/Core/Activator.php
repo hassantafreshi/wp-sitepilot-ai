@@ -6,6 +6,7 @@ namespace WSAISA\Core;
 defined( 'ABSPATH' ) || exit;
 
 use WSAISA\Connectors\NativeFormConnector;
+use WSAISA\Content\ContentHooks;
 
 /**
  * Runs on plugin activation.
@@ -40,5 +41,7 @@ final class Activator {
 		// Knowledge Base, admin chats, visitor conversations and handoff inbox. A table the
 		// database refuses is reported by AdminMenu::tables_notice() and tried again later.
 		Schema::ensure_all( true );
+
+		ContentHooks::restore_queue();
 	}
 }

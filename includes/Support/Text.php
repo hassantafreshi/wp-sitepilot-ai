@@ -30,7 +30,7 @@ final class Text {
 		if ( ! is_array( $value ) ) {
 			return '';
 		}
-		if ( array_is_list( $value ) ) {
+		if ( array_values( $value ) === $value ) { // A list. Plugin Check reads array_is_list() as a WordPress 6.5 function.
 			return implode( $glue, array_filter( array_map( static fn( mixed $item ): string => self::from_ai( $item, $glue ), $value ), static fn( string $item ): bool => '' !== $item ) );
 		}
 		foreach ( array( 'text', 'label', 'content', 'title' ) as $key ) {

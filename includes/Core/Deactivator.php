@@ -13,7 +13,7 @@ use WSAISA\Content\ContentHooks;
 final class Deactivator {
 
 	public static function deactivate(): void {
-		wp_unschedule_hook( ContentHooks::CRON_ACTION );
+		ContentHooks::put_queue_away();
 		flush_rewrite_rules();
 	}
 }

@@ -21,8 +21,16 @@ final class PlainText {
 		if ( ! is_string( $value ) && ! is_int( $value ) && ! is_float( $value ) ) {
 			return '';
 		}
-		$text = str_replace( array( "\r\n", "\r" ), "\n", wp_check_invalid_utf8( (string) $value, true ) );
+		$text = str_replace( array( "\r\n", "\r" ), "\n", self::valid_utf8( (string) $value ) );
 		$text = trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $text ) );
 		return $max > 0 ? mb_substr( $text, 0, $max ) : $text;
+	}
+
+	/**
+	 * The text without the bytes that are not valid UTF-8. Before WordPress 6.9 wp_check_invalid_utf8()
+	 * may return false for a text with one such byte.
+	 */
+	public static function valid_utf8( string $text ): string {
+		return htmlspecialchars_decode( htmlspecialchars( $text, ENT_NOQUOTES | ENT_IGNORE, 'UTF-8' ), ENT_NOQUOTES );
 	}
 }

@@ -5,6 +5,7 @@ namespace WSAISA\Content;
 
 defined( 'ABSPATH' ) || exit;
 
+use WSAISA\Security\PlainText;
 use WSAISA\Support\HandoffContact;
 use WSAISA\Support\OptionLock;
 use WSAISA\Support\Text;
@@ -209,7 +210,7 @@ final class SavedAnswers {
 
 	/** Plain text as typed: invalid UTF-8 and control characters removed; line breaks kept for answers. */
 	private static function plain( string $text, bool $multiline ): string {
-		$text = str_replace( array( "\r\n", "\r" ), "\n", wp_check_invalid_utf8( $text, true ) );
+		$text = str_replace( array( "\r\n", "\r" ), "\n", PlainText::valid_utf8( $text ) );
 		$text = (string) preg_replace( $multiline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : '/[\x00-\x1F\x7F]/', '', $text );
 		return trim( $text );
 	}

@@ -95,6 +95,24 @@ $build( 'anthropic', 'https://api.anthropic.com/v1', 'claude-opus-5', $azure )->
 $build( 'azure', 'https://res.openai.azure.com/openai/v1', 'deployment' )->generate_embedding( 'x' );
 $t->check( array( 'embed-key', 'embed-key', 'vendor-key-0123456789' ) === array_map( static fn( $r ) => $r['headers']['api-key'] ?? '', array_slice( $t->requests, 1 ) ), 'An Azure embedding endpoint always gets the api-key header' );
 
+// The chat key belongs to its own provider: another embedding host never gets it.
+$t->requests = array();
+$no_key      = array( 'embedding_api_key' => '' ) + $embedding;
+$build( 'deepseek', 'https://api.deepseek.com/v1', 'deepseek-chat', $no_key )->generate_embedding( 'x' );
+$build( 'openai', 'https://API.openai.com/v1', 'gpt-5.6-luna', $no_key )->generate_embedding( 'x' );
+$t->check( ! str_contains( (string) wp_json_encode( $t->requests[0]['headers'] ), 'vendor-key' ) && ! isset( $t->requests[0]['headers']['Authorization'] ), 'An embedding endpoint at another host does not get the chat key' );
+$t->check( 'Bearer vendor-key-0123456789' === ( $t->requests[1]['headers']['Authorization'] ?? '' ), 'An embedding endpoint at the host of the chat provider still reuses its key' );
+Settings::update( array( 'provider' => 'deepseek', 'base_url' => 'https://api.deepseek.com/v1', 'model' => 'deepseek-chat', 'key_management' => 'keyvault', 'embedding_base_url' => 'https://api.openai.com/v1' ) );
+Settings::set_api_key( 'sk-main-0123456789' );
+foreach ( array( '', 'cannot-be-decrypted' ) as $stored ) {
+	update_option( 'wsaisa_embedding_key', $stored );
+	$t->requests = array();
+	( new ProviderManager() )->make()->generate_embedding( 'x' );
+	$t->check( 1 === count( $t->requests ) && ! str_contains( (string) wp_json_encode( $t->requests[0]['headers'] ), 'sk-main' ), 'The same holds for the saved settings, with ' . ( '' === $stored ? 'no embedding key' : 'an embedding key that cannot be read' ) );
+}
+delete_option( 'wsaisa_embedding_key' );
+Settings::update( array( 'embedding_base_url' => '' ) );
+
 // Replies without text.
 foreach ( array(
 	'openai'    => array( 'https://api.openai.com/v1', array( 'choices' => array( array( 'message' => array( 'content' => '' ) ) ), 'usage' => array( 'prompt_tokens' => 400, 'completion_tokens' => 600, 'total_tokens' => 1000 ) ) ),

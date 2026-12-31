@@ -55,7 +55,7 @@ final class ContentSummarizer {
 
 		$summary = sanitize_textarea_field( Text::from_ai( $result['summary'] ?? '' ) );
 		if ( '' === $summary ) {
-			throw new ProviderException( 'invalid_ai_output', __( 'The AI did not return a valid structured result. Please simplify your request and try again.', 'whitestudio-ai-site-assistant' ) );
+			throw new ProviderException( 'invalid_ai_output', __( 'The AI did not return a valid structured result. Please simplify your request and try again.', 'whitestudio-ai-site-assistant' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- never echoed; reaches only the logger and JSON responses.
 		}
 		$ai_title = Text::from_ai( $result['title'] ?? '', ' ' );
 

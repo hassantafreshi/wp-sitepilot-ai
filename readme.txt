@@ -85,7 +85,7 @@ wsaisa_wp_connector_key, wsaisa_provider_verified,
 wsaisa_setup_step, wsaisa_logs, wsaisa_usage_log,
 wsaisa_usage_totals, wsaisa_monthly_budget,
 wsaisa_kb_gaps, wsaisa_kb_saved_answers,
-wsaisa_kb_answer_cache, wsaisa_kb_version,
+wsaisa_kb_answer_cache, wsaisa_kb_version, wsaisa_index_queue,
 wsaisa_usage_period, wsaisa_usage_period_contexts,
 wsaisa_usage_daily, wsaisa_usage_historical_totals,
 wsaisa_usage_historical_log, wsaisa_usage_period_archive,
@@ -155,7 +155,11 @@ and summary of your published, public posts and pages. When you ask the assistan
 Easy Form Builder form, the fields and settings of that form are sent too; when
 you ask for a product draft, the names of your product categories, your store currency and
 your weight unit are sent. Password-protected and private content is never indexed or
-sent. A voice recording is sent only
+sent, nor is content the plugin can tell is hidden from visitors who are not signed in:
+pages a membership plugin hides from them, and text inside its shortcodes and blocks.
+It cannot recognise a plugin that restricts a page only while the page is displayed;
+keep such a page out with the wsaisa_can_index_post filter, or set it to private or
+password-protected in WordPress. A voice recording is sent only
 when its owner presses the microphone button, only to be transcribed, and is
 not stored. Values visitors type into the plugin's own email forms are never
 sent to any AI provider. The API key you saved is sent as the credential.

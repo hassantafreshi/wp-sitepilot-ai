@@ -746,7 +746,8 @@ final class Settings {
 	}
 
 	/**
-	 * The embedding key, or the main provider key when no separate one is set.
+	 * The separate embedding key; empty when none is set or it cannot be read. Never the main
+	 * key instead: it may belong to another company than the embedding endpoint.
 	 */
 	public static function get_embedding_key(): string {
 		$stored = get_option( self::EMBED_KEY_OPTION, '' );
@@ -755,11 +756,11 @@ final class Settings {
 				$vault = KeyVault::fromWordPress();
 				return $vault->decrypt( $stored );
 			} catch ( \Throwable $e ) {
-				return self::get_api_key();
+				return '';
 			}
 		}
 
-		return self::get_api_key();
+		return '';
 	}
 
 	public static function has_embedding_key(): bool {

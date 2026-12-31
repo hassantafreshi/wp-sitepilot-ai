@@ -62,6 +62,7 @@ $make         = static function ( string $content, array $more = array() ) use (
 foreach ( array( 'qa_row', 'qa_text', 'qa_members_only' ) as $tag ) {
 	add_shortcode( $tag, static fn( $atts, $content = '' ): string => do_shortcode( (string) $content ) );
 }
+add_filter( 'wsaisa_layout_shortcodes', static fn( array $tags ): array => array_merge( $tags, array( 'qa_row', 'qa_text' ) ) );
 $ran = 0;
 add_shortcode(
 	'qa_leaf',
@@ -172,6 +173,23 @@ wp_update_post( array( 'ID' => $id, 'post_content' => 'newest text' ) ); // phpc
 $t->check( array( array( 0, 0 ) ) === $jobs( $id ), 'New content does not wait for the postponed job' );
 wp_unschedule_hook( ContentHooks::CRON_ACTION );
 $usage->set_budget( 0 );
+
+// Deactivation and activation: nothing stays in WP-Cron meanwhile, and nothing that waited is lost.
+$other   = $make( 'waits for a retry' );
+$changed = $make( 'indexed before' );
+$indexer->index_single( $changed );
+wp_unschedule_hook( ContentHooks::CRON_ACTION );
+wp_schedule_single_event( time() + 5, ContentHooks::CRON_ACTION, array( $id ) );
+wp_schedule_single_event( time() + HOUR_IN_SECONDS, ContentHooks::CRON_ACTION, array( $other, 2 ) );
+WSAISA\Core\Deactivator::deactivate();
+$off = array( $jobs( $id ), $jobs( $other ) );
+$wpdb->update( $kb->table(), array( 'indexed_at' => '2020-01-01 00:00:00' ), array( 'post_id' => $changed ) ); // Changed while the plugin was off.
+WSAISA\Core\Activator::activate();
+$t->check( array( array(), array() ) === $off && array( array( 0, 0 ) ) === $jobs( $id ) && array( array( 2, 60 ) ) === $jobs( $other ), 'Waiting jobs leave WP-Cron on deactivation and return with their time and attempt on activation' );
+$t->check( array( array( 0, 0 ) ) === $jobs( $changed ) && false === get_option( 'wsaisa_index_queue' ), 'A post changed while the plugin was off is queued, and the kept list is gone' );
+wp_unschedule_hook( ContentHooks::CRON_ACTION );
+WSAISA\Core\Deactivator::deactivate();
+$t->check( false === get_option( 'wsaisa_index_queue' ), 'Deactivation without waiting jobs stores nothing' );
 
 // 4) Routine deletions leave the activity log and the answer cache alone.
 $logger = new Logger();
