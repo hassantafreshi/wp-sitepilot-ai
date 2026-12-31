@@ -17,10 +17,19 @@ final class PublicPosts {
 	 * be asked about the current user: function => its answer for a hidden post.
 	 */
 	private const PLUGIN_CHECKS = array(
-		'pmpro_has_membership_access'           => false,
-		'ContentControl\\content_is_restricted' => true,
-		'pms_is_post_restricted'                => true,
+		'pmpro_has_membership_access'                => false,
+		'ContentControl\\content_is_restricted'      => true,
+		'ContentControl\\post_record_is_restricted'  => true, // In a REST request the one above does not look at the post.
+		'pms_is_post_restricted'                     => true,
+		'wpmem_is_blocked'                           => true, // WP-Members.
+		'urcr_is_content_access_granted'             => false, // User Registration & Membership.
+		'is_permitted_by_s2member'                   => false,
+		'llms_is_post_restricted_by_sitewide_membership' => true, // LifterLMS.
+		'llms_is_post_restricted_by_membership'      => true,
 	);
+
+	/** What qTranslate and WP Multilang put between the languages of one text. */
+	private const LANGUAGE_MARKS = '/\[:[a-z_-]*\]|<!--:[a-z_-]*-->|\{:[a-z_-]*\}/i';
 
 	/**
 	 * Keep only the posts that are public right now.
@@ -44,15 +53,18 @@ final class PublicPosts {
 		try {
 			// The visitor comes first: a membership plugin may remember the first answer about a post for the whole request.
 			wp_set_current_user( 0 );
-			$shown  = self::query( $posts );
-			$hidden = array();
+			$shown   = self::query( $posts );
+			$hidden  = array();
+			$missing = array();
 			foreach ( $posts as $id => $post ) {
-				if ( ( $shown[ $id ] ?? null ) !== $post->post_content ) {
-					$hidden[ $id ] = $post;
+				if ( ! isset( $shown[ $id ] ) ) {
+					$missing[ $id ] = $post;
+				} elseif ( $shown[ $id ] !== $post->post_content && ! self::is_one_language( $shown[ $id ], $post->post_content ) ) {
+					$hidden[ $id ] = $post; // Another text in its place, such as "Please sign in".
 				}
 			}
-			if ( array() !== $hidden ) {
-				$hidden = self::hidden_from_visitors_only( $hidden, $shown );
+			if ( array() !== $missing ) {
+				$hidden += self::hidden_from_visitors_only( $missing );
 			}
 
 			wp_set_current_user( 0 );
@@ -86,11 +98,10 @@ final class PublicPosts {
 	 * Membership plugins filter queries by user. Language plugins filter them too,
 	 * but for everybody: a post both users miss is only in another language.
 	 *
-	 * @param array<int, \WP_Post> $hidden
-	 * @param array<int, string>   $shown What the visitor gets.
+	 * @param array<int, \WP_Post> $missing
 	 * @return array<int, mixed>
 	 */
-	private static function hidden_from_visitors_only( array $hidden, array $shown ): array {
+	private static function hidden_from_visitors_only( array $missing ): array {
 		$admins = get_users(
 			array(
 				'role'   => 'administrator',
@@ -99,15 +110,22 @@ final class PublicPosts {
 			)
 		);
 		if ( array() === $admins ) {
-			return $hidden; // Nothing to compare with, so nothing is assumed to be public.
+			return $missing; // Nothing to compare with, so nothing is assumed to be public.
 		}
 		wp_set_current_user( (int) $admins[0] );
 
-		return array_filter(
-			self::query( $hidden ),
-			static fn( string $content, int $id ): bool => ( $shown[ $id ] ?? null ) !== $content,
-			ARRAY_FILTER_USE_BOTH
-		);
+		return self::query( $missing );
+	}
+
+	/** Whether a language plugin keeps several languages in this text. */
+	public static function has_languages( string $content ): bool {
+		return 1 === preg_match( self::LANGUAGE_MARKS, $content );
+	}
+
+	/** Whether a text is one of the languages that a language plugin stores together in $content. */
+	private static function is_one_language( string $shown, string $content ): bool {
+		return self::has_languages( $content ) && '' !== trim( $shown )
+			&& in_array( trim( $shown ), array_map( 'trim', (array) preg_split( self::LANGUAGE_MARKS, $content ) ), true );
 	}
 
 	/**
@@ -145,20 +163,72 @@ final class PublicPosts {
 		if ( post_password_required( $post ) ) {
 			return true;
 		}
+		$previous = $GLOBALS['post'] ?? null;
+		try {
+			// Some of these plugins also look at the post on display.
+			$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored below.
+
+			return self::is_restricted_by_plugin( $post );
+		} catch ( \Throwable $e ) {
+			return true; // A plugin that cannot answer does not make a post public.
+		} finally {
+			$GLOBALS['post'] = $previous; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		}
+	}
+
+	private static function is_restricted_by_plugin( \WP_Post $post ): bool {
+		$id = $post->ID;
 		foreach ( self::PLUGIN_CHECKS as $check => $answer ) {
-			if ( function_exists( $check ) && (bool) $check( $post->ID ) === $answer ) {
+			if ( function_exists( $check ) && (bool) $check( $id ) === $answer ) {
 				return true;
 			}
 		}
-		if ( function_exists( 'rcp_user_can_access' ) && ! rcp_user_can_access( 0, $post->ID ) ) { // Restrict Content.
+		if ( function_exists( 'rcp_user_can_access' ) && ! rcp_user_can_access( 0, $id ) ) { // Restrict Content.
 			return true;
 		}
-		if ( function_exists( 'UM' ) && is_callable( array( UM()->access(), 'is_restricted' ) ) && UM()->access()->is_restricted( $post->ID, false, true ) ) { // Ultimate Member.
+		if ( function_exists( 'UM' ) && is_callable( array( UM()->access(), 'is_restricted' ) ) && UM()->access()->is_restricted( $id, false, true ) ) { // Ultimate Member.
+			return true;
+		}
+		if ( is_callable( array( 'SwpmProtection', 'get_instance' ) ) && call_user_func( array( 'SwpmProtection', 'get_instance' ) )->is_protected( $id ) ) { // Simple Membership.
+			return true;
+		}
+		// Jetpack Newsletter. With its paywall block the text above that block stays public, see PostText.
+		if ( is_callable( array( 'Jetpack_Memberships', 'user_can_view_post' ) ) && ! has_block( 'jetpack/paywall', $post ) && ! call_user_func( array( 'Jetpack_Memberships', 'user_can_view_post' ), $id ) ) {
+			return true;
+		}
+		$manager = is_callable( array( 'AAM', 'api' ) ) ? call_user_func( array( 'AAM', 'api' ) ) : null; // Advanced Access Manager.
+		if ( is_callable( array( $manager, 'posts' ) ) ) {
+			$access = $manager->posts( 'visitor' );
+			if ( $access->is_restricted( $id ) || $access->is_redirected( $id ) || $access->is_teaser_message_set( $id ) || $access->is_password_protected( $id ) ) {
+				return true;
+			}
+		}
+
+		// LifterLMS shows lessons and quizzes to students only, and the excerpt of a course in its place to visitors.
+		if ( ( 'lesson' === $post->post_type && class_exists( 'LLMS_Lesson' ) && ! ( new \LLMS_Lesson( $id ) )->is_free() ) || 'llms_quiz' === $post->post_type
+			|| ( in_array( $post->post_type, array( 'course', 'llms_membership' ), true ) && '' !== $post->post_excerpt && in_array( get_post_meta( $id, '_llms_sales_page_content_type', true ), array( '', 'content' ), true ) && class_exists( 'LifterLMS' ) ) ) {
 			return true;
 		}
 
+		// User Access Manager remembers its answer for the first user it is asked about, so its groups are read instead.
+		$manager = $GLOBALS['userAccessManager'] ?? null;
+		$groups  = is_callable( array( $manager, 'getUserGroupHandler' ) ) ? $manager->getUserGroupHandler()->getUserGroupsForObject( $post->post_type, $id ) : array();
+		if ( array() !== $groups && array() === array_filter( $groups, static fn( object $group ): bool => 'user|0' === $group->getId() || 'all' === $group->getReadAccess() ) ) { // User|0 is the visitor.
+			return true;
+		}
+
+		// WP Private Content Plus: 'none' means that the rule for all posts of the type decides.
+		$pages   = $GLOBALS['wppcp']->private_posts_pages ?? null;
+		$options = get_option( 'wppcp_options' );
+		if ( is_object( $pages ) && method_exists( $pages, 'protection_status' ) && method_exists( $pages, 'global_protection_status' ) && isset( $options['general']['private_content_module_status'] ) ) {
+			$allowed = $pages->protection_status( $id );
+			if ( ! ( 'none' === $allowed ? $pages->global_protection_status( $id ) : $allowed ) ) {
+				return true;
+			}
+		}
+
 		// Passster has no such function.
-		return defined( 'PASSSTER_VERSION' ) && ( get_post_meta( $post->ID, 'passster_activate_protection', true )
+		return defined( 'PASSSTER_VERSION' ) && ( get_post_meta( $id, 'passster_activate_protection', true )
 			|| ( $post->post_parent > 0 && get_post_meta( $post->post_parent, 'passster_activate_protection', true ) && get_post_meta( $post->post_parent, 'passster_protect_child_pages', true ) ) );
 	}
 }

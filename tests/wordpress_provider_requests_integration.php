@@ -80,6 +80,9 @@ try {
 	unset( $e );
 }
 $t->check( 1 === count( $t->requests ), 'An unrelated 400 is not retried' );
+$t->requests  = array();
+$t->responder = static fn( string $url, array $body ) => isset( $body['temperature'] ) ? array( 400, array( 'error' => array( 'message' => 'Temperature must be 1' ) ) ) : WSAISA_Integration_Harness::chat( 'ok' );
+$t->check( 'ok' === $custom->generate_text( 's', 'q' )['content'] && 2 === count( $t->requests ), 'A parameter is recognised in capital letters too' );
 
 // Embeddings on another host than the chat model.
 $t->requests  = array();
@@ -110,7 +113,21 @@ foreach ( array( '', 'cannot-be-decrypted' ) as $stored ) {
 	( new ProviderManager() )->make()->generate_embedding( 'x' );
 	$t->check( 1 === count( $t->requests ) && ! str_contains( (string) wp_json_encode( $t->requests[0]['headers'] ), 'sk-main' ), 'The same holds for the saved settings, with ' . ( '' === $stored ? 'no embedding key' : 'an embedding key that cannot be read' ) );
 }
-delete_option( 'wsaisa_embedding_key' );
+
+// A separate embedding key belongs to the host it was saved for, also when a blank endpoint follows the AI service.
+$keys = static function ( array $settings ) use ( $t ): string {
+	Settings::update( $settings );
+	$t->requests = array();
+	( new ProviderManager() )->make()->generate_embedding( 'x' );
+	return $t->requests[0]['url'] . ' ' . ( $t->requests[0]['headers']['Authorization'] ?? '' );
+};
+Settings::update( array( 'provider' => 'openai', 'base_url' => 'https://api.openai.com/v1', 'embedding_base_url' => '' ) );
+Settings::set_embedding_key( 'sk-embed' );
+$openai   = $keys( array() );
+$deepseek = $keys( array( 'provider' => 'deepseek', 'base_url' => 'https://api.deepseek.com/v1' ) );
+$t->check( 'https://api.openai.com/v1/embeddings Bearer sk-embed' === $openai && 'https://api.deepseek.com/v1/embeddings Bearer sk-main-0123456789' === $deepseek && ! Settings::has_embedding_key(), 'After a change of the AI service the old embedding key is not sent to the new one' );
+$t->check( 'https://api.openai.com/v1/embeddings Bearer sk-embed' === $keys( array( 'embedding_base_url' => 'https://api.openai.com/v1' ) ), 'It is used again for its own host' );
+Settings::set_embedding_key( '' );
 Settings::update( array( 'embedding_base_url' => '' ) );
 
 // Replies without text.

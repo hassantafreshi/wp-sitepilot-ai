@@ -28,11 +28,11 @@ final class PostText {
 		. '|(?:wp_)?caption)$/';
 
 	/** Attributes with which an element of those sets, or an extension of it, is switched off or shown to some visitors only. */
-	private const RESTRICTING_ATTRIBUTES = '/^(?:display_conditions|render_logics|disable_element|disabled|disabled_on|status)$|member|restrict|protect|logged|role|permission|capabilit|password/';
+	private const RESTRICTING_ATTRIBUTES = '/^(?:display_conditions|render_logics|disable_element|disabled|disabled_on|status)$|member|restrict|protect|logged|role|permission|capabilit|password|visibility_check|condition(?!al_logic)/';
 
 	/** Blocks that show their content to some visitors only. */
-	private const RESTRICTED_BLOCKS = '~^(?:groups|passster|content-protector|learndash|woocommerce-memberships|memberpress|restrict-content-pro)/'
-		. '|^pmpro/membership$|/(?:.*-)?(?:members?-only|(?:non-)?member-content|premium-content|protected-content|conditional-content|content-restriction-enhanced|paywall)$|^premium-content/~';
+	private const RESTRICTED_BLOCKS = '~^(?!pms/content-restriction-).*restrict|^(?:groups|passster|content-protector|learndash|woocommerce-memberships|memberpress)/'
+		. '|^pmpro/membership$|/(?:.*-)?(?:members?-only|(?:non-)?member-content|premium-content|protected-content|conditional-content|paywall)$|^premium-content/~';
 
 	/** Attributes with which a plugin does the same for any block. */
 	private const RESTRICTING_BLOCK_ATTRIBUTES = '/restrict|permission|membership|condition|logged_?(?:in|out)|^contentControls$|^blockVisibility$|^visibilityBlock|^llms_visibility$/i';
@@ -92,13 +92,17 @@ final class PostText {
 	/**
 	 * The HTML of the blocks every visitor sees.
 	 *
-	 * @param array<int, array<string, mixed>> $blocks Parsed blocks.
+	 * @param array<int, array<string, mixed>> $blocks  Parsed blocks.
+	 * @param bool                             $paywall Whether a paywall was found.
 	 */
-	private static function visible_blocks( array $blocks ): string {
+	private static function visible_blocks( array $blocks, bool &$paywall = false ): string {
 		$html = '';
 		foreach ( $blocks as $block ) {
 			if ( 'jetpack/paywall' === $block['blockName'] ) {
-				break; // Everything below it is for subscribers.
+				$paywall = true;
+			}
+			if ( $paywall ) {
+				break; // Everything below that block is for subscribers, also outside the block it is in.
 			}
 			if ( self::is_restricted_block( $block ) ) {
 				$html .= ' ';
@@ -106,7 +110,7 @@ final class PostText {
 			}
 			$inner = $block['innerBlocks'];
 			foreach ( $block['innerContent'] as $chunk ) {
-				$html .= is_string( $chunk ) ? $chunk : self::visible_blocks( array( array_shift( $inner ) ) );
+				$html .= is_string( $chunk ) ? $chunk : self::visible_blocks( array( array_shift( $inner ) ), $paywall );
 			}
 		}
 
@@ -122,9 +126,7 @@ final class PostText {
 		if ( 'pms/content-restriction-start' === $name ) {
 			$attributes = array(); // Holds only the opening tag of a shortcode; without it, the text up to the closing one would stay.
 		}
-		foreach ( $attributes as $attribute => $value ) {
-			$restricted = $restricted || ( 1 === preg_match( self::RESTRICTING_BLOCK_ATTRIBUTES, (string) $attribute ) && self::is_set( $value ) );
-		}
+		$restricted = $restricted || self::has_restricting_attribute( $attributes );
 
 		/**
 		 * Whether a block shows its content to some visitors only, so the AI must not read it.
@@ -133,6 +135,29 @@ final class PostText {
 		 * @param array<string, mixed> $block The parsed block: blockName, attrs, innerBlocks and so on.
 		 */
 		return (bool) apply_filters( 'wsaisa_is_restricted_block', $restricted, $block );
+	}
+
+	/** @param array<mixed> $attributes Attributes of a block, or a group of settings inside them. */
+	private static function has_restricting_attribute( array $attributes ): bool {
+		// EditorsKit writes all its settings into every block: these three hide it from visitors, or may do so.
+		$kit = is_array( $attributes['editorskit'] ?? null ) ? $attributes['editorskit'] : array();
+		$old = is_array( $attributes['blockOpts'] ?? null ) ? $attributes['blockOpts'] : array();
+		if ( false === ( $kit['loggedout'] ?? true ) || 'in' === ( $old['state'] ?? '' ) || self::is_set( $kit['acf_field'] ?? $old['acf_field'] ?? '' ) ) {
+			return true;
+		}
+		unset( $attributes['editorskit'], $attributes['blockOpts'], $attributes['metadata'] );
+
+		foreach ( $attributes as $name => $value ) {
+			if ( 1 === preg_match( self::RESTRICTING_BLOCK_ATTRIBUTES, (string) $name ) ) {
+				if ( self::is_set( $value ) ) {
+					return true;
+				}
+			} elseif ( is_array( $value ) && self::has_restricting_attribute( $value ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/** Whether an attribute holds a rule, not just the default of a plugin that adds it to every block. */
@@ -176,9 +201,13 @@ final class PostText {
 		}
 
 		// A quoted value may contain a closing bracket; the second pattern takes tags with an unpaired quote.
-		$names   = implode( '|', array_map( static fn( string $tag ): string => preg_quote( $tag, '/' ), $tags ) );
-		$quoted  = '/\[(\/?)(' . $names . ')(?![\w-])((?:[^\]"\']++|"[^"]*+"|\'[^\']*+\')*+)\]/';
-		$content = self::without_restricted_layout( $content, $quoted );
+		$pattern = static fn( array $names ): string => implode( '|', array_map( static fn( string $tag ): string => preg_quote( $tag, '/' ), $names ) );
+		$tag     = static fn( string $names ): string => '/\[(\/?)(' . $names . ')(?![\w-])((?:[^\]"\']++|"[^"]*+"|\'[^\']*+\')*+)\]/';
+		if ( array() !== $layout ) {
+			$content = self::without_restricted_layout( $content, $tag( $pattern( $layout ) ) );
+		}
+		$names   = $pattern( $tags );
+		$quoted  = $tag( $names );
 		$content = preg_replace( $quoted, ' ', $content ) ?? $content;
 
 		return preg_replace( '/\[\/?(?:' . $names . ')(?![\w-])[^\]]*+\]/', ' ', $content ) ?? $content;
@@ -195,14 +224,14 @@ final class PostText {
 			}
 			// Up to its own closing tag; an element may contain others of the same name.
 			$end   = $offset;
-			$depth = str_ends_with( rtrim( $open[3][0] ), '/' ) ? 0 : 1;
+			$depth = str_ends_with( rtrim( $open[3][0] ), '/' ) || false === strpos( $content, '[/' . $open[2][0], $offset ) ? 0 : 1; // Without a closing tag it encloses nothing.
 			while ( $depth > 0 && 1 === preg_match( $tag_pattern, $content, $next, PREG_OFFSET_CAPTURE, $end ) ) {
 				$end = $next[0][1] + strlen( $next[0][0] );
 				if ( $next[2][0] === $open[2][0] && ! str_ends_with( rtrim( $next[3][0] ), '/' ) ) {
 					$depth += '/' === $next[1][0] ? -1 : 1;
 				}
 			}
-			$end     = $depth > 0 ? strlen( $content ) : $end; // Never closed: how much it hides is unknown.
+			$end     = $depth > 0 ? strlen( $content ) : $end; // Closed too rarely: how much it hides is unknown.
 			$content = substr_replace( $content, ' ', $start, $end - $start );
 			$offset  = $start;
 		}

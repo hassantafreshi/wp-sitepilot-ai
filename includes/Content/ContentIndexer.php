@@ -154,7 +154,7 @@ final class ContentIndexer {
 			$post_id = (int) $post->ID;
 			$title   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 
-			if ( ! in_array( $post_id, $public, true ) ) {
+			if ( ! in_array( $post_id, $public, true ) || false === PageProbe::shows( $post ) ) {
 				$this->remove_post( $post_id );
 				$items[] = array(
 					'post_id' => $post_id,
@@ -363,6 +363,14 @@ final class ContentIndexer {
 				'status'  => 'paused',
 				'code'    => 'usage_cap_reached',
 				'message' => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it before indexing this content.', 'whitestudio-ai-site-assistant' ),
+			);
+		}
+
+		if ( false === PageProbe::shows( $post ) ) {
+			$this->remove_post( $post_id );
+			return array(
+				'status'  => 'skipped',
+				'message' => $this->not_public_message(),
 			);
 		}
 

@@ -392,7 +392,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	 * @param string $param The parameter the provider named in a separate field, if any.
 	 */
 	public static function rejects_parameter( string $name, string $message, string $param = '' ): bool {
-		$named = '' !== $param ? $param === $name : 1 === preg_match( '/(?<!\w)' . preg_quote( $name, '/' ) . '(?!\w)/', $message );
+		$named = '' !== $param ? $param === $name : 1 === preg_match( '/(?<!\w)' . preg_quote( $name, '/' ) . '(?!\w)/i', $message );
 
 		if ( $named && in_array( $name, array( 'temperature', 'top_p' ), true ) ) {
 			return true;

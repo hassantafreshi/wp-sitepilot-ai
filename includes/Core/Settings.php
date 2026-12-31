@@ -743,15 +743,24 @@ final class Settings {
 		$vault     = KeyVault::fromWordPress();
 		$encrypted = $vault->encrypt( $plaintext );
 		update_option( self::EMBED_KEY_OPTION, $encrypted, false );
+		self::update( array( 'embedding_key_host' => self::embedding_host() ) );
+	}
+
+	/** The host that receives embedding requests: a blank endpoint means the AI service. */
+	private static function embedding_host(): string {
+		$endpoint = trim( (string) self::get( 'embedding_base_url', '' ) );
+
+		return strtolower( (string) wp_parse_url( '' !== $endpoint ? $endpoint : trim( (string) self::get( 'base_url', '' ) ), PHP_URL_HOST ) );
 	}
 
 	/**
 	 * The separate embedding key; empty when none is set or it cannot be read. Never the main
-	 * key instead: it may belong to another company than the embedding endpoint.
+	 * key instead: it may belong to another company than the embedding endpoint. For the same
+	 * reason it is empty while requests go to another host than when it was saved.
 	 */
 	public static function get_embedding_key(): string {
 		$stored = get_option( self::EMBED_KEY_OPTION, '' );
-		if ( is_string( $stored ) && '' !== $stored ) {
+		if ( self::has_embedding_key() ) {
 			try {
 				$vault = KeyVault::fromWordPress();
 				return $vault->decrypt( $stored );
@@ -766,7 +775,7 @@ final class Settings {
 	public static function has_embedding_key(): bool {
 
 		$stored = get_option( self::EMBED_KEY_OPTION, '' );
-		return is_string( $stored ) && '' !== $stored;
+		return is_string( $stored ) && '' !== $stored && self::get( 'embedding_key_host', self::embedding_host() ) === self::embedding_host();
 	}
 
 	/**

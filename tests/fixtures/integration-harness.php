@@ -15,6 +15,9 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 	/** @var callable|null fn( string $url, array $body ): array{0:int,1:array|string}|WP_Error */
 	public $responder = null;
 
+	/** @var callable|null The same for the check in which the site opens its own page; without it that page cannot be reached. */
+	public $page_responder = null;
+
 	/** @var array<int,int> Posts to delete at the end. */
 	public array $posts = array();
 
@@ -37,6 +40,9 @@ final class WSAISA_Integration_Harness { // phpcs:ignore
 
 	public function answer( $pre, $args, $url ) {
 		unset( $pre );
+		if ( str_contains( (string) $url, 'wsaisa_page_check=' ) ) {
+			return null !== $this->page_responder ? ( $this->page_responder )( (string) $url ) : new WP_Error( 'blocked', 'No web server in tests.' );
+		}
 		$body             = json_decode( is_string( $args['body'] ?? null ) ? $args['body'] : '', true );
 		$body             = is_array( $body ) ? $body : array();
 		$this->requests[] = array(

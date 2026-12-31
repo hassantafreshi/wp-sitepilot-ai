@@ -12,6 +12,7 @@ use WSAISA\Connectors\EasyFormBuilderConnector;
 use WSAISA\Connectors\NativeFormConnector;
 use WSAISA\Connectors\WooCommerceAnalyticsSkill;
 use WSAISA\Content\ContentHooks;
+use WSAISA\Content\PageProbe;
 use WSAISA\Efb\EfbBuilderButton;
 use WSAISA\Frontend\ChatWidget;
 use WSAISA\Frontend\FormShortcode;
@@ -80,6 +81,7 @@ final class Plugin {
 		 * trashed, and deleted content is removed from the Knowledge Base.
 		 */
 		( new ContentHooks() )->register();
+		( new PageProbe() )->register();
 		WpConnectors::register();
 	}
 
