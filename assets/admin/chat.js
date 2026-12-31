@@ -98,7 +98,8 @@
 		lines.forEach( function ( raw ) {
 			var trimmed = raw.trim();
 
-			if ( trimmed === '' ) { flushPara(); closeList(); return; }
+			// Steps are often written with an empty line between them; they are still one list.
+			if ( trimmed === '' ) { flushPara(); return; }
 
 			var h = trimmed.match( /^(#{1,3})\s+(.*)$/ );
 			if ( h ) {
@@ -111,7 +112,8 @@
 			var ol = trimmed.match( /^(\d+)[.)]\s+(.*)$/ );
 			if ( ol ) {
 				flushPara();
-				if ( listType !== 'ol' ) { closeList(); html += '<ol>'; listType = 'ol'; }
+				// Text or bullets between two steps end the list, so the next part goes on counting.
+				if ( listType !== 'ol' ) { closeList(); html += '<ol start="' + Number( ol[ 1 ] ) + '">'; listType = 'ol'; }
 				html += '<li>' + inlineMd( ol[ 2 ] ) + '</li>';
 				return;
 			}
