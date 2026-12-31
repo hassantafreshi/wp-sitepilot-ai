@@ -127,7 +127,7 @@ try {
 		}
 
 		$currencies = array(
-			'USD' => array( array( '$89', 'US$89', '89 USD', '$89 USD' ), array( '89 EUR', '€89', '£89', 'CA$89', 'A$89', '89 CAD', '89 تومان', '89 ریال', '89 kr' ) ),
+			'USD' => array( array( '$89', 'US$89', '89 USD', '$89 USD' ), array( '89 EUR', '€89', '£89', 'CA$89', 'A$89', '89 CAD', '89 تومان', '89 ریال', '89 kr', '89 CFP', 'Rs. 89' ) ),
 			'CAD' => array( array( '$89', 'CA$89', 'C$89', '89 CAD' ), array( 'US$89', 'A$89', '89 USD' ) ),
 			'IRR' => array( array( '۸۹ ریال', '89 ﷼', '89 IRR' ), array( '۸۹ تومان', '89 IRT', '$89' ) ),
 			'IRT' => array( array( '۸۹ تومان', '89 IRT' ), array( '۸۹ ریال', '89 IRR' ) ),
@@ -141,11 +141,17 @@ try {
 			'BBD' => array( array( 'Bds$89', 'BBD 89' ), array( 'B$89' ) ),
 			'TWD' => array( array( '$89', 'NT$89' ), array( 'US$89', 'HK$89' ) ),
 			'NAD' => array( array( '$89', 'N$89' ), array( 'US$89', 'R89 ZAR' ) ),
-			'EGP' => array( array( 'E£89', 'LE 89', '£89', '89 EGP' ), array( '$89', '€89' ) ),
+			'EGP' => array( array( 'E£89', 'EG£89', 'LE 89', '£89', '89 EGP', '٨٩ جنيه' ), array( '$89', '€89' ) ),
 			'BDT' => array( array( '৳89', '৳ 89', '89 ৳' ), array( '₹89' ) ),
 			'CHF' => array( array( 'Fr. 89', '89 Fr.', 'SFr. 89', 'CHF 89' ), array( '89 €' ) ),
 			'CNY' => array( array( '¥89', 'RMB 89', '89 RMB' ), array( 'HK$89' ) ),
 			'SAR' => array( array( '89 ر.س', '89 ﷼', '89 ريال' ), array( '89 د.إ' ) ),
+			'XPF' => array( array( '89 CFP', '89 F CFP', '89 FCFP', '89 CFPF', '89 XPF' ), array( '89 FCFA', '€89' ) ),
+			'XOF' => array( array( '89 FCFA', '89 F CFA', '89 CFA' ), array( '89 CFP' ) ),
+			'INR' => array( array( 'Rs. 89', 'Rs 89', '₹89' ), array( 'R89 ZAR', '89 PKR' ) ),
+			'ILS' => array( array( '89 NIS', '₪89' ), array( '$89' ) ),
+			'TRY' => array( array( '89 TL', '₺89' ), array( '€89' ) ),
+			'VND' => array( array( '89đ', '89 VNĐ', '89 ₫' ), array( '$89' ) ),
 			// Added by a plugin, with the two filters WooCommerce documents for it.
 			'ABC' => array( array( '89 ABC', '₳89', 'ABC 89' ), array( '$89', '89 EUR' ) ),
 			'IRHT' => array( array( '۸۹ هزار تومان', '89 IRHT' ), array( '۸۹ تومان', '89 IRT' ) ),
