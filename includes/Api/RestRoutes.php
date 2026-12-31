@@ -372,15 +372,6 @@ final class RestRoutes {
 		$public_chat = new PublicChatController();
 		register_rest_route(
 			self::NAMESPACE,
-			'/public/chat',
-			array(
-				'methods'             => 'POST',
-				'callback'            => array( $public_chat, 'ask' ),
-				'permission_callback' => '__return_true',
-			)
-		);
-		register_rest_route(
-			self::NAMESPACE,
 			'/public/voice',
 			array(
 				'methods'             => 'POST',
