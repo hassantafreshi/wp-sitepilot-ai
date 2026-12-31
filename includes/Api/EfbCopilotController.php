@@ -11,10 +11,12 @@ use WSAISA\Efb\EfbFormConverter;
 use WSAISA\Efb\EfbFormModel;
 use WSAISA\Efb\EfbFormSkill;
 use WSAISA\Efb\EfbKnowledge;
+use WSAISA\Efb\EfbText;
 use WSAISA\Execution\ActionStore;
 use WSAISA\Logging\Logger;
 use WSAISA\Providers\ProviderException;
 use WSAISA\Providers\ProviderManager;
+use WSAISA\Skills\AiValue;
 use WSAISA\Skills\FormPlanValidator;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -237,11 +239,11 @@ final class EfbCopilotController {
 			);
 		}
 
-		$reply  = trim( (string) ( $raw['reply'] ?? '' ) );
-		$action = (string) ( $raw['action'] ?? 'chat' );
+		$reply  = trim( AiValue::text( $raw['reply'] ?? '' ) );
+		$action = AiValue::text( $raw['action'] ?? 'chat' );
 
 		// Trace every turn: what the user asked, what the AI decided, raw op names.
-		$raw_ops        = is_array( $raw['operations'] ?? null ) ? $raw['operations'] : array();
+		$raw_ops        = EfbCustomizeSkill::ops_list( $raw['operations'] ?? null );
 		$normalized_ops = $this->normalize_structural_ops( $raw_ops, $message );
 		$this->logger->info(
 			'efb.chat.turn',
@@ -253,18 +255,18 @@ final class EfbCopilotController {
 				'has_form'       => $has_form,
 				'fields'         => count( $fields ),
 				'raw_ops'        => array_map(
-					static fn ( $o ) => is_array( $o ) ? (string) ( $o['op'] ?? '?' ) : '?',
+					static fn ( $o ) => is_array( $o ) ? AiValue::text( $o['op'] ?? '?' ) : '?',
 					$raw_ops
 				),
 				'normalized_ops' => array_map(
-					static fn ( $o ) => is_array( $o ) ? (string) ( $o['op'] ?? '?' ) : '?',
+					static fn ( $o ) => is_array( $o ) ? AiValue::text( $o['op'] ?? '?' ) : '?',
 					$normalized_ops
 				),
 			)
 		);
 
 		if ( 'answer_help' === $action ) {
-			$topic  = trim( (string) ( $raw['help_topic'] ?? '' ) );
+			$topic  = trim( AiValue::text( $raw['help_topic'] ?? '' ) );
 			$result = EfbKnowledge::answer( '' !== $topic ? $topic : $message );
 			if ( empty( $result['ok'] ) ) {
 				return $this->respond(
@@ -307,7 +309,8 @@ final class EfbCopilotController {
 			$notes = $this->customize_notes( $dropped );
 
 			if ( array() === $ops ) {
-				// Never pretend success: explain what was rejected and why.
+				// Never pretend success: the AI's reply may already say "Done".
+				array_unshift( $notes, __( 'Nothing in the form was changed.', 'whitestudio-ai-site-assistant' ) );
 				return $this->respond(
 					array(
 						'type'   => 'message',
@@ -345,7 +348,7 @@ final class EfbCopilotController {
 
 		if ( 'create_form' === $action && is_array( $raw['form'] ?? null ) ) {
 			$validator = $this->efb_validator();
-			$result    = $validator->validate( (array) $raw['form'] );
+			$result    = $validator->validate( EfbText::structure( $raw['form'] ) );
 			if ( ! $result->ok ) {
 				return $this->respond(
 					array(
@@ -472,8 +475,8 @@ final class EfbCopilotController {
 			if ( ! is_array( $op ) || 'add_field' !== ( $op['op'] ?? '' ) || ! is_array( $op['field'] ?? null ) ) {
 				continue;
 			}
-			$type  = strtolower( trim( (string) ( $op['field']['type'] ?? '' ) ) );
-			$label = (string) ( $op['field']['label'] ?? '' );
+			$type  = strtolower( trim( AiValue::text( $op['field']['type'] ?? '' ) ) );
+			$label = AiValue::text( $op['field']['label'] ?? '' );
 			if ( 'heading' === $type && ( '' === $label || (bool) preg_match( '/(?:\\bstep(?:s)?\\b|گام|مرحله)/iu', $label ) ) ) {
 				$op = array(
 					'op'    => 'add_step',
@@ -517,7 +520,7 @@ final class EfbCopilotController {
 	 * batch was refused outright or only partly applied — either way the reply
 	 * has to account for what did not happen.
 	 *
-	 * @param array<int,array{op:string,reason:string}> $dropped
+	 * @param array<int,array{op:string,reason:string,target?:string}> $dropped
 	 * @return string[]
 	 */
 	private function customize_notes( array $dropped ): array {
@@ -543,10 +546,46 @@ final class EfbCopilotController {
 					(int) ( $parts[1] ?? 0 ),
 					$skipped
 				);
+			} else {
+				$target  = (string) ( $d['target'] ?? '' );
+				$text    = $this->rejection_text( (string) strtok( $reason, ':' ) );
+				$notes[] = '' !== $target
+					/* translators: 1: field label, 2: reason the change was not applied. */
+					? sprintf( __( 'Not applied to “%1$s”: %2$s', 'whitestudio-ai-site-assistant' ), $target, $text )
+					/* translators: %s: reason the change was not applied. */
+					: sprintf( __( 'Not applied: %s', 'whitestudio-ai-site-assistant' ), $text );
 			}
 		}
 
 		return array_values( array_unique( $notes ) );
+	}
+
+	/** The same sentences the browser shows for a change it could not apply. */
+	private function rejection_text( string $code ): string {
+		switch ( $code ) {
+			case 'unknown_target':
+				return __( 'the field was not found in this form', 'whitestudio-ai-site-assistant' );
+			case 'unknown_prop':
+			case 'unknown_property':
+			case 'property_not_writable':
+				return __( 'that field setting cannot be changed here', 'whitestudio-ai-site-assistant' );
+			case 'property_not_available_for_type':
+				return __( 'that setting is not available for this field type', 'whitestudio-ai-site-assistant' );
+			case 'invalid_property_value':
+			case 'invalid_width':
+				return __( 'Easy Form Builder does not accept that value', 'whitestudio-ai-site-assistant' );
+			case 'empty_value':
+			case 'missing_label':
+				return __( 'the new text was empty', 'whitestudio-ai-site-assistant' );
+			case 'missing_target':
+			case 'step_requires_add_step':
+			case 'not_an_object':
+				return __( 'the operation was malformed', 'whitestudio-ai-site-assistant' );
+			case 'unknown_operation':
+				return __( 'this change is not supported', 'whitestudio-ai-site-assistant' );
+			default:
+				return __( 'this change could not be applied', 'whitestudio-ai-site-assistant' );
+		}
 	}
 
 	/**
@@ -729,7 +768,7 @@ final class EfbCopilotController {
 		global $wpdb;
 		$table = $wpdb->prefix . 'emsfb_form';
 		$value = EfbFormConverter::encode_for_storage( array_values( $structure ) );
-		$name  = sanitize_text_field( (string) ( $structure[0]['formName'] ?? 'Form' ) );
+		$name  = sanitize_text_field( EfbText::plain( AiValue::text( $structure[0]['formName'] ?? 'Form' ) ) );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$ok = $wpdb->update(

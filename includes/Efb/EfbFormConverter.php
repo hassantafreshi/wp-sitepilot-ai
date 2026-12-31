@@ -11,7 +11,7 @@ namespace WSAISA\Efb;
  *       ['key','type','label','required'(bool),'placeholder','options'(string[])], ... ] ]
  *
  * Output: flat array [ settings, step, field, option, option, field, ... ] matching EFB 4.x.
- * Pure PHP (no WordPress) so it is unit testable.
+ * Needs no WordPress state, so it is unit testable.
  */
 final class EfbFormConverter {
 
@@ -155,7 +155,7 @@ final class EfbFormConverter {
 			$items[0]['button_state'] = 'multi';
 		}
 
-		return $items;
+		return EfbText::structure( $items );
 	}
 
 	/**
@@ -185,7 +185,7 @@ final class EfbFormConverter {
 			$h['amount'] = '0';
 			$h['step']   = '1';
 
-			return array( $h );
+			return EfbText::structure( array( $h ) );
 		}
 
 		$el                = array_merge( EfbFormModel::template( 'field_base' ), EfbFormModel::overrides( $type ) );
@@ -228,7 +228,7 @@ final class EfbFormConverter {
 			}
 		}
 
-		return $items;
+		return EfbText::structure( $items );
 	}
 
 	/**
@@ -249,7 +249,7 @@ final class EfbFormConverter {
 		$step['step']    = '';
 		$step['amount']  = '0';
 
-		return $step;
+		return EfbText::structure( $step );
 	}
 
 	/**
@@ -300,7 +300,7 @@ final class EfbFormConverter {
 	 * @param array<int, array<string, mixed>> $items
 	 */
 	public static function encode_for_storage( array $items ): string {
-		$json = json_encode( $items, JSON_UNESCAPED_UNICODE );
+		$json = json_encode( EfbText::structure( $items ), JSON_UNESCAPED_UNICODE );
 		if ( false === $json ) {
 			$json = '[]';
 		}

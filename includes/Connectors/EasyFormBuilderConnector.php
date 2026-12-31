@@ -104,7 +104,7 @@ final class EasyFormBuilderConnector implements ConnectorInterface {
 
 		$items = ( new EfbFormConverter() )->convert( $plan );
 		$value = EfbFormConverter::encode_for_storage( $items );
-		$title = (string) ( $plan['title'] ?? 'Form' );
+		$title = (string) $items[0]['formName'];
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$ok = $wpdb->insert(

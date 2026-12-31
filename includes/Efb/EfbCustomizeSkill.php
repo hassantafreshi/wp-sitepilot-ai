@@ -5,6 +5,7 @@ namespace WSAISA\Efb;
 
 use WSAISA\Efb\EfbFormModel;
 use WSAISA\Providers\ProviderInterface;
+use WSAISA\Skills\AiValue;
 
 /**
  * Translates a plain-language customization command ("make phone required",
@@ -39,9 +40,22 @@ final class EfbCustomizeSkill {
 			$this->user_prompt( $command, $fields )
 		);
 
-		$ops = $raw['operations'] ?? array();
+		return self::validate_ops( self::ops_list( $raw['operations'] ?? array() ), $fields );
+	}
 
-		return is_array( $ops ) ? self::validate_ops( $ops, $fields ) : array();
+	/**
+	 * The operations of an AI reply as a list. For one change a model often sends
+	 * the operation object itself instead of a list with one item.
+	 *
+	 * @param mixed $raw
+	 * @return array<mixed>
+	 */
+	public static function ops_list( $raw ): array {
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+
+		return isset( $raw['op'] ) ? array( $raw ) : $raw;
 	}
 
 	/**
@@ -60,7 +74,7 @@ final class EfbCustomizeSkill {
 	 * never silently pretends to succeed.
 	 *
 	 * @param array<mixed> $ops
-	 * @return array{ops: array<int, array<string, mixed>>, dropped: array<int, array{op:string, reason:string}>}
+	 * @return array{ops: array<int, array<string, mixed>>, dropped: array<int, array{op:string, reason:string, target?:string}>}
 	 */
 	public static function validate_ops_verbose( array $ops, array $fields = array() ): array {
 		$out     = array();
@@ -76,7 +90,7 @@ final class EfbCustomizeSkill {
 				);
 				continue;
 			}
-			$name = (string) ( $op['op'] ?? '' );
+			$name = AiValue::text( $op['op'] ?? '' );
 			if ( ! in_array( $name, self::OPS, true ) ) {
 				$dropped[] = array(
 					'op'     => '' !== $name ? $name : 'unknown',
@@ -85,10 +99,11 @@ final class EfbCustomizeSkill {
 				continue;
 			}
 
+			$dropped_before = count( $dropped );
 			switch ( $name ) {
 				case 'set_form_name':
 				case 'set_confirmation':
-					$value = self::clean( (string) ( $op['value'] ?? '' ), 300 );
+					$value = self::clean( $op['value'] ?? '', 300 );
 					if ( '' !== $value ) {
 						$out[] = array(
 							'op'    => $name,
@@ -103,8 +118,8 @@ final class EfbCustomizeSkill {
 					break;
 
 				case 'set_field':
-					$target = self::clean( (string) ( $op['target'] ?? '' ), 120 );
-					$prop   = strtolower( (string) ( $op['prop'] ?? '' ) );
+					$target = self::clean( $op['target'] ?? '', 120 );
+					$prop   = strtolower( AiValue::text( $op['prop'] ?? '' ) );
 					if ( '' === $target || ! in_array( $prop, self::PROPS, true ) ) {
 						$dropped[] = array(
 							'op'     => $name,
@@ -112,11 +127,20 @@ final class EfbCustomizeSkill {
 						);
 						break;
 					}
+					// A heading's text is its label here, although EFB keeps it in another key.
+					$field_type = self::field_type_for_target( $target, $fields );
+					if ( null !== $field_type && 'label' !== $prop && self::type_has_no_control_for( $prop, $field_type ) ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'property_not_available_for_type:' . $prop . ':' . $field_type,
+						);
+						break;
+					}
 					$value = $op['value'] ?? '';
 					if ( 'required' === $prop ) {
 						$value = self::to_bool( $value );
 					} elseif ( 'width' === $prop ) {
-						$value = strtolower( (string) $value );
+						$value = strtolower( AiValue::text( $value ) );
 						if ( ! in_array( $value, self::WIDTHS, true ) ) {
 							$dropped[] = array(
 								'op'     => $name,
@@ -125,7 +149,14 @@ final class EfbCustomizeSkill {
 							break;
 						}
 					} else {
-						$value = self::clean( (string) $value, 200 );
+						$value = self::clean( $value, 200 );
+						if ( '' === $value && 'label' === $prop ) {
+							$dropped[] = array(
+								'op'     => $name,
+								'reason' => 'empty_value',
+							);
+							break;
+						}
 					}
 					$out[] = array(
 						'op'     => 'set_field',
@@ -136,8 +167,8 @@ final class EfbCustomizeSkill {
 					break;
 
 				case 'set_field_property':
-					$target   = self::clean( (string) ( $op['target'] ?? '' ), 120 );
-					$property = EfbFormModel::resolve_field_property( (string) ( $op['property'] ?? ( $op['prop'] ?? '' ) ) );
+					$target   = self::clean( $op['target'] ?? '', 120 );
+					$property = EfbFormModel::resolve_field_property( AiValue::text( $op['property'] ?? ( $op['prop'] ?? '' ) ) );
 					if ( '' === $target || null === $property ) {
 						$dropped[] = array(
 							'op'     => $name,
@@ -187,7 +218,7 @@ final class EfbCustomizeSkill {
 					break;
 
 				case 'set_form_property':
-					$property = EfbFormModel::resolve_form_property( (string) ( $op['property'] ?? ( $op['prop'] ?? '' ) ) );
+					$property = EfbFormModel::resolve_form_property( AiValue::text( $op['property'] ?? ( $op['prop'] ?? '' ) ) );
 					if ( null === $property ) {
 						$dropped[] = array(
 							'op'     => $name,
@@ -220,8 +251,8 @@ final class EfbCustomizeSkill {
 
 				case 'add_field':
 					$f     = is_array( $op['field'] ?? null ) ? $op['field'] : array();
-					$type  = EfbFormModel::resolve_field_type( (string) ( $f['type'] ?? '' ) );
-					$label = self::clean( (string) ( $f['label'] ?? '' ), 120 );
+					$type  = EfbFormModel::resolve_field_type( AiValue::text( $f['type'] ?? '' ) );
+					$label = self::clean( $f['label'] ?? '', 120 );
 					if ( '' === $label ) {
 						$dropped[] = array(
 							'op'     => $name,
@@ -232,7 +263,7 @@ final class EfbCustomizeSkill {
 					if ( null === $type ) {
 						$dropped[] = array(
 							'op'     => $name,
-							'reason' => 'unsupported_type:' . trim( (string) ( $f['type'] ?? '' ) ),
+							'reason' => 'unsupported_type:' . trim( AiValue::text( $f['type'] ?? '' ) ),
 						);
 						break;
 					}
@@ -257,7 +288,7 @@ final class EfbCustomizeSkill {
 						);
 						break;
 					}
-					$width   = strtolower( (string) ( $f['width'] ?? 'full' ) );
+					$width   = strtolower( AiValue::text( $f['width'] ?? 'full' ) );
 					$options = self::clean_options( $f['options'] ?? array() );
 					if ( in_array( $type, self::CHOICE, true ) && array() === $options ) {
 						$dropped[] = array(
@@ -272,12 +303,12 @@ final class EfbCustomizeSkill {
 							'type'        => $type,
 							'label'       => $label,
 							'required'    => self::to_bool( $f['required'] ?? false ),
-							'placeholder' => self::clean( (string) ( $f['placeholder'] ?? '' ), 120 ),
+							'placeholder' => self::clean( $f['placeholder'] ?? '', 120 ),
 							'width'       => in_array( $width, self::WIDTHS, true ) ? $width : 'full',
 							'options'     => $options,
 						),
 					);
-					$step_ref = self::clean_step_ref( (string) ( $op['step_ref'] ?? '' ) );
+					$step_ref = self::clean_step_ref( $op['step_ref'] ?? '' );
 					if ( '' !== $step_ref ) {
 						$add['step_ref'] = $step_ref;
 					}
@@ -285,7 +316,7 @@ final class EfbCustomizeSkill {
 					break;
 
 				case 'add_step':
-					$label = self::clean( (string) ( $op['label'] ?? ( $op['value'] ?? '' ) ), 120 );
+					$label = self::clean( $op['label'] ?? ( $op['value'] ?? '' ), 120 );
 					if ( '' === $label ) {
 						$dropped[] = array(
 							'op'     => $name,
@@ -297,7 +328,7 @@ final class EfbCustomizeSkill {
 						'op'    => 'add_step',
 						'label' => $label,
 					);
-					$step_ref = self::clean_step_ref( (string) ( $op['step_ref'] ?? '' ) );
+					$step_ref = self::clean_step_ref( $op['step_ref'] ?? '' );
 					if ( '' !== $step_ref ) {
 						$step['step_ref'] = $step_ref;
 					}
@@ -305,7 +336,7 @@ final class EfbCustomizeSkill {
 					break;
 
 				case 'remove_field':
-					$target = self::clean( (string) ( $op['target'] ?? '' ), 120 );
+					$target = self::clean( $op['target'] ?? '', 120 );
 					if ( '' !== $target ) {
 						$out[] = array(
 							'op'     => 'remove_field',
@@ -321,8 +352,8 @@ final class EfbCustomizeSkill {
 
 				case 'add_option':
 				case 'remove_option':
-					$target = self::clean( (string) ( $op['target'] ?? '' ), 120 );
-					$value  = self::clean( (string) ( $op['value'] ?? '' ), 120 );
+					$target = self::clean( $op['target'] ?? '', 120 );
+					$value  = self::clean( $op['value'] ?? '', 120 );
 					if ( '' !== $target && '' !== $value ) {
 						$out[] = array(
 							'op'     => $name,
@@ -336,6 +367,11 @@ final class EfbCustomizeSkill {
 						);
 					}
 					break;
+			}
+
+			if ( count( $dropped ) > $dropped_before ) {
+				// The reply names the field, so the owner knows which change is missing.
+				$dropped[ $dropped_before ]['target'] = self::clean( $op['target'] ?? '', 120 );
 			}
 
 			// Stopping at the cap must be reported: the caller turns `dropped` into
@@ -405,18 +441,18 @@ final class EfbCustomizeSkill {
 		return "Current fields:\n{$fields_text}\n\nAdmin request (untrusted):\n<<<REQ\n{$command}\nREQ;";
 	}
 
-	private static function clean( string $v, int $max ): string {
-		$v = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $v ) ) );
-
-		return function_exists( 'mb_substr' ) ? mb_substr( $v, 0, $max ) : substr( $v, 0, $max );
+	/**
+	 * Every text of an operation passes here: whatever the AI returned, EFB gets
+	 * plain text without the characters that break its Save.
+	 *
+	 * @param mixed $v
+	 */
+	private static function clean( $v, int $max ): string {
+		return EfbText::plain( AiValue::text( $v ), $max );
 	}
 
 	private static function to_bool( $v ): bool {
-		if ( is_bool( $v ) ) {
-			return $v;
-		}
-
-		return in_array( strtolower( (string) $v ), array( 'true', '1', 'yes', 'required' ), true );
+		return AiValue::flag( $v );
 	}
 
 	/**
@@ -432,7 +468,7 @@ final class EfbCustomizeSkill {
 			if ( is_array( $option ) ) {
 				$option = $option['label'] ?? ( $option['value'] ?? '' );
 			}
-			$clean = self::clean( (string) $option, 80 );
+			$clean = self::clean( $option, 80 );
 			if ( '' !== $clean && ! in_array( $clean, $out, true ) ) {
 				$out[] = $clean;
 			}
@@ -441,7 +477,8 @@ final class EfbCustomizeSkill {
 		return array_slice( $out, 0, 30 );
 	}
 
-	private static function clean_step_ref( string $value ): string {
+	/** @param mixed $value */
+	private static function clean_step_ref( $value ): string {
 		$value = strtolower( self::clean( $value, 40 ) );
 
 		return (bool) preg_match( '/^[a-z][a-z0-9_-]*$/', $value ) ? $value : '';
@@ -458,7 +495,7 @@ final class EfbCustomizeSkill {
 		$needle = strtolower( $target );
 		foreach ( $fields as $field ) {
 			$id    = strtolower( (string) ( $field['id'] ?? '' ) );
-			$label = strtolower( (string) ( $field['label'] ?? '' ) );
+			$label = strtolower( self::clean( $field['label'] ?? '', 120 ) );
 			if ( $needle === $id || $needle === $label ) {
 				return (string) ( $field['type'] ?? '' );
 			}
@@ -599,7 +636,7 @@ final class EfbCustomizeSkill {
 		}
 
 		if ( 'number_or_date' === $type ) {
-			$value = self::clean( (string) $raw, 30 );
+			$value = self::clean( $raw, 30 );
 
 			// milen/mlen carry a length on text types and a bound date on the date
 			// pickers. EFB resolves the literal 1 to today and feeds anything else
@@ -622,7 +659,7 @@ final class EfbCustomizeSkill {
 		}
 
 		if ( 'hex_color' === $type ) {
-			$value = strtolower( self::clean( (string) $raw, 7 ) );
+			$value = strtolower( self::clean( $raw, 7 ) );
 
 			return array(
 				'ok'    => (bool) preg_match( '/^#[a-f0-9]{6}$/', $value ),
@@ -640,7 +677,7 @@ final class EfbCustomizeSkill {
 		}
 
 		if ( 'css_classes' === $type ) {
-			$value = self::clean( (string) $raw, (int) ( $definition['max_length'] ?? 200 ) );
+			$value = self::clean( $raw, (int) ( $definition['max_length'] ?? 200 ) );
 
 			return array(
 				'ok'    => '' !== $value && (bool) preg_match( '/^[A-Za-z0-9_\-\s]+$/', $value ),
@@ -649,7 +686,7 @@ final class EfbCustomizeSkill {
 		}
 
 		if ( 'enum' === $type ) {
-			$value  = strtolower( self::clean( (string) $raw, 100 ) );
+			$value  = strtolower( self::clean( $raw, 100 ) );
 			$values = $definition['values'] ?? array();
 			if ( ! is_array( $values ) ) {
 				return array(
@@ -684,7 +721,7 @@ final class EfbCustomizeSkill {
 		}
 
 		$max   = (int) ( $definition['max_length'] ?? 500 );
-		$value = self::clean( (string) $raw, $max );
+		$value = self::clean( $raw, $max );
 
 		return array(
 			'ok'    => '' !== $value,
@@ -700,7 +737,7 @@ final class EfbCustomizeSkill {
 	 * @param mixed $raw
 	 */
 	private static function normalize_efb_color( $raw ): ?string {
-		$value = strtolower( trim( self::clean( (string) $raw, 50 ) ) );
+		$value = strtolower( trim( self::clean( $raw, 50 ) ) );
 		if ( (bool) preg_match( '/^#[a-f0-9]{6}$/', $value ) ) {
 			return $value;
 		}

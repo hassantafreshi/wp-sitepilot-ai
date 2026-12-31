@@ -38,7 +38,7 @@ final class EfbFormSkill {
 			$this->user_prompt( $user_request )
 		);
 
-		return $this->validator->validate( $raw );
+		return $this->validator->validate( EfbText::structure( $raw ) );
 	}
 
 	private function system_prompt(): string {

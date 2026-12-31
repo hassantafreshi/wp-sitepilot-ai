@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 // Define constants that the plugin expects.
+defined( 'ABSPATH' ) || define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 define( 'WSAISA_VERSION', '0.6.0' );
 define( 'WSAISA_FILE', dirname( __DIR__ ) . '/whitestudio-ai-site-assistant.php' );
 define( 'WSAISA_DIR', dirname( __DIR__ ) . '/' );

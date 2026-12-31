@@ -130,9 +130,34 @@
 	function hasLiveForm() { return typeof valj_efb !== 'undefined' && Array.isArray( valj_efb ) && valj_efb.length > 2; }
 	function getFormId() { var m = /[?&]id=(\d+)/.exec( window.location.search ); return m ? Number( m[ 1 ] ) : 0; }
 	function isFieldItem( it ) { return it && it.type && [ 'form', 'step', 'option', 'r_matrix' ].indexOf( it.type ) === -1; }
+	// EFB's Save turns every \" of the form JSON back into ", so one straight double
+	// quote (or a backslash that ends a text) destroys the whole form. EFB's editor
+	// refuses " < and >. EfbText.php makes the same replacements on the server.
+	function efbText( value ) {
+		var parts = String( value ).replace( /&(?:quot|#0*34|#x0*22);/gi, '"' ).replace( /&(?:lt|#0*60|#x0*3c);/gi, '<' ).replace( /&(?:gt|#0*62|#x0*3e);/gi, '>' )
+			.replace( /<=/g, '≤' ).replace( />=/g, '≥' ).replace( /->/g, '→' ).replace( /</g, '‹' ).replace( />/g, '›' ).split( '"' );
+		var left = parts.length - 1;
+		var open = false;
+		return parts.reduce( function ( out, part ) {
+			left--;
+			var mark = '”';
+			if ( ( ! open || left % 2 === 1 ) && /\p{Nd}$/u.test( out ) ) { mark = '″'; }
+			else if ( ! open && ! /[\p{L}\p{M}\p{N}]$/u.test( out ) ) { mark = '“'; open = true; }
+			else { open = false; }
+			return out + mark + part;
+		} ).replace( /\\+$/, '' );
+	}
+	function efbSafe( value ) {
+		if ( typeof value === 'string' ) { return efbText( value ); }
+		if ( Array.isArray( value ) ) { return value.map( efbSafe ); }
+		if ( value && typeof value === 'object' ) { var out = {}; Object.keys( value ).forEach( function ( key ) { out[ key ] = efbSafe( value[ key ] ); } ); return out; }
+		return value;
+	}
+	// EFB keeps the visible text of a heading or a link in `value`, not in `name`.
+	function labelKey( it ) { return it.type === 'heading' || it.type === 'link' ? 'value' : 'name'; }
 	function liveFields() {
 		if ( ! hasLiveForm() ) { return []; }
-		return valj_efb.filter( isFieldItem ).map( function ( it ) { return { id: it.id_, label: it.name || it.value || it.id_, type: it.type }; } );
+		return valj_efb.filter( isFieldItem ).map( function ( it ) { return { id: it.id_, label: it[ labelKey( it ) ] || it.name || it.value || it.id_, type: it.type }; } );
 	}
 	function liveSteps() {
 		if ( typeof valj_efb === 'undefined' || ! Array.isArray( valj_efb ) ) { return []; }
@@ -141,8 +166,8 @@
 		} ).filter( function ( it ) { return !! it.id; } );
 	}
 	function findField( target ) {
-		var t = ( target || '' ).toString().toLowerCase();
-		return valj_efb.find( function ( it ) { return isFieldItem( it ) && ( String( it.id_ ).toLowerCase() === t || String( it.name || '' ).toLowerCase() === t ); } ) || null;
+		var t = efbText( target || '' ).toLowerCase();
+		return valj_efb.find( function ( it ) { return isFieldItem( it ) && ( String( it.id_ ).toLowerCase() === t || [ it.name, it[ labelKey( it ) ] ].some( function ( label ) { return efbText( label || '' ).trim().toLowerCase() === t; } ) ); } ) || null;
 	}
 	function selectedLiveField() {
 		return selectedField ? findField( selectedField.id ) : null;
@@ -368,18 +393,26 @@
 		report.changed = true;
 		return String( next );
 	}
+	function optionsOf( field ) { return valj_efb.filter( function ( it ) { return it && it.type === 'option' && it.parent === field.id_; } ); }
+	// EFB refuses every pick beyond maxSelect. A limit that allowed all options keeps
+	// allowing all of them, unless this reply sets the limit itself.
+	function keepSelectionCap( field, before, caps ) {
+		var after = optionsOf( field ).length;
+		if ( after && field.maxSelect !== undefined && Number( field.maxSelect ) === before && caps.indexOf( field.id_ ) === -1 ) { field.maxSelect = String( after ); }
+	}
 	function applyOps( ops ) {
 		var report = { applied: [], failed: [], changed: false };
 		var stepRefs = {};
+		var caps = [];
 		if ( ! Array.isArray( ops ) ) { return report; }
-		ops.forEach( function ( op, index ) {
+		efbSafe( ops ).forEach( function ( op, index ) {
 			try {
 				if ( ! op || ! op.op ) { failure( report, index, op || {}, 'invalid_operation' ); return; }
 				if ( op.op === 'set_form_name' ) { valj_efb[ 0 ].formName = op.value; report.applied.push( t( 'formRenamed', 'Renamed the form to “%s”', op.value ) ); report.changed = true; }
 				else if ( op.op === 'set_confirmation' ) { if ( ! valj_efb[ 0 ].thank_you_message || typeof valj_efb[ 0 ].thank_you_message !== 'object' ) { valj_efb[ 0 ].thank_you_message = {}; } valj_efb[ 0 ].thank_you_message.thankYou = op.value; report.applied.push( t( 'confirmationSet', 'Updated the confirmation message' ) ); report.changed = true; }
 				else if ( op.op === 'set_field' ) {
 					var f = findField( op.target ); if ( ! f ) { failure( report, index, op, 'field_not_found' ); return; }
-					if ( op.prop === 'label' ) { f.name = op.value; report.applied.push( t( 'fieldRenamed', 'Renamed “%1$s” to “%2$s”', [ op.target, op.value ] ) ); }
+					if ( op.prop === 'label' ) { f[ labelKey( f ) ] = op.value; report.applied.push( t( 'fieldRenamed', 'Renamed “%1$s” to “%2$s”', [ op.target, op.value ] ) ); }
 					else if ( op.prop === 'required' ) { f.required = op.value ? '1' : '0'; report.applied.push( op.value ? t( 'fieldRequired', 'Made “%s” required', op.target ) : t( 'fieldOptional', 'Made “%s” optional', op.target ) ); }
 					else if ( op.prop === 'placeholder' ) { f.placeholder = op.value; report.applied.push( t( 'placeholderSet', 'Set the placeholder of “%s”', op.target ) ); }
 					else if ( op.prop === 'width' ) { f.size = WIDTH[ op.value ] || '100'; report.applied.push( t( 'widthSet', 'Set the width of “%1$s” to %2$s', [ op.target, widthLabel( op.value ) ] ) ); }
@@ -395,6 +428,7 @@
 					if ( pd.value_type !== 'efb_color' ) {
 						var stored = catalogValue( pd, op.value, false );
 						pf[ pd.storage_key ] = stored;
+						if ( pd.storage_key === 'maxSelect' ) { caps.push( pf.id_ ); }
 						// Some settings live under two keys that EFB keeps identical
 						// (a file field's category is both `file` and `value`); its own
 						// panel writes both, so leaving one behind desyncs the field.
@@ -423,11 +457,19 @@
 					if ( ! isChoiceField( af ) ) { failure( report, index, op, 'target_is_not_a_choice_field' ); return; }
 					var oid = ( af.id_ + '_o' + ( maxAmount() + 1 ) ).replace( /[^a-z0-9_]/gi, '' );
 					var opt = { id_: oid, dataId: oid + '-id', parent: af.id_, type: 'option', value: op.value, id_op: oid, step: af.step || '1', amount: String( maxAmount() + 1 ) };
+					var optionsBefore = optionsOf( af ).length;
 					var lastIdx = valj_efb.length - 1;
 					for ( var i = valj_efb.length - 1; i >= 0; i-- ) { if ( valj_efb[ i ].parent === af.id_ || valj_efb[ i ] === af ) { lastIdx = i; break; } }
-					valj_efb.splice( lastIdx + 1, 0, opt ); report.applied.push( t( 'optionAdded', 'Added the option “%1$s” to “%2$s”', [ op.value, op.target ] ) ); report.changed = true;
+					valj_efb.splice( lastIdx + 1, 0, opt ); keepSelectionCap( af, optionsBefore, caps ); report.applied.push( t( 'optionAdded', 'Added the option “%1$s” to “%2$s”', [ op.value, op.target ] ) ); report.changed = true;
 				}
-				else if ( op.op === 'remove_option' ) { var of = findField( op.target ); if ( ! of ) { failure( report, index, op, 'field_not_found' ); return; } var hadOption = valj_efb.some( function ( it ) { return it.type === 'option' && it.parent === of.id_ && String( it.value ).toLowerCase() === String( op.value ).toLowerCase(); } ); if ( ! hadOption ) { failure( report, index, op, 'option_not_found' ); return; } valj_efb = valj_efb.filter( function ( it ) { return ! ( it.type === 'option' && it.parent === of.id_ && String( it.value ).toLowerCase() === String( op.value ).toLowerCase() ); } ); window.valj_efb = valj_efb; report.applied.push( t( 'optionRemoved', 'Removed the option “%1$s” from “%2$s”', [ op.value, op.target ] ) ); report.changed = true; }
+				else if ( op.op === 'remove_option' ) {
+					var of = findField( op.target ); if ( ! of ) { failure( report, index, op, 'field_not_found' ); return; }
+					var options = optionsOf( of );
+					var gone = options.filter( function ( it ) { return efbText( it.value ).trim().toLowerCase() === String( op.value ).toLowerCase(); } );
+					if ( ! gone.length ) { failure( report, index, op, 'option_not_found' ); return; }
+					valj_efb = valj_efb.filter( function ( it ) { return gone.indexOf( it ) === -1; } ); window.valj_efb = valj_efb; keepSelectionCap( of, options.length, caps );
+					report.applied.push( t( 'optionRemoved', 'Removed the option “%1$s” from “%2$s”', [ op.value, op.target ] ) ); report.changed = true;
+				}
 				else { failure( report, index, op, 'unsupported_operation' ); }
 			} catch ( e ) { failure( report, index, op || {}, 'exception:' + String( e && e.message ? e.message : 'unknown' ).slice( 0, 120 ) ); }
 		} );
@@ -446,7 +488,7 @@
 	function renderMessage( data ) {
 		var bubble = el( 'div', {} );
 		bubble.appendChild( el( 'div', { dir: 'auto', text: data.reply || '' } ) );
-		if ( data.errors && data.errors.length ) { bubble.appendChild( el( 'div', { class: 'wsaisa-efb-inline-note', text: data.errors.join( ' ' ) } ) ); }
+		( data.errors || [] ).forEach( function ( error ) { bubble.appendChild( el( 'div', { class: 'wsaisa-efb-inline-note', text: error } ) ); } );
 		addAi( bubble );
 		history.push( { role: 'assistant', text: data.reply || '' } );
 	}
@@ -500,7 +542,7 @@
 		box.appendChild( el( 'div', { text: data.reply || t( 'done', 'Done.' ) } ) );
 		// Server-side notes (e.g. a batch truncated at the op limit) must show here
 		// too, otherwise a partly-applied change still reads as a clean success.
-		if ( data.errors && data.errors.length ) { box.appendChild( note( data.errors.join( ' ' ), 'server' ) ); }
+		( data.errors || [] ).forEach( function ( error ) { box.appendChild( note( error, 'server' ) ); } );
 		if ( ! report.applied.length ) {
 			var code = report.failed.length ? reasonCode( report.failed[ 0 ] ) : 'no_operation';
 			var reason = report.failed.length ? report.failed[ 0 ].reason : 'no_operation';
@@ -518,7 +560,7 @@
 		report.failed.forEach( function ( f ) { var failedCode = reasonCode( f ); ul.appendChild( note( t( 'notApplied', 'Not applied: %s', reasonText( failedCode ) ), 'failed', failedCode ) ); } );
 		box.appendChild( ul );
 		if ( ! refreshed.ok ) { box.appendChild( note( t( 'canvasRefreshFail', 'The Easy Form Builder canvas could not redraw, so the editor reloads now. Check the form before you save it; trace %s is in WhiteStudio AI Site Assistant → Activity Log.', traceId ), 'render-failed' ) ); }
-		else { box.appendChild( note( t( 'appliedSaveNote', 'Applied to the canvas. Review it, then click Easy Form Builder’s green Save button to keep the changes.' ), 'save-ownership' ) ); }
+		else { box.appendChild( note( t( 'appliedSaveNote', 'Applied to the canvas. Review it, then click Save at the top of the Easy Form Builder editor to keep the changes.' ), 'save-ownership' ) ); }
 		addAi( box );
 		history.push( { role: 'assistant', text: 'Applied: ' + report.applied.join( '; ' ) } );
 		if ( ! refreshed.ok ) { setTimeout( function () { window.location.reload(); }, 800 ); }
