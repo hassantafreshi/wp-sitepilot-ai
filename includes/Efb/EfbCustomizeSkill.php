@@ -483,7 +483,7 @@ final class EfbCustomizeSkill {
 
 		// A replacement is one change: the browser puts the new field where the old
 		// one was, and an old field whose replacement was refused stays in the form.
-		list($pairs, $beside) = self::replacements( $ops, $added );
+		list($pairs, $beside) = self::replacements( $ops, $keys );
 		foreach ( $keys as $i => $key ) {
 			if ( ! isset( $pairs[ $key ] ) ) {
 				continue;
@@ -534,9 +534,10 @@ final class EfbCustomizeSkill {
 	 * stay together in whatever order the AI wrote the three operations. A field for a new step is a
 	 * replacement only when no other new field can be one. A new step without a reference takes the fields up
 	 * to the next removed one; the fields after that stay with the removed field, unless the step needs them.
+	 * Two or more fields that only fill such a step replace nothing: they stay together in the step.
 	 *
 	 * @param array<mixed>      $ops
-	 * @param array<int|string> $accepted Keys of the add_step operations the form gets.
+	 * @param array<int|string> $accepted Keys of the operations that were accepted.
 	 * @return array{0:array<int|string,int|string>,1:array<int|string,int|string>} Key of the remove_field => key of the add_field that replaces it; key of another add_field => key of the one it stays beside.
 	 */
 	private static function replacements( array $ops, array $accepted ): array {
@@ -556,6 +557,7 @@ final class EfbCustomizeSkill {
 		$removed    = array();
 		$added      = array( array() );
 		$plain      = array();
+		$filling    = array();
 		$fills_step = false;
 		$needs_more = false;
 		foreach ( $ops as $key => $op ) {
@@ -574,8 +576,12 @@ final class EfbCustomizeSkill {
 				$removed[ count( $removed ) - 1 ][] = $key;
 			} elseif ( 'add_field' === $name && 'steps' !== EfbFormModel::resolve_field_type( AiValue::text( $op['field']['type'] ?? '' ) ) ) {
 				$added[ count( $added ) - 1 ][] = $key;
-				if ( ! $fills_step && ! in_array( $ref, $new_steps, true ) ) {
-					$plain[] = $key;
+				if ( ! in_array( $ref, $new_steps, true ) ) {
+					if ( ! $fills_step ) {
+						$plain[] = $key;
+					} elseif ( in_array( $key, $accepted, true ) ) {
+						$filling[] = $key;
+					}
 				}
 				$needs_more = false;
 			}
@@ -589,6 +595,9 @@ final class EfbCustomizeSkill {
 		foreach ( $removed as $i => $old ) {
 			$new = $added[ $add_first ? $i : $i + 1 ];
 			$own = array_intersect( $is_single ? array_merge( $added[0], $added[1] ) : $new, $plain );
+			if ( array() === $own && count( array_intersect( $new, $filling ) ) > 1 ) {
+				continue; // A plain removal next to a new step with fields of its own.
+			}
 			$all = array_values( array() !== $own ? $own : $new );
 			if ( $add_first && ( array() === $own || count( $old ) > 1 ) ) {
 				$all = array_slice( $all, -count( $old ) );
