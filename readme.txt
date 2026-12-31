@@ -20,7 +20,7 @@ Features:
 
 * Overview screen with four tabs: Overview, Usage & Cost, Health and Activity Log.
 * Setup & Connection wizard: use the AI provider connected to WordPress itself
-  (WordPress 7.0+ AI Client, Settings > Connectors), pick one of fourteen AI
+  (WordPress 7.0+ AI Client, Settings > Connectors), pick one of thirteen AI
   provider presets, or point the Custom preset at any OpenAI-compatible
   endpoint. A key you enter is stored encrypted; test the connection and choose
   a model from the provider's live catalogue.
@@ -30,13 +30,14 @@ Features:
   an "Ask your knowledge base" console, unanswered questions and saved answers,
   plus Collections and Sync sources views of what is read. Sources are your
   published WordPress posts and pages. Optional embeddings for semantic search.
-* Answer Desk: a visitor chat widget (off until you enable it) with panel and
+* Answer Desk: a visitor chat widget (off until you turn it on) with panel and
   full-screen modes, conversation history, a customiser for colours, icons,
   greeting and suggested questions, and a rule for which pages it appears on.
-* Human handoff: a visitor can ask for a person. The request reaches an inbox
-  in wp-admin, and optionally email, Telegram or SMS through Twilio.
-* Voice input that is transcript-first: speech becomes editable text in the
-  message box and is never sent by itself.
+* Human handoff: a visitor can ask for a person once at least one channel -
+  email, Telegram or SMS through Twilio - is ready. The request goes to the
+  ready channels and is kept in an inbox in wp-admin.
+* Voice input that is transcript-first: your AI provider turns the recording
+  into editable text in the message box, and that text is never sent by itself.
 * Store Assistant for WooCommerce: describe a product and the assistant
   proposes it; after you approve the preview it is saved as a simple-product
   draft for you to review and publish in WooCommerce. The screen also shows
@@ -67,7 +68,7 @@ separate plugin that the assistant can also build forms in.
 
 == What deleting the plugin removes ==
 
-Deactivating changes nothing. Deleting the plugin from the Plugins screen runs
+Deactivating removes nothing. Deleting the plugin from the Plugins screen runs
 uninstall.php, which removes exactly this:
 
 Database tables (dropped):
@@ -89,9 +90,9 @@ wsaisa_usage_period, wsaisa_usage_period_contexts,
 wsaisa_usage_daily, wsaisa_usage_historical_totals,
 wsaisa_usage_historical_log, wsaisa_usage_period_archive,
 wsaisa_voice_usage_log, wsaisa_health_diagnostics,
-wsaisa_last_diagnostics, wsaisa_handoff_inbox_schema,
-wsaisa_widget_chat_schema, wsaisa_rebrand_migrated, and every
-wsaisa_action_claim_* replay lock.
+wsaisa_last_diagnostics, wsaisa_kb_schema, wsaisa_chats_schema,
+wsaisa_handoff_inbox_schema, wsaisa_widget_chat_schema,
+wsaisa_rebrand_migrated, and every wsaisa_action_claim_* replay lock.
 
 Anything else stored under the plugin's own wsaisa_ prefix is swept by
 prefix, so an install that was migrated from the plugin's former name does not
@@ -99,13 +100,19 @@ leave rows behind.
 
 Temporary entries (deleted): the plugin's transients - rate-limit counters,
 the fifteen-minute action preview, the provider-test record, the delivery
-test cooldown and the ten-minute cache of the Store Assistant insights. They hold no personal data (callers are stored as a keyed hash,
-never a raw IP address) and none of them lives longer than an hour. If your
+test cooldown, the ten-minute cache of the Store Assistant insights and the
+five-minute pause between attempts to create a missing table
+(wsaisa_schema_retry). They hold no personal data (callers are stored as a keyed
+hash, never a raw IP address) and none of them lives longer than an hour. If your
 site uses a persistent object cache, transients are held there instead of in
 the options table; they are not reachable from the uninstall hook and expire on
 their own.
 
-The scheduled indexing job (wsaisa_index_post) is unscheduled.
+Every scheduled indexing job (wsaisa_index_post) is unscheduled.
+
+On a multisite network, all of this is removed from every site of the network.
+While the plugin is network-active, deleting a single site also drops the
+plugin's tables of that site.
 
 Kept on purpose, because it is your content:
 
@@ -133,16 +140,16 @@ handoff channel on.
 You choose one of the options below. Requests are sent only when you, or a
 visitor using the chat widget you enabled, use an AI feature: generating a form,
 a post or a product draft; chatting with the assistant; indexing site content;
-transcribing a voice recording; or pressing "Check connection" or "Refresh
-models" in Setup or running the checks on the Health tab. While automatic
+transcribing a voice recording; or pressing "Check connection" or "Refresh from
+provider" in Setup or running the checks on the Health tab. While automatic
 indexing is on (Site Knowledge, on by default once a provider is set up), a
 post or page you publish or update is also sent in the background to be
 summarised for the knowledge index; you can turn automatic indexing off.
 
 What is sent each time: the plugin's own instructions (system prompt), the text
 you or the visitor typed or dictated, the earlier messages of the same
-conversation, and - for answers and indexing - the title, text and summary of
-your published, public posts and pages. When you ask the assistant to change an
+conversation, and - for answers and indexing - the title, date, categories, text
+and summary of your published, public posts and pages. When you ask the assistant to change an
 Easy Form Builder form, the fields and settings of that form are sent too; when
 you ask for a product draft, the names of your product categories are sent. Password-protected
 and private content is never indexed or sent. A voice recording is sent only
@@ -172,7 +179,7 @@ sent to any AI provider. The API key you saved is sent as the credential.
   Privacy:
   https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy
 * Mistral AI - api.mistral.ai. Terms: https://mistral.ai/terms Privacy:
-  https://mistral.ai/terms#privacy-policy
+  https://legal.mistral.ai/terms/privacy-policy
 * Groq - api.groq.com. Terms: https://groq.com/terms-of-use/ Privacy:
   https://groq.com/privacy-policy/
 * Perplexity - api.perplexity.ai. Terms:
@@ -189,16 +196,14 @@ sent to any AI provider. The API key you saved is sent as the credential.
   Privacy: https://novita.ai/legal/privacy-policy
 * Eden AI - api.edenai.run. Terms: https://www.edenai.co/terms Privacy:
   https://www.edenai.co/privacy-policy
-* Clusy.io - api.clusy.io. Terms: https://clusy.io/terms-of-use Privacy:
-  https://clusy.io/privacy-policy
 * Custom - any other OpenAI-compatible endpoint whose address you enter
   yourself; that service's own terms and privacy policy apply.
 
 **2. Embedding endpoint (optional)**
 
-Only if you turn on semantic search in Advanced settings. The title and summary
-of each published, public post or page is sent to the embedding endpoint you
-entered (by default the same provider as above) to build search vectors, and
+Only if you turn on semantic search in Setup or Advanced settings. The title,
+summary and keywords of each published, public post or page are sent to the
+embedding endpoint you entered (by default the same provider as above) to build search vectors, and
 each question asked in the chat is sent to it to be matched against them. The
 same provider terms listed above apply to the endpoint you choose.
 
@@ -207,7 +212,9 @@ same provider terms listed above apply to the endpoint you choose.
 Only if you turn on Telegram handoff and enter a bot token and chat ID. When a
 visitor asks for a person, a text message with your site name and address, the
 time, the contact details the visitor typed and the conversation they asked to
-hand over is sent to api.telegram.org for delivery to your chat. Pressing
+hand over is sent to api.telegram.org for delivery to your chat. A long
+conversation is split into at most three messages; the rest stays in the inbox
+in wp-admin. Pressing
 "Check connection" sends the bot token to api.telegram.org to confirm it; no
 visitor data is sent then. Terms: https://telegram.org/tos Privacy:
 https://telegram.org/privacy
@@ -215,10 +222,10 @@ https://telegram.org/privacy
 **4. Twilio (optional)**
 
 Only if you turn on SMS handoff and enter your Twilio account details. When a
-visitor asks for a person, the same handoff message (site name and address,
-time, the visitor's contact details and the conversation) is sent to
-api.twilio.com, split into SMS messages if it is long, for delivery to the
-numbers you configured. Pressing "Check connection" sends your Account SID and
+visitor asks for a person, one short text message is sent to api.twilio.com for
+delivery to the number you configured. It holds your site name, the contact
+details the visitor typed, the start of their last question and where to read
+the rest. The full conversation is not sent to Twilio. Pressing "Check connection" sends your Account SID and
 Auth Token to api.twilio.com to confirm them; no visitor data is sent then.
 Terms: https://www.twilio.com/legal/tos Privacy:
 https://www.twilio.com/legal/privacy
@@ -226,7 +233,8 @@ https://www.twilio.com/legal/privacy
 **5. The visitor's browser (spoken replies)**
 
 If you turn on spoken replies for the chat widget, answers are read aloud with
-the speech voices of the visitor's own browser (the Web Speech API). The plugin
+the speech voices of the visitor's own browser (the Web Speech API). Replies you
+have read aloud in wp-admin use your browser in the same way. The plugin
 sends nothing for this itself; some browsers use their vendor's online voices,
 in which case that browser vendor's terms apply.
 
@@ -246,13 +254,14 @@ services above.
 1. Upload the plugin folder to `/wp-content/plugins/` or install its zip.
 2. Activate WhiteStudio AI Site Assistant.
 3. Go to AI Site Assistant > Setup & Connection and complete the four
-   steps: provider, API key and connection test, model, and integrations.
+   steps: Connection, AI service, Key & model, and Integrations.
 4. Go to AI Site Assistant > Form Studio and type or record a form
    request.
 5. Review the fields and the delivery destination, approve it, and place the
    generated shortcode in a page or post.
 
-The visitor chat widget is off until you enable it in Answer Desk.
+The visitor chat widget is off until you turn on Answer Desk, either in the last
+Setup step or in AI Site Assistant > Integrations.
 
 == Frequently Asked Questions ==
 
@@ -280,8 +289,9 @@ WordPress or WooCommerce.
 = What does voice input need? =
 
 A browser with microphone access and an AI provider that offers the
-`/audio/transcriptions` endpoint. What you dictate always arrives as editable
-text; nothing is sent until you press Send.
+`/audio/transcriptions` endpoint. The recording is sent to that provider to be
+transcribed and is not stored. The text arrives in the message box, where you can
+edit it; it is not sent as a message until you press Send.
 
 == Changelog ==
 
@@ -290,8 +300,9 @@ text; nothing is sent until you press Send.
 * Admin rebuilt around eight screens: Overview (with Usage & Cost, Health and
   Activity Log as tabs), Setup & Connection, Integrations, Site Knowledge,
   Answer Desk, Store Assistant, Content Studio and Form Studio.
-* Visitor chat widget with panel and full-screen modes, human handoff by inbox,
-  email, Telegram or SMS through Twilio, and transcript-first voice input.
+* Visitor chat widget with panel and full-screen modes, human handoff by email,
+  Telegram or SMS through Twilio with an inbox in wp-admin, and transcript-first
+  voice input.
 * Site Knowledge with indexing, an ask console, unanswered questions and saved
   answers.
 * Content Studio drafts, Form Studio forms, native email-only forms, and the

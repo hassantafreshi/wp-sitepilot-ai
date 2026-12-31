@@ -87,9 +87,9 @@ D-23 (۲۰۲۶-۰۹-۱۷): این صفحه از یک deep link زیر Content St
 
 ## Health و Activity Log
 
-- **Health:** هشت بررسی `HealthDiagnostics` را نشان می‌دهد و اجرای آن فقط یک درخواست provider می‌فرستد.
+- **Health:** بررسی‌های `HealthDiagnostics` را نشان می‌دهد و اجرای آن فقط یک درخواست provider می‌فرستد.
 - **رکوردها:** `Logger` حداکثر 200 رکورد دارد، با قفل هم‌زمانی و `Redactor`.
 - **read modelها:** `ActivityFeed` و `ActivityTimeline` رکوردها را برای Activity Log به کارت روز، ردیف با عنوان واقعی و پیوند «Open» تبدیل می‌کنند. `/activity` همان خوراک پاک‌سازی‌شده است.
 - **جمع شدن تاریخچه:** `LogsPage` روزهای قدیمی‌تر از `VISIBLE_DAYS` و ردیف‌های بیشتر از `VISIBLE_ROWS` را با `<details>` جمع می‌کند.
-- **خروجی:** `wsaisa_export_logs` خروجی CSV کامل می‌دهد.
+- **خروجی:** `wsaisa_export_logs` همهٔ رکوردهای ذخیره‌شده (`Logger::MAX`) را با نشان UTF-8 به CSV می‌دهد.
 - **هنوز ساخته نشده:** ردیف‌های «منتظر تأیید» از proposal واقعی، و Undo و Restore (T41).

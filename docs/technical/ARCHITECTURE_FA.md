@@ -11,7 +11,7 @@
 | `includes/Providers` | `ProviderManager`، providerهای OpenAI-compatible و Anthropic، `UsageCappedProvider`، trait `SafeHttp` |
 | `includes/Content` | `KnowledgeBase`، `ContentIndexer`، `ContentSummarizer`، `VectorSearch`، `KbCache`، `KbGaps`، `ContentHooks`، read model محتوای Content Studio |
 | `includes/Chat` | `ChatEngine` (RAG)، `ConversationManager` (کنسول مدیر)، `VisitorConversationStore` (ثبت گفت‌وگوی ویجت) |
-| `includes/Support` | `HandoffService`، کانال‌های Email و Telegram و Twilio، `HandoffInbox`، `PdfExporter` |
+| `includes/Support` | `HandoffService`، کانال‌های Email و Telegram و Twilio، `HandoffInbox`، `OptionLock` |
 | `includes/Skills` و `includes/Execution` | skillهای تبدیل درخواست به plan، schema و validatorها، `ActionStore` و executorهای بعد از تأیید |
 | `includes/Connectors` | قرارداد connector، connector بومی و Easy Form Builder، WooCommerce و skillهای آن |
 | `includes/Efb` | دکمهٔ Copilot روی ویرایشگر EFB، skillهای گفت‌وگو و ساخت و ویرایش، مدل و کاتالوگ قابلیت‌ها (`efb-capability-catalog.json`) |
@@ -31,7 +31,7 @@
 `Activator::activate()` این کارها را به ترتیب انجام می‌دهد:
 
 1. اگر PHP کمتر از 8.1 باشد، افزونه را غیرفعال و پیام خطا نمایش می‌دهد.
-2. `RebrandMigrator::run()` دادهٔ نام قدیمی `sitepilot-ai` را منتقل می‌کند.
+2. `RebrandMigrator::run()` دادهٔ نام قدیمی `sitepilot-ai` را منتقل می‌کند، فقط اگر آن افزونه واقعاً روی سایت اجرا شده باشد.
 3. post typeهای فرم بومی را ثبت و rewrite rules را تازه می‌کند.
 4. اگر option تنظیمات نباشد، مقدار پیش‌فرض `Settings::defaults()` را می‌گذارد.
 5. `Schema::ensure_all( true )` هر چهار جدول را می‌سازد و وجود همهٔ ستون‌ها را از پایگاه داده می‌خواند. نسخهٔ schema فقط پس از این وارسی ثبت می‌شود. جدولی که پایگاه داده رد کند چیزی چاپ نمی‌کند؛ `AdminMenu::tables_notice()` آن را به مدیر نشان می‌دهد و `init` هر پنج دقیقه دوباره تلاش می‌کند.

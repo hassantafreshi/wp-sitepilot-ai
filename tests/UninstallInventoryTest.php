@@ -72,6 +72,16 @@ final class UninstallInventoryTest extends TestCase {
 		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_handoffs', $uninstall );
 	}
 
+	/** The readme promises "exactly this" list, so it has to name whatever uninstall.php names. */
+	public function test_readme_lists_every_removed_option(): void {
+		$readme = (string) file_get_contents( self::ROOT . '/readme.txt' );
+		preg_match_all( "/delete_option\( '(wsaisa_[a-z_]+)' \)/", (string) file_get_contents( self::ROOT . '/uninstall.php' ), $matches );
+		$this->assertGreaterThan( 25, count( $matches[1] ) );
+		foreach ( $matches[1] as $option ) {
+			$this->assertStringContainsString( $option, $readme );
+		}
+	}
+
 	/** wp_clear_scheduled_hook() without arguments leaves every index job in place, because each one carries its post ID. */
 	public function test_index_jobs_are_unscheduled_with_any_arguments(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );

@@ -113,19 +113,22 @@ hookهای ویجت همیشه ثبت می‌شوند و این دروازه‌�
      |---|---|
      | صندوق مدیر | `esc_html` در PHP و `textContent` در کشو |
      | ایمیل | `nl2br( esc_html() )` در `HandoffEmail::build_messages_html()` |
-     | Telegram | `htmlspecialchars` با `double_encode=false` برای parse mode `HTML` |
+     | Telegram | `htmlspecialchars` برای parse mode `HTML`، پس از تقسیم متن |
      | پیامک | متن ساده |
 
      تا 2026-09-16 متن پیش از ذخیره encode می‌شد. به همین دلیل Telegram آن را دوبار escape می‌کرد (`&amp;lt;`) و `wp_strip_all_tags` در ایمیل بقیهٔ متن بعد از `<` را حذف می‌کرد. ردیف‌های قدیمی همان entityها را دارند و در صندوق به‌صورت `&lt;` دیده می‌شوند. مهاجرتی برایشان نوشته نشده است.
 4. **ارسال:** `HandoffService::handoff( $messages, $contact )` پیام را به **همهٔ** کانال‌های فعال و پیکربندی‌شده می‌فرستد. صف ترتیبی هنوز وجود ندارد (T37).
    - ایمیل بخش اطلاعات تماس را با `HandoffEmail::build_contact_html()` نشان می‌دهد. وقتی بازدیدکننده ایمیل گذاشته باشد، سرآیند `Reply-To` دارد تا پاسخ به همان ایمیل مستقیم به او برسد.
-   - Telegram و پیامک خط‌های «Name»، «Email»، «Mobile» و «Website» را فقط برای موردهای پرشده دارند؛ در غیر این صورت «Contact: not provided».
+   - Telegram خط‌های «Name»، «Email»، «Mobile» و «Website» را فقط برای موردهای پرشده دارد؛ در غیر این صورت «Contact: not provided».
+   - بازدیدکنندهٔ ناشناس متن را می‌دهد و هر پیام هزینه دارد، پس حجم هر درخواست سقف دارد: Telegram حداکثر `MAX_PARTS` (3) پیام، و پیامک یک پیام با حداکثر دو segment (306 واحد GSM یا 134 نویسه برای خط‌های دیگر). متن کامل در صندوق و ایمیل می‌ماند. هر کانال برای هر درخواست یک رکورد لاگ می‌نویسد.
+   - گیرندهٔ خالی ایمیل همه‌جا یعنی ایمیل مدیریت وردپرس (`HandoffEmail::resolve_recipient()`).
+   - نام سایت در وردپرس با entity ذخیره می‌شود؛ `HandoffService` آن را یک‌بار به متن ساده برمی‌گرداند و هر کانال برای قالب خودش escape می‌کند.
 
    | کانال | روش ارسال |
    |---|---|
    | ایمیل | `HandoffEmail` با `wp_mail` به `handoff_email_to` یا ایمیل مدیریت |
-   | Telegram | `HandoffTelegram` با Bot API و تقسیم پیام بلند |
-   | پیامک | `HandoffTwilio` با Twilio |
+   | Telegram | `HandoffTelegram` با Bot API و تقسیم پیام بلند تا سه بخش |
+   | پیامک | `HandoffTwilio` با Twilio: نام سایت، راه تماس، آغاز آخرین پرسش و نشانی صندوق (`build_message()`) |
 
 5. **ثبت:** نتیجه در `HandoffInbox::record()` (همراه `visitor_phone` و `visitor_website`) با وضعیت `new` (دست‌کم یک کانال پذیرفت) یا `failed` ذخیره می‌شود. پاسخ به بازدیدکننده شناسهٔ `reference` دارد.
 6. **صندوق:** مدیر درخواست را در `wsaisa-handoffs` یا tab انتقال صفحهٔ پیشرفتهٔ ویجت می‌بیند:
