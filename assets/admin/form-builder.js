@@ -261,6 +261,15 @@
 			structPane
 		] ) );
 
+		// Text the form shows or the AI wrote that the preview above cannot show.
+		[ [ 'afterSubmit', plan.confirmation_message ], [ 'aiNote', plan.notes ] ].forEach( function ( row ) {
+			if ( ! row[1] ) { return; }
+			col.appendChild( card( 'sp-card--16 sp-card--flat', [
+				h( 'h3', { class: 'sp-h3', text: t( row[0] ) } ),
+				h( 'p', { class: 'sp-help', text: row[1] } )
+			] ) );
+		} );
+
 		col.appendChild( card( 'sp-card--16 sp-card--flat', [
 			h( 'h3', { class: 'sp-h3', text: t( 'notCreated' ) } ),
 			h( 'p', { class: 'sp-help sp-help--12', style: 'margin-bottom:11px', text: t( 'notCreatedNote' ) } ),
@@ -303,13 +312,16 @@
 		var id = 'sp-pf-' + index;
 		var control;
 		var options = field.options || [];
+		var choice = field.type === 'radio' || field.type === 'checkbox';
+		// A checkbox without options is one box that carries the field label.
+		if ( field.type === 'checkbox' && ! options.length ) { options = [ field.label || '' ]; }
 
 		if ( field.type === 'textarea' ) {
-			control = h( 'textarea', { id: id, disabled: true } );
+			control = h( 'textarea', { id: id, placeholder: field.placeholder || null, disabled: true } );
 		} else if ( field.type === 'select' ) {
 			control = h( 'select', { id: id, disabled: true } );
 			options.forEach( function ( option ) { control.appendChild( h( 'option', { text: option } ) ); } );
-		} else if ( field.type === 'radio' || field.type === 'checkbox' ) {
+		} else if ( choice ) {
 			control = h( 'div', { class: 'sp-stack sp-stack--sm' } );
 			options.forEach( function ( option, i ) {
 				control.appendChild( h( 'label', { class: 'sp-check' }, [
@@ -319,10 +331,10 @@
 			} );
 		} else {
 			var type = [ 'email', 'tel', 'text', 'number', 'url', 'date' ].indexOf( field.type ) !== -1 ? field.type : 'text';
-			control = h( 'input', { id: id, type: type, dir: ( type === 'email' || type === 'tel' || type === 'url' ) ? 'ltr' : null, disabled: true } );
+			control = h( 'input', { id: id, type: type, dir: ( type === 'email' || type === 'tel' || type === 'url' ) ? 'ltr' : null, placeholder: field.placeholder || null, disabled: true } );
 		}
 
-		return h( 'label', { class: 'sp-preview__field', for: id }, [
+		return h( choice ? 'div' : 'label', { class: 'sp-preview__field', for: choice ? null : id }, [
 			h( 'span', { class: 'sp-preview__label' }, [
 				h( 'span', { text: field.label || '' } ),
 				field.required ? h( 'span', { class: 'sp-preview__req', text: ' *' } ) : null
@@ -439,7 +451,6 @@
 			var actions = [];
 			actions.push( h( 'button', { type: 'button', class: 'sp-btn', 'data-sp-form-build-another': true, text: t( 'buildAnother' ), onClick: returnToCompose } ) );
 			if ( result.edit_url ) { actions.push( h( 'a', { class: 'sp-btn sp-btn--ghost', href: result.edit_url, text: draft ? t( 'openDraft' ) : t( 'openForm' ) } ) ); }
-			if ( boot.efbReady ) { actions.push( h( 'a', { class: 'sp-btn sp-btn--ghost', href: boot.efbUrl, text: t( 'editInEfb' ) } ) ); }
 
 			body.appendChild( h( 'div', { class: 'sp-fc-result__shortcode' }, [
 				h( 'label', { class: 'sp-label', text: t( 'shortcode' ) } ),

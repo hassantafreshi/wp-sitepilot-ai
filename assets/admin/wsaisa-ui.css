@@ -1260,7 +1260,7 @@ html[dir="rtl"] .sp-wizard__next svg { transform: scaleX(-1); }
 .sp-preview__field { display: flex; flex-direction: column; gap: 6px; }
 .sp-preview__label { font-size: 13px; font-weight: 600; }
 .sp-preview__req { color: var(--sp-err); }
-.sp-app .sp-preview__field input,
+.sp-app .sp-preview__field input:not([type="checkbox"]):not([type="radio"]),
 .sp-app .sp-preview__field select,
 .sp-app .sp-preview__field textarea {
 	width: 100%;

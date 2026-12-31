@@ -80,6 +80,18 @@ try {
 		'Form Studio links to the Your forms list so created native forms and the delivery test are reachable'
 	);
 
+	$recipient_link = 'href="' . esc_url( admin_url( 'admin.php?page=' . \WSAISA\Admin\AdminMenu::SLUG_SETTINGS . '#sp-form-notification-email' ) ) . '"';
+	add_filter( 'pre_option_admin_email', '__return_empty_string' );
+	Settings::update( array( 'form_notification_email' => '' ) );
+	$no_recipient = $render();
+	remove_filter( 'pre_option_admin_email', '__return_empty_string' );
+	$check(
+		1 === substr_count( $html, $recipient_link )
+		&& 1 === substr_count( $no_recipient, $recipient_link )
+		&& 1 === preg_match( '/' . preg_quote( $recipient_link, '/' ) . '>Set email</', $no_recipient ),
+		'The recipient link and the missing-recipient notice open the screen that has the email field'
+	);
+
 	add_filter( 'wsaisa_efb_available', '__return_true' );
 	$efb_on = $render();
 	remove_filter( 'wsaisa_efb_available', '__return_true' );
@@ -95,6 +107,7 @@ try {
 	remove_filter( 'wsaisa_efb_available', '__return_false' );
 	$check(
 		false !== strpos( $efb_on, 'Open EFB' )
+		&& false === strpos( $efb_on, 'Edit in Easy Form Builder' )
 		&& false === strpos( $efb_on, 'data-sp-efb-install' )
 		&& false !== strpos( $efb_off, 'data-sp-efb-install' )
 		&& false !== strpos( $efb_off, esc_url( admin_url( 'plugin-install.php?s=easy+form+builder&tab=search&type=term' ) ) )

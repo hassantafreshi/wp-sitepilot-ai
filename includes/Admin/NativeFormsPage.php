@@ -25,11 +25,14 @@ final class NativeFormsPage {
 		$paged       = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list pagination.
 		$args        = array(
 			'post_type'           => NativeFormConnector::POST_TYPE,
-			'post_status'         => array( 'publish', 'draft', 'private' ),
+			'post_status'         => array( 'publish', 'draft', 'private', 'pending', 'future' ),
 			'posts_per_page'      => self::PER_PAGE,
 			'paged'               => $paged,
-			'orderby'             => 'modified',
-			'order'               => 'DESC',
+			// The ID settles ties; without it a form could be missing from every page of the list.
+			'orderby'             => array(
+				'modified' => 'DESC',
+				'ID'       => 'DESC',
+			),
 			'ignore_sticky_posts' => true,
 		);
 		$query       = new \WP_Query( $args );
@@ -103,7 +106,7 @@ final class NativeFormsPage {
 									);
 									?>
 								</strong>
-								<span><?php esc_html_e( 'Only completed entries are sent. Nothing is saved in WordPress.', 'whitestudio-ai-site-assistant' ); ?></span>
+								<span><?php esc_html_e( 'Only completed entries are sent. They are not saved in WordPress.', 'whitestudio-ai-site-assistant' ); ?></span>
 								<span class="sp-native-forms__status" data-sp-form-delivery-status role="status" aria-live="polite"></span>
 							</div>
 							<button type="button" class="sp-btn sp-btn--ghost sp-native-forms__test" data-sp-form-delivery-test><?php esc_html_e( 'Send a test email', 'whitestudio-ai-site-assistant' ); ?></button>
@@ -130,6 +133,7 @@ final class NativeFormsPage {
 							<?php foreach ( $forms as $form ) : ?>
 								<?php
 								$published = 'publish' === $form->post_status;
+								$status    = get_post_status_object( $form->post_status );
 								$shortcode = sprintf( '[wsaisa_form id="%d"]', (int) $form->ID );
 								$fields    = $this->field_count( $form );
 								$title     = get_the_title( $form );
@@ -153,7 +157,7 @@ final class NativeFormsPage {
 										<?php
 										echo wp_kses_post(
 											Ui::pill(
-												$published ? __( 'Published', 'whitestudio-ai-site-assistant' ) : __( 'Draft', 'whitestudio-ai-site-assistant' ),
+												$status ? (string) $status->label : $form->post_status,
 												$published ? 'ok' : 'off',
 												true,
 												'sp-pill--sm'
@@ -173,7 +177,7 @@ final class NativeFormsPage {
 									</span>
 								</div>
 							<?php endforeach; ?>
-							<p class="sp-native-forms__foot"><?php esc_html_e( 'Paste a shortcode into any page or post. Open a form to edit it in WordPress.', 'whitestudio-ai-site-assistant' ); ?></p>
+							<p class="sp-native-forms__foot"><?php esc_html_e( 'Paste a shortcode into any page or post. Open a form to rename, publish or delete it. To change its fields, create a new form.', 'whitestudio-ai-site-assistant' ); ?></p>
 						</div>
 						<?php if ( is_string( $pagination ) && '' !== $pagination ) : ?>
 							<nav class="sp-native-forms__pages" data-sp-native-forms-pages aria-label="<?php esc_attr_e( 'Your forms pages', 'whitestudio-ai-site-assistant' ); ?>">

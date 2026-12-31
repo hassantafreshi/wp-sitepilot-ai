@@ -94,6 +94,48 @@ try {
 		'A stale page number past the end shows the last real page instead of the empty state'
 	);
 
+	$titled = 'It\'s "50% off" & more \\o/';
+	$saved  = ( new NativeFormConnector() )->execute_action(
+		array(
+			'title'       => $titled,
+			'description' => 'C:\\new',
+			'fields'      => array(),
+		),
+		array( 'status' => 'publish' )
+	);
+	$created[] = (int) $saved['form_id'];
+	$post      = get_post( (int) $saved['form_id'] );
+	$check(
+		$titled === $post->post_title && 'C:\\new' === $post->post_content,
+		'A backslash in the title or description of a form is saved'
+	);
+	wp_update_post(
+		array(
+			'ID'          => $post->ID,
+			'post_status' => 'pending',
+		)
+	);
+	// The fixtures are saved in the same second, so look at both pages.
+	$listed = $render( array( 'page' => AdminMenu::SLUG_FORMS ) ) . $render(
+		array(
+			'page'  => AdminMenu::SLUG_FORMS,
+			'paged' => '2',
+		)
+	);
+	$check(
+		1 === substr_count( $listed, 'data-sp-native-form="' . $post->ID . '"' ) && false !== strpos( $listed, '>' . get_post_status_object( 'pending' )->label . '</span>' ),
+		'A form that waits for review is listed with its own status'
+	);
+	$messages = apply_filters( 'post_updated_messages', array() );
+	$check(
+		false === strpos( $listed, 'to edit it' ) && false !== strpos( $listed, 'rename, publish or delete' )
+		&& 'Edit Post' !== get_post_type_object( NativeFormConnector::POST_TYPE )->labels->edit_item
+		&& 'Form published.' === ( $messages[ NativeFormConnector::POST_TYPE ][6] ?? '' ),
+		'The list and the edit screen promise only what can be changed there'
+	);
+	$_GET = array( 'page' => AdminMenu::SLUG_FORMS ); // phpcs:ignore WordPress.Variables.GlobalVariables.OverrideProhibited -- isolated local renderer assertion.
+	$check( AdminMenu::SLUG_FORM_STUDIO === ( new AdminMenu() )->submenu_file( '' ), 'Your forms highlights Form Studio in the menu' );
+
 	$plan = array(
 		'title'              => 'Long survey',
 		'notification_email' => 'owner@example.com',

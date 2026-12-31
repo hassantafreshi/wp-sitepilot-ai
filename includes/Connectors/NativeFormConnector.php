@@ -95,12 +95,15 @@ final class NativeFormConnector implements ConnectorInterface {
 	public function execute_action( array $plan, array $context = array() ): array {
 		$status = ( 'publish' === ( $context['status'] ?? 'draft' ) ) ? 'publish' : 'draft';
 
+		// wp_insert_post() expects slashed data and would otherwise eat every backslash.
 		$post_id = wp_insert_post(
-			array(
-				'post_type'    => self::POST_TYPE,
-				'post_status'  => $status,
-				'post_title'   => sanitize_text_field( (string) $plan['title'] ),
-				'post_content' => sanitize_textarea_field( (string) ( $plan['description'] ?? '' ) ),
+			wp_slash(
+				array(
+					'post_type'    => self::POST_TYPE,
+					'post_status'  => $status,
+					'post_title'   => sanitize_text_field( (string) $plan['title'] ),
+					'post_content' => sanitize_textarea_field( (string) ( $plan['description'] ?? '' ) ),
+				)
 			),
 			true
 		);
@@ -143,6 +146,8 @@ final class NativeFormConnector implements ConnectorInterface {
 				self::POST_TYPE,
 				array(
 					'label'           => __( 'AI Site Assistant Forms', 'whitestudio-ai-site-assistant' ),
+					// The edit screen holds the title and the publish box only, so it must not say "Edit Post".
+					'labels'          => array( 'edit_item' => __( 'Rename or publish the form', 'whitestudio-ai-site-assistant' ) ),
 					'public'          => false,
 					'show_ui'         => true,
 					'show_in_menu'    => false,
@@ -152,6 +157,19 @@ final class NativeFormConnector implements ConnectorInterface {
 					'map_meta_cap'    => true,
 				)
 			);
+			add_filter( 'post_updated_messages', array( self::class, 'updated_messages' ) );
 		}
+	}
+
+	/**
+	 * Notices of the form's edit screen; WordPress would say "Post published."
+	 *
+	 * @param array<string, array<int, string|false>> $messages
+	 * @return array<string, array<int, string|false>>
+	 */
+	public static function updated_messages( array $messages ): array {
+		$messages[ self::POST_TYPE ]    = array_fill( 1, 10, __( 'Form saved.', 'whitestudio-ai-site-assistant' ) );
+		$messages[ self::POST_TYPE ][6] = __( 'Form published.', 'whitestudio-ai-site-assistant' );
+		return $messages;
 	}
 }

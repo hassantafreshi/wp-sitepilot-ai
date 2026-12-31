@@ -59,7 +59,9 @@ final class CopilotPage {
 		$form_enabled = (bool) Settings::get( 'form_composer_enabled', true );
 		$ready        = $form_enabled && $configured && '' !== $recipient;
 
-		$settings_url     = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
+		$setup_url        = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
+		// The notification email is a field of Advanced settings, not of Setup & Connection.
+		$recipient_url    = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETTINGS . '#sp-form-notification-email' );
 		$integrations_url = admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS );
 		$efb_url          = admin_url( 'admin.php?page=' . AdminMenu::SLUG_EFB );
 		$efb_install_url  = admin_url( 'plugin-install.php?s=easy+form+builder&tab=search&type=term' );
@@ -70,8 +72,10 @@ final class CopilotPage {
 		$disabled_note    = ! $form_enabled
 			? __( 'Turn it on in Integrations before building a form plan.', 'whitestudio-ai-site-assistant' )
 			: ( $configured ? __( 'Set the notification email before a plan can be built.', 'whitestudio-ai-site-assistant' ) : __( 'Connect an AI provider before a preview can be built.', 'whitestudio-ai-site-assistant' ) );
-		$disabled_url     = ! $form_enabled ? $integrations_url : $settings_url;
-		$disabled_action  = ! $form_enabled ? __( 'Open Integrations', 'whitestudio-ai-site-assistant' ) : __( 'Check connection', 'whitestudio-ai-site-assistant' );
+		$disabled_url     = ! $form_enabled ? $integrations_url : ( $configured ? $recipient_url : $setup_url );
+		$disabled_action  = ! $form_enabled
+			? __( 'Open Integrations', 'whitestudio-ai-site-assistant' )
+			: ( $configured ? __( 'Set email', 'whitestudio-ai-site-assistant' ) : __( 'Check connection', 'whitestudio-ai-site-assistant' ) );
 
 		// A prompt handed over from the Home quick-start box.
 		$seed = isset( $_GET['prompt'] ) ? sanitize_textarea_field( wp_unslash( $_GET['prompt'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only prefill of a textarea.
@@ -109,7 +113,7 @@ final class CopilotPage {
 					<main class="sp-fc-canvas" data-sp-form-canvas aria-labelledby="sp-fc-canvas-title">
 						<div class="sp-fc-canvas__inner">
 							<?php if ( '' !== $recipient ) : ?>
-								<a class="sp-fc-delivery" data-sp-form-delivery href="<?php echo esc_url( $settings_url ); ?>">
+								<a class="sp-fc-delivery" data-sp-form-delivery href="<?php echo esc_url( $recipient_url ); ?>">
 									<span class="sp-fc-delivery__icon" aria-hidden="true"><?php echo wp_kses( Ui::icon( 'mail', 17, '#202a8d', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 									<span><strong><?php /* translators: %s: configured form notification email. */ printf( esc_html__( 'Submissions email to %s', 'whitestudio-ai-site-assistant' ), esc_html( $recipient ) ); ?></strong><small><?php esc_html_e( 'The recipient is set by you and cannot be changed by the AI.', 'whitestudio-ai-site-assistant' ); ?></small></span>
 									<b><?php esc_html_e( 'Change', 'whitestudio-ai-site-assistant' ); ?></b>
@@ -246,8 +250,6 @@ final class CopilotPage {
 			'sp-copilot-boot',
 			array(
 				'historyUrl' => admin_url( 'admin.php?page=' . AdminMenu::SLUG_LOGS ),
-				'efbUrl'     => $efb_url,
-				'efbReady'   => $efb_ready,
 				'i18n'       => self::strings(),
 			)
 		);
@@ -454,8 +456,10 @@ final class CopilotPage {
 			'mobile'          => __( 'Mobile', 'whitestudio-ai-site-assistant' ),
 			'required'        => __( 'required', 'whitestudio-ai-site-assistant' ),
 			'optional'        => __( 'optional', 'whitestudio-ai-site-assistant' ),
-			'notCreated'      => __( 'What will not be created', 'whitestudio-ai-site-assistant' ),
-			'notCreatedNote'  => __( 'These were removed from the plan by policy and cannot be approved.', 'whitestudio-ai-site-assistant' ),
+			'notCreated'      => __( 'What native forms never include', 'whitestudio-ai-site-assistant' ),
+			'notCreatedNote'  => __( 'A native form cannot contain these, whatever the request says.', 'whitestudio-ai-site-assistant' ),
+			'afterSubmit'     => __( 'Shown after sending', 'whitestudio-ai-site-assistant' ),
+			'aiNote'          => __( 'Note from the AI', 'whitestudio-ai-site-assistant' ),
 			'noPayment'       => __( 'Payment field — not allowed', 'whitestudio-ai-site-assistant' ),
 			'noPassword'      => __( 'Password field — not allowed', 'whitestudio-ai-site-assistant' ),
 			'noRegistration'  => __( 'User registration — not allowed', 'whitestudio-ai-site-assistant' ),
@@ -496,7 +500,6 @@ final class CopilotPage {
 			'copied'          => __( 'Copied to clipboard', 'whitestudio-ai-site-assistant' ),
 			'openDraft'       => __( 'Open the draft', 'whitestudio-ai-site-assistant' ),
 			'openForm'        => __( 'Open the form', 'whitestudio-ai-site-assistant' ),
-			'editInEfb'       => __( 'Edit in Easy Form Builder', 'whitestudio-ai-site-assistant' ),
 			'tryAgain'        => __( 'Try again', 'whitestudio-ai-site-assistant' ),
 			'buildAnother'    => __( 'Build another form', 'whitestudio-ai-site-assistant' ),
 			'viewInActivity'  => __( 'View in activity', 'whitestudio-ai-site-assistant' ),
