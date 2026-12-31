@@ -8,6 +8,7 @@
 	var currentConvId = null;
 	var waiting = false;
 	var loadToken = 0;
+	var listToken = 0;
 
 	var TRASH_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 	var SPEAKER_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -501,30 +502,59 @@
 		return item;
 	}
 
-	function renderConversations( conversations ) {
+	function threadNodes() {
+		return Array.prototype.slice.call( document.querySelectorAll( '#sp-chat-list .sp-chat__thread' ) );
+	}
+
+	function renderConversations( conversations, hasMore, older ) {
 		var list = $( 'sp-chat-list' );
-		list.textContent = '';
-		if ( ! conversations.length ) {
-			list.appendChild( note( t( 'noConversations', 'No conversations yet. Your questions appear here.' ) ) );
-			return;
+		var threads = older ? list.querySelector( '.sp-chat__threads' ) : null;
+		var added = [];
+		if ( ! threads ) {
+			list.textContent = '';
+			if ( ! conversations.length ) {
+				list.appendChild( note( t( 'noConversations', 'No conversations yet. Your questions appear here.' ) ) );
+				return;
+			}
+			threads = el( 'ul', { class: 'sp-chat__threads' } );
+			list.appendChild( threads );
 		}
-		var threads = el( 'ul', { class: 'sp-chat__threads' } );
-		conversations.forEach( function ( conversation ) { threads.appendChild( threadItem( conversation ) ); } );
-		list.appendChild( threads );
+		var known = threadNodes().map( function ( item ) { return Number( item.getAttribute( 'data-id' ) ); } );
+		conversations.forEach( function ( conversation ) {
+			// A question asked in another tab moves the list on, so one may come twice.
+			if ( known.indexOf( Number( conversation.id ) ) === -1 ) { added.push( threads.appendChild( threadItem( conversation ) ) ); }
+		} );
+		var button = list.querySelector( '[data-sp-chat-older]' );
+		if ( older && added.length && button && button === document.activeElement ) { added[ 0 ].querySelector( 'button' ).focus(); }
+		if ( button ) { button.remove(); }
+		if ( hasMore ) {
+			button = el( 'button', { type: 'button', class: 'sp-btn sp-btn--ghost sp-btn--xs sp-chat__older', 'data-sp-chat-older': '', text: t( 'older', 'Older conversations' ) } );
+			button.addEventListener( 'click', function () { loadConversations( true ); } );
+			list.appendChild( button );
+		}
 		markActive();
 	}
 
-	function loadConversations() {
+	// The list starts with the newest conversations; "older" adds those after the ones on the page.
+	function loadConversations( older ) {
 		var list = $( 'sp-chat-list' );
+		var token = ++listToken;
 		if ( ! list ) { return; }
-		request( 'GET', 'chat/list' ).then( function ( res ) {
+		list.setAttribute( 'aria-busy', 'true' );
+		request( 'GET', 'chat/list', null, older ? 'offset=' + threadNodes().length : '' ).then( function ( res ) {
+			if ( token !== listToken ) { return; }
 			if ( ! res.data.ok ) { throw new Error( 'list' ); }
-			renderConversations( Array.isArray( res.data.conversations ) ? res.data.conversations : [] );
+			renderConversations( Array.isArray( res.data.conversations ) ? res.data.conversations : [], true === res.data.has_more, older );
 		} ).catch( function () {
+			if ( token !== listToken ) { return; }
+			if ( older ) {
+				toast( t( 'listFailed', 'Could not load conversations.' ) );
+				return;
+			}
 			list.textContent = '';
 			list.appendChild( note( t( 'listFailed', 'Could not load conversations.' ) ) );
 		} ).then( function () {
-			list.setAttribute( 'aria-busy', 'false' );
+			if ( token === listToken ) { list.setAttribute( 'aria-busy', 'false' ); }
 		} );
 	}
 
@@ -588,7 +618,11 @@
 				if ( ! res.data.ok ) { throw new Error( 'delete' ); }
 				if ( id === currentConvId ) { resetConversation( false ); }
 				toast( t( 'deleted', 'Conversation deleted.' ) );
-				loadConversations();
+				threadNodes().forEach( function ( item ) {
+					if ( Number( item.getAttribute( 'data-id' ) ) === id ) { item.remove(); }
+				} );
+				// Not always: that would fold away the older ones the administrator opened.
+				if ( ! threadNodes().length ) { loadConversations(); }
 				// The deleted row is gone, so keep keyboard focus on a stable control.
 				var newButton = $( 'sp-chat-new' );
 				if ( newButton ) { newButton.focus(); }

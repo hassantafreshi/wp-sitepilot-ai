@@ -586,6 +586,12 @@ final class RestRoutes {
 				'methods'             => 'GET',
 				'callback'            => array( $chat, 'list' ),
 				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'offset' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+					),
+				),
 			)
 		);
 		register_rest_route(
