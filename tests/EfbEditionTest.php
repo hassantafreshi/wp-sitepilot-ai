@@ -171,6 +171,8 @@ final class EfbEditionTest extends TestCase {
 			'a split before a new step'        => array( array( 'First<A', 'Last~', 'S', 'City' ), array( $add( 'First' ), $add( 'Last' ), $step( 'S', 's' ), $add( 'City', 'text', 's' ), $rm( 'A' ) ) ),
 			'a split after a new step'         => array( array( 'S', 'City', 'First<A', 'Last~' ), array( $step( 'S', 's' ), $add( 'City', 'text', 's' ), $rm( 'A' ), $add( 'First' ), $add( 'Last' ) ) ),
 			'a new step without a reference'   => array( array( 'S', 'City', 'Zip', 'C<A' ), array( $step( 'S', '' ), $add( 'City' ), $add( 'Zip' ), $rm( 'A' ), $add( 'C' ) ) ),
+			'a split after such a step'        => array( array( 'S', 'City', 'First<A', 'Last~' ), array( $step( 'S', '' ), $add( 'City' ), $rm( 'A' ), $add( 'First' ), $add( 'Last' ) ) ),
+			'a new step that needs the field'  => array( array( 'S', 'First<A', 'Last' ), array( $step( 'S', '' ), $rm( 'A' ), $add( 'First' ), $add( 'Last' ) ) ),
 			'a new step after the split'       => array( array( 'First<A', 'Last~', 'S', 'City' ), array( $rm( 'A' ), $add( 'First' ), $add( 'Last' ), $step( 'S', '' ), $add( 'City' ) ) ),
 			'a removal after a replacement'    => array( array( 'C<A', 'B' ), array( $rm( 'A' ), $add( 'C' ), $rm( 'B' ) ) ),
 			'a step sent as a field between'   => array( array( 'C<A' ), array( $rm( 'A' ), $add( 'Step', 'step' ), $add( 'C' ) ) ),
@@ -201,6 +203,17 @@ final class EfbEditionTest extends TestCase {
 			}
 			$this->assertSame( array( array( array( 'A' ), false, '' ), array( array(), true, '' ) ), $split, implode( ',', $order ) );
 		}
+
+		// A new step the edition refuses, written without a reference: it changes nothing for the split.
+		$more  = array( $step( 'More', '' ), $add( 'Rating' ) );
+		$parts = array( 'rm' => array( $rm( 'A' ) ), 'more' => $more, 'first' => array( $add( 'First' ) ), 'last' => array( $add( 'Last' ) ) );
+		foreach ( array( 'more rm first last', 'rm first last more', 'first last rm more', 'first rm last more', 'first last more rm', 'first more rm last' ) as $order ) {
+			$ops    = array_merge( ...array_map( static fn( string $part ): array => $parts[ $part ], explode( ' ', $order ) ) );
+			$result = $read( $this->validate( $ops, 2 )['ops'] );
+			$this->assertSame( array( 'First<A', 'Last~' ), array_values( array_diff( $result, array( 'Rating' ) ) ), $order );
+			$this->assertContains( 'Rating', $result, $order );
+		}
+		$this->assertSame( array( 'First<A', 'Last~' ), $read( $this->validate( array( $step( 'More', '' ), $rm( 'A' ), $add( 'First' ), $add( 'Last' ) ), 2 )['ops'] ) );
 
 		// Without the field that takes the old place there is nothing to stand beside.
 		$split = $this->validate( array( $add( 'New', 'esign' ), $add( 'Other' ), $rm( 'Old' ) ), 2 );

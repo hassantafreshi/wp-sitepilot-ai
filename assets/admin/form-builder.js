@@ -191,7 +191,7 @@
 
 		var meta = h( 'div', { class: 'sp-fc-review__meta' }, [
 			h( 'div', { class: 'sp-fc-review__title' }, [
-				h( 'h2', { text: plan.title || t( 'createWithAi' ) } ),
+				h( 'h2', { dir: 'auto', text: plan.title || t( 'createWithAi' ) } ),
 				h( 'div', { class: 'sp-meta-row' }, [
 					expired ? pill( t( 'expired' ), 'off' ) : pill( t( 'waiting' ), 'info' ),
 					h( 'span', { class: 'sp-mono', text: shortId() } )
@@ -310,6 +310,7 @@
 		form.appendChild( h( 'button', {
 			type: 'button',
 			class: 'sp-preview__submit',
+			dir: 'auto',
 			text: plan.submit_button || 'Send'
 		} ) );
 		return form;
@@ -319,15 +320,17 @@
 		var id = 'sp-pf-' + index;
 		var control;
 		var options = field.options || [];
+		// dir="auto" reads an empty box as left-to-right, whatever its placeholder says.
+		var placeholderDir = window.WSAISAShell.direction( field.placeholder ) || null;
 		var choice = field.type === 'radio' || field.type === 'checkbox';
 		// A checkbox without options is one box that carries the field label.
 		if ( field.type === 'checkbox' && ! options.length ) { options = [ field.label || '' ]; }
 
 		if ( field.type === 'textarea' ) {
-			control = h( 'textarea', { id: id, placeholder: field.placeholder || null, disabled: true } );
+			control = h( 'textarea', { id: id, dir: placeholderDir, placeholder: field.placeholder || null, disabled: true } );
 		} else if ( field.type === 'select' ) {
-			control = h( 'select', { id: id, disabled: true } );
-			options.forEach( function ( option ) { control.appendChild( h( 'option', { text: option } ) ); } );
+			control = h( 'select', { id: id, dir: 'auto', disabled: true } );
+			options.forEach( function ( option ) { control.appendChild( h( 'option', { dir: 'auto', text: option } ) ); } );
 		} else if ( choice ) {
 			control = h( 'div', { class: 'sp-stack sp-stack--sm' } );
 			options.forEach( function ( option, i ) {
@@ -338,7 +341,7 @@
 			} );
 		} else {
 			var type = [ 'email', 'tel', 'text', 'number', 'url', 'date' ].indexOf( field.type ) !== -1 ? field.type : 'text';
-			control = h( 'input', { id: id, type: type, dir: ( type === 'email' || type === 'tel' || type === 'url' ) ? 'ltr' : null, placeholder: field.placeholder || null, disabled: true } );
+			control = h( 'input', { id: id, type: type, dir: ( type === 'email' || type === 'tel' || type === 'url' ) ? 'ltr' : placeholderDir, placeholder: field.placeholder || null, disabled: true } );
 		}
 
 		return h( choice ? 'div' : 'label', { class: 'sp-preview__field', for: choice ? null : id }, [
@@ -436,7 +439,7 @@
 			}, [ ok ? svg( ICON.check, 22, 'currentColor', 2.4 ) : h( 'span', { style: 'font-size:20px;font-weight:700', text: '!' } ) ] ),
 			h( 'div', { style: 'min-width:0;flex:1' }, [
 				h( 'h2', { style: 'font-size:17px;font-weight:800;margin:0 0 6px;letter-spacing:-.01em', text: ok ? ( draft ? t( 'okTitle' ) : t( 'okTitlePub' ) ) : t( 'failTitle' ) } ),
-				h( 'p', { style: 'margin:0;color:#646970;font-size:13.5px', text: ok ? sprintf( draft ? t( 'okBodyDraft' ) : t( 'okBodyPublished' ), ( preview && preview.title ) || '' ) : ( result && result.message ? result.message : t( 'genericError' ) ) } )
+				h( 'p', { style: 'margin:0;color:#646970;font-size:13.5px', text: ok ? sprintf( draft ? t( 'okBodyDraft' ) : t( 'okBodyPublished' ), '\u2068' + ( ( preview && preview.title ) || '' ) + '\u2069' ) : ( result && result.message ? result.message : t( 'genericError' ) ) } )
 			] )
 		] );
 

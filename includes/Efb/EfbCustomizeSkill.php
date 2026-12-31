@@ -483,7 +483,7 @@ final class EfbCustomizeSkill {
 
 		// A replacement is one change: the browser puts the new field where the old
 		// one was, and an old field whose replacement was refused stays in the form.
-		list($pairs, $beside) = self::replacements( $ops );
+		list($pairs, $beside) = self::replacements( $ops, $added );
 		foreach ( $keys as $i => $key ) {
 			if ( ! isset( $pairs[ $key ] ) ) {
 				continue;
@@ -532,12 +532,14 @@ final class EfbCustomizeSkill {
 	 * the last removed one; several removed fields are shared out in order. When only one field is removed,
 	 * every new field without a step of its own belongs to it: "First name" and "Last name" instead of "Name"
 	 * stay together in whatever order the AI wrote the three operations. A field for a new step is a
-	 * replacement only when no other new field can be one.
+	 * replacement only when no other new field can be one. A new step without a reference takes the fields up
+	 * to the next removed one; the fields after that stay with the removed field, unless the step needs them.
 	 *
-	 * @param array<mixed> $ops
+	 * @param array<mixed>      $ops
+	 * @param array<int|string> $accepted Keys of the add_step operations the form gets.
 	 * @return array{0:array<int|string,int|string>,1:array<int|string,int|string>} Key of the remove_field => key of the add_field that replaces it; key of another add_field => key of the one it stays beside.
 	 */
-	private static function replacements( array $ops ): array {
+	private static function replacements( array $ops, array $accepted ): array {
 		$new_steps = array();
 		$named     = array();
 		foreach ( $ops as $op ) {
@@ -555,13 +557,16 @@ final class EfbCustomizeSkill {
 		$added      = array( array() );
 		$plain      = array();
 		$fills_step = false;
+		$needs_more = false;
 		foreach ( $ops as $key => $op ) {
 			$name = is_array( $op ) ? AiValue::text( $op['op'] ?? '' ) : '';
 			$ref  = self::clean_step_ref( is_array( $op ) ? $op['step_ref'] ?? '' : '' );
 			if ( 'add_step' === $name ) {
 				// The fields after a new step fill it, unless the AI names the step's fields itself.
 				$fills_step = '' === $ref || ! in_array( $ref, $named, true );
+				$needs_more = in_array( $key, $accepted, true );
 			} elseif ( 'remove_field' === $name ) {
+				$fills_step = $fills_step && $needs_more;
 				if ( array() === $removed || array() !== end( $added ) ) {
 					$removed[] = array();
 					$added[]   = array();
@@ -572,6 +577,7 @@ final class EfbCustomizeSkill {
 				if ( ! $fills_step && ! in_array( $ref, $new_steps, true ) ) {
 					$plain[] = $key;
 				}
+				$needs_more = false;
 			}
 		}
 

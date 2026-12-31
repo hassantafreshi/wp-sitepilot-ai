@@ -3652,6 +3652,8 @@ html[dir="rtl"] .sp-app[data-sp-logs] .sp-pagebar__titles { text-align: start; }
 
 .sp-app[data-sp-connections] .sp-pagebar__titles { min-inline-size: 0; }
 
+.sp-app[data-sp-connections] .sp-status-text { max-inline-size: 840px; margin: 0 0 12px; }
+
 .sp-app[data-sp-connections] .sp-health-card {
 	max-inline-size: 840px;
 	overflow: hidden;

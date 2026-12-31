@@ -66,6 +66,16 @@
 		return fits[0] || ( behind > 0.179 ? '#000000' : '#ffffff' );
 	}
 
+	/**
+	 * The direction most letters of a text read in, tags and entities left out; '' for a text without letters.
+	 * For text that is shown with its tags or in a placeholder, where dir="auto" goes by the wrong letter.
+	 */
+	function direction( text ) {
+		var letters = String( text || '' ).replace( /<[^>]*>|&#?\w+;/g, ' ' ).match( /\p{L}/gu ) || [];
+		var rtl = letters.filter( function ( letter ) { return /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test( letter ); } ).length;
+		return letters.length ? ( 2 * rtl >= letters.length ? 'rtl' : 'ltr' ) : '';
+	}
+
 	/*
 	 * WordPress refuses every request of a page whose login has ended ("Cookie check failed"), also after a new
 	 * login in another tab, because the page still holds the old nonce. Only a reload helps, so say that.
@@ -256,6 +266,7 @@
 		confirm: confirmDialog,
 		trapFocus: trapFocus,
 		readable: readable,
+		direction: direction,
 		session: session,
 		failure: failure
 	};

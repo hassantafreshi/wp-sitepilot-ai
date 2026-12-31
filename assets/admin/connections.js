@@ -38,8 +38,11 @@
 		return T[ key ] || fallback || key;
 	}
 
-	function announce( message ) {
-		if ( status ) { status.textContent = message; }
+	// The rows show how a check goes; only a failure needs a sentence everyone can see.
+	function announce( message, isFailure ) {
+		if ( ! status ) { return; }
+		status.textContent = message;
+		status.className = isFailure ? 'sp-status-text is-err' : 'screen-reader-text';
 	}
 
 	function tone( value ) {
@@ -179,7 +182,7 @@
 			if ( failure ) {
 				restore();
 				setBusy( false );
-				announce( failure.message || t( 'failed', 'Health checks could not be completed. Please try again.' ) );
+				announce( failure.message || t( 'failed', 'Health checks could not be completed. Please try again.' ), true );
 				return;
 			}
 			if ( ! result ) { return; }
@@ -191,7 +194,7 @@
 			} catch ( error ) {
 				restore();
 				setBusy( false );
-				announce( t( 'failed', 'Health checks could not be completed. Please try again.' ) );
+				announce( t( 'failed', 'Health checks could not be completed. Please try again.' ), true );
 			}
 		}
 

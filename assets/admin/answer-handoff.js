@@ -237,7 +237,11 @@
 			}
 			// A closed form holds the stored values, not what the browser put back into it on the way Back.
 			if ( ! toggleCard.classList.contains( 'is-open' ) ) { toggleCard.querySelector( '[data-sp-handoff-form]' ).reset(); }
-			save( toggleCard, ! cardEnabled( toggleCard ) ).catch( function () {} );
+			save( toggleCard, ! cardEnabled( toggleCard ) ).catch( function () {
+				// The reason stands in the form, so a closed card opens to show it.
+				openCard( toggleCard, false );
+				statusElement( toggleCard ).scrollIntoView( { block: 'nearest' } );
+			} );
 			return;
 		}
 

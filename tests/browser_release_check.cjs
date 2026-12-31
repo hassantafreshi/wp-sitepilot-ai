@@ -773,6 +773,19 @@ async function answerHandoffHealthy( page ) {
 	await disableResponsePromise;
 	await page.waitForFunction( () => document.querySelector( '[data-sp-handoff-channel="email"]' ).getAttribute( 'data-sp-handoff-enabled' ) === '0' );
 	check( await root.getAttribute( 'data-sp-handoff-available' ) === '0', 'Answer Desk Human handoff can pause its only ready channel without a full-form reset' );
+
+	const refuseSwitch = ( route ) => route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: false, message: 'Refused for browser QA' } ) } );
+	await page.route( '**/handoff/admin-settings', refuseSwitch );
+	const wasClosed = await email.locator( '[data-sp-handoff-form]' ).isHidden();
+	await email.locator( '[data-sp-handoff-toggle]' ).click();
+	const reason = email.locator( '[data-sp-handoff-status][data-state="error"]' );
+	const isShown = await reason.waitFor( { state: 'visible', timeout: 5000 } ).then( () => true, () => false );
+	check(
+		wasClosed && isShown && 'Refused for browser QA' === await reason.textContent() && '0' === await email.getAttribute( 'data-sp-handoff-enabled' ),
+		'A refused handoff switch opens its card to show the reason'
+	);
+	await page.unroute( '**/handoff/admin-settings', refuseSwitch );
+	await email.locator( '[data-sp-handoff-cancel]' ).click();
 	check( 'unavailable' === await page.locator( '[data-sp-handoff-inbox-strip]' ).getAttribute( 'data-sp-handoff-inbox-strip' ), 'The inbox strip says visitors are not offered a person when the only ready channel is paused' );
 
 	const restoreResponsePromise = page.waitForResponse( ( response ) => response.url().includes( '/handoff/admin-settings' ) && response.request().method() === 'POST' && response.ok() );
@@ -1316,6 +1329,17 @@ async function contentStudioNavigationHealthy( page ) {
 		&& ![ '', '-', 'high' ].includes( await preview.locator( '[data-content-risk]' ).textContent() ),
 		'Content Studio review shows the content type, excerpt, risk level, note and where the meta description goes'
 	);
+	// The body is shown with its tags, which are Latin letters: they must not decide the direction of the article.
+	check(
+		'rtl,ltr,rtl,' === await page.evaluate( () => [
+			'<h2>چرا گیاهان؟</h2><p>گیاهان هوا را تازه می‌کنند.</p>',
+			'<p class="x">See below.</p>',
+			'<h2>WooCommerce چیست؟</h2>&nbsp;<p>یک افزونهٔ فروشگاهی است.</p>',
+			'<hr>',
+		].map( window.WSAISAShell.direction ).join() )
+		&& 'ltr' === await preview.locator( '[data-content-body]' ).evaluate( ( node ) => node.dir ),
+		'Content Studio shows an article in the direction of its text, not of its tags'
+	);
 	const approveButton = root.locator( '[data-content-approve]' );
 	const reviewStatus = preview.locator( '[data-content-review-status]' );
 	await approveButton.click();
@@ -1536,11 +1560,12 @@ async function formComposerHealthy( page ) {
 					fields: [
 						{ label: 'Name', type: 'text', required: true, options: [] },
 						{ label: 'Email', type: 'email', required: true, options: [] },
-						{ label: 'Message', type: 'textarea', required: false, options: [] },
+						{ label: 'Message', type: 'textarea', required: false, placeholder: 'پیام شما', options: [] },
+						{ label: 'Topic', type: 'select', required: false, options: [ 'One.', 'Two.' ] },
 					],
 					submit_button: 'Send', confirmation_message: 'Thanks.', risk_level: 'low', notes: '',
 					connector: 'AI Site Assistant Built-in Forms', notification_email: 'a***@example.test',
-					field_count: 3, default_status: plannedStatus,
+					field_count: 4, default_status: plannedStatus,
 				},
 			} ) } );
 			return;
@@ -1613,13 +1638,15 @@ async function formComposerHealthy( page ) {
 		const reviewText = await review.innerText();
 		check(
 			planRequests === 1 && executeRequests === 0
-			&& await review.locator( '.sp-preview__field' ).count() === 3
+			&& await review.locator( '.sp-preview__field' ).count() === 4
 			&& await review.locator( '#wsaisa-approve' ).count() === 1
 			&& !!reviewRects[0] && !!reviewRects[1]
 			&& ( nativeRtl ? reviewRects[1].x < reviewRects[0].x : reviewRects[1].x > reviewRects[0].x )
 			&& !reviewText.includes( '1,200' ),
 			'Form Studio shows the validated field preview in the mockup canvas/assistant shell before execution'
 		);
+		const directions = await review.evaluate( ( node ) => [ '.sp-fc-review__title h2', '.sp-preview__title', '.sp-preview__field select', '.sp-preview__field option', '.sp-preview__submit', '.sp-preview__field textarea' ].map( ( selector ) => getComputedStyle( node.querySelector( selector ) ).direction ).join() );
+		check( 'ltr,ltr,ltr,ltr,ltr,rtl' === directions, 'Form Studio shows every AI text of the review in its own direction (' + directions + ')' );
 		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-review-desktop.png' ), fullPage: true } );
 		// Two clicks before the answer: the proposal can be used once, so a second request would report a failure.
 		await review.locator( '#wsaisa-approve' ).evaluate( ( button ) => { button.click(); button.click(); } );
@@ -2171,6 +2198,16 @@ async function healthHealthy( page ) {
 		&& await providerDetail.locator( 'strong' ).count() === 0,
 		'Health sends a nonce-protected request, unlocks after it finishes and applies returned details as text rather than HTML'
 	);
+	const refusedRoute = ( route ) => route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: false, message: 'Refused for browser QA' } ) } );
+	await page.route( '**/health/diagnostics', refusedRoute );
+	await page.locator( '#sp-run-diagnostics' ).click();
+	await page.waitForFunction( () => ! document.getElementById( 'sp-run-diagnostics' ).disabled, undefined, { timeout: 10000 } );
+	const refusedBox = await page.locator( '#sp-health-status' ).boundingBox();
+	check(
+		'Refused for browser QA' === await page.locator( '#sp-health-status' ).textContent() && !! refusedBox && refusedBox.width > 50 && refusedBox.height > 10,
+		'Health shows why the checks could not run'
+	);
+	await page.unroute( '**/health/diagnostics', refusedRoute );
 	// The interception above proves safe rendering. Reload before visual checks so
 	// release screenshots always show the site's truthful, non-fixture report.
 	await page.goto( healthUrl, { waitUntil: 'domcontentloaded', timeout: 20000 } );

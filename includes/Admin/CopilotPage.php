@@ -359,7 +359,7 @@ final class CopilotPage {
 								?>
 							</p>
 						</div>
-						<div><span class="sp-label"><?php esc_html_e( 'Body', 'whitestudio-ai-site-assistant' ); ?></span><div class="sp-content-preview" data-content-body dir="auto"></div></div>
+						<div><span class="sp-label"><?php esc_html_e( 'Body', 'whitestudio-ai-site-assistant' ); ?></span><div class="sp-content-preview" data-content-body></div></div>
 						<div><span class="sp-label"><?php esc_html_e( 'Risk level', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-risk></p></div>
 						<div><span class="sp-label"><?php esc_html_e( 'Note from the AI', 'whitestudio-ai-site-assistant' ); ?></span><p data-content-notes dir="auto"></p></div>
 					</div>

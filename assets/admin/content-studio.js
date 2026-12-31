@@ -109,6 +109,7 @@
 			write('[data-content-meta]', latestPreview.meta_description);
 			metaBlock.querySelector('[data-content-meta-note]').hidden = !latestPreview.meta_description;
 			write('[data-content-body]', latestPreview.body);
+			root.querySelector('[data-content-body]').dir = window.WSAISAShell.direction(latestPreview.body);
 			write('[data-content-risk]', message(`contentRisk_${latestPreview.risk_level}`, latestPreview.risk_level));
 			write('[data-content-notes]', latestPreview.notes);
 			compose.hidden = true;
