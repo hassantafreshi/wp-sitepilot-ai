@@ -47,10 +47,11 @@ final class BrandMarks {
 	 * @var array<string, string>
 	 */
 	private const MONOGRAMS = array(
-		'groq'    => 'G',
-		'aimlapi' => 'A',
-		'novita'  => 'N',
-		'edenai'  => 'E',
+		'groq'         => 'G',
+		'aimlapi'      => 'A',
+		'novita'       => 'N',
+		'edenai'       => 'E',
+		'wordpress_ai' => 'W',
 	);
 
 	/**

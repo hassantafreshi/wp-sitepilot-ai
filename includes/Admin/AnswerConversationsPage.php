@@ -81,6 +81,11 @@ final class AnswerConversationsPage {
 				$this->render_empty();
 				break;
 			default:
+				if ( ! Settings::answer_desk_enabled() ) {
+					$this->render_widget_hidden_notice();
+				} elseif ( empty( $widget['conversation_logging_enabled'] ) ) {
+					$this->render_logging_off_notice( ' <a href="' . esc_url( self::recording_url() ) . '">' . esc_html__( 'Review recording settings', 'whitestudio-ai-site-assistant' ) . '</a>' );
+				}
 				$this->render_conversations( $items, $widget );
 				break;
 		}
@@ -120,6 +125,10 @@ final class AnswerConversationsPage {
 	 * @param array<int,array<string,mixed>> $items
 	 */
 	private function screen_state( array $widget, array $items ): string {
+		// What is already stored stays readable after recording or the widget is turned off.
+		if ( array() !== $items ) {
+			return 'ready';
+		}
 		if ( ! Settings::answer_desk_enabled() ) {
 			return 'widget-hidden';
 		}
@@ -127,7 +136,23 @@ final class AnswerConversationsPage {
 			return 'logging-off';
 		}
 
-		return array() === $items ? 'empty' : 'ready';
+		return 'empty';
+	}
+
+	private function render_widget_hidden_notice(): void {
+		$message = ! empty( Settings::get( 'public_assistant_enabled', false ) )
+			? __( 'The Answer Desk integration is on, but its widget is hidden from visitors.', 'whitestudio-ai-site-assistant' )
+			: __( 'Answer Desk is turned off in Integrations, so no visitor conversation can be recorded.', 'whitestudio-ai-site-assistant' );
+		Ui::alert( 'warn', 'warning', esc_html( $message ) );
+	}
+
+	/** @param string $link_html Escaped link to append. */
+	private function render_logging_off_notice( string $link_html = '' ): void {
+		Ui::alert( 'info', 'shield', esc_html__( 'Conversation recording is off. Enable it only after reviewing your visitor notice and privacy obligations.', 'whitestudio-ai-site-assistant' ) . $link_html );
+	}
+
+	private static function recording_url(): string {
+		return admin_url( 'admin.php?page=' . AdminMenu::SLUG_WIDGET . '#sp-wz-recording' );
 	}
 
 	/** @param array<string,mixed> $widget */
@@ -139,11 +164,8 @@ final class AnswerConversationsPage {
 		$label          = $integration_on
 			? __( 'Open Widget settings', 'whitestudio-ai-site-assistant' )
 			: __( 'Open Integrations', 'whitestudio-ai-site-assistant' );
-		$message        = $integration_on
-			? __( 'The Answer Desk integration is on, but its widget is hidden from visitors.', 'whitestudio-ai-site-assistant' )
-			: __( 'Answer Desk is turned off in Integrations, so no visitor conversation can be recorded.', 'whitestudio-ai-site-assistant' );
+		$this->render_widget_hidden_notice();
 		?>
-		<?php Ui::alert( 'warn', 'warning', esc_html( $message ) ); ?>
 		<section class="sp-card sp-answer-empty" aria-labelledby="sp-answer-hidden-title">
 			<span class="sp-answer-empty__icon"><?php echo wp_kses( Ui::icon( 'chat', 22, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<h2 class="sp-answer-empty__title" id="sp-answer-hidden-title"><?php esc_html_e( 'No visitor widget is live yet', 'whitestudio-ai-site-assistant' ); ?></h2>
@@ -154,14 +176,13 @@ final class AnswerConversationsPage {
 	}
 
 	private function render_logging_off(): void {
-		$widget_url = AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_WIDGET );
+		$this->render_logging_off_notice();
 		?>
-		<?php Ui::alert( 'info', 'shield', esc_html__( 'Conversation recording is off. Enable it only after reviewing your visitor notice and privacy obligations.', 'whitestudio-ai-site-assistant' ) ); ?>
 		<section class="sp-card sp-answer-empty" aria-labelledby="sp-answer-logging-title">
 			<span class="sp-answer-empty__icon"><?php echo wp_kses( Ui::icon( 'shield', 22, '#5c5f80', 1.9 ), \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 			<h2 class="sp-answer-empty__title" id="sp-answer-logging-title"><?php esc_html_e( 'Conversation recording is optional', 'whitestudio-ai-site-assistant' ); ?></h2>
 			<p><?php esc_html_e( 'The widget can answer visitors without keeping their threads. Turn on recording if you need this private inbox, and make the notice visible to visitors.', 'whitestudio-ai-site-assistant' ); ?></p>
-			<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( $widget_url ); ?>"><?php esc_html_e( 'Review recording settings', 'whitestudio-ai-site-assistant' ); ?></a>
+			<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( self::recording_url() ); ?>"><?php esc_html_e( 'Review recording settings', 'whitestudio-ai-site-assistant' ); ?></a>
 		</section>
 		<?php
 	}
@@ -195,7 +216,7 @@ final class AnswerConversationsPage {
 						<h2 class="sp-h3 sp-mb0" id="sp-answer-conversations-title"><?php esc_html_e( 'Recorded conversations', 'whitestudio-ai-site-assistant' ); ?></h2>
 						<p class="sp-sub sp-mb0"><?php esc_html_e( 'Latest visitor threads kept with their opted-in recording setting.', 'whitestudio-ai-site-assistant' ); ?></p>
 					</div>
-					<span class="sp-answer-count" dir="ltr"><?php echo esc_html( $count_label ); ?></span>
+					<span class="sp-answer-count"><?php echo esc_html( $count_label ); ?></span>
 				</header>
 				<div class="sp-answer-conversation-list__items">
 				<?php foreach ( $items as $item ) : ?>

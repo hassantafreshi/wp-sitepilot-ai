@@ -100,7 +100,7 @@
 - **`VoiceUsageTracker`:** فقط مدت را ثبت می‌کند. صدا و متن ذخیره نمی‌شوند.
 - **مسیرهای REST:** مدیر از `/chat/voice/transcribe`، `/forms/voice/transcribe` و `/efb/voice/transcribe` استفاده می‌کند، و عموم از `/public/voice`. همه rate limit دارند.
 - **اصل رابط:** متن پیاده‌شده در composer قرار می‌گیرد و کاربر ارسال می‌کند. هیچ مسیری خودکار ارسال نمی‌کند.
-- **خواندن پاسخ:** با `speechSynthesis` مرورگر انجام می‌شود (`voice_responses_enabled` و `widget.voice_auto`). `VoiceService::synthesize()` (MP3) در هیچ مسیر REST ثبت‌شده‌ای استفاده نمی‌شود.
+- **خواندن پاسخ:** با `speechSynthesis` مرورگر انجام می‌شود (`voice_responses_enabled` فقط برای دستیار Easy Form Builder و `widget.voice_auto` برای دستیار سایت). `VoiceService::synthesize()` (MP3) در هیچ مسیر REST ثبت‌شده‌ای استفاده نمی‌شود.
 
 ## تشخیص سلامت
 

@@ -87,7 +87,7 @@ try {
 	$fixture_ids  = array_filter( array( $older_id, $newer_id, $fallback_draft_id, $unmarked_id, $attachment_id ) );
 	$query_filter = static function ( WP_Query $query ) use ( $fixture_ids ): void {
 		$meta_query = (array) $query->get( 'meta_query' );
-		$owns_query = array( 'post', 'page' ) === $query->get( 'post_type' )
+		$owns_query = array() === array_diff( array( 'post', 'page' ), (array) $query->get( 'post_type' ) )
 			&& '_wsaisa_generated' === ( $meta_query[0]['key'] ?? '' );
 		if ( $owns_query ) {
 			$query->set( 'post__in', $fixture_ids );

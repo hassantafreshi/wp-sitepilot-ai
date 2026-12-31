@@ -75,27 +75,8 @@ final class ContentStudioReadModel {
 	 *
 	 * @return array<int,array{id:int,title:string,kind:string,when:string,created_at:int,created_at_iso:string,state:string,tone:string,post_status:string,edit_url:string}>
 	 */
-	public function history( int $limit = 50 ): array {
-		$limit = min( 100, max( 1, $limit ) );
-		$query = new \WP_Query(
-			array(
-				'post_type'              => array( 'post', 'page' ),
-				'post_status'            => array( 'draft', 'pending', 'future', 'private', 'publish' ),
-				'posts_per_page'         => $limit,
-				'orderby'                => 'date',
-				'order'                  => 'DESC',
-				'ignore_sticky_posts'    => true,
-				'no_found_rows'          => true,
-				'update_post_meta_cache' => false,
-				'update_post_term_cache' => false,
-				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded list over the plugin-owned generated marker.
-					array(
-						'key'   => self::GENERATED_META_KEY,
-						'value' => '1',
-					),
-				),
-			)
-		);
+	public function history( int $limit = 50, int $page = 1 ): array {
+		$query = $this->history_query( $limit, $page, false );
 
 		$rows = array();
 		foreach ( $query->posts as $post ) {
@@ -121,6 +102,37 @@ final class ContentStudioReadModel {
 		}
 
 		return $rows;
+	}
+
+	/** Number of pages history() has at this page size. */
+	public function history_pages( int $limit = 50 ): int {
+		return (int) $this->history_query( $limit, 1, true )->max_num_pages;
+	}
+
+	private function history_query( int $limit, int $page, bool $count ): \WP_Query {
+		return new \WP_Query(
+			array(
+				'post_type'              => array( 'post', 'page' ),
+				'post_status'            => array( 'draft', 'pending', 'future', 'private', 'publish' ),
+				'posts_per_page'         => min( 100, max( 1, $limit ) ),
+				'paged'                  => max( 1, $page ),
+				// The ID settles ties; without it a draft could be missing from every page of the list.
+				'orderby'                => array(
+					'date' => 'DESC',
+					'ID'   => 'DESC',
+				),
+				'ignore_sticky_posts'    => true,
+				'no_found_rows'          => ! $count,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded list over the plugin-owned generated marker.
+					array(
+						'key'   => self::GENERATED_META_KEY,
+						'value' => '1',
+					),
+				),
+			)
+		);
 	}
 
 	private function kind( string $post_type ): string {

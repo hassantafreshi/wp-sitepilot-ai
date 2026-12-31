@@ -77,6 +77,42 @@
 	}
 
 	/**
+	 * Keep Tab inside an open dialog and call onEscape for the Escape key.
+	 *
+	 * @param {HTMLElement} dialog
+	 * @param {Function} onEscape
+	 * @return {Function} Call it when the dialog closes.
+	 */
+	function trapFocus( dialog, onEscape ) {
+		function onKey( event ) {
+			if ( 'Escape' === event.key ) {
+				event.preventDefault();
+				onEscape();
+				return;
+			}
+			if ( 'Tab' !== event.key ) {
+				return;
+			}
+			var items = Array.prototype.filter.call( dialog.querySelectorAll( 'a[href], button, input, select, textarea' ), function ( node ) {
+				return ! node.disabled && node.getClientRects().length > 0;
+			} );
+			if ( ! items.length ) {
+				event.preventDefault();
+				return;
+			}
+			var edge = event.shiftKey ? items[ 0 ] : items[ items.length - 1 ];
+			if ( document.activeElement === edge || -1 === items.indexOf( document.activeElement ) ) {
+				event.preventDefault();
+				( event.shiftKey ? items[ items.length - 1 ] : items[ 0 ] ).focus();
+			}
+		}
+		document.addEventListener( 'keydown', onKey, true );
+		return function () {
+			document.removeEventListener( 'keydown', onKey, true );
+		};
+	}
+
+	/**
 	 * Accessible confirm dialog. Resolves true only when the action button is
 	 * pressed; Escape, Cancel and a click on the backdrop resolve false. Focus is
 	 * kept inside the dialog and returns to the control that opened it.
@@ -138,32 +174,12 @@
 			( document.querySelector( '.sp-app' ) || document.body ).appendChild( root );
 
 			function close( result ) {
-				document.removeEventListener( 'keydown', onKey, true );
+				release();
 				root.remove();
 				if ( opener && typeof opener.focus === 'function' ) {
 					opener.focus();
 				}
 				resolve( result );
-			}
-
-			function onKey( event ) {
-				if ( 'Escape' === event.key ) {
-					event.preventDefault();
-					close( false );
-					return;
-				}
-				if ( 'Tab' !== event.key ) {
-					return;
-				}
-				var items = [ cancel, ok ];
-				var index = items.indexOf( document.activeElement );
-				if ( event.shiftKey && index <= 0 ) {
-					event.preventDefault();
-					ok.focus();
-				} else if ( ! event.shiftKey && ( index === items.length - 1 || -1 === index ) ) {
-					event.preventDefault();
-					cancel.focus();
-				}
 			}
 
 			cancel.addEventListener( 'click', function () { close( false ); } );
@@ -173,7 +189,7 @@
 					close( false );
 				}
 			} );
-			document.addEventListener( 'keydown', onKey, true );
+			var release = trapFocus( dialog, function () { close( false ); } );
 			// The safe choice has focus first, so Enter never destroys anything by accident.
 			cancel.focus();
 		} );
@@ -189,6 +205,7 @@
 
 	window.WSAISAShell = {
 		toast: toast,
-		confirm: confirmDialog
+		confirm: confirmDialog,
+		trapFocus: trapFocus
 	};
 }() );

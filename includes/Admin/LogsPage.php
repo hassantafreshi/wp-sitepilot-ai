@@ -150,8 +150,8 @@ final class LogsPage {
 			<?php else : ?>
 				<span class="sp-activity-row__when"><bdi><?php echo esc_html( (string) ( $row['when'] ?? '' ) ); ?></bdi></span>
 			<?php endif; ?>
-			<span class="sp-activity-row__feature" dir="auto"><?php echo esc_html( (string) ( $row['feature'] ?? '' ) ); ?></span>
-			<p class="sp-activity-row__summary" dir="auto"><?php echo esc_html( (string) ( $row['summary'] ?? '' ) ); ?></p>
+			<span class="sp-activity-row__feature"><bdi><?php echo esc_html( (string) ( $row['feature'] ?? '' ) ); ?></bdi></span>
+			<p class="sp-activity-row__summary"><bdi><?php echo esc_html( (string) ( $row['summary'] ?? '' ) ); ?></bdi></p>
 			<span class="sp-activity-row__state sp-activity-row__state--<?php echo esc_attr( $tone ); ?>"><?php echo esc_html( (string) ( $row['state'] ?? '' ) ); ?></span>
 			<?php if ( is_array( $action ) && '' !== (string) ( $action['url'] ?? '' ) ) : ?>
 				<a class="sp-activity-row__action" href="<?php echo esc_url( (string) $action['url'] ); ?>"><?php echo esc_html( (string) ( $action['label'] ?? '' ) ); ?></a>

@@ -69,7 +69,7 @@ D-23 (۲۰۲۶-۰۹-۱۷): این صفحه از یک deep link زیر Content St
 
 - **نماها:** `CopilotPage` با `ContentStudioNavigation` نماهای Write، Templates، History و Forms را نمایش می‌دهد.
 - **نوشتن:** `/content/plan` plan پیش‌نویس را با `ContentDraftSkill` و `ContentPlanSchema` می‌سازد. `/content/execute` با `ContentDraftExecutor` **فقط پیش‌نویس** نوشته یا برگه می‌سازد.
-- **تاریخچه:** `ContentStudioReadModel` فقط پیش‌نویس‌هایی را فهرست می‌کند که واقعاً Content Studio ساخته است. خروجی CSV با `wsaisa_export_content_studio_history` است.
+- **تاریخچه:** `ContentStudioReadModel` فقط پیش‌نویس‌هایی را فهرست می‌کند که واقعاً Content Studio ساخته است. صفحهٔ History آن‌ها را ۵۰تا ۵۰تا نشان می‌دهد. خروجی CSV با `wsaisa_export_content_studio_history` همهٔ آن‌ها را دارد.
 - **هنوز ساخته نشده:** لحن Formal و Plain (T32)، شمار استفادهٔ الگو (T33)، ویرایشگر الگوی سفارشی (T34) و «Publish on approval» (T52).
 
 ## Store Assistant

@@ -438,7 +438,7 @@ final class CopilotPage {
 								<h2 class="sp-content-template__title"><?php echo esc_html( $template['name'] ); ?></h2>
 								<span class="sp-content-template__source"><?php esc_html_e( 'Built-in', 'whitestudio-ai-site-assistant' ); ?></span>
 							</div>
-							<div class="sp-content-template__body sp-mono" dir="auto"><?php echo esc_html( $template['body'] ); ?></div>
+							<div class="sp-content-template__body"><?php echo esc_html( $template['body'] ); ?></div>
 							<a class="sp-btn sp-btn--plain sp-content-template__cta" href="<?php echo esc_url( ContentStudioNavigation::write_url( $template['brief'] ) ); ?>"><?php esc_html_e( 'Use template', 'whitestudio-ai-site-assistant' ); ?></a>
 						</article>
 		<?php endforeach; ?>
