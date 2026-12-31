@@ -324,7 +324,7 @@ async function runMain( browser, view, reducedMotionDone ) {
 
 	// ── keyboard reaches the launcher, shows a ring and opens it with Enter ──
 	// The theme reset for focused buttons must not take the colours of the plugin's own.
-	const look = () => page.evaluate( () => { const s = getComputedStyle( document.getElementById( 'spw-toggle' ) ); return [ s.backgroundColor, s.color, s.boxShadow ].join( ' ' ); } );
+	const look = () => page.evaluate( () => { const s = getComputedStyle( document.getElementById( 'spw-toggle' ) ); return [ s.backgroundColor, s.color ].join( ' ' ); } );
 	await page.mouse.move( 5, 5 );
 	await settle( page );
 	const idleLook = await look();

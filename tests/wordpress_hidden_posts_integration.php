@@ -38,13 +38,17 @@ $code     = 200;
 $lost_as  = 0; // What the cover answers at an address that does not exist, when it leaves WordPress that code.
 $instead  = array();
 $opened   = array();
+$too_slow = false; // The front page takes longer than the request may.
 $fails    = 0; // How many requests for a page to compare with get no useful answer.
 $lost_goes_home = false; // As with a plugin that redirects every unknown address to the front page.
 $words_at = new ReflectionProperty( PageProbe::class, 'words_at' );
 $blocked  = new ReflectionProperty( PageProbe::class, 'unreachable' );
-$site     = static function ( string $url, string $key ) use ( &$cover, &$code, &$lost_as, &$instead, &$opened, &$fails, &$lost_goes_home ): array {
+$site     = static function ( string $url, string $key ) use ( &$cover, &$code, &$lost_as, &$instead, &$opened, &$fails, &$lost_goes_home, &$too_slow ): array|WP_Error {
 	$id       = (int) $key;
 	$opened[] = $id;
+	if ( 0 === $id && $too_slow ) {
+		return new WP_Error( 'http_request_failed', 'Operation timed out' );
+	}
 	if ( 0 === $id && $fails-- > 0 ) {
 		return array( 'headers' => array( 'X-Wsaisa-Page-Check' => substr( $key, 0, (int) strrpos( $key, '.' ) ) ), 'body' => 'Busy', 'response' => array( 'code' => 503, 'message' => '' ), 'cookies' => array(), 'filename' => null ); // phpcs:ignore
 	}
@@ -333,6 +337,17 @@ $next();
 $one   = $indexer->index_single( $club );
 $fails = 0;
 $t->check( $had && 'skipped' === $one['status'] && null === $kb->get_by_post_id( $club ), 'A post that became private loses its entry also while the front page answers 503' );
+unset( $instead[ $club ] );
+$next();
+$indexer->index_single( $club );
+$had              = null !== $kb->get_by_post_id( $club );
+$instead[ $club ] = 'Please sign in to read on.';
+$too_slow         = true;
+$next();
+$one      = $indexer->index_single( $club );
+$two      = $indexer->index_single( $contact );
+$too_slow = false;
+$t->check( $had && 'skipped' === $one['status'] && 'error' !== $two['status'] && '0' === (string) get_option( 'wsaisa_page_check_failing_since' ) && false === get_transient( 'wsaisa_page_check_unreachable' ), 'A front page that is too slow stops neither that nor the check of the next posts' );
 unset( $instead[ $club ] );
 $indexer->index_single( $club );
 $next();

@@ -235,6 +235,9 @@ final class PageProbe {
 					// One slow or refused request decides nothing. A page that never comes must not keep the text of a hidden post either.
 					$answer = self::open( 0, $other, array(), $body );
 				}
+				// The page of the post did open, so a slow front page must not stop the check of the other posts.
+				self::$unreachable = false;
+				delete_transient( self::UNREACHABLE );
 				self::$words_at[ $other ] = array( self::words_without_numbers( $body ), false === $answer );
 			}
 			list( $same, $refused ) = self::$words_at[ $other ];
