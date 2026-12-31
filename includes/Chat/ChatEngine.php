@@ -10,8 +10,10 @@ use WSAISA\Content\SavedAnswers;
 use WSAISA\Content\VectorSearch;
 use WSAISA\Core\Settings;
 use WSAISA\Logging\Logger;
+use WSAISA\Providers\OpenAiCompatibleProvider;
 use WSAISA\Providers\ProviderException;
 use WSAISA\Providers\ProviderManager;
+use WSAISA\Support\Text;
 
 /**
  * RAG (Retrieval-Augmented Generation) engine.
@@ -121,8 +123,11 @@ final class ChatEngine {
 			$decision = null;
 			try {
 				$decision = $provider->generate_structured_output( $system, $user );
-			} catch ( \Throwable $e ) {
-				if ( $e instanceof ProviderException && 'usage_cap_reached' === $e->error_code() ) {
+				if ( ! empty( $decision['answer'] ) && '' === Text::from_ai( $decision['answer'] ) ) {
+					throw new ProviderException( 'invalid_ai_output', 'The answer in the structured reply is not text.' );
+				}
+			} catch ( ProviderException $e ) {
+				if ( ! self::may_come_from_json_mode( $e ) ) {
 					throw $e;
 				}
 
@@ -154,6 +159,16 @@ final class ChatEngine {
 				'error'
 			);
 		}
+	}
+
+	/**
+	 * Whether the same question may succeed as plain text: the provider refused the
+	 * request itself or did not reply with usable JSON. A rejected key, a rate limit,
+	 * an outage or a timeout would only happen a second time.
+	 */
+	private static function may_come_from_json_mode( ProviderException $e ): bool {
+		return in_array( $e->error_code(), array( 'invalid_ai_output', 'provider_empty_response', 'provider_bad_response' ), true )
+			|| in_array( $e->provider_status(), OpenAiCompatibleProvider::REJECTED_STATUSES, true );
 	}
 
 	/**
@@ -189,14 +204,14 @@ final class ChatEngine {
 	 * @param array<int,array{post_id:int,title:string}> $map
 	 */
 	private function finalise( string $question, array $decision, array $map, KbCache $cache, bool $is_followup ): array {
-		$status = strtolower( (string) ( $decision['status'] ?? 'answered' ) );
-		$answer = trim( (string) ( $decision['answer'] ?? '' ) );
+		$status = strtolower( Text::from_ai( $decision['status'] ?? 'answered', ' ' ) );
+		$answer = Text::from_ai( $decision['answer'] ?? '' );
 
 		if ( 'clarify' === $status ) {
 			$options = array();
 			if ( isset( $decision['clarify_options'] ) && is_array( $decision['clarify_options'] ) ) {
 				foreach ( $decision['clarify_options'] as $opt ) {
-					$opt = trim( wp_strip_all_tags( (string) $opt ) );
+					$opt = trim( wp_strip_all_tags( Text::from_ai( $opt, ' ' ) ) );
 					if ( '' !== $opt ) {
 						$options[] = mb_substr( $opt, 0, 120 );
 					}
@@ -282,7 +297,7 @@ final class ChatEngine {
 		$refs = array();
 		if ( isset( $decision['sources'] ) && is_array( $decision['sources'] ) ) {
 			foreach ( $decision['sources'] as $ref ) {
-				$refs[] = (int) $ref;
+				$refs[] = is_scalar( $ref ) ? (int) $ref : 0;
 			}
 		}
 
