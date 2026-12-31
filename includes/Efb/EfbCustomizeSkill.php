@@ -80,18 +80,25 @@ final class EfbCustomizeSkill {
 	 * @param array<int, array{id:string,label:string,type:string}>              $fields
 	 * @param int                                                                $steps  Steps the form has now.
 	 * @param array{max_steps:int,types:string[],properties:string[]}|null $limits Limits of the EFB edition; the installed one by default.
+	 * @param array<int|string>                                                   $empty  Keys of the add_step operations to leave out, found by this method itself.
 	 * @return array{ops: array<int, array<string, mixed>>, dropped: array<int, array{op:string, reason:string, target?:string}>}
 	 */
-	public static function validate_ops_verbose( array $ops, array $fields = array(), int $steps = 1, ?array $limits = null ): array {
+	public static function validate_ops_verbose( array $ops, array $fields = array(), int $steps = 1, ?array $limits = null, array $empty = array() ): array {
 		$out     = array();
 		$dropped = array();
 		$seen    = 0;
 		$limits  = $limits ?? EfbEdition::limits();
+		$before  = $steps;
 		$steps   = max( 1, $steps );
-		// Refs of the steps that are too many: their fields go into the last step.
-		$merged = array();
+		// Where every new field belongs: step_ref => key of its add_step, and the
+		// step read last for a field that names none.
+		$refs   = array();
+		$added  = array();
+		$last   = null;
+		$placed = array();
+		$held   = 0;
 
-		foreach ( $ops as $op ) {
+		foreach ( $ops as $key => $op ) {
 			++$seen;
 			if ( ! is_array( $op ) ) {
 				$dropped[] = array(
@@ -361,8 +368,15 @@ final class EfbCustomizeSkill {
 						'label' => $label,
 					);
 					$step_ref = self::clean_step_ref( $op['step_ref'] ?? '' );
+					$last     = $key;
+					if ( '' !== $step_ref ) {
+						$refs[ $step_ref ] = $key;
+					}
+					if ( in_array( $key, $empty, true ) ) {
+						++$held;
+						break;
+					}
 					if ( $limits['max_steps'] > 0 && $steps >= $limits['max_steps'] ) {
-						$merged[]  = $step_ref;
 						$dropped[] = array(
 							'op'     => $name,
 							'reason' => 'edition_steps:' . $limits['max_steps'],
@@ -371,6 +385,7 @@ final class EfbCustomizeSkill {
 						break;
 					}
 					++$steps;
+					$added[] = $key;
 					if ( '' !== $step_ref ) {
 						$step['step_ref'] = $step_ref;
 					}
@@ -416,9 +431,15 @@ final class EfbCustomizeSkill {
 				$dropped[ $dropped_before ]['target'] = self::clean( $op['target'] ?? '', 120 );
 			}
 
+			// A step sent as a field was never meant to fill one.
+			$reason = $dropped[ $dropped_before ]['reason'] ?? '';
+			if ( 'add_field' === $name && 'step_requires_add_step' !== $reason ) {
+				$placed[] = array( self::clean_step_ref( $op['step_ref'] ?? '' ), $last, '' === $reason );
+			}
+
 			// Stopping at the cap must be reported: the caller turns `dropped` into
 			// an honest reply, so a silent break would claim the skipped edits ran.
-			if ( count( $out ) >= self::MAX_OPS ) {
+			if ( count( $out ) + $held >= self::MAX_OPS ) {
 				$skipped = count( $ops ) - $seen;
 				if ( $skipped > 0 ) {
 					$dropped[] = array(
@@ -430,8 +451,33 @@ final class EfbCustomizeSkill {
 			}
 		}
 
+		// EFB refuses to save a form with an empty step, so a step whose every field
+		// was refused is left out too. The batch is read again without it, because a
+		// later step may now fit into the edition.
+		$filled  = array();
+		$refused = array();
+		foreach ( $placed as list( $ref, $previous, $accepted ) ) {
+			if ( $accepted ) {
+				$filled[] = $refs[ $ref ] ?? $previous;
+			} else {
+				$refused[] = $refs[ $ref ] ?? $previous;
+			}
+		}
+		$found = array_diff( array_intersect( $added, $refused ), $filled );
+		if ( array() !== $found ) {
+			return self::validate_ops_verbose( $ops, $fields, $before, $limits, array_merge( $empty, $found ) );
+		}
+		foreach ( $empty as $key ) {
+			$dropped[] = array(
+				'op'     => 'add_step',
+				'reason' => 'empty_step',
+				'target' => self::clean( $ops[ $key ]['label'] ?? ( $ops[ $key ]['value'] ?? '' ), 120 ),
+			);
+		}
+
+		// A field of a step that was not added goes into the last step.
 		foreach ( $out as $i => $op ) {
-			if ( 'add_field' === $op['op'] && in_array( $op['step_ref'] ?? '', $merged, true ) ) {
+			if ( 'add_field' === $op['op'] && ! in_array( $refs[ $op['step_ref'] ?? '' ] ?? null, $added, true ) ) {
 				unset( $out[ $i ]['step_ref'] );
 			}
 		}

@@ -1627,6 +1627,10 @@ async function formComposerHealthy( page ) {
 			'New form during generation drops the late proposal and keeps the next request'
 		);
 		planRequests--;
+		await root.locator( '#wsaisa-generate' ).evaluate( ( button ) => { button.disabled = true; } );
+		await root.locator( '[data-sp-form-new]' ).click();
+		check( await root.locator( '#wsaisa-generate' ).isDisabled(), 'New form leaves Generate disabled when Form Studio cannot be used' );
+		await root.locator( '#wsaisa-generate' ).evaluate( ( button ) => { button.disabled = false; } );
 
 		if ( expectNativeRtl ) {
 			check( nativeRtl, 'Form Studio runs inside a genuinely RTL WordPress admin shell' );

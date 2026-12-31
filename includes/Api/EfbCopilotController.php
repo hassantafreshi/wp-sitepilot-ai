@@ -568,6 +568,9 @@ final class EfbCopilotController {
 				$notes[] = sprintf( __( 'I can configure a "%s" field but not add one — drag it in from the Easy Form Builder palette, then ask me again.', 'whitestudio-ai-site-assistant' ), (string) ( $definition['label'] ?? $type ) );
 			} elseif ( str_starts_with( $reason, 'edition_steps:' ) ) {
 				$notes[] = EfbEdition::step_note( (string) ( $d['target'] ?? '' ), (int) substr( $reason, strlen( 'edition_steps:' ) ) );
+			} elseif ( 'empty_step' === $reason ) {
+				/* translators: %s: step title. */
+				$notes[] = sprintf( __( 'The step “%s” was not added: none of its fields could be added, and Easy Form Builder does not save a form with an empty step.', 'whitestudio-ai-site-assistant' ), (string) ( $d['target'] ?? '' ) );
 			} elseif ( str_starts_with( $reason, 'edition_type:' ) ) {
 				$notes[] = EfbEdition::type_note( (string) ( $d['target'] ?? '' ) );
 			} elseif ( str_starts_with( $reason, 'edition_property:' ) ) {

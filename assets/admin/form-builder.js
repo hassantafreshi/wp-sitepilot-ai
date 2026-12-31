@@ -534,7 +534,10 @@
 	function endGeneration() {
 		var generate = byId( 'wsaisa-generate' );
 		var progress = byId( 'wsaisa-generation-progress' );
+		// Without a running generation the button keeps its state: it is off while Form Studio cannot be used.
+		if ( ! genTimer ) { return; }
 		window.clearInterval( genTimer );
+		genTimer = null;
 		if ( generate ) { generate.disabled = false; }
 		if ( progress ) { progress.hidden = true; }
 	}

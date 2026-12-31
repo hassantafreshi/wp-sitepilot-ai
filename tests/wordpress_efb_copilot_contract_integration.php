@@ -423,6 +423,11 @@ try {
 		);
 		$signed = $customize( array( array( 'op' => 'add_field', 'field' => array( 'type' => 'esign', 'label' => 'Signature' ) ) ) );
 		$check( 'message' === $signed['type'] && 'Done!' !== $signed['reply'] && str_contains( $signed['errors'][0], 'Signature' ), 'A refused paid field is never answered with the AI\'s "Done!"' );
+		$sign = $customize( array( array( 'op' => 'add_step', 'label' => 'Sign here', 'step_ref' => 's' ), array( 'op' => 'add_field', 'step_ref' => 's', 'field' => array( 'type' => 'esign', 'label' => 'Signature' ) ) ) );
+		$check(
+			'message' === $sign['type'] && __( 'Nothing in the form was changed.', 'whitestudio-ai-site-assistant' ) === $sign['reply'] && 2 === count( $sign['errors'] ) && str_contains( $sign['errors'][1], 'Sign here' ),
+			'A step that was only for a refused field is not added empty: Easy Form Builder would refuse to save the form'
+		);
 
 		update_option( 'emsfb_pro', 3 );
 		$paid = $design( $long );

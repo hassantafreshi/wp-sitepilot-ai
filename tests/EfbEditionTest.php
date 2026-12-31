@@ -114,6 +114,36 @@ final class EfbEditionTest extends TestCase {
 		$this->assertSame( 'three', $paid['ops'][2]['step_ref'] );
 	}
 
+	/** EFB refuses to save a form with an empty step. */
+	public function test_a_step_that_loses_all_its_fields_is_left_out_with_a_note(): void {
+		$step = static fn( string $label, string $ref = '' ): array => array( 'op' => 'add_step', 'label' => $label, 'step_ref' => $ref );
+		$add  = static fn( string $type, string $label, string $ref = '' ): array => array( 'op' => 'add_field', 'step_ref' => $ref, 'field' => array( 'type' => $type, 'label' => $label ) );
+
+		// With a reference, without one, with an unknown one, and for a field no edition has.
+		foreach ( array( array( 's', 's', 'esign' ), array( '', '', 'esign' ), array( 's', 'x', 'esign' ), array( 's', 's', 'html' ) ) as list( $a, $b, $type ) ) {
+			$result = $this->validate( array( $step( 'Sign here', $a ), $add( $type, 'Signature', $b ) ), 1 );
+			$this->assertSame( array(), $result['ops'] );
+			$this->assertSame( array( 'op' => 'add_step', 'reason' => 'empty_step', 'target' => 'Sign here' ), $result['dropped'][1] );
+		}
+
+		// Its place goes to the next step, which then is not one too many.
+		$next = $this->validate( array( $step( 'Sign here', 's' ), $add( 'esign', 'Signature', 's' ), $step( 'Address', 'a' ), $add( 'text', 'City', 'a' ) ), 1 );
+		$this->assertSame( array( 'add_step', 'add_field' ), array_column( $next['ops'], 'op' ) );
+		$this->assertSame( array( 'Address', 'a' ), array( $next['ops'][0]['label'], $next['ops'][1]['step_ref'] ) );
+		$this->assertSame( array( 'edition_type:esign', 'empty_step' ), array_column( $next['dropped'], 'reason' ) );
+
+		// Another field keeps the step, an unknown reference included; a step asked for on its own stays too.
+		foreach ( array( 's', '', 'x' ) as $ref ) {
+			$kept = $this->validate( array( $step( 'Sign here', 's' ), $add( 'esign', 'Signature', 's' ), $add( 'text', 'Place', $ref ) ), 1 );
+			$this->assertSame( array( 'add_step', 'add_field' ), array_column( $kept['ops'], 'op' ) );
+			$this->assertSame( 's' === $ref, isset( $kept['ops'][1]['step_ref'] ) );
+			$this->assertCount( 1, $kept['dropped'] );
+		}
+		$this->assertSame( array(), $this->validate( array( $step( 'Later' ) ), 1 )['dropped'] );
+		$this->assertCount( 1, $this->validate( array( $add( 'esign', 'Signature' ), $step( 'Later' ) ), 1 )['ops'] );
+		$this->assertCount( 2, $this->validate( array( $step( 'Sign here', 's' ), $add( 'esign', 'Signature', 's' ) ), 1, null )['ops'] );
+	}
+
 	public function test_paid_fields_and_settings_are_refused_in_an_open_form(): void {
 		$ops    = array(
 			array( 'op' => 'add_field', 'field' => array( 'type' => 'esign', 'label' => 'Signature' ) ),

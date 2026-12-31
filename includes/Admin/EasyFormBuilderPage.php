@@ -332,22 +332,23 @@ final class EasyFormBuilderPage {
 	}
 
 	/**
-	 * The most recent Easy Form Builder apply recorded in the activity log.
+	 * The change the editor applied last. The browser reports it to the activity
+	 * log together with what it did, in the words of the chat.
 	 *
 	 * @return array{applied:bool,message:string,when:string,trace:string}
 	 */
 	private function last_apply(): array {
-		foreach ( ( new Logger() )->recent( 100 ) as $entry ) {
-			if ( 0 !== strpos( (string) ( $entry['event'] ?? '' ), 'efb.apply' ) ) {
+		foreach ( ( new Logger() )->recent( Logger::MAX ) as $entry ) {
+			if ( 'efb.client.apply_completed' !== ( $entry['event'] ?? '' ) ) {
 				continue;
 			}
 			$context   = is_array( $entry['context'] ?? null ) ? $entry['context'] : array();
 			$timestamp = strtotime( (string) ( $entry['time'] ?? '' ) );
-			$message   = trim( (string) ( $entry['message'] ?? '' ) );
+			$changes   = array_filter( is_array( $context['applied'] ?? null ) ? $context['applied'] : array(), 'is_string' );
 
 			return array(
 				'applied' => true,
-				'message' => '' !== $message ? $message : __( 'A change was applied in the editor.', 'whitestudio-ai-site-assistant' ),
+				'message' => array() !== $changes ? implode( ' · ', $changes ) : __( 'A change was applied in the editor.', 'whitestudio-ai-site-assistant' ),
 				'when'    => false !== $timestamp ? (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $timestamp ) : '',
 				'trace'   => (string) ( $context['trace_id'] ?? '' ),
 			);
