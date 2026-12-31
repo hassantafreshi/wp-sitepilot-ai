@@ -37,6 +37,9 @@ final class SettingsPage {
 	/** Save feedback shown by the visible, server-validated setup flow. */
 	private string $save_error = '';
 
+	/** Why semantic search was left off although it was switched on. */
+	private string $search_note = '';
+
 	/** The saved key was just removed. */
 	private bool $key_removed = false;
 
@@ -137,6 +140,11 @@ final class SettingsPage {
 		);
 	}
 
+	/** Whether the last check still describes the saved connection: a key kept elsewhere can disappear without a save. */
+	private static function is_verified(): bool {
+		return (int) get_option( self::VERIFIED_OPTION, 0 ) > 0 && ( new ProviderManager() )->is_configured();
+	}
+
 	private static function provider_test_transient_key(): string {
 		$user_id = get_current_user_id();
 		return $user_id > 0 ? self::PROVIDER_TEST_TRANSIENT_PREFIX . $user_id : '';
@@ -209,16 +217,17 @@ final class SettingsPage {
 		$embedded    = $kb->table_exists() ? $kb->count_with_embeddings() : 0;
 		$kb_total    = $kb->table_exists() ? (int) ( $kb->get_stats()['total'] ?? 0 ) : 0;
 		$has_emb_key = Settings::has_embedding_key();
-		$presets     = Settings::presets();
-		$provider    = isset( $presets[ $s['provider'] ] ) ? (string) $s['provider'] : 'custom';
+		$provider    = Settings::saved_provider();
 		$preset      = Settings::preset( $provider );
 		$embeddings  = (array) ( $preset['embeddings'] ?? array() );
 		$efb_health  = ( new EasyFormBuilderConnector() )->get_health();
 		$efb_ready   = ! empty( $efb_health['available'] );
-		$configured  = ( new ProviderManager() )->is_configured();
+		$manager     = new ProviderManager();
+		$configured  = $manager->is_configured();
 		$endpoint    = (string) wp_parse_url( (string) $s['base_url'], PHP_URL_HOST );
-		$emb_on      = ! empty( $s['embeddings_enabled'] );
-		$no_embeds   = array() === $embeddings && '' === trim( (string) ( $s['embedding_base_url'] ?? '' ) );
+		$search_gap  = self::idle_search_gap( $s );
+		$emb_on      = ! empty( $s['embeddings_enabled'] ) && '' === $search_gap;
+		$no_embeds   = Settings::lacks_embeddings( $provider ) && '' === trim( (string) ( $s['embedding_base_url'] ?? '' ) );
 		$setup_url   = admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP );
 		$kb_url      = admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB );
 		$sections    = array(
@@ -251,6 +260,7 @@ final class SettingsPage {
 				<?php if ( $saved ) : ?>
 					<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'Settings saved.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
+				<?php $this->render_search_note(); ?>
 
 				<div class="sp-adv">
 					<nav class="sp-adv__nav" aria-labelledby="sp-adv-nav-title">
@@ -272,12 +282,12 @@ final class SettingsPage {
 							</div>
 							<p class="sp-adv-lead"><?php esc_html_e( 'Your service, model and key are set in the setup wizard, where the connection is checked before it can be saved. They cannot be edited here.', 'whitestudio-ai-site-assistant' ); ?></p>
 							<?php if ( ! $configured ) : ?>
-								<p class="sp-adv-notice"><?php esc_html_e( 'No AI service is connected yet. Search, voice and form drafting need one, so connect it in Setup first.', 'whitestudio-ai-site-assistant' ); ?></p>
+								<p class="sp-adv-notice"><?php echo esc_html( $manager->missing_message() ); ?></p>
 							<?php endif; ?>
 							<dl class="sp-adv-facts">
 								<div>
 									<dt><?php esc_html_e( 'Service', 'whitestudio-ai-site-assistant' ); ?></dt>
-									<dd><?php echo esc_html( (string) ( $preset['label'] ?? $provider ) ); ?></dd>
+									<dd><?php echo esc_html( '' !== $provider ? (string) $preset['label'] : '—' ); ?></dd>
 								</div>
 								<div>
 									<dt><?php esc_html_e( 'Model', 'whitestudio-ai-site-assistant' ); ?></dt>
@@ -301,7 +311,7 @@ final class SettingsPage {
 						<section class="sp-wz-card" id="sp-adv-search" aria-labelledby="sp-adv-search-title">
 							<div class="sp-wz-switch-row sp-adv-switch-head">
 								<input type="hidden" name="embeddings_enabled" value="0" />
-								<input type="checkbox" class="sp-wz-switch" id="sp-adv-embeddings" role="switch" name="embeddings_enabled" value="1" aria-describedby="sp-adv-search-text" data-sp-adv-toggle="search" <?php checked( $emb_on ); ?> />
+								<input type="checkbox" class="sp-wz-switch" id="sp-adv-embeddings" role="switch" name="embeddings_enabled" value="1" aria-describedby="sp-adv-search-text" data-sp-adv-toggle="search" <?php checked( $emb_on ); ?> <?php disabled( '' === $provider ); ?> />
 								<div class="sp-wz-switch-row__body">
 									<h2 class="sp-wz-card__title" id="sp-adv-search-title"><label for="sp-adv-embeddings"><?php esc_html_e( 'Semantic search', 'whitestudio-ai-site-assistant' ); ?></label></h2>
 									<p class="sp-wz-switch-row__note" id="sp-adv-search-text"><?php esc_html_e( 'Finds answers by meaning, so a question in one language can match a page written in another. It needs a service with an embeddings endpoint.', 'whitestudio-ai-site-assistant' ); ?></p>
@@ -319,11 +329,13 @@ final class SettingsPage {
 								);
 								?>
 								</p>
+							<?php elseif ( '' !== $search_gap ) : ?>
+								<p class="sp-adv-notice" data-sp-adv-search-gap><?php echo esc_html( ProviderManager::semantic_search_message( $search_gap ) ); ?></p>
 							<?php endif; ?>
 							<div class="sp-wz-card__grid<?php echo $emb_on ? '' : ' is-muted'; ?>" data-sp-adv-fields="search">
 								<label class="sp-wz-field">
 									<span class="sp-wz-field__label"><?php esc_html_e( 'Embedding model', 'whitestudio-ai-site-assistant' ); ?></span>
-									<input type="text" id="sp-embedding-model" name="embedding_model" class="sp-input sp-input--sm sp-mono" dir="ltr" maxlength="100" value="<?php echo esc_attr( (string) ( $s['embedding_model'] ?? '' ) ); ?>" placeholder="text-embedding-3-small" list="sp-embedding-models" />
+									<input type="text" id="sp-embedding-model" name="embedding_model" class="sp-input sp-input--sm sp-mono" dir="ltr" maxlength="100" value="<?php echo esc_attr( (string) ( $s['embedding_model'] ?? '' ) ); ?>" placeholder="<?php echo esc_attr( (string) ( array_key_first( $embeddings ) ?? 'text-embedding-3-small' ) ); ?>" list="sp-embedding-models" />
 									<datalist id="sp-embedding-models">
 										<?php foreach ( $embeddings as $embedding_id => $embedding_label ) : ?>
 											<option value="<?php echo esc_attr( (string) $embedding_id ); ?>"><?php echo esc_html( (string) $embedding_label ); ?></option>
@@ -339,7 +351,15 @@ final class SettingsPage {
 									<label class="sp-wz-field__label" for="sp-adv-embedding-key"><?php esc_html_e( 'Key (optional)', 'whitestudio-ai-site-assistant' ); ?></label>
 									<input type="password" id="sp-adv-embedding-key" name="embedding_api_key" class="sp-input sp-input--sm" autocomplete="new-password" dir="ltr" placeholder="<?php echo $has_emb_key ? esc_attr__( 'Saved securely — enter a new key to replace it', 'whitestudio-ai-site-assistant' ) : ''; ?>" aria-describedby="sp-adv-embedding-key-help" />
 									<span class="sp-wz-field__help" id="sp-adv-embedding-key-help"><?php esc_html_e( 'Leave blank to reuse your AI service key. It is sent only to your AI service: an endpoint at another address needs its own key.', 'whitestudio-ai-site-assistant' ); ?></span>
-									<?php if ( $has_emb_key ) : ?>
+									<?php if ( Settings::embedding_key_stored() ) : ?>
+										<?php if ( ! $has_emb_key ) : ?>
+											<span class="sp-wz-field__help" data-sp-adv-idle-key>
+												<?php
+												/* translators: %s: host name, such as api.openai.com. */
+												echo esc_html( sprintf( __( 'A key for %s is still saved here. It is not used with this endpoint.', 'whitestudio-ai-site-assistant' ), (string) Settings::get( 'embedding_key_host', '' ) ) );
+												?>
+											</span>
+										<?php endif; ?>
 										<label class="sp-adv-check">
 											<input type="checkbox" name="clear_embedding_key" value="1" />
 											<span><?php esc_html_e( 'Remove the saved embedding key', 'whitestudio-ai-site-assistant' ); ?></span>
@@ -487,7 +507,7 @@ final class SettingsPage {
 		$saved         = $this->maybe_save();
 		$settings      = Settings::all();
 		$presets       = Settings::presets();
-		$provider      = isset( $presets[ $settings['provider'] ] ) ? (string) $settings['provider'] : 'custom';
+		$provider      = Settings::saved_provider();
 		$preset        = Settings::preset( $provider );
 		$wp_connectors = WpConnectors::is_available();
 		$key_mode      = (string) ( $settings['key_management'] ?? 'keyvault' );
@@ -496,7 +516,7 @@ final class SettingsPage {
 		}
 		$wp_version    = (string) get_bloginfo( 'version' );
 		$has_vault_key = Settings::has_api_key();
-		$is_verified   = (int) get_option( self::VERIFIED_OPTION, 0 ) > 0;
+		$is_verified   = self::is_verified();
 		$efb_ready     = ( new EasyFormBuilderConnector() )->is_available();
 		$woo_available = WooCommerceConnector::is_active();
 		$woo_settings  = (array) ( $settings['woocommerce'] ?? array() );
@@ -518,6 +538,11 @@ final class SettingsPage {
 			__( 'Integrations', 'whitestudio-ai-site-assistant' ),
 		);
 		$temperature = (float) $settings['temperature'];
+		$search_gap  = self::idle_search_gap( $settings );
+		if ( in_array( $search_gap, array( 'provider', 'endpoint' ), true ) ) {
+			// These two depend on the service chosen in this form; paintEmbeddings() in setup-wizard.js follows it.
+			$search_gap = '';
+		}
 
 		Ui::grad_defs();
 		?>
@@ -530,6 +555,7 @@ final class SettingsPage {
 			data-has-vault-key="<?php echo $has_vault_key ? '1' : '0'; ?>"
 			data-saved-provider="<?php echo esc_attr( $provider ); ?>"
 			data-saved-base-url="<?php echo esc_attr( (string) $settings['base_url'] ); ?>"
+			data-embedding-endpoint="<?php echo '' !== trim( (string) $settings['embedding_base_url'] ) ? '1' : '0'; ?>"
 		>
 			<hr class="wp-header-end" />
 			<section class="sp-screen sp-wizard__frame">
@@ -549,6 +575,10 @@ final class SettingsPage {
 
 				<?php if ( '' !== $this->save_error ) : ?>
 					<?php Ui::alert( 'err', 'alert-circle', $this->save_error ); ?>
+				<?php endif; ?>
+				<?php $this->render_search_note(); ?>
+				<?php if ( 'connector_key' === ( new ProviderManager() )->missing() ) : ?>
+					<?php Ui::alert( 'warn', 'warning', esc_html__( 'No key is saved in Settings → Connectors, so AI features are stopped. Save the key there and check the connection again, or let AI Site Assistant keep the key.', 'whitestudio-ai-site-assistant' ) ); ?>
 				<?php endif; ?>
 				<?php if ( $this->key_removed ) : ?>
 					<?php Ui::alert( 'ok', 'check-circle', esc_html__( 'The saved API key was removed.', 'whitestudio-ai-site-assistant' ) ); ?>
@@ -803,7 +833,7 @@ final class SettingsPage {
 								<div class="sp-wizard-adv-row">
 									<label class="sp-wizard-switch">
 										<input type="hidden" name="embeddings_enabled" value="0" />
-										<input type="checkbox" role="switch" name="embeddings_enabled" value="1" data-sp-embeddings <?php checked( ! empty( $settings['embeddings_enabled'] ) ); ?> />
+										<input type="checkbox" role="switch" name="embeddings_enabled" value="1" data-sp-embeddings <?php checked( ! empty( $settings['embeddings_enabled'] ) && '' === $search_gap ); ?> />
 										<span class="sp-wizard-switch__track" aria-hidden="true"></span>
 										<span class="sp-wizard-switch__copy">
 											<span class="sp-wizard-switch__title"><?php esc_html_e( 'Semantic search', 'whitestudio-ai-site-assistant' ); ?></span>
@@ -811,6 +841,9 @@ final class SettingsPage {
 										</span>
 									</label>
 									<div class="sp-wizard-warn" data-sp-embeddings-warning hidden></div>
+									<?php if ( '' !== $search_gap ) : ?>
+										<div class="sp-wizard-warn" data-sp-search-gap><?php echo esc_html( ProviderManager::semantic_search_message( $search_gap ) ); ?></div>
+									<?php endif; ?>
 								</div>
 								<p class="sp-wizard-hint sp-wizard-adv-more">
 									<?php esc_html_e( 'Embedding provider, voice model and form delivery live in the full settings.', 'whitestudio-ai-site-assistant' ); ?>
@@ -929,6 +962,35 @@ final class SettingsPage {
 		</div>
 		<?php
 		Ui::json_script( 'sp-provider-catalog', $this->catalog() );
+	}
+
+	private function render_search_note(): void {
+		if ( '' !== $this->search_note ) {
+			Ui::alert( 'warn', 'warning', esc_html( $this->search_note ) );
+		}
+	}
+
+	/**
+	 * Why the semantic search switch is stored as on but nothing is searched, as an earlier version could save it;
+	 * empty when it works or is off.
+	 *
+	 * @param array<string, mixed> $settings
+	 */
+	private static function idle_search_gap( array $settings ): string {
+		return empty( $settings['embeddings_enabled'] ) ? '' : Settings::semantic_search_gap( $settings, Settings::has_embedding_key() );
+	}
+
+	/**
+	 * Turns semantic search off again when it cannot work with the saved settings, and says why:
+	 * a switch that stays on would claim a search that never happens.
+	 */
+	private function refuse_idle_semantic_search(): void {
+		$gap = self::idle_search_gap( Settings::all() );
+		if ( '' === $gap ) {
+			return;
+		}
+		Settings::update( array( 'embeddings_enabled' => false ) );
+		$this->search_note = ProviderManager::semantic_search_message( $gap );
 	}
 
 	/**
@@ -1097,6 +1159,7 @@ final class SettingsPage {
 				'note'       => (string) $preset['note'],
 				'models'     => (array) $preset['models'],
 				'embeddings' => (array) $preset['embeddings'],
+				'noEmbeds'   => Settings::lacks_embeddings( $key ),
 				'popular'    => in_array( $key, self::POPULAR_PROVIDERS, true ),
 			);
 		}
@@ -1204,6 +1267,8 @@ final class SettingsPage {
 			'healthUrl'             => admin_url( 'admin.php?page=' . AdminMenu::SLUG_CONNECTIONS ),
 			/* translators: {count}: number of models. */
 			'modelsFound'           => __( '{count} models available — we picked the one that fits a WordPress site', 'whitestudio-ai-site-assistant' ),
+			/* translators: {count}: number of models. */
+			'modelsListed'          => __( '{count} models available. Choose one below.', 'whitestudio-ai-site-assistant' ),
 			'modelsPreset'          => __( 'Models this service is known to offer. Refresh to read your account’s own list.', 'whitestudio-ai-site-assistant' ),
 			'modelsNone'            => __( 'This service has no fixed list. Type the model or deployment name below.', 'whitestudio-ai-site-assistant' ),
 			'modelRecommended'      => __( 'Recommended', 'whitestudio-ai-site-assistant' ),
@@ -1318,6 +1383,7 @@ final class SettingsPage {
 				Settings::set_embedding_key( $embed_key );
 			}
 		}
+		$this->refuse_idle_semantic_search();
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		return true;
@@ -1349,9 +1415,11 @@ final class SettingsPage {
 			return $this->save_advanced();
 		}
 
-		$provider = sanitize_key( wp_unslash( $_POST['provider'] ?? 'deepseek' ) );
+		$provider = sanitize_key( wp_unslash( $_POST['provider'] ?? '' ) );
 		if ( ! array_key_exists( $provider, Settings::presets() ) ) {
-			$provider = 'deepseek';
+			// Never pick a company for the site owner.
+			$this->save_error = __( 'Choose an AI service to continue.', 'whitestudio-ai-site-assistant' );
+			return false;
 		}
 
 		// Nonce and capability are verified at the top of this method; each value
@@ -1365,7 +1433,7 @@ final class SettingsPage {
 			$email = '';
 		}
 		$key_mgmt = sanitize_key( wp_unslash( $_POST['key_management'] ?? 'keyvault' ) );
-		if ( ! in_array( $key_mgmt, array( 'keyvault', 'wp_connectors' ), true ) ) {
+		if ( 'wp_connectors' !== $key_mgmt || ! WpConnectors::is_available() ) {
 			$key_mgmt = 'keyvault';
 		}
 
@@ -1386,7 +1454,7 @@ final class SettingsPage {
 			'model'    => $model,
 			'api_key'  => '' !== $api_key ? $api_key : ( $clear_key ? '' : WpConnectors::saved_key_for( $provider, $base_url, $key_mgmt ) ),
 		);
-		$can_reuse_saved_verification = ! $config_changed && (int) get_option( self::VERIFIED_OPTION, 0 ) > 0;
+		$can_reuse_saved_verification = ! $config_changed && self::is_verified();
 		if ( $is_setup_wizard && ! $can_reuse_saved_verification && ! self::has_matching_provider_test( $submitted_config ) ) {
 			$this->save_error = __( 'Test this exact provider, key and model before saving Setup.', 'whitestudio-ai-site-assistant' );
 			return false;
@@ -1409,6 +1477,12 @@ final class SettingsPage {
 		$embedding_base_url       = ( $is_setup_wizard && ! array_key_exists( 'embedding_base_url', $_POST ) )
 			? (string) ( $existing['embedding_base_url'] ?? '' )
 			: esc_url_raw( wp_unslash( $_POST['embedding_base_url'] ?? '' ) );
+		$known_embeddings         = array_map( 'strval', array_keys( (array) Settings::preset( $provider )['embeddings'] ) );
+		if ( '' === $embedding_base_url && array() !== $known_embeddings && ! in_array( $embedding_model, $known_embeddings, true )
+			&& ( '' === $embedding_model || $previous_config['provider'] !== $provider ) ) {
+			// Setup shows no embedding model, and the one of the previous service does not exist at this one.
+			$embedding_model = $known_embeddings[0];
+		}
 		$voice_model              = ( $is_setup_wizard && ! array_key_exists( 'voice_model', $_POST ) )
 			? (string) ( $existing['voice_model'] ?? 'whisper-1' )
 			: sanitize_text_field( wp_unslash( $_POST['voice_model'] ?? 'whisper-1' ) );
@@ -1483,6 +1557,7 @@ final class SettingsPage {
 				Settings::set_embedding_key( $embed_key );
 			}
 		}
+		$this->refuse_idle_semantic_search();
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		return true;

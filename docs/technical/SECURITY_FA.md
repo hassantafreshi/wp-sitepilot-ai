@@ -48,7 +48,7 @@
 - **`KEY_DERIVATION_SALT`:** برابر `'sitepilot-ai|'` است و **هرگز تغییر نمی‌کند**. تغییرش هر کلید ذخیره‌شده روی سایت‌های موجود را غیرقابل رمزگشایی می‌کند.
 - **رمزگذاری:** با `sodium_crypto_secretbox` (پیشوند `sp1`) انجام می‌شود، و در نبود sodium با `openssl` در حالت `aes-256-gcm` با IV و tag (پیشوند `sp2`). token به‌صورت base64 در option ذخیره می‌شود.
 - **تغییر salt:** اگر saltهای وردپرس عوض شوند، رمزگشایی شکست می‌خورد و رابط درخواست واردکردن دوبارهٔ کلید را نمایش می‌دهد. متن کلید در خطا نمی‌آید.
-- **جایگاه‌ها:** کلید provider در `wsaisa_provider_key`، کلید embeddings در `wsaisa_embedding_key` و اسرار handoff در `wsaisa_handoff_secrets` است. در وردپرس 7 می‌توان کلید را به Connectors API سپرد (`WpConnectors`).
+- **جایگاه‌ها:** کلید provider در `wsaisa_provider_key`، کلید embeddings در `wsaisa_embedding_key` و اسرار handoff در `wsaisa_handoff_secrets` است. در وردپرس 7 می‌توان کلید را به Connectors API سپرد (`WpConnectors`). هر حالت فقط جای خودش را می‌خواند: با حذف کلید از Settings → Connectors، کلید قدیمی vault جایگزین نمی‌شود و درخواست‌ها می‌ایستند. کلید بدون انتخاب provider هرگز فرستاده نمی‌شود (`ProviderManager::missing()`).
 - **آزمون ذخیره‌نشده:** آزمون موفق مقدارهای ذخیره‌نشده فقط HMAC پیکربندی را در transient همان مدیر نگه می‌دارد، نه کلید را.
 
 ## پاک‌سازی: `Security\Redactor`

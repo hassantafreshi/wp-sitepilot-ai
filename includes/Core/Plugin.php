@@ -47,12 +47,15 @@ final class Plugin {
 		$this->booted = true;
 		Settings::migrate_legacy_handoff_secrets();
 		Settings::migrate_widget_defaults();
+		Settings::migrate_default_provider();
 
 		$this->register_services();
 		add_action( 'init', array( $this, 'on_init' ) );
 		add_action( 'admin_menu', array( $this->container->get( AdminMenu::class ), 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( $this->container->get( AdminMenu::class ), 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( $this->container->get( AdminMenu::class ), 'tables_notice' ) );
+		add_action( 'admin_notices', array( $this->container->get( AdminMenu::class ), 'provider_notice' ) );
+		add_action( 'admin_post_' . AdminMenu::DISMISS_PROVIDER_ACTION, array( $this->container->get( AdminMenu::class ), 'dismiss_provider_notice' ) );
 		add_action( 'network_admin_notices', array( $this->container->get( AdminMenu::class ), 'tables_notice' ) );
 		add_filter( 'wpmu_drop_tables', array( Schema::class, 'drop_with_site' ) );
 		add_action( 'rest_api_init', array( $this->container->get( RestRoutes::class ), 'register' ) );

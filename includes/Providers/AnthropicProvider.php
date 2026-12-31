@@ -106,7 +106,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 		if ( '' === $this->embedding_base_url || '' === $this->embedding_api_key ) {
 			throw new ProviderException(
 				'embeddings_unsupported',
-				__( 'Anthropic does not provide embeddings. Set an embedding base URL, model and key (for example OpenAI) in Settings to use semantic search.', 'whitestudio-ai-site-assistant' )
+				__( 'Anthropic does not provide embeddings. Set an embedding base URL, model and key (for example OpenAI) in Advanced settings to use semantic search.', 'whitestudio-ai-site-assistant' )
 			);
 		}
 
@@ -142,22 +142,11 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 				'message' => __( 'Connection successful.', 'whitestudio-ai-site-assistant' ),
 			);
 		} catch ( ProviderException $e ) {
-			$message = $e->getMessage();
-			$code    = $e->error_code();
-
-			if ( 'provider_unreachable' === $code ) {
-				$message = sprintf(
-					/* translators: 1: original error message, 2: base URL */
-					__( 'Could not reach the AI provider (%1$s). Check the base URL (%2$s) and your network connection.', 'whitestudio-ai-site-assistant' ),
-					$message,
-					$this->base_url
-				);
-			}
-
+			// decode() already wrote a complete sentence for the site owner.
 			return array(
 				'ok'      => false,
-				'code'    => $code,
-				'message' => $message,
+				'code'    => $e->error_code(),
+				'message' => $e->getMessage(),
 			);
 		}
 	}
@@ -292,8 +281,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 	 * @return array<string, string>
 	 */
 	private function headers(): array {
-		return array(
-			'x-api-key'         => $this->api_key,
+		return self::key_header( 'x-api-key', $this->api_key ) + array(
 			'anthropic-version' => self::API_VERSION,
 			'Content-Type'      => 'application/json',
 		);

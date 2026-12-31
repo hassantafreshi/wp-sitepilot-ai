@@ -70,7 +70,7 @@ final class HomePage {
 							'home:noservice',
 							'bad',
 							__( 'No AI service is connected yet', 'whitestudio-ai-site-assistant' ),
-							__( 'Nothing can be written or answered until a key is in place. Setup takes about a minute.', 'whitestudio-ai-site-assistant' ),
+							( new ProviderManager() )->missing_message(),
 							__( 'Connect a service', 'whitestudio-ai-site-assistant' ),
 							admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP )
 						);
@@ -238,7 +238,7 @@ final class HomePage {
 		if ( ! $provider_ready ) {
 			$items[] = array(
 				'title' => __( 'Connect your AI service', 'whitestudio-ai-site-assistant' ),
-				'body'  => __( 'Add an API key before any plan can be generated. Both key options keep the key on your own server.', 'whitestudio-ai-site-assistant' ),
+				'body'  => __( 'Nothing can be written or answered until it is connected. Setup takes about a minute.', 'whitestudio-ai-site-assistant' ),
 				'cta'   => __( 'Open Setup', 'whitestudio-ai-site-assistant' ),
 				'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG_SETUP ),
 				'icon'  => 'plug',

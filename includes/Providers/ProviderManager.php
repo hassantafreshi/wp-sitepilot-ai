@@ -13,22 +13,57 @@ use WSAISA\Core\WpConnectors;
  * owner's own API key and the provider endpoint.
  *
  * Supports two key management modes:
- * - "keyvault" (default): AI Site Assistant's own encrypted storage (XSalsa20/AES-256-GCM)
+ * - "keyvault" (default): AI Site Assistant's own encrypted storage (XSalsa20/AES-256-GCM),
+ *   or the WSAISA_API_KEY constant or environment variable while the vault is empty
  * - "wp_connectors": WordPress 7.0+ native Connectors API (Settings → Connectors)
  */
 final class ProviderManager {
 
 	public function is_configured(): bool {
-		if ( Settings::uses_wp_ai_client() ) {
-			return WordPressAiClientProvider::is_available();
-		}
-
-		return '' !== $this->resolve_api_key()
-			&& '' !== (string) Settings::get( 'base_url' )
-			&& '' !== (string) Settings::get( 'model' );
+		return '' === $this->missing();
 	}
 
+	/**
+	 * What is still missing before anything may be sent to an AI provider: `provider`, `connector_key`,
+	 * `key`, `details` or `wp_ai`; empty when AI requests can be made.
+	 *
+	 * The provider comes first. Until the site owner chose one, a key found in Settings → Connectors,
+	 * a constant or the environment is not used, because nobody said which company it belongs to.
+	 */
+	public function missing(): string {
+		if ( '' === Settings::saved_provider() ) {
+			return 'provider';
+		}
+		if ( Settings::uses_wp_ai_client() ) {
+			return WordPressAiClientProvider::is_available() ? '' : 'wp_ai';
+		}
+		if ( '' === $this->resolve_api_key() ) {
+			return WpConnectors::is_connector_mode() ? 'connector_key' : 'key';
+		}
+
+		return '' === (string) Settings::get( 'base_url' ) || '' === (string) Settings::get( 'model' ) ? 'details' : '';
+	}
+
+	/** Tells the site owner what missing() found and where to fix it. */
+	public function missing_message(): string {
+		return match ( $this->missing() ) {
+			''              => '',
+			'provider'      => __( 'No AI provider is chosen yet. Choose one in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
+			'connector_key' => __( 'The AI provider key is missing in Settings → Connectors. Add it there, or choose where the key is kept again in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
+			'key'           => __( 'The API key of your AI provider is missing. Add it in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
+			'wp_ai'         => __( 'No AI provider that can generate text is connected in Settings → Connectors, or AI has been turned off on this site.', 'whitestudio-ai-site-assistant' ),
+			default         => __( 'The base URL or the model of your AI provider is missing. Add it in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
+		};
+	}
+
+	/**
+	 * @throws ProviderException While no provider was chosen, for a caller that did not ask is_configured().
+	 */
 	public function make(): ProviderInterface {
+		if ( '' === Settings::saved_provider() ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Never echoed: it reaches only Logger and JSON bodies.
+			throw new ProviderException( 'provider_not_configured', $this->missing_message() );
+		}
 		if ( Settings::uses_wp_ai_client() ) {
 			return new UsageCappedProvider(
 				new WordPressAiClientProvider(
@@ -100,12 +135,29 @@ final class ProviderManager {
 	}
 
 	/**
-	 * Whether semantic (embeddings) retrieval is turned on and configurable.
+	 * Whether semantic (embeddings) retrieval is turned on and can work.
 	 */
 	public function embeddings_enabled(): bool {
-		return $this->is_configured()
-			&& (bool) Settings::get( 'embeddings_enabled', false )
-			&& '' !== (string) Settings::get( 'embedding_model', '' );
+		return (bool) Settings::get( 'embeddings_enabled', false )
+			&& $this->is_configured()
+			&& '' === Settings::semantic_search_gap( Settings::all(), Settings::has_embedding_key() );
+	}
+
+	/**
+	 * Tells the site owner why semantic search cannot be turned on.
+	 *
+	 * @param string $gap What Settings::semantic_search_gap() found.
+	 */
+	public static function semantic_search_message( string $gap ): string {
+		return match ( $gap ) {
+			''         => '',
+			'provider' => __( 'Semantic search needs an AI provider. Choose one in AI Site Assistant → Setup & Connection first.', 'whitestudio-ai-site-assistant' ),
+			'model'    => __( 'Semantic search needs an embedding model. Enter one in Advanced settings first.', 'whitestudio-ai-site-assistant' ),
+			'key'      => __( 'Semantic search needs a key for the separate embedding endpoint. Enter it in Advanced settings first.', 'whitestudio-ai-site-assistant' ),
+			'address'  => __( 'Semantic search cannot use this embedding endpoint. It must start with https://, contain no user name or password, and be a public address on port 443 or 8080.', 'whitestudio-ai-site-assistant' ),
+			/* translators: %s: AI service name, such as DeepSeek. */
+			default    => sprintf( __( 'Semantic search needs an embeddings endpoint and %s has none. Add a separate endpoint and key in Advanced settings first.', 'whitestudio-ai-site-assistant' ), (string) Settings::preset( Settings::saved_provider() )['label'] ),
+		};
 	}
 
 	/**

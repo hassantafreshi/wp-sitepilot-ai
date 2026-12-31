@@ -15,12 +15,29 @@ defined( 'ABSPATH' ) || exit;
 trait SafeHttp {
 
 	/**
+	 * The header that carries the key, as the preset's `auth` names it. Azure OpenAI expects `api-key`;
+	 * a Bearer header there means an Entra ID token, not an API key. Without a key there is no header:
+	 * a local server needs none, and others answer 401.
+	 *
+	 * @return array<string, string>
+	 */
+	protected static function key_header( string $auth, string $key ): array {
+		if ( '' === $key ) {
+			return array();
+		}
+
+		return in_array( $auth, array( 'api-key', 'x-api-key' ), true )
+			? array( $auth => $key )
+			: array( 'Authorization' => 'Bearer ' . $key );
+	}
+
+	/**
 	 * @param array<string, string> $headers
 	 * @param array<string, mixed>|null $body JSON body for POST; null for GET.
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	protected function remote_json( string $method, string $endpoint, array $headers, ?array $body, int $timeout ) {
-		if ( ! $this->is_safe_endpoint( $endpoint ) ) {
+		if ( ! self::is_safe_endpoint( $endpoint ) ) {
 			return new \WP_Error( 'wsaisa_unsafe_endpoint', __( 'The provider URL is not allowed.', 'whitestudio-ai-site-assistant' ) );
 		}
 
@@ -43,7 +60,7 @@ trait SafeHttp {
 	/**
 	 * HTTPS only, and never a URL that smuggles credentials in the authority.
 	 */
-	protected function is_safe_endpoint( string $endpoint ): bool {
+	public static function is_safe_endpoint( string $endpoint ): bool {
 		$parts = wp_parse_url( $endpoint );
 		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! empty( $parts['user'] ) || ! empty( $parts['pass'] ) ) {
 			return false;
@@ -72,7 +89,7 @@ trait SafeHttp {
 	 * Azure OpenAI base URLs may end in `?api-version=…`, which a naive
 	 * concatenation would bury in the middle of the path.
 	 */
-	protected static function join_endpoint( string $base, string $path ): string {
+	public static function join_endpoint( string $base, string $path ): string {
 		$base  = rtrim( trim( $base ), '/' );
 		$query = '';
 

@@ -42,17 +42,18 @@ final class ProviderException extends \RuntimeException {
 	public function user_message(): string {
 		return match ( $this->error_code ) {
 			'usage_cap_reached' => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it there before trying again.', 'whitestudio-ai-site-assistant' ),
-			'provider_unauthorized' => __( 'The AI provider rejected the API key. Check the selected key in WhiteStudio AI Site Assistant → Settings, save it, then test the connection.', 'whitestudio-ai-site-assistant' ),
+			'provider_unauthorized' => __( 'The AI provider rejected the API key. Check the key in AI Site Assistant → Setup & Connection, then test the connection.', 'whitestudio-ai-site-assistant' ),
 			'provider_rate_limited' => __( 'The AI provider is temporarily rate-limiting requests. Please wait a moment and try again.', 'whitestudio-ai-site-assistant' ),
-			'provider_unreachable', 'stt_unreachable' => __( 'AI Site Assistant could not reach the AI provider. Check the API base URL, server internet access, and the provider status, then test the connection in Settings.', 'whitestudio-ai-site-assistant' ),
-			'voice_unsupported' => __( 'The connected AI provider cannot transcribe recordings. To use voice input, choose a provider with a speech-to-text service in WhiteStudio AI Site Assistant → Settings.', 'whitestudio-ai-site-assistant' ),
-			'provider_not_configured' => __( 'No usable AI provider is configured. Add an API key, base URL, and model in WhiteStudio AI Site Assistant → Settings, then test the connection.', 'whitestudio-ai-site-assistant' ),
+			'provider_unreachable', 'stt_unreachable' => __( 'AI Site Assistant could not reach the AI provider. Check the API base URL, server internet access, and the provider status, then test the connection in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
+			'voice_unsupported' => __( 'The connected AI provider cannot transcribe recordings. To use voice input, choose a provider with a speech-to-text service in AI Site Assistant → Setup & Connection.', 'whitestudio-ai-site-assistant' ),
+			'no_speech' => __( 'No speech was heard. Please try again.', 'whitestudio-ai-site-assistant' ),
+			'provider_not_configured' => __( 'No usable AI provider is configured. Choose a provider and add its API key and model in AI Site Assistant → Setup & Connection, then test the connection.', 'whitestudio-ai-site-assistant' ),
 			// The connection works in these cases, so they do not send the owner to the connection settings.
 			'invalid_ai_output' => __( 'The AI answered, but without a result that can be used. It may have declined the request, or its answer was cut off. Rephrase or simplify the request and try again. No changes were made.', 'whitestudio-ai-site-assistant' ),
 			'provider_refused' => __( 'The AI declined this request. Rephrase it and try again. No changes were made.', 'whitestudio-ai-site-assistant' ),
 			'provider_empty_response', 'provider_bad_response' => __( 'The AI sent an empty answer. Please try again. No changes were made.', 'whitestudio-ai-site-assistant' ),
 			'provider_payment_required' => __( 'The AI provider requires an active billing account or available credit.', 'whitestudio-ai-site-assistant' ),
-			default => __( 'The AI provider could not complete this request. Check that the configured base URL and model are supported by your provider, then test the connection in WhiteStudio AI Site Assistant → Settings. No changes were made.', 'whitestudio-ai-site-assistant' ),
+			default => __( 'The AI provider could not complete this request. Check that the configured base URL and model are supported by your provider, then test the connection in AI Site Assistant → Setup & Connection. No changes were made.', 'whitestudio-ai-site-assistant' ),
 		};
 	}
 }

@@ -8,6 +8,8 @@ defined( 'ABSPATH' ) || exit;
 use WSAISA\Api\RestRoutes;
 use WSAISA\Connectors\EasyFormBuilderConnector;
 use WSAISA\Core\Schema;
+use WSAISA\Core\Settings;
+use WSAISA\Core\WpConnectors;
 use WSAISA\Frontend\ChatWidgetSettings;
 use WSAISA\Support\HandoffInbox;
 use WSAISA\Usage\UsageTracker;
@@ -39,6 +41,9 @@ final class AdminMenu {
 	 * `CopilotPage::render_forms()` body Content Studio's `mode=forms` used.
 	 */
 	public const SLUG_FORM_STUDIO = 'wsaisa-form-studio';
+
+	/** The admin-post.php action and nonce of the link that dismisses provider_notice(). */
+	public const DISMISS_PROVIDER_ACTION = 'wsaisa_dismiss_provider_notice';
 
 	/**
 	 * The menu order mirrors the redesign sidebar. Old routes are registered as
@@ -221,6 +226,45 @@ final class AdminMenu {
 			<p><?php esc_html_e( 'The features that store data in them stay empty until this is fixed. Ask your hosting provider to let the WordPress database user create, alter and drop tables. The plugin tries again every five minutes; to try right away, deactivate it and activate it again.', 'whitestudio-ai-site-assistant' ); ?></p>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Tells the owner on the Dashboard, Plugins and Updates screens that AI features stopped with the update;
+	 * see Settings::migrate_default_provider(). It disappears by itself as soon as a provider is chosen or no
+	 * key is left, and an owner who does not want AI can dismiss it.
+	 */
+	public function provider_notice(): void {
+		$screen = get_current_screen();
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'update-core' ), true ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( ! Settings::get( 'provider_cleared', false ) || '' !== Settings::saved_provider() || ! WpConnectors::has_api_key() ) {
+			return;
+		}
+		$dismiss_url = wp_nonce_url( admin_url( 'admin-post.php?action=' . self::DISMISS_PROVIDER_ACTION ), self::DISMISS_PROVIDER_ACTION );
+		?>
+		<div class="notice notice-warning">
+			<p><strong><?php esc_html_e( 'WhiteStudio AI Site Assistant: AI features are stopped until you choose an AI provider.', 'whitestudio-ai-site-assistant' ); ?></strong></p>
+			<p>
+				<?php esc_html_e( 'An API key exists, but no saved choice of a provider was found. Nothing is sent before you choose one in Setup.', 'whitestudio-ai-site-assistant' ); ?>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG_SETUP ) ); ?>"><?php esc_html_e( 'Open Setup', 'whitestudio-ai-site-assistant' ); ?></a>
+				|
+				<a href="<?php echo esc_url( $dismiss_url ); ?>"><?php esc_html_e( 'Do not show this again', 'whitestudio-ai-site-assistant' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/** Handles the link in provider_notice(), then returns to the screen it was on. */
+	public function dismiss_provider_notice(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do this.', 'whitestudio-ai-site-assistant' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( self::DISMISS_PROVIDER_ACTION );
+		Settings::update( array( 'provider_cleared' => false ) );
+		$referer = wp_get_referer();
+		wp_safe_redirect( false !== $referer ? $referer : admin_url() );
+		exit;
 	}
 
 	/** Lets the stylesheet paint the mockup canvas colour behind plugin screens. */

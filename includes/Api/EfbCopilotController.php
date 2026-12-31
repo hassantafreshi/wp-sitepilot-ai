@@ -50,7 +50,7 @@ final class EfbCopilotController {
 		}
 		if ( ! $this->providers->is_configured() ) {
 			return $this->respond(
-				array( 'message' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ) ),
+				array( 'message' => $this->providers->missing_message() ),
 				false,
 				400,
 				'provider_not_configured'
@@ -190,7 +190,7 @@ final class EfbCopilotController {
 			return $this->respond(
 				array(
 					'type'  => 'message',
-					'reply' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ),
+					'reply' => $this->providers->missing_message(),
 				),
 				false,
 				400,
@@ -715,7 +715,7 @@ final class EfbCopilotController {
 			return $this->respond( array( 'message' => __( 'Type what you want to change.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'empty_command' );
 		}
 		if ( ! $this->providers->is_configured() ) {
-			return $this->respond( array( 'message' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'provider_not_configured' );
+			return $this->respond( array( 'message' => $this->providers->missing_message() ), false, 400, 'provider_not_configured' );
 		}
 
 		$raw_fields = (array) $request->get_param( 'fields' );

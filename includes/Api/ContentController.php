@@ -49,7 +49,7 @@ final class ContentController {
 			return $this->respond( array( 'message' => __( 'Your monthly token budget (set in Usage & Cost) is used up. Raise or reset it before drafting content.', 'whitestudio-ai-site-assistant' ) ), false, 429, 'usage_cap_reached' );
 		}
 		if ( ! $this->providers->is_configured() ) {
-			return $this->respond( array( 'message' => __( 'Connect an AI provider before drafting content.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'provider_not_configured' );
+			return $this->respond( array( 'message' => $this->providers->missing_message() ), false, 400, 'provider_not_configured' );
 		}
 		try {
 			$result = ( new ContentDraftSkill( $this->providers->make() ) )->plan( $prompt );

@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace WSAISA\Core;
 
 defined( 'ABSPATH' ) || exit;
+use WSAISA\Providers\OpenAiCompatibleProvider;
 use WSAISA\Security\KeyVault;
 use WSAISA\Support\HandoffEmail;
 
@@ -292,13 +293,60 @@ final class Settings {
 	}
 
 	/**
-	 * The saved provider, or `custom` when its preset no longer exists. Its saved
-	 * URL and model keep working, because an unknown preset speaks the OpenAI format.
+	 * The saved provider: empty while none was chosen, or `custom` when its preset no longer exists.
+	 * Its saved URL and model keep working, because an unknown preset speaks the OpenAI format.
 	 */
 	public static function saved_provider(): string {
 		$provider = (string) self::get( 'provider', '' );
 
-		return isset( self::presets()[ $provider ] ) ? $provider : 'custom';
+		return '' === $provider || isset( self::presets()[ $provider ] ) ? $provider : 'custom';
+	}
+
+	/**
+	 * Whether this provider is known to have no embeddings endpoint. A gateway or a custom endpoint
+	 * may have one, and Azure depends on the deployments of its owner.
+	 */
+	public static function lacks_embeddings( string $provider ): bool {
+		$preset = self::preset( $provider );
+
+		return array() === (array) $preset['embeddings']
+			&& ( 'openai' !== $preset['api'] || ( 'direct' === $preset['group'] && '' !== $preset['model'] ) );
+	}
+
+	/**
+	 * Why semantic search cannot work with these settings: `provider`, `model`, `endpoint`, `address` or `key`; empty when it can.
+	 *
+	 * @param array<string, mixed> $settings
+	 */
+	public static function semantic_search_gap( array $settings, bool $has_key ): string {
+		$provider = (string) ( $settings['provider'] ?? '' );
+		if ( '' === $provider ) {
+			return 'provider';
+		}
+		if ( '' === trim( (string) ( $settings['embedding_model'] ?? '' ) ) ) {
+			return 'model';
+		}
+		if ( '' === trim( (string) ( $settings['embedding_base_url'] ?? '' ) ) ) {
+			return self::lacks_embeddings( $provider ) ? 'endpoint' : '';
+		}
+
+		if ( ! self::is_usable_endpoint( trim( (string) $settings['embedding_base_url'] ) ) ) {
+			return 'address';
+		}
+
+		// These two never lend a key to the separate endpoint.
+		return ! $has_key && 'openai' !== self::preset( $provider )['api'] ? 'key' : '';
+	}
+
+	/**
+	 * Whether a request to this embedding endpoint would be sent at all. WordPress refuses local addresses
+	 * and unusual ports. It is asked only about those, because its check looks up the host.
+	 */
+	private static function is_usable_endpoint( string $url ): bool {
+		$host  = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$local = null !== wp_parse_url( $url, PHP_URL_PORT ) || ! str_contains( $host, '.' ) || false !== filter_var( $host, FILTER_VALIDATE_IP );
+
+		return OpenAiCompatibleProvider::is_safe_endpoint( OpenAiCompatibleProvider::join_endpoint( $url, '/embeddings' ) ) && ( ! $local || false !== wp_http_validate_url( $url ) );
 	}
 
 	/** Whether these are the saved provider and the host the saved key was entered for. */
@@ -340,11 +388,13 @@ final class Settings {
 	}
 
 	public static function defaults(): array {
-		$p = self::presets()['deepseek'];
 		return array(
-			'provider'                 => 'deepseek',
-			'base_url'                 => $p['base_url'],
-			'model'                    => $p['model'],
+			// Empty until the site owner chooses one: a key alone must never send anything to a company nobody picked.
+			'provider'                 => '',
+			'base_url'                 => '',
+			'model'                    => '',
+			// Marks settings without the provider that earlier versions stored by default; see migrate_default_provider().
+			'provider_revision'        => 1,
 			'temperature'              => 0.2,
 			'default_form_status'      => 'draft',
 			'key_management'           => 'keyvault',
@@ -772,6 +822,13 @@ final class Settings {
 		return '';
 	}
 
+	/** Whether an embedding key is stored at all, also one that belongs to another host and is not used. */
+	public static function embedding_key_stored(): bool {
+		$stored = get_option( self::EMBED_KEY_OPTION, '' );
+
+		return is_string( $stored ) && '' !== $stored;
+	}
+
 	public static function has_embedding_key(): bool {
 
 		$stored = get_option( self::EMBED_KEY_OPTION, '' );
@@ -917,6 +974,63 @@ final class Settings {
 		}
 		$widget['defaults_revision'] = self::WIDGET_DEFAULTS_REVISION;
 		$settings['widget']          = $widget;
+		update_option( self::OPTION, $settings, false );
+	}
+
+	/**
+	 * One-time removal of the provider that earlier versions stored on activation.
+	 *
+	 * They shipped DeepSeek as the default, so finding it in the option does not mean that somebody
+	 * chose it. Setup alone writes the values checked here, so any of them proves a choice; that site
+	 * keeps its provider. Otherwise it is cleared and nothing is sent until one is chosen. A chosen
+	 * DeepSeek whose vault key was removed later leaves no trace, so AdminMenu::provider_notice()
+	 * tells the owner when a key exists that worked until now.
+	 *
+	 * WordPress runs the activation of a network once, so its other sites may have no stored settings.
+	 * Every release recorded the version of its handoff table, which tells whether one ran there. A new
+	 * site only gets the mark.
+	 */
+	public static function migrate_default_provider(): void {
+		$settings = get_option( self::OPTION, array() );
+		if ( ! is_array( $settings ) || isset( $settings['provider_revision'] ) ) {
+			return;
+		}
+		if ( array() === $settings ) {
+			if ( false !== get_option( 'sitepilot_ai_settings' ) ) {
+				return; // RebrandMigrator has yet to bring these settings over, and it never overwrites stored ones.
+			}
+			if ( false === get_option( 'wsaisa_handoff_inbox_schema' ) ) {
+				update_option( self::OPTION, array( 'provider_revision' => 1 ), false );
+				return;
+			}
+		}
+
+		$shipped   = array(
+			'provider'       => 'deepseek',
+			'base_url'       => 'https://api.deepseek.com/v1',
+			'model'          => 'deepseek-v4-flash',
+			'key_management' => 'keyvault',
+		);
+		$settings += $shipped;
+		$chosen    = self::has_api_key()
+			|| '' !== (string) ( $settings['external_key_id'] ?? '' )
+			|| (int) get_option( 'wsaisa_provider_verified', 0 ) > 0
+			|| $shipped['key_management'] !== $settings['key_management']
+			|| $shipped['provider'] !== $settings['provider']
+			|| $shipped['base_url'] !== $settings['base_url']
+			|| ! in_array( $settings['model'], array( $shipped['model'], 'deepseek-chat' ), true );
+
+		if ( ! $chosen ) {
+			unset( $settings['provider'], $settings['base_url'], $settings['model'] );
+			if ( WpConnectors::has_api_key() ) {
+				$settings['provider_cleared'] = true;
+			}
+		} elseif ( 'wordpress_connectors' === WpConnectors::get_api_key_source() && '' === self::get_api_key() ) {
+			// They also used the key in Settings → Connectors when the vault was empty. Name that place now.
+			$settings['key_management'] = 'wp_connectors';
+		}
+
+		$settings['provider_revision'] = 1;
 		update_option( self::OPTION, $settings, false );
 	}
 

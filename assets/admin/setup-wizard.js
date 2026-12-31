@@ -40,12 +40,15 @@
 		wp_ai_not_configured: 'key',
 		wp_ai_unavailable: 'reach',
 		provider_unauthorized: 'key',
-		provider_payment_required: 'key',
-		provider_rate_limited: 'key',
+		provider_payment_required: 'test',
+		provider_rate_limited: 'test',
 		provider_unreachable: 'reach',
 		invalid_config: 'reach',
 		model_not_found: 'test',
 	};
+
+	// Answers this site gives without asking the provider.
+	var NOT_SENT = [ 'no_api_key', 'invalid_config', 'wp_ai_not_configured', 'wp_ai_unavailable' ];
 
 	var state = {
 		step: root.getAttribute( 'data-saved' ) === '1' ? 5 : 1,
@@ -53,6 +56,7 @@
 		testedModel: null,
 		showAll: false,
 		showAllModels: false,
+		semantic: false,
 		checking: false,
 		models: null,
 	};
@@ -272,6 +276,11 @@
 	function selectProvider( key, overwrite ) {
 		var field = byId( 'sp-provider' );
 		if ( ! field || ! providers[ key ] ) { return; }
+		if ( overwrite && field.value !== key ) {
+			// A key belongs to the service it was typed for, and the masked field does not show whose it is.
+			var typed = byId( 'sp-api-key' );
+			if ( typed ) { typed.value = ''; }
+		}
 		field.value = key;
 		all( '[data-sp-provider-card]' ).forEach( function ( card ) {
 			var selected = card.getAttribute( 'data-provider' ) === key;
@@ -352,7 +361,9 @@
 		if ( input ) {
 			input.disabled = connector || wpAi;
 			if ( connector ) { input.value = ''; }
-			if ( root.getAttribute( 'data-has-vault-key' ) === '1' && onSavedEndpoint() ) {
+			if ( connector ) {
+				input.placeholder = '';
+			} else if ( root.getAttribute( 'data-has-vault-key' ) === '1' && onSavedEndpoint() ) {
 				input.placeholder = t( 'keySavedPlaceholder', '•••••••• saved — leave blank to keep it' );
 			} else {
 				input.placeholder = entry.keyPrefix ? entry.keyPrefix + '…' : t( 'keyPlaceholder', 'Paste your key' );
@@ -454,9 +465,11 @@
 		var entry = preset();
 		var label = entry.label || providerKey();
 		var failed = FAILED_STAGE[ code ] || 'test';
-		var reached = true;
+		// Without a request to the provider no step was passed: the key is missing, or this site answered itself.
+		var asked = !! ( data && data.diagnostic ) && NOT_SENT.indexOf( code ) === -1;
+		var reached = asked;
 		STAGES.forEach( function ( name ) {
-			if ( name === failed ) { stage( name, 'failed' ); reached = false; return; }
+			if ( name === failed && ( asked || FAILED_STAGE[ code ] ) ) { stage( name, 'failed' ); reached = false; return; }
 			stage( name, reached ? 'done' : 'pending' );
 		} );
 
@@ -634,14 +647,17 @@
 			more.textContent = state.showAllModels ? t( 'showFewerModels', 'Show fewer models' ) : t( 'showAllModels', 'Show all {count} models', { count: ids.length } );
 		}
 
+		var picked = !! entry.model && current === entry.model && ids.indexOf( current ) !== -1;
 		var status = byId( 'sp-models-status' );
 		if ( status && ! keepStatus ) {
 			status.textContent = state.models
-				? t( 'modelsFound', '{count} models available — we picked the one that fits a WordPress site', { count: state.models.length } )
+				? ( picked
+					? t( 'modelsFound', '{count} models available — we picked the one that fits a WordPress site', { count: state.models.length } )
+					: t( 'modelsListed', '{count} models available. Choose one below.', { count: state.models.length } ) )
 				: ( ids.length ? t( 'modelsPreset', '' ) : t( 'modelsNone', '' ) );
 		}
 		var chosen = one( '[data-sp-model-chosen]' );
-		if ( chosen ) { chosen.hidden = ! entry.model || current !== entry.model; }
+		if ( chosen ) { chosen.hidden = ! picked; }
 	}
 
 	function modelKeys( event ) {
@@ -708,8 +724,11 @@
 		var warning = one( '[data-sp-embeddings-warning]' );
 		if ( ! toggle || ! warning ) { return; }
 		var entry = preset();
-		var missing = Object.keys( entry.embeddings || {} ).length === 0;
-		warning.hidden = ! ( toggle.checked && missing );
+		// Without an embeddings endpoint the switch would do nothing, so it cannot be turned on.
+		var missing = !! entry.noEmbeds && root.getAttribute( 'data-embedding-endpoint' ) !== '1';
+		toggle.disabled = missing;
+		toggle.checked = state.semantic && ! missing;
+		warning.hidden = ! missing;
 		warning.textContent = t( 'embedWarning', '', { provider: entry.label || providerKey() } );
 	}
 
@@ -795,7 +814,7 @@
 		var range = byId( 'sp-temperature' );
 		if ( range ) { range.addEventListener( 'input', paintTemperature ); }
 		var embeddings = one( '[data-sp-embeddings]' );
-		if ( embeddings ) { embeddings.addEventListener( 'change', paintEmbeddings ); }
+		if ( embeddings ) { embeddings.addEventListener( 'change', function () { state.semantic = embeddings.checked; } ); }
 
 		all( '[data-sp-accordion]' ).forEach( function ( button ) {
 			button.addEventListener( 'click', function () {
@@ -841,6 +860,8 @@
 
 	function init() {
 		if ( state.tested ) { state.testedModel = value( 'sp-model' ); }
+		var embeddings = one( '[data-sp-embeddings]' );
+		state.semantic = !! embeddings && embeddings.checked;
 		selectProvider( providerKey(), false );
 		syncKeyMode();
 		paintTemperature();

@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * screen instead of (or alongside) AI Site Assistant's own encrypted KeyVault.
  *
  * The integration is fully backward-compatible: on WordPress < 7.0 the
- * Connectors API functions don't exist, so we fall back to KeyVault silently.
+ * Connectors API functions don't exist, so Setup offers only the KeyVault.
  *
  * @see https://make.wordpress.org/core/2026/03/18/introducing-the-connectors-api-in-wordpress-7-0/
  */
@@ -62,7 +62,6 @@ final class WpConnectors {
 				'constant_name' => 'WSAISA_API_KEY',
 				'label'         => __( 'API Key', 'whitestudio-ai-site-assistant' ),
 				'description'   => __( 'Enter your AI provider API key (DeepSeek, OpenAI, Qwen, or any OpenAI-compatible provider).', 'whitestudio-ai-site-assistant' ),
-				'key_url'       => 'https://platform.deepseek.com/api_keys',
 			),
 		);
 
@@ -123,21 +122,24 @@ final class WpConnectors {
 	 * @return string The API key, or empty string if not set.
 	 */
 	public static function get_api_key(): string {
-		// 1. Environment variable.
+		$server = self::get_server_key();
+		if ( '' !== $server ) {
+			return $server;
+		}
+
+		$stored = get_option( self::WP_OPTION_KEY, '' );
+
+		return is_string( $stored ) ? trim( $stored ) : '';
+	}
+
+	/** The key set outside WordPress: the WSAISA_API_KEY environment variable or PHP constant. */
+	private static function get_server_key(): string {
 		$env = getenv( 'WSAISA_API_KEY' );
 		if ( is_string( $env ) && '' !== trim( $env ) ) {
 			return trim( $env );
 		}
 
-		// 2. PHP constant.
-		if ( defined( 'WSAISA_API_KEY' ) && '' !== trim( (string) constant( 'WSAISA_API_KEY' ) ) ) {
-			return trim( (string) constant( 'WSAISA_API_KEY' ) );
-		}
-
-		// 3. wp_options (set via WP Connectors UI or our fallback).
-		$stored = get_option( self::WP_OPTION_KEY, '' );
-
-		return is_string( $stored ) ? trim( $stored ) : '';
+		return defined( 'WSAISA_API_KEY' ) ? trim( (string) constant( 'WSAISA_API_KEY' ) ) : '';
 	}
 
 	/**
@@ -154,32 +156,31 @@ final class WpConnectors {
 		if ( is_string( $env ) && '' !== trim( $env ) ) {
 			return 'environment';
 		}
-
-		if ( defined( 'WSAISA_API_KEY' ) && '' !== trim( (string) constant( 'WSAISA_API_KEY' ) ) ) {
+		if ( '' !== self::get_server_key() ) {
 			return 'constant';
 		}
 
-		$stored = get_option( self::WP_OPTION_KEY, '' );
-		if ( is_string( $stored ) && '' !== trim( $stored ) ) {
-			return 'wordpress_connectors';
-		}
-
-		return 'none';
+		return self::has_api_key() ? 'wordpress_connectors' : 'none';
 	}
 
 	/**
 	 * Return the source that actually supplied the effective provider key.
 	 *
-	 * A legacy or corrupt vault ciphertext can make get_effective_api_key()
-	 * fall back to a WordPress-Connectors-compatible key. In that situation
-	 * callers must describe the fallback source rather than falsely claiming
-	 * that the active credential was read from the encrypted vault.
+	 * A corrupt vault ciphertext can make get_effective_api_key() fall back to
+	 * a key set on the server. In that situation callers must describe that
+	 * source rather than falsely claiming that the active credential was read
+	 * from the encrypted vault.
 	 *
 	 * @return string 'keyvault'|'environment'|'constant'|'wordpress_connectors'|'none'
 	 */
 	public static function get_effective_api_key_source(): string {
-		if ( 'keyvault' === self::get_active_mode() && '' !== Settings::get_api_key() ) {
-			return 'keyvault';
+		if ( ! self::is_connector_mode() ) {
+			if ( '' !== Settings::get_api_key() ) {
+				return 'keyvault';
+			}
+			if ( '' === self::get_server_key() ) {
+				return 'none';
+			}
 		}
 
 		return self::get_api_key_source();
@@ -192,52 +193,47 @@ final class WpConnectors {
 		return '' !== self::get_api_key();
 	}
 
+	/** Whether the site owner chose Settings → Connectors as the place of the key. */
+	public static function is_connector_mode(): bool {
+		return 'wp_connectors' === (string) Settings::get( 'key_management', 'keyvault' );
+	}
+
 	/**
 	 * Determine which key management mode is active.
 	 *
 	 * @return string 'wp_connectors' | 'keyvault' | 'none'
 	 */
 	public static function get_active_mode(): string {
-		$preference = (string) Settings::get( 'key_management', 'keyvault' );
-
-		if ( 'wp_connectors' === $preference && self::is_available() && self::has_api_key() ) {
-			return 'wp_connectors';
+		if ( self::is_connector_mode() ) {
+			return self::has_api_key() ? 'wp_connectors' : 'none';
 		}
-
 		if ( Settings::has_api_key() ) {
 			return 'keyvault';
 		}
 
-		if ( self::has_api_key() ) {
-			return 'wp_connectors';
-		}
-
-		return 'none';
+		return '' !== self::get_server_key() ? 'wp_connectors' : 'none';
 	}
 
 	/**
-	 * Get the effective API key, respecting the user's key management preference.
+	 * Get the effective API key from the place the site owner chose in Setup.
 	 *
-	 * Priority:
-	 * 1. If user chose "wp_connectors" and it's available → use WP Connectors key
-	 * 2. Otherwise → use AI Site Assistant KeyVault (encrypted)
-	 * 3. Fallback → check WP Connectors anyway (in case key was set there)
+	 * - Connector: only the key of Settings → Connectors. Removing it there stops
+	 *   all requests, even while an older key is still in the vault.
+	 * - Vault: the encrypted key. Without one, the key set on the server, which
+	 *   is the only way to use it before WordPress 7.0. A key in Settings →
+	 *   Connectors is left alone, as that screen promises.
 	 */
 	public static function get_effective_api_key(): string {
-		$mode = self::get_active_mode();
+		return self::key_in_mode( self::is_connector_mode() );
+	}
 
-		if ( 'wp_connectors' === $mode ) {
+	private static function key_in_mode( bool $connector ): string {
+		if ( $connector ) {
 			return self::get_api_key();
 		}
-
-		// Default: use KeyVault.
 		$key = Settings::get_api_key();
-		if ( '' !== $key ) {
-			return $key;
-		}
 
-		// Fallback: check WP Connectors.
-		return self::get_api_key();
+		return '' !== $key ? $key : self::get_server_key();
 	}
 
 	/**
@@ -253,14 +249,14 @@ final class WpConnectors {
 	 * @param string $key_mode Key storage chosen in the form; empty for the saved one.
 	 */
 	public static function saved_key_for( string $provider, string $base_url, string $key_mode = '' ): string {
-		$key_mode  = '' !== $key_mode ? $key_mode : (string) Settings::get( 'key_management', 'keyvault' );
-		$vault_key = 'wp_connectors' === $key_mode && self::is_available() ? '' : Settings::get_api_key();
-		$key       = '' !== $vault_key ? $vault_key : self::get_api_key();
+		$connector = '' !== $key_mode ? 'wp_connectors' === $key_mode : self::is_connector_mode();
+		$key       = self::key_in_mode( $connector );
 		if ( '' === $key || Settings::is_saved_endpoint( $provider, $base_url ) ) {
 			return $key;
 		}
+		$in_vault = ! $connector && '' !== Settings::get_api_key();
 
-		return '' === $vault_key && self::external_key_id() !== (string) Settings::get( 'external_key_id', '' ) ? $key : '';
+		return ! $in_vault && self::external_key_id() !== (string) Settings::get( 'external_key_id', '' ) ? $key : '';
 	}
 
 	/** Recognises the key kept outside the vault without storing it. */
@@ -274,12 +270,14 @@ final class WpConnectors {
 	 * Get a human-readable label for the active key source.
 	 */
 	public static function get_key_source_label(): string {
-		$mode = self::get_active_mode();
-
-		return match ( $mode ) {
-			'wp_connectors' => __( 'WordPress Connectors (Settings → Connectors)', 'whitestudio-ai-site-assistant' ),
-			'keyvault'      => __( 'AI Site Assistant Encrypted Vault', 'whitestudio-ai-site-assistant' ),
-			default         => __( 'No API key configured', 'whitestudio-ai-site-assistant' ),
+		return match ( self::get_effective_api_key_source() ) {
+			'keyvault'             => __( 'AI Site Assistant Encrypted Vault', 'whitestudio-ai-site-assistant' ),
+			'constant'             => __( 'The WSAISA_API_KEY constant', 'whitestudio-ai-site-assistant' ),
+			'environment'          => __( 'The WSAISA_API_KEY environment variable', 'whitestudio-ai-site-assistant' ),
+			'wordpress_connectors' => __( 'WordPress Connectors (Settings → Connectors)', 'whitestudio-ai-site-assistant' ),
+			default                => self::is_connector_mode()
+				? __( 'Settings → Connectors, but no key is saved there', 'whitestudio-ai-site-assistant' )
+				: __( 'No API key configured', 'whitestudio-ai-site-assistant' ),
 		};
 	}
 }

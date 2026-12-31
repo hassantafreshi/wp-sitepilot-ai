@@ -111,7 +111,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 		$endpoint = self::join_endpoint( $this->embedding_base_url, '/embeddings' );
 		$response = $this->post_json(
 			$endpoint,
-			self::key_headers( $this->embedding_auth(), $this->embedding_api_key ),
+			self::json_headers( $this->embedding_auth(), $this->embedding_api_key ),
 			array(
 				'model' => $this->embedding_model,
 				'input' => $text,
@@ -136,6 +136,9 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 		}
 		if ( 404 === $code ) {
 			throw new ProviderException( 'embeddings_unsupported', __( 'This provider does not offer an embeddings endpoint. Set an embedding provider that does (e.g. OpenAI).', 'whitestudio-ai-site-assistant' ) );
+		}
+		if ( 402 === $code || ( 429 === $code && self::is_out_of_credit( json_decode( (string) wp_remote_retrieve_body( $response ), true ) ) ) ) {
+			throw new ProviderException( 'provider_payment_required', __( 'The embedding provider requires an active billing account or available credit.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( $code < 200 || $code >= 300 ) {
 			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The embedding provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code ) );
@@ -214,29 +217,11 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 				'message' => __( 'Connection successful.', 'whitestudio-ai-site-assistant' ),
 			);
 		} catch ( ProviderException $e ) {
-			$message = $e->getMessage();
-			$code    = $e->error_code();
-
-			if ( 'provider_unreachable' === $code ) {
-				$message = sprintf(
-					/* translators: 1: original error message, 2: base URL */
-					__( 'Could not reach the AI provider (%1$s). Check the base URL (%2$s) and your network connection.', 'whitestudio-ai-site-assistant' ),
-					$message,
-					$this->base_url
-				);
-			} elseif ( 'model_not_found' === $code ) {
-				$message = sprintf(
-					/* translators: 1: provider error message, 2: model name */
-					__( 'The model "%2$s" was not found or is not available on this provider: %1$s', 'whitestudio-ai-site-assistant' ),
-					$message,
-					$this->model
-				);
-			}
-
+			// request_chat() already wrote a complete sentence for the site owner.
 			return array(
 				'ok'      => false,
-				'code'    => $code,
-				'message' => $message,
+				'code'    => $e->error_code(),
+				'message' => $e->getMessage(),
 			);
 		}
 	}
@@ -314,27 +299,10 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	}
 
 	/**
-	 * The key header for this provider. Azure OpenAI expects `api-key`; a Bearer
-	 * header there means an Entra ID token, not an API key. Without a key there is
-	 * no header: a local server needs none, and others answer 401.
-	 *
 	 * @return array<string, string>
 	 */
-	private static function key_headers( string $auth, string $key ): array {
-		$headers = array( 'Content-Type' => 'application/json' );
-
-		if ( '' === $key ) {
-			return $headers;
-		}
-		if ( 'api-key' === $auth ) {
-			$headers['api-key'] = $key;
-		} elseif ( 'x-api-key' === $auth ) {
-			$headers['x-api-key'] = $key;
-		} else {
-			$headers['Authorization'] = 'Bearer ' . $key;
-		}
-
-		return $headers;
+	private static function json_headers( string $auth, string $key ): array {
+		return array( 'Content-Type' => 'application/json' ) + self::key_header( $auth, $key );
 	}
 
 	/**
@@ -449,6 +417,17 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	}
 
 	/**
+	 * OpenAI answers 429, the status for too many requests, to an account without credit as well.
+	 *
+	 * @param mixed $decoded
+	 */
+	private static function is_out_of_credit( $decoded ): bool {
+		$error = is_array( $decoded ) && is_array( $decoded['error'] ?? null ) ? $decoded['error'] : array();
+
+		return in_array( 'insufficient_quota', array( $error['code'] ?? '', $error['type'] ?? '' ), true );
+	}
+
+	/**
 	 * Token usage the provider reported; all zero when it reported none.
 	 *
 	 * @param array<mixed> $decoded
@@ -475,7 +454,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	private function request_chat( array $body, string $context = '' ): array {
 		$endpoint = self::join_endpoint( $this->base_url, '/chat/completions' );
 
-		$headers  = self::key_headers( $this->auth, $this->api_key );
+		$headers  = self::json_headers( $this->auth, $this->api_key );
 		$response = $this->post_json( $endpoint, $headers, $body );
 
 		// Which parameters a model takes differs per model and cannot be asked beforehand.
@@ -527,7 +506,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 				: __( 'The selected model was not found. Check the model name or pick a different one.', 'whitestudio-ai-site-assistant' );
 			throw new ProviderException( 'model_not_found', $message );
 		}
-		if ( 402 === $code ) {
+		if ( 402 === $code || ( 429 === $code && self::is_out_of_credit( $decoded ) ) ) {
 			throw new ProviderException( 'provider_payment_required', __( 'The AI provider requires an active billing account or available credit.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( 429 === $code ) {
@@ -603,7 +582,7 @@ final class OpenAiCompatibleProvider implements ProviderInterface, ModelCatalogI
 	 * @return array|\WP_Error
 	 */
 	private function get_json( string $endpoint ) {
-		return $this->remote_json( 'GET', $endpoint, self::key_headers( $this->auth, $this->api_key ), null, min( 20, $this->timeout ) );
+		return $this->remote_json( 'GET', $endpoint, self::json_headers( $this->auth, $this->api_key ), null, min( 20, $this->timeout ) );
 	}
 
 	/**

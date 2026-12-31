@@ -68,6 +68,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\files\projects\SitePilot
 | `activity_log_browser_matrix.cjs` | `local_activity_log_browser_fixture.php` | `wsaisa-logs` با حالت‌های پیش‌نویس، خالی و خطا |
 | `admin_controls_browser_matrix.cjs` | `local_admin_controls_browser_fixture.php` (snapshot تنظیمات، کلید، اسرار انتقال و لاگ؛ یک نوشتهٔ ایندکس‌شده) | در `en_US` و `fa_IR`: focus trap دیالوگ انتشار فرم و دیالوگ ایندکس، پیوندهای Site Knowledge، خطای کلید در حالت Connectors، پیش‌نمایش جایگاه ویجت، رنگ دکمهٔ سربرگ هنگام focus، جهت متن‌ها و حذف اسرار تلگرام و Twilio |
 | `advanced_settings_browser_matrix.cjs` | `local_advanced_settings_browser_fixture.php` | `wsaisa-settings` |
+| `setup_wizard_browser_check.cjs` (بدون matrix، با `WSAISA_BASE_URL` و حساب مدیر) | ندارد: مسیرهای `/provider/*` در check پاسخ داده می‌شوند و چیزی ذخیره نمی‌شود؛ سایتی می‌خواهد که Setup آن تمام نشده باشد | `wsaisa-setup`: نبود سرویس پیش‌فرض، پاک شدن کلید با تغییر سرویس، متن فهرست مدل، تیک‌های آزمون و کلید جست‌وجوی معنایی |
 | `chat_console_browser_matrix.cjs` | ندارد: همهٔ مسیرهای `/chat/*` در check پاسخ داده می‌شوند | `wsaisa-chat` |
 | `efb_copilot_browser_matrix.cjs` | `local_efb_copilot_browser_fixture.php` | ویرایشگر EFB با `efb_copilot_browser_check.cjs` |
 | `efb_details_browser_matrix.cjs` | ندارد | `wsaisa-efb` |

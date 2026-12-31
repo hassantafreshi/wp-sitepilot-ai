@@ -52,7 +52,7 @@ final class CopilotController {
 
 		if ( ! $this->providers->is_configured() ) {
 			return $this->respond(
-				array( 'message' => __( 'Add your AI provider API key in WhiteStudio AI Site Assistant → Settings first.', 'whitestudio-ai-site-assistant' ) ),
+				array( 'message' => $this->providers->missing_message() ),
 				false,
 				400,
 				'provider_not_configured'
@@ -94,7 +94,7 @@ final class CopilotController {
 		$notification_email = Settings::form_notification_email();
 		if ( '' === $notification_email ) {
 			return $this->respond(
-				array( 'message' => __( 'Set a valid AI Site Assistant Forms notification email in Settings before creating a form.', 'whitestudio-ai-site-assistant' ) ),
+				array( 'message' => __( 'Set a valid AI Site Assistant Forms notification email in Advanced settings before creating a form.', 'whitestudio-ai-site-assistant' ) ),
 				false,
 				400,
 				'notification_email_not_configured'
@@ -171,7 +171,10 @@ final class CopilotController {
 	 * the user can verify before saving. The key is used transiently only.
 	 */
 	public function test( WP_REST_Request $request ): WP_REST_Response {
-		$config   = $this->requested_config( $request );
+		$config = $this->requested_config( $request );
+		if ( '' === $config['provider'] ) {
+			return $this->respond( array( 'message' => $this->providers->missing_message() ), false, 400, 'provider_not_configured' );
+		}
 		$provider = ProviderManager::build( $config );
 		$health   = $provider->health_check();
 
@@ -198,7 +201,11 @@ final class CopilotController {
 	 * plugin was released.
 	 */
 	public function models( WP_REST_Request $request ): WP_REST_Response {
-		$provider = ProviderManager::build( $this->requested_config( $request ) );
+		$config = $this->requested_config( $request );
+		if ( '' === $config['provider'] ) {
+			return $this->respond( array( 'message' => $this->providers->missing_message() ), false, 400, 'provider_not_configured' );
+		}
+		$provider = ProviderManager::build( $config );
 
 		if ( ! $provider instanceof ModelCatalogInterface ) {
 			return $this->respond( array( 'message' => __( 'This provider does not publish a model list.', 'whitestudio-ai-site-assistant' ) ), false, 400, 'models_unsupported' );

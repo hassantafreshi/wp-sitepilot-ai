@@ -69,8 +69,8 @@
 | `/usage/report` | GET | `can_manage` | گزارش مصرف و وضعیت سقف |
 | `/usage/budget` | POST | `can_manage` | تنظیم سقف ماهانهٔ توکن (0 یعنی نامحدود) |
 | `/usage/reset` | POST | `can_manage` | صفر کردن شمار دورهٔ جاری |
-| `/provider/test` | POST | `can_manage` | آزمون کوتاه اتصال با مقدارهای ذخیره‌نشدهٔ فرم |
-| `/provider/models` | POST | `can_manage` | فهرست مدل‌هایی که کلید اجازه دارد |
+| `/provider/test` | POST | `can_manage` | آزمون کوتاه اتصال با مقدارهای ذخیره‌نشدهٔ فرم؛ بدون provider انتخاب‌شده 400 `provider_not_configured` و بدون هیچ درخواست بیرونی |
+| `/provider/models` | POST | `can_manage` | فهرست مدل‌هایی که کلید اجازه دارد؛ بدون provider انتخاب‌شده 400 `provider_not_configured` |
 | `/health/diagnostics` | POST | `can_manage` | اجرای تنها درخواست مجاز provider در Health و ذخیرهٔ نتیجهٔ امن |
 | `/activity` | GET | `can_manage` | خوراک فعالیت پاک‌سازی‌شده (`limit`، `level`، `search`) |
 
@@ -83,7 +83,7 @@
 | `/widget/conversation` | POST | عمومی | افزودن نوبت به گفت‌وگوی ثبت‌شده، فقط وقتی ثبت گفت‌وگو روشن است |
 | `/widget/handoff` | POST | عمومی | درخواست انتقال به انسان. به کانال‌های آماده fan-out می‌شود و در صندوق با وضعیت `new` یا `failed` ثبت می‌شود. `name`، `email`، `phone` و `website` فقط وقتی خوانده می‌شوند که در `handoff_fields` روشن باشند. خطاها: `missing_contact` و `invalid_name`، `invalid_email`، `invalid_phone` یا `invalid_website` (400، با `fields`). |
 | `/widget/handoff/status` | GET | عمومی | آیا انتقال اکنون در دسترس است |
-| `/public/voice` | POST | عمومی | تبدیل گفتار دستیار عمومی. از T12 **دو دروازه** دارد: `answer_desk_enabled()` (403 `assistant_disabled`) و `widget.voice_enabled` همراه با `Settings::voice_input_supported()` (403 `voice_disabled`). هر دو **پیش از rate limiter** سنجیده می‌شوند، پس سایتی که میکروفن را خاموش کرده نه سهمیهٔ `public_voice` بازدیدکننده را خرج می‌کند و نه فراخوان provider. پس از آن: 429 `rate_limited` و `usage_cap_reached`، 400 خطاهای ضبط `VoiceTranscriber` (`invalid_audio` — از T20 شامل فایلی که بایت‌های آغازینش WebM، Ogg، MP4 یا WAV نیست، هرچه `Content-Type` کلاینت باشد؛ `audio_too_large`؛ `audio_too_long`) و برای هر خطای دیگر، از جمله نبود کلید و خطای provider، 503 `voice_unavailable` با متن خنثی. موفقیت: `ok: true` با `transcript` و `language`. |
+| `/public/voice` | POST | عمومی | تبدیل گفتار دستیار عمومی. از T12 **دو دروازه** دارد: `answer_desk_enabled()` (403 `assistant_disabled`) و `widget.voice_enabled` همراه با `Settings::voice_input_supported()` (403 `voice_disabled`). هر دو **پیش از rate limiter** سنجیده می‌شوند، پس سایتی که میکروفن را خاموش کرده نه سهمیهٔ `public_voice` بازدیدکننده را خرج می‌کند و نه فراخوان provider. پس از آن: 429 `rate_limited` و `usage_cap_reached`، 400 خطاهای ضبط `VoiceTranscriber` (`invalid_audio` — از T20 شامل فایلی که بایت‌های آغازینش WebM، Ogg، MP4 یا WAV نیست، هرچه `Content-Type` کلاینت باشد؛ `audio_too_large`؛ `audio_too_long`) و برای هر خطای دیگر، از جمله نبود کلید و خطای provider، 503 `voice_unavailable` با متن خنثی. موفقیت: `ok: true` با `transcript` و `language`. ضبط بی‌صدا 400 `no_speech` می‌دهد، نه 503 `voice_unavailable`، و در مصرف صدا ثبت می‌شود. |
 | `/widget/admin-settings` | POST | `can_manage` | به‌روزرسانی محدود tab Widget (نمایش، رنگ) |
 | `/handoff/admin-settings` | POST | `can_manage` | به‌روزرسانی کانال‌های انتقال. `handoff_enabled` از وجود کانال آماده مشتق می‌شود. |
 | `/handoff/visitor-fields` | POST | `can_manage` | ذخیرهٔ `fields`: هر چهار کلید `name`، `email`، `phone` و `website` با `off`، `optional` یا `required`. مجموعهٔ ناقص، کلید ناشناخته یا مقدار نامعتبر 400 `handoff_fields_invalid`. |

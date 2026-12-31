@@ -43,6 +43,9 @@ final class PublicChatController {
 			if ( in_array( $e->error_code(), self::RECORDING_ERRORS, true ) ) {
 				return $this->error( $e->error_code(), __( 'The audio recording is invalid, too large, or too long.', 'whitestudio-ai-site-assistant' ), 400 );
 			}
+			if ( 'no_speech' === $e->error_code() ) {
+				return $this->error( 'no_speech', $e->user_message(), 400 );
+			}
 			return 'usage_cap_reached' === $e->error_code() ? $this->unavailable( 'usage_cap_reached', 429 ) : $this->unavailable();
 		} catch ( \Throwable $e ) {
 			return $this->unavailable();

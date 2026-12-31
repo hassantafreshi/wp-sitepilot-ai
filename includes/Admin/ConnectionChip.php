@@ -14,7 +14,7 @@ use WSAISA\Usage\UsageTracker;
  *
  * Tones map 1:1 to the mockup: green "{provider} · {model}" when configured,
  * amber "Generation paused — monthly budget used up" when the admin's monthly token budget is used up, red
- * "No AI service yet" while setup is incomplete.
+ * "No AI service yet" or "API key missing" while setup is incomplete.
  */
 final class ConnectionChip {
 
@@ -22,10 +22,11 @@ final class ConnectionChip {
 	 * @return array{tone:string,label:string}
 	 */
 	public static function derive(): array {
-		if ( ! ( new ProviderManager() )->is_configured() ) {
+		$missing = ( new ProviderManager() )->missing();
+		if ( '' !== $missing ) {
 			return array(
 				'tone'  => 'err',
-				'label' => __( 'No AI service yet', 'whitestudio-ai-site-assistant' ),
+				'label' => in_array( $missing, array( 'key', 'connector_key' ), true ) ? __( 'API key missing', 'whitestudio-ai-site-assistant' ) : __( 'No AI service yet', 'whitestudio-ai-site-assistant' ),
 			);
 		}
 

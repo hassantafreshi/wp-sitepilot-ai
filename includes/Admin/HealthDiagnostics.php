@@ -109,7 +109,7 @@ final class HealthDiagnostics {
 			return $this->row(
 				'provider',
 				__( 'Provider reachable', 'whitestudio-ai-site-assistant' ),
-				__( 'Add a provider, API key and model in Settings before it can be checked.', 'whitestudio-ai-site-assistant' ),
+				( new ProviderManager() )->missing_message(),
 				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
@@ -158,12 +158,15 @@ final class HealthDiagnostics {
 		if ( Settings::uses_wp_ai_client() ) {
 			return $this->wordpress_managed_row( 'api_key', __( 'API key', 'whitestudio-ai-site-assistant' ) );
 		}
+		if ( '' === $config['provider'] ) {
+			return $this->no_provider_row( 'api_key', __( 'API key', 'whitestudio-ai-site-assistant' ) );
+		}
 
 		if ( '' === $config['api_key'] ) {
 			return $this->row(
 				'api_key',
 				__( 'API key', 'whitestudio-ai-site-assistant' ),
-				__( 'No effective API key is configured.', 'whitestudio-ai-site-assistant' ),
+				( new ProviderManager() )->missing_message(),
 				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
@@ -193,7 +196,7 @@ final class HealthDiagnostics {
 			return $this->row(
 				'api_key',
 				__( 'API key', 'whitestudio-ai-site-assistant' ),
-				__( 'The saved provider rejected the configured credential. Add or replace the key in Settings.', 'whitestudio-ai-site-assistant' ),
+				__( 'The saved provider rejected the configured credential. Add or replace the key in Setup & Connection.', 'whitestudio-ai-site-assistant' ),
 				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
@@ -215,6 +218,9 @@ final class HealthDiagnostics {
 	private function key_storage_row( array $config ): array {
 		if ( Settings::uses_wp_ai_client() ) {
 			return $this->wordpress_managed_row( 'key_storage', __( 'Key storage', 'whitestudio-ai-site-assistant' ) );
+		}
+		if ( '' === $config['provider'] ) {
+			return $this->no_provider_row( 'key_storage', __( 'Key storage', 'whitestudio-ai-site-assistant' ) );
 		}
 
 		$mode   = WpConnectors::get_active_mode();
@@ -272,10 +278,11 @@ final class HealthDiagnostics {
 		}
 
 		if ( ! $manager->embeddings_enabled() ) {
+			$gap = Settings::get( 'embeddings_enabled', false ) ? Settings::semantic_search_gap( Settings::all(), Settings::has_embedding_key() ) : '';
 			return $this->row(
 				'embeddings',
 				__( 'Embeddings', 'whitestudio-ai-site-assistant' ),
-				__( 'Off. Knowledge search falls back to keyword ranking.', 'whitestudio-ai-site-assistant' ),
+				'' !== $gap ? ProviderManager::semantic_search_message( $gap ) : __( 'Off. Knowledge search falls back to keyword ranking.', 'whitestudio-ai-site-assistant' ),
 				__( 'Limited', 'whitestudio-ai-site-assistant' ),
 				'warn'
 			);
@@ -334,6 +341,15 @@ final class HealthDiagnostics {
 			__( 'Good', 'whitestudio-ai-site-assistant' ),
 			'ok'
 		);
+	}
+
+	/**
+	 * A row about the key while no provider was chosen: whether a key exists does not matter yet.
+	 *
+	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
+	 */
+	private function no_provider_row( string $id, string $label ): array {
+		return $this->row( $id, $label, __( 'Choose an AI provider first.', 'whitestudio-ai-site-assistant' ), __( 'Not checked', 'whitestudio-ai-site-assistant' ), 'idle' );
 	}
 
 	/**
@@ -605,7 +621,7 @@ final class HealthDiagnostics {
 			'model_not_found'          => __( 'The saved provider could not use the selected model.', 'whitestudio-ai-site-assistant' ),
 			'provider_payment_required' => __( 'The saved provider requires billing or available credit.', 'whitestudio-ai-site-assistant' ),
 			'provider_rate_limited'    => __( 'The saved provider rate-limited the last Health check.', 'whitestudio-ai-site-assistant' ),
-			default                    => __( 'The saved provider check did not complete. Review Settings and run all checks again.', 'whitestudio-ai-site-assistant' ),
+			default                    => __( 'The saved provider check did not complete. Review Setup & Connection and run all checks again.', 'whitestudio-ai-site-assistant' ),
 		};
 	}
 
