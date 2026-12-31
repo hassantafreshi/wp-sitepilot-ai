@@ -27,6 +27,7 @@ register_shutdown_function(
 		$headers = (array) ( $mail['headers'] ?? array() );
 		$passed = ! empty( $mail )
 			&& $recipient === (string) ( $mail['to'] ?? '' )
+			&& '[Tom & Jerry\'s] P1 mail delivery test' === (string) ( $mail['subject'] ?? '' )
 			&& false !== strpos( (string) ( $mail['message'] ?? '' ), 'Name: Ada' )
 			&& in_array( 'Reply-To: ada@example.test', $headers, true )
 			&& $baseline_count === $after_count;
@@ -54,6 +55,9 @@ add_filter(
 	10,
 	2
 );
+
+// Stored as "Tom &amp; Jerry&#039;s"; the subject is plain text.
+add_filter( 'pre_option_blogname', static fn(): string => esc_html( "Tom & Jerry's" ) );
 
 $plan = array(
 	'title'                => 'P1 mail delivery test',

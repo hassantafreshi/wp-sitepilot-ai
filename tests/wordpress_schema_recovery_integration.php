@@ -108,6 +108,8 @@ try {
 	// 3. The administrator is told, on the Plugins screen and on the plugin's own screens only.
 	$html = $notice( '' );
 	$check( str_contains( $html, 'notice-error' ) && str_contains( $html, $inbox->table() ) && str_contains( $html, $visitors->table() ), 'the Plugins screen names the missing tables' );
+	set_current_screen( 'plugins-network' );
+	$check( str_contains( $notice( '' ), $inbox->table() ), 'the Plugins screen of the network admin names them too' );
 	set_current_screen( 'dashboard' );
 	$check( '' === $notice( '' ), 'other WordPress screens show no notice' );
 	$check( str_contains( $notice( AdminMenu::SLUG_HOME ), 'notice-error' ), 'the plugin\'s own screens show the notice' );
@@ -148,6 +150,22 @@ try {
 	$check( ! $upgraded && ! $inbox->is_ready() && '' === (string) ob_get_clean(), 'a refused column upgrade is not recorded as done' );
 	$refuse = '';
 	$check( HandoffInbox::ensure_schema() && $inbox->is_ready() && array() === $inbox->list( 1, 0, true ), 'the column is added on the next attempt' );
+
+	// 7. A parallel request stored the version after this one had cached the options: the verified table is ready here at once.
+	get_option( 'wsaisa_handoff_inbox_schema' );
+	delete_option( 'wsaisa_handoff_inbox_schema' );
+	$check( ! $inbox->is_ready(), 'without a recorded version the table is not used' );
+	$wpdb->insert( // phpcs:ignore WordPress.DB -- stands in for the other request, which does not touch this one's cache.
+		$wpdb->options,
+		array(
+			'option_name'  => 'wsaisa_handoff_inbox_schema',
+			'option_value' => '3',
+			'autoload'     => 'on',
+		)
+	);
+	$check( HandoffInbox::ensure_schema() && $inbox->is_ready(), 'a version stored first by a parallel request does not leave the verified table unused' );
+	$check( $inbox->record( array( array( 'role' => 'user', 'content' => 'x' ) ), 'QA', 'qa@example.com', 'new' ) > 0, 'that request stores its handoff' );
+	$check( Schema::drop_with_site( array( 'core_table' ) ) === array_merge( array( 'core_table' ), $tables ), 'deleting a site of a network drops the four tables with it' );
 } catch ( Throwable $error ) {
 	$check( false, 'Schema contracts complete without a fatal error: ' . $error->getMessage() );
 } finally {

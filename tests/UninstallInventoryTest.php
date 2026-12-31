@@ -55,9 +55,9 @@ final class UninstallInventoryTest extends TestCase {
 	}
 
 	/**
-	 * T21: the explicit list cannot name every row. RebrandMigrator renames legacy
-	 * sitepilot_* options by prefix, and transients are stored under a hashed key,
-	 * so uninstall also sweeps both by prefix.
+	 * T21: the explicit list cannot name every row. Earlier versions wrote options
+	 * this one no longer declares, and transients are stored under a hashed key, so
+	 * uninstall also sweeps both by prefix.
 	 */
 	public function test_uninstall_sweeps_transients_and_the_frozen_prefix(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
@@ -70,5 +70,20 @@ final class UninstallInventoryTest extends TestCase {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
 		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_widget_chats', $uninstall );
 		$this->assertStringContainsString( 'DROP TABLE IF EXISTS {$wpdb->prefix}wsaisa_handoffs', $uninstall );
+	}
+
+	/** wp_clear_scheduled_hook() without arguments leaves every index job in place, because each one carries its post ID. */
+	public function test_index_jobs_are_unscheduled_with_any_arguments(): void {
+		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
+		$this->assertStringContainsString( "wp_unschedule_hook( 'wsaisa_index_post' )", $uninstall );
+		$this->assertStringNotContainsString( "wp_clear_scheduled_hook( '", $uninstall );
+	}
+
+	/** Each site of a network has its own tables and options, and deleting one site must drop the same tables. */
+	public function test_every_site_of_a_network_is_cleaned(): void {
+		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
+		$this->assertMatchesRegularExpression( '/get_sites\(.+?switch_to_blog\(.+?wsaisa_uninstall_site\(\);\s+restore_current_blog\(\)/s', $uninstall );
+		$plugin = (string) file_get_contents( self::ROOT . '/includes/Core/Plugin.php' );
+		$this->assertStringContainsString( "add_filter( 'wpmu_drop_tables', array( Schema::class, 'drop_with_site' ) )", $plugin );
 	}
 }

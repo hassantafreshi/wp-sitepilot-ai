@@ -5,7 +5,8 @@
  * Every HTTP request is answered in memory by pre_http_request, so nothing reaches Twilio or
  * Telegram. The checks cover the Twilio "Check connection" URL, its translated result without a
  * made-up account type, and the exact message bodies both transports send (no PDF attachment,
- * no messaging-service override, HTML parse mode only). Settings and secrets are restored.
+ * no messaging-service override, HTML parse mode only), the hard limits on how much one anonymous
+ * handoff may send, and the site name in plain text. Settings and secrets are restored.
  */
 
 declare(strict_types=1);
@@ -14,6 +15,8 @@ $wp_root = getenv( 'WSAISA_WP_ROOT' ) ?: 'C:\\xampp\\htdocs\\wp';
 require $wp_root . '/wp-load.php';
 
 use WSAISA\Core\Settings;
+use WSAISA\Security\Redactor;
+use WSAISA\Support\HandoffService;
 use WSAISA\Support\HandoffTelegram;
 use WSAISA\Support\HandoffTwilio;
 
@@ -165,10 +168,79 @@ try {
 		&& ! class_exists( 'WSAISA\\Support\\PdfExporter' ),
 		'No PDF transcript path remains in the handoff transports'
 	);
+
+	$check(
+		'Token [REDACTED] refused for [REDACTED]' === Redactor::text( 'Token token-for-local-check refused for ' . $sid ),
+		'The exact configured credentials are blanked in log text whatever their shape'
+	);
+
+	// One handoff of the largest size the widget accepts, on a site whose stored name contains entities.
+	$original_name = get_option( 'blogname' );
+	$original_logs = get_option( 'wsaisa_logs', null );
+	$mail          = array();
+	$capture       = static function ( $pre, array $args ) use ( &$mail ) {
+		$mail = $args;
+		return true;
+	};
+	add_filter( 'pre_wp_mail', $capture, 10, 2 );
+	update_option( 'blogname', 'Tom & Jerry\'s <"Shop">' );
+	Settings::update( array( 'widget' => array( 'handoff_email_enabled' => true ) ) );
+	$contact = array(
+		'name'    => 'Sara',
+		'email'   => 'sara@example.test',
+		'phone'   => '+98 912 000 0000',
+		'website' => '',
+	);
+	foreach ( array(
+		'Latin'   => str_repeat( 'Where is my order? ', 250 ),
+		'Persian' => str_repeat( 'سفارش من کجاست؟ ', 250 ),
+		'markup'  => str_repeat( '&<>"', 1000 ),
+	) as $script => $question ) {
+		$requests = array();
+		delete_option( 'wsaisa_logs' );
+		$flood = array_fill(
+			0,
+			4,
+			array(
+				'role'    => 'user',
+				'content' => $question,
+			)
+		);
+		( new HandoffService() )->handoff( $flood, $contact );
+		$sms      = array_values( array_filter( $requests, static fn( array $request ): bool => str_contains( $request['url'], 'twilio' ) ) );
+		$telegram = array_values( array_filter( $requests, static fn( array $request ): bool => str_contains( $request['url'], 'telegram' ) ) );
+		$text     = (string) ( $sms[0]['body']['Body'] ?? '' );
+		$limit    = 'Persian' === $script ? 134 : 306;
+		$check(
+			1 === count( $sms ) && mb_strlen( $text ) <= $limit
+			&& str_starts_with( $text, 'Tom & Jerry\'s' ) && str_contains( $text, '+98 912 000 0000' ) && str_contains( $text, mb_substr( trim( $question ), 0, 10 ) )
+			&& ( str_contains( $text, 'page=wsaisa-handoffs' ) || str_contains( $text, 'Handoff Inbox' ) ),
+			"{$script}: a long conversation is one SMS of at most two segments with the site, the contact, the question and where to read the rest"
+		);
+		$parts = array_map( static fn( array $request ): string => (string) ( (array) json_decode( (string) $request['body'], true ) )['text'], $telegram );
+		$whole = array_filter( $parts, static fn( string $part ): bool => mb_strlen( html_entity_decode( $part, ENT_QUOTES, 'UTF-8' ) ) <= 4096 && 1 !== preg_match( '/&(?!(?:amp|lt|gt|quot|#039);)/', $part ) );
+		$check(
+			3 === count( $parts ) && 3 === count( $whole ) && str_contains( $parts[2], 'The rest is in the Handoff Inbox: ' ),
+			"{$script}: Telegram gets at most three complete messages and the last one says where the rest is"
+		);
+		$check( 3 === count( (array) get_option( 'wsaisa_logs', array() ) ), "{$script}: one log entry per channel, so a visitor cannot push the site's own entries out of the log" );
+	}
+	$from = implode( "\n", (array) ( $mail['headers'] ?? array() ) );
+	$check(
+		'Support Request: Tom & Jerry\'s <"Shop">' === ( $mail['subject'] ?? '' )
+		&& str_contains( $from, 'From: Tom & Jerry\'s Shop <' . get_option( 'admin_email' ) . '>' )
+		&& str_contains( (string) ( $mail['message'] ?? '' ), 'Tom &amp; Jerry' ),
+		'The mail subject and sender show the site name as typed; the HTML body still escapes it'
+	);
+	remove_filter( 'pre_wp_mail', $capture, 10 );
 } catch ( Throwable $error ) {
 	$check( false, 'Handoff transport checks complete without a fatal error: ' . $error->getMessage() );
 } finally {
 	remove_filter( 'pre_http_request', $http, 1 );
+	if ( isset( $original_name ) ) {
+		update_option( 'blogname', $original_name );
+		null === $original_logs ? delete_option( 'wsaisa_logs' ) : update_option( 'wsaisa_logs', $original_logs, false );
+	}
 	if ( $original_settings === $missing ) {
 		delete_option( Settings::OPTION );
 	} else {

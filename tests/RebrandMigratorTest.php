@@ -91,6 +91,10 @@ final class RebrandMigratorTest extends TestCase {
 			'already new'    => array( 'wsaisa_settings' ),
 			'core option'    => array( 'siteurl' ),
 			'similar prefix' => array( 'sitepilotx_settings' ),
+			// Same prefix, but never written by the old plugin: these belong to someone else.
+			'other licence'  => array( 'sitepilot_license' ),
+			'other theme'    => array( 'sitepilot_theme_settings' ),
+			'other ai tool'  => array( 'sitepilot_ai_license' ),
 		);
 	}
 

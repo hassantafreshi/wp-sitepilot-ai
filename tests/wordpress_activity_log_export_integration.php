@@ -85,6 +85,12 @@ try {
 		&& 'plain line  next line' === LogExport::csv_cell( "plain line\r\nnext line" ),
 		'Activity Log CSV uses an explicit schema, neutralizes spreadsheet formulas and removes embedded line breaks'
 	);
+	// The log keeps 200 entries; the export used to stop at the newest 100.
+	for ( $i = 0; $i < 3; $i++ ) {
+		( new Logger() )->info( 'activity.export_fixture', 'filler' );
+	}
+	update_option( 'wsaisa_logs', array_pad( (array) get_option( 'wsaisa_logs', array() ), Logger::MAX, ( (array) get_option( 'wsaisa_logs', array() ) )[0] ), false );
+	$check( Logger::MAX === count( $export->records() ), 'Activity Log export contains every stored entry' );
 	add_filter( 'wp_die_handler', $die_handler );
 	foreach ( array( 0, 1 ) as $user_id ) {
 		wp_set_current_user( $user_id );

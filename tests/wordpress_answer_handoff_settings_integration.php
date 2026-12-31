@@ -147,6 +147,50 @@ try {
 		'An explicit credential removal keeps the channel honest and hides the visitor handoff action'
 	);
 
+	// A credential typed in the same save replaces the old one, even while "Remove" is still ticked.
+	$replaced = $dispatch(
+		1,
+		array(
+			'channel'              => 'telegram',
+			'enabled'              => true,
+			'telegram_chat'        => '-1001234567890',
+			'telegram_token'       => '987654321:ponmlkjihgfedcba',
+			'clear_telegram_token' => true,
+		)
+	);
+	$check(
+		200 === $replaced->get_status() && '987654321:ponmlkjihgfedcba' === Settings::get_handoff_secret( 'handoff_telegram_token' ),
+		'A new credential wins over a removal in the same request'
+	);
+
+	// An empty "Send to" is the WordPress administration email everywhere: switch, availability and delivery.
+	$dispatch(
+		1,
+		array(
+			'channel'              => 'telegram',
+			'enabled'              => false,
+			'clear_telegram_token' => true,
+		)
+	);
+	$email      = $dispatch(
+		1,
+		array(
+			'channel'  => 'email',
+			'enabled'  => true,
+			'email_to' => '',
+		)
+	);
+	$email_data = (array) $email->get_data();
+	$check(
+		200 === $email->get_status()
+		&& true === ( $email_data['handoff_enabled'] ?? null )
+		&& true === ( $email_data['handoff_available'] ?? null )
+		&& true === ( $email_data['channel']['configured'] ?? null )
+		&& Settings::answer_desk_handoff_available()
+		&& (string) get_option( 'admin_email' ) === ( new \WSAISA\Support\HandoffEmail() )->get_recipient(),
+		'Email with an empty recipient is ready, offered to visitors and sent to the WordPress administration email'
+	);
+
 	// Details the handoff card asks for.
 	$fields_request = static function ( int $user_id, $fields ): \WP_REST_Response {
 		wp_set_current_user( $user_id );
