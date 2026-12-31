@@ -120,6 +120,10 @@ final class KnowledgeBasePage {
 						</button>
 					</div>
 			<?php else : ?>
+					<div class="sp-row-wrap sp-mb16" data-sp-kb-links>
+						<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB . '&tab=entries' ) ); ?>"><?php esc_html_e( 'Browse indexed content', 'whitestudio-ai-site-assistant' ); ?></a>
+						<a class="sp-btn sp-btn--ghost sp-btn--r8" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_CHAT ) ); ?>"><?php esc_html_e( 'Ask your knowledge base', 'whitestudio-ai-site-assistant' ); ?></a>
+					</div>
 					<div class="sp-kb-overview__grid">
 						<section class="sp-kb-card" data-sp-kb-coverage>
 							<h2 class="sp-kb-card__title"><?php esc_html_e( 'What has been read', 'whitestudio-ai-site-assistant' ); ?></h2>
@@ -323,6 +327,7 @@ final class KnowledgeBasePage {
 		<?php endif; ?>
 
 		<?php if ( 'entries' === $tab ) : ?>
+				<p class="sp-mb16"><a data-sp-kb-back href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_KB ) ); ?>"><?php esc_html_e( 'Back to Site Knowledge', 'whitestudio-ai-site-assistant' ); ?></a></p>
 				<div id="sp-kb-gaps" class="sp-card sp-card--24" hidden style="margin-bottom:16px">
 					<div class="sp-card__split">
 						<h2 class="sp-h2 sp-h2--md sp-mb0" style="display:flex;align-items:center;gap:9px">
@@ -377,7 +382,10 @@ final class KnowledgeBasePage {
 				</section>
 		<?php endif; ?>
 
-				<!-- Pre-index picker -->
+		</div>
+			</section>
+
+				<!-- Pre-index picker, outside the animated screen so that it covers the whole window. -->
 				<div id="sp-kb-modal" class="sp-modal" hidden>
 					<div class="sp-modal__dialog sp-modal__dialog--lg" role="dialog" aria-modal="true" aria-labelledby="sp-kb-modal-title">
 						<h2 class="sp-modal__title" id="sp-kb-modal-title"><?php esc_html_e( 'What should AI Site Assistant index?', 'whitestudio-ai-site-assistant' ); ?></h2>
@@ -413,14 +421,13 @@ final class KnowledgeBasePage {
 			<?php endif; ?>
 						</div>
 
+						<p id="sp-kb-modal-error" class="sp-status-text is-err sp-mb16" role="alert" hidden></p>
 						<div class="sp-modal__foot">
 							<button type="button" class="sp-btn sp-btn--ghost" data-close="1"><?php esc_html_e( 'Cancel', 'whitestudio-ai-site-assistant' ); ?></button>
 							<button type="button" id="sp-kb-modal-start" class="sp-btn"><?php esc_html_e( 'Start Indexing', 'whitestudio-ai-site-assistant' ); ?></button>
 						</div>
 					</div>
 				</div>
-		</div>
-			</section>
 		<?php Ui::overlays(); ?>
 		</div>
 		<?php
@@ -433,7 +440,8 @@ final class KnowledgeBasePage {
 				'pending'        => __( 'Pending', 'whitestudio-ai-site-assistant' ),
 				'loading'        => __( 'Loading…', 'whitestudio-ai-site-assistant' ),
 				'empty'          => __( 'No indexed content yet.', 'whitestudio-ai-site-assistant' ),
-				'emptyHint'      => __( 'Use “Start Indexing” above to build your knowledge base.', 'whitestudio-ai-site-assistant' ),
+				'emptyHint'      => __( 'Use “Re-index everything” above to build your knowledge base.', 'whitestudio-ai-site-assistant' ),
+				'noMatch'        => __( 'No indexed item matches your search or filter.', 'whitestudio-ai-site-assistant' ),
 				'loadFailed'     => __( 'Failed to load data.', 'whitestudio-ai-site-assistant' ),
 				'readingIndex'   => __( 'Reading the index…', 'whitestudio-ai-site-assistant' ),
 				'listFailed'     => __( 'The list could not be loaded', 'whitestudio-ai-site-assistant' ),

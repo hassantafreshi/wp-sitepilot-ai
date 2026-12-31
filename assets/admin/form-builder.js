@@ -11,6 +11,8 @@
 	var T = boot.i18n || {};
 
 	var actionId = null;
+	var confirmOpener = null;
+	var releaseConfirm = null;
 	var preview = null;
 	var expiresAt = null;
 	var expiryTimer = null;
@@ -566,12 +568,18 @@
 		if ( ! modal ) { approvePlan(); return; }
 		byId( 'sp-confirm-ack' ).checked = false;
 		byId( 'sp-confirm-go' ).disabled = true;
+		confirmOpener = document.activeElement;
 		modal.hidden = false;
+		releaseConfirm = window.WSAISAShell.trapFocus( modal, closeConfirm );
+		byId( 'sp-confirm-ack' ).focus();
 	}
 
 	function closeConfirm() {
 		var modal = byId( 'sp-confirm' );
-		if ( modal ) { modal.hidden = true; }
+		if ( ! modal || modal.hidden ) { return; }
+		modal.hidden = true;
+		releaseConfirm();
+		if ( confirmOpener ) { confirmOpener.focus(); }
 	}
 
 	function approvePlan() {

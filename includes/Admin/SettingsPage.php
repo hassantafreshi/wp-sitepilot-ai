@@ -281,11 +281,11 @@ final class SettingsPage {
 								</div>
 								<div>
 									<dt><?php esc_html_e( 'Model', 'whitestudio-ai-site-assistant' ); ?></dt>
-									<dd dir="ltr"><?php echo esc_html( '' !== (string) $s['model'] ? (string) $s['model'] : '—' ); ?></dd>
+									<dd><bdi dir="ltr"><?php echo esc_html( '' !== (string) $s['model'] ? (string) $s['model'] : '—' ); ?></bdi></dd>
 								</div>
 								<div>
 									<dt><?php esc_html_e( 'Endpoint', 'whitestudio-ai-site-assistant' ); ?></dt>
-									<dd dir="ltr"><?php echo esc_html( '' !== $endpoint ? $endpoint : '—' ); ?></dd>
+									<dd><bdi dir="ltr"><?php echo esc_html( '' !== $endpoint ? $endpoint : '—' ); ?></bdi></dd>
 								</div>
 								<div>
 									<dt><?php esc_html_e( 'Key stored in', 'whitestudio-ai-site-assistant' ); ?></dt>
@@ -293,7 +293,7 @@ final class SettingsPage {
 								</div>
 								<div>
 									<dt><?php esc_html_e( 'Temperature', 'whitestudio-ai-site-assistant' ); ?></dt>
-									<dd dir="ltr"><?php echo esc_html( number_format_i18n( (float) $s['temperature'], 1 ) ); ?></dd>
+									<dd><bdi dir="ltr"><?php echo esc_html( number_format_i18n( (float) $s['temperature'], 1 ) ); ?></bdi></dd>
 								</div>
 							</dl>
 						</section>
@@ -373,7 +373,10 @@ final class SettingsPage {
 									<input type="checkbox" class="sp-wz-switch" id="sp-adv-voice-aloud" role="switch" name="voice_responses_enabled" value="1" aria-describedby="sp-adv-voice-aloud-note" <?php checked( ! empty( $s['voice_responses_enabled'] ) ); ?> />
 									<div class="sp-wz-switch-row__body">
 										<label class="sp-wz-switch-row__title" for="sp-adv-voice-aloud"><?php esc_html_e( 'Read replies aloud', 'whitestudio-ai-site-assistant' ); ?></label>
-										<p class="sp-wz-switch-row__note" id="sp-adv-voice-aloud-note"><?php esc_html_e( 'Uses the browser’s own voice in the site assistant and the Easy Form Builder assistant, where the browser supports it.', 'whitestudio-ai-site-assistant' ); ?></p>
+										<p class="sp-wz-switch-row__note" id="sp-adv-voice-aloud-note">
+											<?php esc_html_e( 'Uses the browser’s own voice in the Easy Form Builder assistant, where the browser supports it. The site assistant has its own setting.', 'whitestudio-ai-site-assistant' ); ?>
+											<a href="<?php echo esc_url( AnswerDeskNavigation::url( AnswerDeskNavigation::TAB_VOICE ) ); ?>"><?php esc_html_e( 'Open Answer Desk voice settings', 'whitestudio-ai-site-assistant' ); ?></a>
+										</p>
 									</div>
 								</div>
 							</div>
@@ -1176,6 +1179,8 @@ final class SettingsPage {
 			'fixNoKey'              => __( 'Paste the key from your provider dashboard, then check again.', 'whitestudio-ai-site-assistant' ),
 			/* translators: 1: {provider} AI service name, 2: {prefix} documented key prefix. */
 			'fixUnauthorizedPrefix' => __( 'Keys for {provider} start with {prefix}. Copy the whole line, including that prefix, and make sure no space slipped in at the end.', 'whitestudio-ai-site-assistant' ),
+			/* translators: {provider}: AI service name. */
+			'fixConnectorKey'       => __( 'Save or correct the {provider} key in Settings → Connectors, then check again.', 'whitestudio-ai-site-assistant' ),
 			'fixUnauthorized'       => __( 'Copy the key again from the provider dashboard — a trailing space is the usual cause.', 'whitestudio-ai-site-assistant' ),
 			/* translators: {provider}: AI service name. */
 			'fixPayment'            => __( 'Add credit in your {provider} billing page, then check again. Nothing is wrong with your setup.', 'whitestudio-ai-site-assistant' ),
@@ -1193,6 +1198,8 @@ final class SettingsPage {
 			'actionNetworkTest'     => __( 'Run the full network test', 'whitestudio-ai-site-assistant' ),
 			'actionEditEndpoint'    => __( 'Edit the endpoint', 'whitestudio-ai-site-assistant' ),
 			'actionTypeModel'       => __( 'Type a model name', 'whitestudio-ai-site-assistant' ),
+			'actionOpenConnectors'  => __( 'Open Connectors', 'whitestudio-ai-site-assistant' ),
+			'connectorsUrl'         => admin_url( 'options-connectors.php' ),
 			'healthUrl'             => admin_url( 'admin.php?page=' . AdminMenu::SLUG_CONNECTIONS ),
 			/* translators: {count}: number of models. */
 			'modelsFound'           => __( '{count} models available — we picked the one that fits a WordPress site', 'whitestudio-ai-site-assistant' ),

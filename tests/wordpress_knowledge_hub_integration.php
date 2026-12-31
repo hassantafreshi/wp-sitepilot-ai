@@ -155,7 +155,14 @@ try {
 		&& false !== strpos( $entries, '"tryAgain":' )
 		&& false === strpos( $ask, 'data-sp-subtab="ask"' )
 		&& false === strpos( $entries, 'data-sp-subtab="entries"' ),
-		'Legacy Ask and indexed-entry screens remain direct deep aliases, not visible tabs'
+		'Ask and the indexed content are screens of their own, not visible tabs'
+	);
+	$check(
+		false !== strpos( $overview, 'href="' . esc_url( admin_url( 'admin.php?page=wsaisa-kb&tab=entries' ) ) . '"' )
+		&& false !== strpos( $overview, 'href="' . esc_url( admin_url( 'admin.php?page=wsaisa-chat' ) ) . '"' )
+		&& 1 === preg_match( '/href="' . preg_quote( esc_url( admin_url( 'admin.php?page=wsaisa-kb' ) ), '/' ) . '" data-sp-kb-back|data-sp-kb-back[^>]*href="' . preg_quote( esc_url( admin_url( 'admin.php?page=wsaisa-kb' ) ), '/' ) . '"/', $entries )
+		&& false === strpos( $overview, 'data-sp-kb-back' ),
+		'Overview links to the indexed content and the question console, and the indexed content links back'
 	);
 
 	Settings::update( array( 'kb_auto_index' => true ) );

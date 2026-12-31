@@ -8,6 +8,7 @@
 	var currentPage = 1;
 	var activeFilters = { post_types: [], categories: [] };
 	var modalTrigger = null;
+	var releaseModal = null;
 	var pausedRun = null;
 	var latestPercent = 0;
 
@@ -343,11 +344,14 @@
 		wrap.textContent = '';
 
 		if ( ! items || items.length === 0 ) {
+			var filtered = [ 'sp-kb-search', 'sp-kb-type-filter', 'sp-kb-ctype-filter' ].some( function ( id ) {
+				return $( id ) && $( id ).value.trim();
+			} );
+			var hint = filtered || ! $( 'sp-kb-header-reindex' ) ? null : el( 'div', { class: 'sp-help', text: t( 'emptyHint' ) } );
 			wrap.appendChild( el( 'div', { class: 'sp-empty' }, [
 				el( 'span', { class: 'sp-empty__icon', text: '📭' } ),
-				el( 'div', { text: t( 'empty' ) } ),
-				el( 'div', { class: 'sp-help', text: t( 'emptyHint' ) } ),
-			] ) );
+				el( 'div', { text: filtered ? t( 'noMatch' ) : t( 'empty' ) } ),
+			].concat( hint || [] ) ) );
 			renderPagination( 1, 1 );
 			return;
 		}
@@ -372,7 +376,7 @@
 				el( 'span', { class: 'sp-td' }, [
 					el( 'span', { class: 'sp-pill sp-pill--sm ' + ( indexed ? 'sp-pill--ok' : 'sp-pill--warn' ), text: indexed ? t( 'indexed' ) : t( 'pending' ) } ),
 				] ),
-				el( 'span', { class: 'sp-td sp-td--muted sp-td--nowrap', text: item.indexed_label || '—' } ),
+				el( 'span', { class: 'sp-td sp-td--muted', text: item.indexed_label || '—' } ),
 				el( 'span', { class: 'sp-td' }, [ remove ] ),
 			] ) );
 		} );
@@ -457,16 +461,27 @@
 			input.checked = ! selectedType || input.value === selectedType;
 		} );
 
+		modalError( '' );
 		modal.hidden = false;
+		releaseModal = window.WSAISAShell.trapFocus( modal, closeModal );
 		window.setTimeout( function () {
 			var first = modal.querySelector( '.sp-kb-type-opt' );
 			if ( first ) { first.focus(); }
 		}, 0 );
 	}
 
+	function modalError( message ) {
+		var node = $( 'sp-kb-modal-error' );
+		if ( ! node ) { return; }
+		node.textContent = message;
+		node.hidden = ! message;
+	}
+
 	function closeModal() {
 		var modal = $( 'sp-kb-modal' );
 		if ( modal ) { modal.hidden = true; }
+		if ( releaseModal ) { releaseModal(); }
+		releaseModal = null;
 		var trigger = modalTrigger;
 		modalTrigger = null;
 		if ( trigger && typeof trigger.focus === 'function' ) {
@@ -498,9 +513,6 @@
 		Array.prototype.forEach.call( modal.querySelectorAll( '[data-close]' ), function ( n ) {
 			n.addEventListener( 'click', closeModal );
 		} );
-		document.addEventListener( 'keydown', function ( e ) {
-			if ( e.key === 'Escape' && ! modal.hidden ) { closeModal(); }
-		} );
 
 		// "All categories" toggles the category list.
 		var catAll = $( 'sp-kb-cat-all' );
@@ -519,7 +531,7 @@
 			startBtn.addEventListener( 'click', function () {
 				var filters = collectFilters();
 				if ( ! filters.post_types.length ) {
-					window.alert( t( 'pickOneType' ) );
+					modalError( t( 'pickOneType' ) );
 					return;
 				}
 				closeModal();

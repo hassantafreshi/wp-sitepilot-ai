@@ -458,7 +458,12 @@
 			stage( name, reached ? 'done' : 'pending' );
 		} );
 
+		var openConnectors = [
+			{ label: t( 'actionOpenConnectors', 'Open Connectors' ), href: S.connectorsUrl || '' },
+			{ label: t( 'checkAgain', 'Check again' ), run: testProvider },
+		];
 		var copy = {
+			wp_ai_not_configured: [ 'err', 'titleFailed', '', openConnectors ],
 			no_api_key: [ 'err', 'titleNoKey', 'fixNoKey', [ { label: t( 'actionPasteAgain', 'Paste it again' ), run: function () { focusField( 'sp-api-key' ); } } ] ],
 			provider_unauthorized: [ 'err', 'titleUnauthorized', entry.keyPrefix ? 'fixUnauthorizedPrefix' : 'fixUnauthorized', [
 				{ label: t( 'actionPasteAgain', 'Paste it again' ), run: function () { focusField( 'sp-api-key' ); } },
@@ -478,6 +483,10 @@
 			] ],
 			invalid_config: [ 'err', 'titleIncomplete', 'fixIncomplete', [ { label: t( 'actionEditEndpoint', 'Edit the endpoint' ), run: function () { setEndpointOpen( true ); focusField( 'sp-base-url' ); } } ] ],
 		}[ code ] || [ 'err', 'titleFailed', '', [ { label: t( 'checkAgain', 'Check again' ), run: testProvider } ] ];
+		// In connector mode the key field is disabled; the key is kept on the WordPress Connectors screen.
+		if ( 'wp_connectors' === keyMode() && ( 'no_api_key' === code || 'provider_unauthorized' === code ) ) {
+			copy = [ copy[ 0 ], copy[ 1 ], 'fixConnectorKey', openConnectors ];
+		}
 
 		resultBox( copy[ 0 ], t( copy[ 1 ] ), ( data && data.message ) || '' );
 		setFix( copy[ 2 ] ? t( copy[ 2 ], '', { provider: label, prefix: entry.keyPrefix || '', host: host() } ) : '' );
