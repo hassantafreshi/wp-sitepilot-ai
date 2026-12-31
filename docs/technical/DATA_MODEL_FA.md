@@ -111,7 +111,7 @@
 | `wsaisa_form_submit` | `admin_post` و `admin_post_nopriv` | ارسال فرم عمومی. اعتبارسنجی با `NativeFormSubmission` و ارسال با ایمیل. |
 | `wsaisa_export_logs` | `admin_post` | خروجی CSV لاگ |
 | `wsaisa_export_content_studio_history` | `admin_post` | خروجی CSV تاریخچهٔ Content Studio |
-| `wsaisa_index_post` | cron تک‌رویداد، 5 ثانیه پس از ذخیره | ایندکس یک نوشته بدون مسدود کردن درخواست ذخیره |
+| `wsaisa_index_post` | cron تک‌رویداد، 5 ثانیه پس از ذخیره؛ پس از خطا حداکثر چهار بار دیگر با شمارهٔ تلاش در آرگومان دوم. با غیرفعال‌سازی و حذف افزونه پاک می‌شود. | ایندکس یک نوشته بدون مسدود کردن درخواست ذخیره |
 
 ## حذف افزونه
 

@@ -68,11 +68,12 @@ final class KnowledgeBasePage {
 			__( 'Everything the AI is allowed to read when it answers.', 'whitestudio-ai-site-assistant' ),
 			array(
 				'chip'    => ConnectionChip::derive(),
-				'action'  => array(
+				// Like the other index buttons, it cannot do anything without an AI provider.
+				'action'  => $configured ? array(
 					'label' => __( 'Re-index everything', 'whitestudio-ai-site-assistant' ),
 					'url'   => '#',
 					'id'    => 'sp-kb-header-reindex',
-				),
+				) : array(),
 				'subtabs' => $this->subtabs( $tab ),
 			),
 		);

@@ -7,6 +7,9 @@
 
 declare(strict_types=1);
 
+// Plugin files refuse to run without WordPress.
+defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/' );
+
 // Define constants that the plugin expects.
 define( 'WSAISA_VERSION', '0.6.0' );
 define( 'WSAISA_FILE', dirname( __DIR__ ) . '/whitestudio-ai-site-assistant.php' );
@@ -262,10 +265,19 @@ if ( ! class_exists( 'WP_Error' ) ) {
 	class WP_Error {
 		public string $code;
 		public string $message;
+		/** @var mixed */
+		public $data;
 
-		public function __construct( string $code = '', string $message = '' ) {
+		/** @param mixed $data */
+		public function __construct( string $code = '', string $message = '', $data = '' ) {
 			$this->code    = $code;
 			$this->message = $message;
+			$this->data    = $data;
+		}
+
+		/** @return mixed */
+		public function get_error_data() {
+			return $this->data;
 		}
 
 		public function get_error_message(): string {

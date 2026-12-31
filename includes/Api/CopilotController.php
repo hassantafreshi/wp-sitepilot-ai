@@ -232,22 +232,23 @@ final class CopilotController {
 	private function requested_config( WP_REST_Request $request ): array {
 		$provider = sanitize_key( (string) $request->get_param( 'provider' ) );
 		if ( '' === $provider || ! array_key_exists( $provider, Settings::presets() ) ) {
-			$provider = (string) Settings::get( 'provider', '' );
+			$provider = Settings::saved_provider();
 		}
 
 		$key       = (string) $request->get_param( 'api_key' );
 		$key_mode  = sanitize_key( (string) $request->get_param( 'key_management' ) );
 		$clear_key = in_array( $request->get_param( 'clear_api_key' ), array( true, 1, '1' ), true );
+		// A missing parameter means "use the saved configuration". An explicit
+		// empty field must remain empty so a setup test reports invalid_config
+		// instead of silently testing the previous provider endpoint.
+		$base_url = esc_url_raw( (string) ( $request->has_param( 'base_url' ) ? $request->get_param( 'base_url' ) : Settings::get( 'base_url' ) ) );
 		if ( '' === trim( $key ) && ! $clear_key ) {
-			$key = 'wp_connectors' === $key_mode ? WpConnectors::get_api_key() : WpConnectors::get_effective_api_key();
+			$key = WpConnectors::saved_key_for( $provider, $base_url, $key_mode );
 		}
 
 		return array(
 			'provider'    => $provider,
-			// A missing parameter means "use the saved configuration". An explicit
-			// empty field must remain empty so a setup test reports invalid_config
-			// instead of silently testing the previous provider endpoint.
-			'base_url'    => esc_url_raw( (string) ( $request->has_param( 'base_url' ) ? $request->get_param( 'base_url' ) : Settings::get( 'base_url' ) ) ),
+			'base_url'    => $base_url,
 			'model'       => sanitize_text_field( (string) ( $request->has_param( 'model' ) ? $request->get_param( 'model' ) : Settings::get( 'model' ) ) ),
 			'api_key'     => $key,
 			'temperature' => 0.0,

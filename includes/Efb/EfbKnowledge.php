@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Efb;
 
+use WSAISA\Support\Text;
+
 /**
  * Answers "how do I …?" questions about the Easy Form Builder editor from a
  * curated, grounded knowledge base (no hallucinated UI steps).
@@ -128,7 +130,7 @@ final class EfbKnowledge {
 	}
 
 	private static function normalize( string $s ): string {
-		$s = function_exists( 'mb_strtolower' ) ? mb_strtolower( $s ) : strtolower( $s );
+		$s = Text::lower( $s );
 		$s = (string) preg_replace( '/[^\p{L}\p{N}\s]+/u', ' ', $s );
 
 		return trim( (string) preg_replace( '/\s+/u', ' ', $s ) );

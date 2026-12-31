@@ -153,6 +153,10 @@ final class HealthDiagnostics {
 	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
 	 */
 	private function api_key_row( array $config, ?array $snapshot ): array {
+		if ( Settings::uses_wp_ai_client() ) {
+			return $this->wordpress_managed_row( 'api_key', __( 'API key', 'whitestudio-ai-site-assistant' ) );
+		}
+
 		if ( '' === $config['api_key'] ) {
 			return $this->row(
 				'api_key',
@@ -207,6 +211,10 @@ final class HealthDiagnostics {
 	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
 	 */
 	private function key_storage_row( array $config ): array {
+		if ( Settings::uses_wp_ai_client() ) {
+			return $this->wordpress_managed_row( 'key_storage', __( 'Key storage', 'whitestudio-ai-site-assistant' ) );
+		}
+
 		$mode   = WpConnectors::get_active_mode();
 		$source = WpConnectors::get_effective_api_key_source();
 
@@ -327,14 +335,45 @@ final class HealthDiagnostics {
 	}
 
 	/**
+	 * A row about the API key when WordPress itself connects to the AI provider and this plugin needs no key.
+	 *
+	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
+	 */
+	private function wordpress_managed_row( string $id, string $label ): array {
+		return $this->row(
+			$id,
+			$label,
+			__( 'Managed by WordPress in Settings → Connectors. This plugin needs no key of its own.', 'whitestudio-ai-site-assistant' ),
+			__( 'Good', 'whitestudio-ai-site-assistant' ),
+			'ok'
+		);
+	}
+
+	/** When the first waiting index job is due. wp_next_scheduled() needs the post ID each job was queued with. */
+	private function next_index_job(): ?int {
+		foreach ( (array) _get_cron_array() as $time => $hooks ) {
+			if ( isset( $hooks[ ContentHooks::CRON_ACTION ] ) ) {
+				return (int) $time;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * @return array{id:string,label:string,detail:string,state:string,tone:string}
 	 */
 	private function cron_row(): array {
-		if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
+		$next = $this->next_index_job();
+		if ( null !== $next && $next < time() - HOUR_IN_SECONDS ) {
 			return $this->row(
 				'cron',
 				__( 'Background jobs (WP-Cron)', 'whitestudio-ai-site-assistant' ),
-				__( 'DISABLE_WP_CRON is enabled. AI Site Assistant cannot run deferred indexing on a WordPress schedule.', 'whitestudio-ai-site-assistant' ),
+				sprintf(
+					/* translators: %s: local timestamp at which the oldest waiting index job was due. */
+					__( 'An index job has been waiting since %s. Make sure WP-Cron can run, or that a server cron job calls wp-cron.php.', 'whitestudio-ai-site-assistant' ),
+					$this->checked_label( $next )
+				),
 				__( 'Failing', 'whitestudio-ai-site-assistant' ),
 				'bad'
 			);
@@ -350,15 +389,24 @@ final class HealthDiagnostics {
 			);
 		}
 
-		$next = wp_next_scheduled( ContentHooks::CRON_ACTION );
-		if ( false !== $next ) {
+		if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
+			return $this->row(
+				'cron',
+				__( 'Background jobs (WP-Cron)', 'whitestudio-ai-site-assistant' ),
+				__( 'DISABLE_WP_CRON is on, so index jobs run only when a server cron job calls wp-cron.php. No job is overdue.', 'whitestudio-ai-site-assistant' ),
+				__( 'Limited', 'whitestudio-ai-site-assistant' ),
+				'warn'
+			);
+		}
+
+		if ( null !== $next ) {
 			return $this->row(
 				'cron',
 				__( 'Background jobs (WP-Cron)', 'whitestudio-ai-site-assistant' ),
 				sprintf(
 					/* translators: %s: local timestamp for the next deferred AI Site Assistant index job. */
 					__( 'WP-Cron is enabled; an AI Site Assistant index job is queued for %s.', 'whitestudio-ai-site-assistant' ),
-					$this->checked_label( (int) $next )
+					$this->checked_label( $next )
 				),
 				__( 'Good', 'whitestudio-ai-site-assistant' ),
 				'ok'
@@ -432,7 +480,7 @@ final class HealthDiagnostics {
 			$detail .= ' ' . sprintf(
 				/* translators: %s: stored Knowledge Base index timestamp. */
 				__( 'Last index update: %s.', 'whitestudio-ai-site-assistant' ),
-				$last
+				KnowledgeBase::time_label( $last )
 			);
 		}
 

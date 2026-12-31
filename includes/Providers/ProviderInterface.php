@@ -10,6 +10,13 @@ namespace WSAISA\Providers;
 interface ProviderInterface {
 
 	/**
+	 * Output ceiling of a connection check. Reasoning models spend completion
+	 * tokens before the first word, so a ceiling of a few tokens makes a working
+	 * connection answer with nothing.
+	 */
+	public const HEALTH_CHECK_TOKENS = 1024;
+
+	/**
 	 * Ask the model for a JSON object matching the given instructions.
 	 *
 	 * @param string $system_prompt Trusted system rules.

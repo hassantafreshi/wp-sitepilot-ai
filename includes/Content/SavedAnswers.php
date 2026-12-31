@@ -5,6 +5,7 @@ namespace WSAISA\Content;
 
 use WSAISA\Support\HandoffContact;
 use WSAISA\Support\OptionLock;
+use WSAISA\Support\Text;
 
 /**
  * Answers the site owner wrote for questions visitors ask.
@@ -188,7 +189,7 @@ final class SavedAnswers {
 	 */
 	public static function key( string $question ): string {
 		$text = html_entity_decode( $question, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		$text = mb_strtolower( HandoffContact::latin_digits( $text ) );
+		$text = Text::lower( HandoffContact::latin_digits( $text ) );
 		$text = strtr(
 			$text,
 			array(

@@ -91,17 +91,13 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 		// plugin's prompts: this is model input, not user-facing copy.
 		$system = $system_prompt . "\n\nReply with a single raw JSON object and nothing else. Do not wrap it in Markdown code fences and do not add commentary.";
 
-		$result = $this->request_messages( $system, $user_prompt );
-		$this->track_usage( $result['usage'], 'structured_output' );
+		$result = $this->request_messages( $system, $user_prompt, 'structured_output' );
 
 		return OpenAiCompatibleProvider::extract_json( $result['content'] );
 	}
 
 	public function generate_text( string $system_prompt, string $user_prompt ): array {
-		$result = $this->request_messages( $system_prompt, $user_prompt );
-		$this->track_usage( $result['usage'], 'text_generation' );
-
-		return $result;
+		return $this->request_messages( $system_prompt, $user_prompt, 'text_generation' );
 	}
 
 	public function generate_embedding( string $text ): array {
@@ -136,7 +132,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 		}
 
 		try {
-			$this->request_messages( '', 'ping', 16 );
+			$this->request_messages( '', 'ping', '', self::HEALTH_CHECK_TOKENS );
 
 			return array(
 				'ok'      => true,
@@ -184,10 +180,11 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 	/**
 	 * One Messages API round trip.
 	 *
+	 * @param string $context Usage context; empty for calls that are not counted.
 	 * @return array{content:string, usage:array{prompt_tokens:int, completion_tokens:int, total_tokens:int}}
 	 * @throws ProviderException
 	 */
-	private function request_messages( string $system_prompt, string $user_prompt, ?int $max_tokens = null ): array {
+	private function request_messages( string $system_prompt, string $user_prompt, string $context = '', ?int $max_tokens = null ): array {
 		$body = array(
 			'model'      => $this->model,
 			'max_tokens' => null === $max_tokens ? self::MAX_TOKENS : $max_tokens,
@@ -210,6 +207,14 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 		$response = $this->remote_json( 'POST', $endpoint, $this->headers(), $body, $this->timeout );
 		$decoded  = $this->decode( $response );
 
+		// Counted before anything can throw: a refusal or an empty reply was billed as well.
+		$prompt_tokens     = (int) ( $decoded['usage']['input_tokens'] ?? 0 );
+		$completion_tokens = (int) ( $decoded['usage']['output_tokens'] ?? 0 );
+		$reported          = $prompt_tokens + $completion_tokens > 0;
+		if ( $reported ) {
+			$this->track_usage( $prompt_tokens, $completion_tokens, $context );
+		}
+
 		// A safety classifier can decline a request with HTTP 200 and no content,
 		// so stop_reason has to be read before the content blocks.
 		if ( 'refusal' === ( $decoded['stop_reason'] ?? '' ) ) {
@@ -221,11 +226,10 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 			throw new ProviderException( 'provider_empty_response', __( 'The AI provider returned an empty response.', 'whitestudio-ai-site-assistant' ) );
 		}
 
-		$prompt_tokens     = (int) ( $decoded['usage']['input_tokens'] ?? 0 );
-		$completion_tokens = (int) ( $decoded['usage']['output_tokens'] ?? 0 );
-		if ( 0 === $prompt_tokens && 0 === $completion_tokens ) {
+		if ( ! $reported ) {
 			$prompt_tokens     = (int) ceil( mb_strlen( $user_prompt ) / 4 );
 			$completion_tokens = (int) ceil( mb_strlen( $content ) / 4 );
+			$this->track_usage( $prompt_tokens, $completion_tokens, $context );
 		}
 
 		return array(
@@ -276,7 +280,7 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 			throw new ProviderException( 'provider_rate_limited', __( 'The AI provider is rate-limiting requests. Please try again shortly.', 'whitestudio-ai-site-assistant' ) );
 		}
 		if ( $code < 200 || $code >= 300 ) {
-			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code ) );
+			throw new ProviderException( 'provider_error', sprintf( /* translators: %d: HTTP status code. */ __( 'The AI provider returned an error (HTTP %d).', 'whitestudio-ai-site-assistant' ), $code ), $code );
 		}
 
 		return $decoded;
@@ -337,12 +341,12 @@ final class AnthropicProvider implements ProviderInterface, ModelCatalogInterfac
 		);
 	}
 
-	/**
-	 * @param array{prompt_tokens:int, completion_tokens:int, total_tokens:int} $usage
-	 */
-	private function track_usage( array $usage, string $context ): void {
+	private function track_usage( int $prompt_tokens, int $completion_tokens, string $context ): void {
+		if ( '' === $context ) {
+			return;
+		}
 		try {
-			( new UsageTracker() )->record( $this->model, $usage['prompt_tokens'], $usage['completion_tokens'], $context );
+			( new UsageTracker() )->record( $this->model, $prompt_tokens, $completion_tokens, $context );
 		} catch ( \Throwable $e ) {
 			// Usage tracking must never break the main flow.
 		}

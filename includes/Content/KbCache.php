@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Content;
 
+use WSAISA\Support\Text;
+
 /**
  * Lightweight answer cache for the chat engine.
  *
@@ -105,7 +107,7 @@ final class KbCache {
 	}
 
 	private function key( string $question ): string {
-		$q = mb_strtolower( trim( wp_strip_all_tags( $question ) ) );
+		$q = Text::lower( trim( wp_strip_all_tags( $question ) ) );
 		$q = (string) preg_replace( '/\s+/u', ' ', $q );
 
 		return md5( $q );

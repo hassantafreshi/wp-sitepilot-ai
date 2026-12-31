@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace WSAISA\Usage;
 
+use WSAISA\Support\OptionLock;
+
 /**
  * Tracks AI token usage locally and reports when the admin's optional monthly
  * token budget runs low.
@@ -27,6 +29,17 @@ final class UsageTracker {
 	private const OPTION_LEGACY_TOTALS   = 'wsaisa_usage_historical_totals';
 	private const OPTION_LEGACY_LOG      = 'wsaisa_usage_historical_log';
 	private const OPTION_ARCHIVE         = 'wsaisa_usage_period_archive';
+	/** Every option a write may touch; they are changed together under one lock. */
+	private const COUNTERS = array(
+		self::OPTION_LOG,
+		self::OPTION_TOTALS,
+		self::OPTION_PERIOD,
+		self::OPTION_PERIOD_CONTEXTS,
+		self::OPTION_DAILY,
+		self::OPTION_LEGACY_TOTALS,
+		self::OPTION_LEGACY_LOG,
+		self::OPTION_ARCHIVE,
+	);
 	private const MAX_LOG                = 500;
 	private const MAX_ARCHIVE            = 12;
 
@@ -57,7 +70,18 @@ final class UsageTracker {
 	 * @param string $context    Where the call originated (e.g. "kb_index", "chat").
 	 */
 	public function record( string $model, int $prompt, int $completion, string $context = '' ): void {
-		$this->ensure_current_period();
+		OptionLock::run(
+			self::OPTION_TOTALS,
+			self::COUNTERS,
+			function () use ( $model, $prompt, $completion, $context ): void {
+				$this->add( $model, $prompt, $completion, $context );
+			}
+		);
+	}
+
+	/** Runs under the lock, on freshly read options. */
+	private function add( string $model, int $prompt, int $completion, string $context ): void {
+		$this->roll_over_period();
 
 		$prompt     = max( 0, $prompt );
 		$completion = max( 0, $completion );
@@ -256,8 +280,14 @@ final class UsageTracker {
 	 * Reset current-period usage (admin action).
 	 */
 	public function reset(): void {
-		$this->ensure_current_period();
-		$this->reset_current_period();
+		OptionLock::run(
+			self::OPTION_TOTALS,
+			self::COUNTERS,
+			function (): void {
+				$this->roll_over_period();
+				$this->reset_current_period();
+			}
+		);
 	}
 
 	/**
@@ -266,6 +296,21 @@ final class UsageTracker {
 	 * still cross a month boundary before its next request.
 	 */
 	private function ensure_current_period(): void {
+		if ( get_option( self::OPTION_PERIOD, '' ) === $this->current_period() ) {
+			return;
+		}
+		// Only the first of several requests may archive the old period and start the new one.
+		OptionLock::run(
+			self::OPTION_TOTALS,
+			self::COUNTERS,
+			function (): void {
+				$this->roll_over_period();
+			}
+		);
+	}
+
+	/** Archives a finished period and starts the current one. Runs under the lock. */
+	private function roll_over_period(): void {
 		$current = $this->current_period();
 		$saved   = get_option( self::OPTION_PERIOD, '' );
 		$saved   = is_string( $saved ) ? $saved : '';

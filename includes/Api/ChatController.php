@@ -23,15 +23,12 @@ final class ChatController {
 		$conv_id = absint( $request->get_param( 'conversation_id' ) );
 		$manager = new ConversationManager();
 
-		// Create or get conversation.
-		if ( $conv_id <= 0 ) {
-			$conv_id = $manager->create();
-		} elseif ( ! $manager->get( $conv_id ) ) {
+		if ( $conv_id > 0 && ! $manager->get( $conv_id ) ) {
 			return $this->respond( array( 'message' => __( 'Conversation not found.', 'whitestudio-ai-site-assistant' ) ), false, 404 );
 		}
 
 		// Get conversation context.
-		$context = $manager->get_recent_context( $conv_id );
+		$context = $conv_id > 0 ? $manager->get_recent_context( $conv_id ) : '';
 
 		// Run RAG engine.
 		$engine = new ChatEngine();
@@ -50,6 +47,11 @@ final class ChatController {
 				),
 				429
 			);
+		}
+
+		// A new conversation is created only now, so a refused question leaves no empty one behind.
+		if ( $conv_id <= 0 ) {
+			$conv_id = $manager->create();
 		}
 
 		// Save messages.

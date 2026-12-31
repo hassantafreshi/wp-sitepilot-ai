@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WSAISA\Content;
 
 use WSAISA\Support\OptionLock;
+use WSAISA\Support\Text;
 
 /**
  * Records questions the Knowledge Base could NOT answer, so the site owner
@@ -205,7 +206,7 @@ final class KbGaps {
 
 	/** The hash a question is stored under: lower case, whitespace collapsed. */
 	public static function key( string $question ): string {
-		$q = mb_strtolower( $question );
+		$q = Text::lower( $question );
 		$q = (string) preg_replace( '/\s+/u', ' ', $q );
 		return md5( trim( $q ) );
 	}

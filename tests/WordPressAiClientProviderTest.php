@@ -109,13 +109,44 @@ final class WordPressAiClientProviderTest extends TestCase {
 		( new WordPressAiClientProvider() )->generate_embedding( 'text' );
 	}
 
-	public function test_health_check_makes_a_tiny_call_when_ready(): void {
+	public function test_health_check_makes_one_bounded_call_when_ready(): void {
 		$this->install_fake( true, $this->fake_result( 'pong', 1, 1 ) );
 
 		$health = ( new WordPressAiClientProvider() )->health_check();
 
 		$this->assertTrue( $health['ok'] );
 		$this->assertSame( 'connected', $health['code'] );
-		$this->assertContains( array( 'using_max_tokens', 5 ), $GLOBALS['wsaisa_fake_ai']['calls'] );
+		$this->assertContains( array( 'using_max_tokens', WordPressAiClientProvider::HEALTH_CHECK_TOKENS ), $GLOBALS['wsaisa_fake_ai']['calls'] );
+	}
+
+	public function test_a_refused_temperature_is_left_out_of_one_more_attempt(): void {
+		$this->install_fake( true );
+		$GLOBALS['wsaisa_fake_ai']['result'] = array(
+			new \WP_Error( 'prompt_client_error', "Unsupported value: 'temperature' does not support 0.2 with this model.", array( 'status' => 400 ) ),
+			$this->fake_result( 'fine', 1, 1 ),
+		);
+
+		$this->assertSame( 'fine', ( new WordPressAiClientProvider() )->generate_text( 'sys', 'q' )['content'] );
+		$this->assertCount( 1, array_keys( array_column( $GLOBALS['wsaisa_fake_ai']['calls'], 0 ), 'using_temperature', true ) );
+	}
+
+	public function test_a_model_without_temperature_support_is_still_found(): void {
+		$this->install_fake( true, $this->fake_result( 'fine', 1, 1 ) );
+		$GLOBALS['wsaisa_fake_ai']['supported'] = array( false, true );
+
+		$this->assertSame( 'fine', ( new WordPressAiClientProvider() )->generate_text( 'sys', 'q' )['content'] );
+	}
+
+	public function test_an_error_keeps_the_provider_status_and_hides_a_key(): void {
+		$this->install_fake( true );
+		$GLOBALS['wsaisa_fake_ai']['result'] = new \WP_Error( 'prompt_client_error', 'Bad key sk-abcdefghijkl', array( 'status' => 401 ) );
+
+		try {
+			( new WordPressAiClientProvider() )->generate_text( 'sys', 'q' );
+			$this->fail( 'Expected a ProviderException.' );
+		} catch ( ProviderException $e ) {
+			$this->assertSame( 401, $e->provider_status() );
+			$this->assertStringNotContainsString( 'sk-abcdefghijkl', $e->getMessage() );
+		}
 	}
 }
