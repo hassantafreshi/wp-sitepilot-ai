@@ -40,6 +40,7 @@ $options = array(
 	'wsaisa_usage_historical_log',
 	'wsaisa_usage_period_archive',
 	'wsaisa_logs',
+	'emsfb_pro',
 );
 $originals = array();
 foreach ( $options as $option ) {
@@ -50,6 +51,8 @@ $original_user_id = get_current_user_id();
 $subscriber_id    = 0;
 $http_filter      = null;
 $provider_prompts = array();
+$system_prompts   = array();
+$form_ids         = array();
 $ai_reply         = '{"action":"chat","reply":"Contract reply."}';
 $other_requests   = 0;
 $marker           = 't02contract' . strtolower( wp_generate_password( 8, false, false ) );
@@ -152,7 +155,7 @@ try {
 	// transport; the real budget and usage are restored in finally.
 	update_option( 'wsaisa_monthly_budget', 0 );
 
-	$http_filter = static function ( $preempt, array $args, string $url ) use ( &$provider_prompts, &$other_requests, &$ai_reply ) {
+	$http_filter = static function ( $preempt, array $args, string $url ) use ( &$provider_prompts, &$system_prompts, &$other_requests, &$ai_reply ) {
 		unset( $preempt );
 		if ( AISA_EFB_CONTRACT_HOST !== (string) wp_parse_url( $url, PHP_URL_HOST ) ) {
 			++$other_requests;
@@ -161,6 +164,7 @@ try {
 
 		$body               = json_decode( (string) ( $args['body'] ?? '' ), true );
 		$provider_prompts[] = (string) ( $body['messages'][1]['content'] ?? '' );
+		$system_prompts[]   = (string) ( $body['messages'][0]['content'] ?? '' );
 
 		return array(
 			'headers'  => array( 'content-type' => 'application/json' ),
@@ -360,6 +364,80 @@ try {
 		'Every rejected operation is explained beside the applied one'
 	);
 
+	// Easy Form Builder keeps a form without its own HTML filter, so nothing here may write one that skips ours.
+	$check(
+		! isset( $routes[ '/' . RestRoutes::NAMESPACE . '/efb/save' ] ) && 404 === $dispatch( 1, '/efb/save', array( 'form_id' => 1, 'structure' => array( array( 'type' => 'html' ) ) ) )->get_status(),
+		'No route stores a form structure sent by the browser'
+	);
+
+	if ( function_exists( 'get_efbFunction' ) ) {
+		global $wpdb;
+		$design = static function ( array $form_fields, array $more = array() ) use ( $chat, $marker, &$ai_reply ): array {
+			$default  = $ai_reply;
+			$ai_reply = (string) wp_json_encode(
+				array(
+					'action' => 'create_form',
+					'reply'  => 'Your form.',
+					'form'   => array_merge( array( 'title' => 'Booking <img src=x onerror=alert(1)>', 'fields' => $form_fields ), $more ),
+				)
+			);
+			$result   = $chat( $marker . '-form', '', false );
+			$ai_reply = $default;
+
+			return (array) $result['response']->get_data();
+		};
+		$create = static function ( array $proposal ) use ( $dispatch, &$form_ids ): string {
+			global $wpdb;
+			$result = (array) ( (array) $dispatch( 1, '/efb/create', array( 'action_id' => (string) ( $proposal['action_id'] ?? '' ) ) )->get_data() )['result'];
+			$id     = (int) $result['form_id'];
+			$form_ids[] = $id;
+
+			return (string) $wpdb->get_var( $wpdb->prepare( "SELECT form_structer FROM {$wpdb->prefix}emsfb_form WHERE form_id = %d", $id ) );
+		};
+		$stored = static fn( string $json ): array => (array) json_decode( str_replace( '\\"', '"', $json ), true );
+		$text   = static fn( string $label ): array => array( 'type' => 'text', 'label' => $label );
+		$break  = static fn( string $label ): array => array( 'type' => 'steps', 'label' => $label );
+		$long   = array( $break( 'One' ), $text( 'Name' ), $break( 'Two' ), $text( 'City' ), $break( 'Three' ), $text( 'Date' ), array( 'type' => 'esign', 'label' => 'Signature' ) );
+
+		update_option( 'emsfb_pro', 2 );
+		$free  = $design( $long );
+		$rules = (string) end( $system_prompts );
+		$form  = $stored( $create( $free ) );
+		$check(
+			'preview' === $free['type'] && 2 === count( $free['errors'] ) && str_contains( $free['errors'][0], 'Three' ) && str_contains( $free['errors'][1], 'Signature' )
+			&& '2' === (string) $form[0]['steps'] && array( 'One', 'Two' ) === array_column( array_filter( $form, static fn( $item ) => 'step' === ( $item['type'] ?? '' ) ), 'name' )
+			&& ! in_array( 'esign', array_column( $form, 'type' ), true ) && in_array( 'Date', array_column( $form, 'name' ), true ),
+			'On the free edition of Easy Form Builder a new form gets two steps, no paid field, and a note about both'
+		);
+		$check(
+			str_contains( $rules, 'free edition' ) && str_contains( $rules, 'at most 2 steps' ) && ! str_contains( $rules, '- esign: E-sign' ) && ! str_contains( $rules, 'mobile_width (' ),
+			'The AI is told what the free edition allows'
+		);
+		$only = $design( array( array( 'type' => 'esign', 'label' => 'Signature' ) ) );
+		$check( 'message' === $only['type'] && str_contains( $only['reply'], 'Signature' ) && empty( $only['action_id'] ), 'A form that would hold only a paid field is explained, not proposed' );
+
+		$third = $customize( array( array( 'op' => 'add_step', 'label' => 'Two' ), array( 'op' => 'add_step', 'label' => 'Three' ), array( 'op' => 'add_field', 'field' => $text( 'City' ) ) ) );
+		$check(
+			array( 'add_step', 'add_field' ) === array_column( $third['operations'], 'op' ) && $third['operations'][0]['step_ref'] === $third['operations'][1]['step_ref'] && str_contains( $third['errors'][0], 'Three' ),
+			'An open form gets no third step on the free edition; its field goes into the last step'
+		);
+		$signed = $customize( array( array( 'op' => 'add_field', 'field' => array( 'type' => 'esign', 'label' => 'Signature' ) ) ) );
+		$check( 'message' === $signed['type'] && 'Done!' !== $signed['reply'] && str_contains( $signed['errors'][0], 'Signature' ), 'A refused paid field is never answered with the AI\'s "Done!"' );
+
+		update_option( 'emsfb_pro', 3 );
+		$paid = $design( $long );
+		$form = $stored( $create( $paid ) );
+		$check(
+			empty( $paid['errors'] ) && '3' === (string) $form[0]['steps'] && in_array( 'esign', array_column( $form, 'type' ), true ) && ! str_contains( (string) end( $system_prompts ), 'INSTALLED EDITION' ),
+			'With the full editor nothing is limited'
+		);
+
+		$markup = $design( array( $text( '<img src=x onerror=alert(1)>Name' ), array( 'type' => 'html', 'label' => 'x', 'value' => '<script>alert(1)</script>' ) ) );
+		$check( 'message' === $markup['type'] && array() !== $markup['errors'], 'An HTML field in a proposal is refused' );
+		$hostile = $create( $design( array( $text( 'A <b onclick=alert(1)>b</b> &lt;script&gt;alert(1)&lt;/script&gt;' ), array( 'type' => 'radio', 'label' => 'R', 'options' => array( '"><svg onload=alert(1)>' ) ) ), array( 'confirmation_message' => '<iframe src=//x>Thanks' ) ) );
+		$check( '' !== $hostile && ! str_contains( $hostile, '<' ) && ! str_contains( $hostile, '&lt;' ), 'No tag from the AI reaches a stored form, also for users without unfiltered_html' );
+	}
+
 	$valid = $chat(
 		$marker . '-valid',
 		'work_email',
@@ -481,6 +559,9 @@ try {
 	if ( $subscriber_id > 0 ) {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		wp_delete_user( $subscriber_id );
+	}
+	foreach ( $form_ids as $form_id ) {
+		$GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->prefix . 'emsfb_form', array( 'form_id' => $form_id ), array( '%d' ) );
 	}
 	foreach ( $options as $option ) {
 		$restore_option( $option, $originals[ $option ] );

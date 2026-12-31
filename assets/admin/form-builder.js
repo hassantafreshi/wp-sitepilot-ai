@@ -17,6 +17,10 @@
 	var expiresAt = null;
 	var expiryTimer = null;
 	var genTimer = null;
+	// Raised by every plan request and by "New form": an answer of an older run is ignored.
+	var genRun = 0;
+	// A plan can be approved once, so nothing may leave the review while the form is being created.
+	var approving = false;
 
 	var recorder = null;
 	var recorderStream = null;
@@ -498,6 +502,7 @@
 	// ── flow actions ────────────────────────────────────────────
 
 	function returnToCompose() {
+		if ( approving ) { return; }
 		actionId = null;
 		preview = null;
 		expiresAt = null;
@@ -511,6 +516,7 @@
 	}
 
 	function rejectPlan() {
+		if ( approving ) { return; }
 		toast( t( 'rejected' ) );
 		returnToCompose();
 	}
@@ -523,6 +529,14 @@
 			node.classList.toggle( 'is-current', step === n );
 			node.querySelector( '.sp-mark' ).textContent = step > n ? '✓' : '•';
 		} );
+	}
+
+	function endGeneration() {
+		var generate = byId( 'wsaisa-generate' );
+		var progress = byId( 'wsaisa-generation-progress' );
+		window.clearInterval( genTimer );
+		if ( generate ) { generate.disabled = false; }
+		if ( progress ) { progress.hidden = true; }
 	}
 
 	function generatePlan() {
@@ -539,13 +553,13 @@
 		setGenStep( 1 );
 		var tick = 1;
 		window.clearInterval( genTimer );
+		var run = ++genRun;
 		genTimer = window.setInterval( function () { tick = Math.min( 3, tick + 1 ); setGenStep( tick ); }, 900 );
 		setStatus( t( 'building' ) );
 
 		request( 'forms/plan', { prompt: prompt } ).then( function ( response ) {
-			window.clearInterval( genTimer );
-			generate.disabled = false;
-			if ( progress ) { progress.hidden = true; }
+			if ( run !== genRun ) { return; }
+			endGeneration();
 			if ( ! response.ok || ! response.data.ok ) {
 				setStatus( [ response.data.message ].concat( response.data.errors || [] ).filter( Boolean ).join( ' ' ) || t( 'genericError' ) );
 				return;
@@ -556,15 +570,15 @@
 			expiresAt = response.data.expires_at ? Number( response.data.expires_at ) * 1000 : Date.now() + 900000;
 			renderReview( preview );
 		} ).catch( function () {
-			window.clearInterval( genTimer );
-			generate.disabled = false;
-			if ( progress ) { progress.hidden = true; }
+			if ( run !== genRun ) { return; }
+			endGeneration();
 			setStatus( t( 'networkError' ) );
 		} );
 	}
 
 	function openConfirm() {
 		var modal = byId( 'sp-confirm' );
+		if ( approving ) { return; }
 		if ( ! modal ) { approvePlan(); return; }
 		byId( 'sp-confirm-ack' ).checked = false;
 		byId( 'sp-confirm-go' ).disabled = true;
@@ -582,11 +596,18 @@
 		if ( confirmOpener ) { confirmOpener.focus(); }
 	}
 
+	function setApproving( on ) {
+		approving = on;
+		Array.prototype.forEach.call( document.querySelectorAll( '.sp-decide button, [data-sp-form-new]' ), function ( button ) { button.disabled = on; } );
+	}
+
 	function approvePlan() {
-		if ( ! actionId ) { return; }
+		if ( ! actionId || approving ) { return; }
 		closeConfirm();
+		setApproving( true );
 		busy( true, t( 'creating' ) );
 		request( 'forms/execute', { action_id: actionId } ).then( function ( response ) {
+			setApproving( false );
 			busy( false );
 			if ( ! response.ok || ! response.data.ok ) {
 				renderResult( { message: response.data.message || t( 'genericError' ) } );
@@ -594,6 +615,7 @@
 			}
 			renderResult( response.data.result || {} );
 		} ).catch( function () {
+			setApproving( false );
 			busy( false );
 			renderResult( { message: t( 'networkError' ) } );
 		} );
@@ -661,6 +683,9 @@
 		var newForm = document.querySelector( '[data-sp-form-new]' );
 		if ( newForm ) {
 			newForm.addEventListener( 'click', function () {
+				if ( approving ) { return; }
+				genRun++;
+				endGeneration();
 				returnToCompose();
 				var input = byId( 'wsaisa-prompt' );
 				if ( input ) { input.value = ''; input.focus(); }

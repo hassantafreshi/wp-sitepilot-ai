@@ -81,7 +81,7 @@ final class EfbFormSkill {
 				'- Use it only when the admin asks for a multi-step / multi-page / wizard form, or when a long',
 				'  form clearly reads better split. Otherwise return a single page with no "steps" item.',
 				'- A break placed before any field simply titles the first page. Never end the list with a break.',
-				'- Split into pages only when it helps the visitor; avoid unnecessary pages.',
+				'- Split into pages only when it helps the visitor; avoid unnecessary pages.' . EfbEdition::prompt_rules(),
 				'',
 				'FIELD SETTINGS (optional "settings" object — use it when the request implies a rule):',
 				'- date: {"minimum": "1"} bars past dates ("1" means today), {"maximum": "2026-12-31"} caps the range.',

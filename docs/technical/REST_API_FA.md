@@ -111,7 +111,6 @@
 | `/efb/plan` | POST | `can_manage_efb_copilot` | plan فرم برای EFB |
 | `/efb/create` | POST | `can_manage_efb_copilot` | ساخت فرم EFB از plan تأییدشده |
 | `/efb/customize` | POST | `can_manage_efb_copilot` | تبدیل فرمان ویرایش به عملیات اعتبارسنجی‌شده که مرورگر روی فرم باز اعمال می‌کند |
-| `/efb/save` | POST | `can_manage_efb_copilot` | مسیر ذخیرهٔ صریح برای مصرف‌کننده‌های یکپارچه |
 | `/efb/log` | POST | `can_manage_efb_copilot` | ثبت رویداد پاک‌سازی‌شدهٔ کلاینت |
 | `/efb/voice/transcribe` | POST | `can_manage_efb_copilot` | تبدیل گفتار Copilot |
 

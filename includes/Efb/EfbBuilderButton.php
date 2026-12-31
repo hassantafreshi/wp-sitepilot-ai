@@ -58,6 +58,7 @@ final class EfbBuilderButton {
 				// with the server validator without exposing credentials/settings.
 				'fieldProperties' => EfbFormModel::client_field_properties(),
 				'formProperties'  => EfbFormModel::client_form_properties(),
+				'limits'          => EfbEdition::limits(),
 				'i18n'            => array(
 					'editingForm'                    => __( 'Editing the current form', 'whitestudio-ai-site-assistant' ),
 					'designingForm'                  => __( 'Designing a new form', 'whitestudio-ai-site-assistant' ),
@@ -104,6 +105,7 @@ final class EfbBuilderButton {
 					// Results, notes and fallbacks the Copilot builds in the browser (T03).
 					'invalidResponse'                => __( 'Invalid server response.', 'whitestudio-ai-site-assistant' ),
 					'genericError'                   => __( 'Sorry, something went wrong.', 'whitestudio-ai-site-assistant' ),
+					'sessionExpired'                 => __( 'Your session on this page has expired. Copy your message, then reload the page and sign in again if WordPress asks you to.', 'whitestudio-ai-site-assistant' ),
 					'requestFailed'                  => __( 'The request could not be completed.', 'whitestudio-ai-site-assistant' ),
 					'createFailed'                   => __( 'The form could not be created. Please try again.', 'whitestudio-ai-site-assistant' ),
 					'openFormFirst'                  => __( 'Open a form in the editor first (create one here, or open Easy Form Builder → Forms and edit a form), then ask me to change it.', 'whitestudio-ai-site-assistant' ),
@@ -162,6 +164,9 @@ final class EfbBuilderButton {
 					'reasonFieldTemplateMissing'     => __( 'the field template was missing from the reply', 'whitestudio-ai-site-assistant' ),
 					'reasonInvalidFieldTemplate'     => __( 'the new field was invalid or its ID already exists', 'whitestudio-ai-site-assistant' ),
 					'reasonNotChoiceField'           => __( 'options can only be added to a choice field', 'whitestudio-ai-site-assistant' ),
+					'reasonEditionSteps'             => __( 'the free edition of Easy Form Builder allows no further step', 'whitestudio-ai-site-assistant' ),
+					'reasonEditionType'              => __( 'the free edition of Easy Form Builder does not include this field type', 'whitestudio-ai-site-assistant' ),
+					'reasonEditionProperty'          => __( 'the free edition of Easy Form Builder does not include this setting', 'whitestudio-ai-site-assistant' ),
 					'reasonOptionNotFound'           => __( 'the option was not found', 'whitestudio-ai-site-assistant' ),
 					'reasonUnsupportedOperation'     => __( 'this change is not supported', 'whitestudio-ai-site-assistant' ),
 					'reasonNoOperation'              => __( 'the reply contained no change to apply', 'whitestudio-ai-site-assistant' ),

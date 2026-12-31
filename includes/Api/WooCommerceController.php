@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 
 use WSAISA\Connectors\WooCommerceConnector;
 use WSAISA\Connectors\WooCommerceProductSkill;
+use WSAISA\Security\PlainText;
 
 /**
  * REST controller for WooCommerce AI operations.
@@ -29,8 +30,9 @@ final class WooCommerceController {
 	 * POST /woocommerce/plan — Generate a product plan via AI.
 	 */
 	public function plan( \WP_REST_Request $req ): \WP_REST_Response {
-		$prompt = sanitize_text_field( $req->get_param( 'prompt' ) ?? '' );
-		if ( '' === trim( $prompt ) ) {
+		// As typed: sanitize_text_field() would drop everything after a "<", as in "height <10 cm".
+		$prompt = PlainText::clean( $req->get_param( 'prompt' ) );
+		if ( '' === $prompt ) {
 			return new \WP_REST_Response(
 				array(
 					'ok'     => false,

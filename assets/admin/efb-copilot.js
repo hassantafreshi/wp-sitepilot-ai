@@ -6,8 +6,12 @@
 	var WIDTH = { full: '100', half: '50', third: '33', quarter: '25' };
 	var FIELD_PROPERTIES = cfg.fieldProperties || {};
 	var FORM_PROPERTIES = cfg.formProperties || {};
+	// What the installed Easy Form Builder edition accepts (EfbEdition.php); 0 and empty lists mean no limit.
+	var LIMITS = Object.assign( { max_steps: 0, types: [], properties: [] }, cfg.limits );
 	var history = [];
 	var busy = false;
+	// Raised by every message and by New chat, so a late answer never lands in the next conversation.
+	var chatTurn = 0;
 	var greeted = false;
 	var recorder = null;
 	var recorderStream = null;
@@ -304,6 +308,9 @@
 		field_template_missing: [ 'reasonFieldTemplateMissing', 'the field template was missing from the reply' ],
 		invalid_or_duplicate_field_template: [ 'reasonInvalidFieldTemplate', 'the new field was invalid or its ID already exists' ],
 		target_is_not_a_choice_field: [ 'reasonNotChoiceField', 'options can only be added to a choice field' ],
+		edition_steps: [ 'reasonEditionSteps', 'the free edition of Easy Form Builder allows no further step' ],
+		edition_type: [ 'reasonEditionType', 'the free edition of Easy Form Builder does not include this field type' ],
+		edition_property: [ 'reasonEditionProperty', 'the free edition of Easy Form Builder does not include this setting' ],
 		option_not_found: [ 'reasonOptionNotFound', 'the option was not found' ],
 		unsupported_operation: [ 'reasonUnsupportedOperation', 'this change is not supported' ],
 		no_operation: [ 'reasonNoOperation', 'the reply contained no change to apply' ],
@@ -346,6 +353,7 @@
 	function addFieldItems( op, report, index, requestedStep ) {
 		var items = Array.isArray( op.items ) ? op.items : [];
 		if ( ! items.length ) { failure( report, index, op, 'field_template_missing' ); return; }
+		if ( items.some( function ( item ) { return item && LIMITS.types.indexOf( item.type ) !== -1; } ) ) { failure( report, index, op, 'edition_type' ); return; }
 		var used = {};
 		valj_efb.forEach( function ( item ) { if ( item && item.id_ ) { used[ String( item.id_ ) ] = true; } } );
 		for ( var i = 0; i < items.length; i++ ) {
@@ -369,6 +377,7 @@
 	function addStepItem( op, report, index ) {
 		var source = op && op.item && typeof op.item === 'object' ? op.item : null;
 		if ( ! source || source.type !== 'step' ) { failure( report, index, op || {}, 'step_template_missing' ); return ''; }
+		if ( LIMITS.max_steps && liveSteps().length >= LIMITS.max_steps ) { failure( report, index, op, 'edition_steps' ); return ''; }
 		var used = {};
 		valj_efb.forEach( function ( item ) { if ( item && item.id_ !== undefined ) { used[ String( item.id_ ) ] = true; } } );
 		var highest = 0;
@@ -423,6 +432,7 @@
 				else if ( op.op === 'set_field_property' ) {
 					var pf = findField( op.target ); var pd = FIELD_PROPERTIES[ op.property ];
 					if ( ! pf ) { failure( report, index, op, 'field_not_found' ); return; }
+					if ( LIMITS.properties.indexOf( op.property ) !== -1 ) { failure( report, index, op, 'edition_property' ); return; }
 					if ( ! pd || ! pd.storage_key || ! propertyApplies( pd, pf ) ) { failure( report, index, op, 'property_not_available' ); return; }
 					if ( pd.value_type === 'efb_color' ? ! applyEfbColor( pf, pd, op.value ) : ! pd.storage_key ) { failure( report, index, op, 'invalid_colour_or_storage' ); return; }
 					if ( pd.value_type !== 'efb_color' ) {
@@ -440,6 +450,7 @@
 				}
 				else if ( op.op === 'set_form_property' ) {
 					var fd = FORM_PROPERTIES[ op.property ];
+					if ( LIMITS.properties.indexOf( op.property ) !== -1 ) { failure( report, index, op, 'edition_property' ); return; }
 					if ( ! fd || ! fd.storage_path || ! valj_efb[ 0 ] ) { failure( report, index, op, 'form_property_not_available' ); return; }
 					// The server already validated the value. Check enums again so a stale or
 					// tampered response never stores a style EFB would quietly draw as classic.
@@ -517,8 +528,9 @@
 			approve.disabled = true; note.textContent = t( 'creating', 'Creating…' );
 			api( 'efb/create', { action_id: data.action_id } ).then( function ( res ) {
 				if ( ! res.data.ok ) { note.textContent = res.data.message || t( 'createFailed', 'The form could not be created. Please try again.' ); approve.disabled = false; return; }
-				note.textContent = t( 'createdOpening', 'Created! Opening the editor…' );
-				if ( res.data.result && res.data.result.edit_url ) { setTimeout( function () { window.location.href = res.data.result.edit_url; }, 600 ); }
+				var warnings = res.data.result && res.data.result.warnings ? res.data.result.warnings : [];
+				note.textContent = [ t( 'createdOpening', 'Created! Opening the editor…' ) ].concat( warnings ).join( ' ' );
+				if ( res.data.result && res.data.result.edit_url ) { setTimeout( function () { window.location.href = res.data.result.edit_url; }, warnings.length ? 6000 : 600 ); }
 			} ).catch( function () { note.textContent = t( 'networkError', 'Network error. Please try again.' ); approve.disabled = false; } );
 		} );
 		discard.addEventListener( 'click', function () { card.remove(); } );
@@ -588,6 +600,13 @@
 	}
 
 	/* ---------- send ---------- */
+	// A message without an answer goes back into the composer, unless the admin already
+	// typed the next one, and does not count as part of the conversation.
+	function restoreMessage( text, prior ) {
+		history = prior;
+		var input = $( 'wsaisa-efb-input' );
+		if ( input && ! input.value.trim() ) { input.value = text; autoGrow(); }
+	}
 	function submit( text ) {
 		text = ( text || '' ).trim();
 		if ( ! text || busy ) { return; }
@@ -599,6 +618,7 @@
 		input.value = ''; autoGrow();
 		busy = true; $( 'wsaisa-efb-send' ).disabled = true;
 		addTyping();
+		var turn = ++chatTurn;
 		var traceId = makeTraceId();
 		var fields = liveFields();
 		var steps = liveSteps();
@@ -607,14 +627,22 @@
 		clientLog( traceId, 'chat_submitted', 'Chat request sent from the EFB editor.', { message: Array.from( text ).slice( 0, 200 ).join( '' ), has_form: hasLiveForm(), field_count: fields.length, step_count: steps.length, selected_field: selectedId, field_ids: fields.map( function ( field ) { return field.id; } ) } );
 		api( 'efb/chat', { trace_id: traceId, message: text, history: prior, has_form: hasLiveForm(), fields: fields, steps: steps, selected_field: selectedId } )
 			.then( function ( res ) {
+				if ( turn !== chatTurn ) { return; }
 				removeTyping(); busy = false; $( 'wsaisa-efb-send' ).disabled = false;
-				var data = res.data || { type: 'message', reply: t( 'genericError', 'Sorry, something went wrong.' ) };
-				if ( data.ok === false && ! data.reply ) { data.type = 'message'; data.reply = data.message || t( 'requestFailed', 'The request could not be completed.' ); }
+				var data = res.data && typeof res.data === 'object' ? res.data : {};
+				// A WordPress error (an expired session, for example) carries neither `ok` nor a reply.
+				if ( res.status < 200 || res.status > 299 || data.ok !== true ) {
+					data.ok = false;
+					data.type = 'message';
+					data.reply = data.reply || data.message || t( 'requestFailed', 'The request could not be completed.' );
+					if ( data.code === 'rest_cookie_invalid_nonce' || res.status === 401 ) { data.reply = t( 'sessionExpired', 'Your session on this page has expired. Copy your message, then reload the page and sign in again if WordPress asks you to.' ); }
+				}
 				var context = { status: res.status, response_type: data.type || 'message', code: data.code || '', operation_count: Array.isArray( data.operations ) ? data.operations.length : 0 };
 				clientLog( traceId, data.ok === false ? 'chat_response_error' : 'chat_response', data.ok === false ? ( data.message || 'Chat endpoint returned an error.' ) : 'Chat response received.', context );
 				renderResponse( data, traceId );
+				if ( data.ok === false ) { restoreMessage( text, prior ); }
 			} )
-			.catch( function ( error ) { removeTyping(); busy = false; $( 'wsaisa-efb-send' ).disabled = false; clientLog( traceId, 'chat_network_error', 'The browser could not reach the chat endpoint.', { failed: [ { reason: String( error && error.message ? error.message : 'network_error' ).slice( 0, 160 ) } ] } ); addAi( t( 'networkError', 'Network error. Please try again.' ) ); } );
+			.catch( function ( error ) { if ( turn !== chatTurn ) { return; } removeTyping(); busy = false; $( 'wsaisa-efb-send' ).disabled = false; restoreMessage( text, prior ); clientLog( traceId, 'chat_network_error', 'The browser could not reach the chat endpoint.', { failed: [ { reason: String( error && error.message ? error.message : 'network_error' ).slice( 0, 160 ) } ] } ); addAi( t( 'networkError', 'Network error. Please try again.' ) ); } );
 	}
 
 	/* Voice never sends a command by itself: the transcript is placed in the composer for review. */
@@ -671,7 +699,7 @@
 	function toggle() { var c = $( 'wsaisa-efb-chat' ); if ( c && c.hidden ) { open(); } else { close(); } }
 	// New chat also drops the voice status line: a microphone error from the previous
 	// conversation is stale once the transcript is gone.
-	function reset() { history = []; greeted = false; messages().textContent = ''; voiceStatus( '' ); greet(); }
+	function reset() { chatTurn++; busy = false; $( 'wsaisa-efb-send' ).disabled = false; history = []; greeted = false; messages().textContent = ''; voiceStatus( '' ); greet(); }
 
 	function autoGrow() { var t = $( 'wsaisa-efb-input' ); if ( ! t ) { return; } t.style.height = 'auto'; t.style.height = Math.min( t.scrollHeight, 140 ) + 'px'; }
 

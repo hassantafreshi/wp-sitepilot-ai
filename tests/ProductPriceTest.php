@@ -189,4 +189,45 @@ final class ProductPriceTest extends TestCase {
 		$this->assertSame( '99', $price->parse( 'R$ 99' )['value'] );
 		$this->assertSame( ProductPrice::INVALID, $price->parse( '۲۵۰ هزار تومان' )['error'] );
 	}
+
+	/** The prompt of a store with three decimals asks for a JSON number: no separator can be misread by a factor of 1000. */
+	public function test_a_number_has_one_meaning_in_a_store_with_three_decimals(): void {
+		foreach ( array( array( ',', '.' ), array( '.', ',' ), array( '.', '' ) ) as $separators ) {
+			$price = new ProductPrice( 3, $separators[0], $separators[1] );
+			foreach ( array( '12.500' => '12.5', '1.250' => '1.25', '29.125' => '29.125', '12500' => '12500' ) as $json => $value ) {
+				$this->assertSame( array( 'value' => $value, 'error' => '' ), $price->parse( json_decode( (string) $json ) ) );
+			}
+		}
+	}
+
+	/** @dataProvider weights */
+	public function test_a_weight_with_a_unit_is_converted_or_reported( string $unit, $raw, string $weight, bool $warned ): void {
+		$result = ( new \WSAISA\Skills\ProductPlanValidator( new ProductPrice(), $unit ) )->normalize( array( 'name' => 'Mug', 'regular_price' => 20, 'weight' => $raw ) );
+		$this->assertSame( $weight, $result['plan']['weight'] );
+		$this->assertCount( $warned ? 1 : 0, $result['warnings'] );
+		$this->assertSame( array(), $result['errors'] );
+	}
+
+	public static function weights(): array {
+		return array(
+			'plain number'        => array( 'kg', '0.5', '0.5', false ),
+			'number'              => array( 'kg', 0.5, '0.5', false ),
+			'decimal comma'       => array( 'kg', '0,5', '0.5', false ),
+			'other unit'          => array( 'kg', '500 g', '0.5', false ),
+			'without a space'     => array( 'kg', '500g', '0.5', false ),
+			'own unit'            => array( 'kg', '0.5 kg', '0.5', false ),
+			'store in grams'      => array( 'g', '1.5 kg', '1500', false ),
+			'store in pounds'     => array( 'lbs', '1 kg', '2.2046', false ),
+			'store in kilos'      => array( 'kg', '1 lb', '0.4536', false ),
+			'ounces'              => array( 'g', '2 oz.', '56.699', false ),
+			'persian unit'        => array( 'kg', '500 گرم', '0.5', false ),
+			'none'                => array( 'kg', '', '', false ),
+			'none in words'       => array( 'kg', 'N/A', '', false ),
+			'fraction sign'       => array( 'kg', '½', '', true ),
+			'unknown unit'        => array( 'kg', '2 stones', '', true ),
+			'words'               => array( 'kg', 'about half a kilo', '', true ),
+			'thousands or decimal' => array( 'g', '1,500', '', true ),
+			'too light to keep'   => array( 'kg', '0.01 g', '', true ),
+		);
+	}
 }

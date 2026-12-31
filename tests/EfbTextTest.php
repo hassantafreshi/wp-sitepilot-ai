@@ -69,7 +69,7 @@ final class EfbTextTest extends TestCase {
 		$this->assertSame( 'ab', EfbText::plain( 'ab\\cd', 3 ) );
 	}
 
-	public function test_only_the_html_field_keeps_its_markup(): void {
+	public function test_no_field_type_keeps_markup(): void {
 		$items = EfbText::structure(
 			array(
 				array( 'type' => 'html', 'name' => '<i>a</i>', 'value' => '<p class="x">Hi</p>' ),
@@ -77,7 +77,8 @@ final class EfbTextTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( "<p class='x'>Hi</p>", $items[0]['value'] );
+		// EFB may hold raw HTML; this plugin never writes any into it.
+		$this->assertSame( 'Hi', $items[0]['value'] );
 		$this->assertSame( 'a', $items[0]['name'] );
 		$this->assertSame( 'Hi', $items[1]['value'] );
 		$this->assertTrue( $items[1]['required'] );

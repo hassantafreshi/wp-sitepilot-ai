@@ -196,9 +196,10 @@ final class EfbFormModel {
 	 * advertised to the model.
 	 */
 	public static function customization_capabilities_for_prompt(): string {
+		$locked      = EfbEdition::limits()['properties'];
 		$field_lines = array();
 		foreach ( self::field_properties() as $key => $definition ) {
-			if ( ! is_array( $definition ) || empty( $definition['ai_writable'] ) ) {
+			if ( ! is_array( $definition ) || empty( $definition['ai_writable'] ) || in_array( $key, $locked, true ) ) {
 				continue;
 			}
 			$field_lines[] = self::property_prompt_line( (string) $key, $definition );
@@ -206,7 +207,7 @@ final class EfbFormModel {
 
 		$form_lines = array();
 		foreach ( self::form_properties() as $key => $definition ) {
-			if ( ! is_array( $definition ) || empty( $definition['ai_writable'] ) ) {
+			if ( ! is_array( $definition ) || empty( $definition['ai_writable'] ) || in_array( $key, $locked, true ) ) {
 				continue;
 			}
 			$form_lines[] = self::property_prompt_line( (string) $key, $definition );
@@ -311,9 +312,10 @@ final class EfbFormModel {
 	 * Compact capability list rendered for the AI prompt.
 	 */
 	public static function capabilities_for_prompt(): string {
-		$lines = array();
+		$locked = EfbEdition::limits()['types'];
+		$lines  = array();
 		foreach ( self::capabilities() as $c ) {
-			if ( ! is_array( $c ) ) {
+			if ( ! is_array( $c ) || in_array( $c['type'] ?? '', $locked, true ) ) {
 				continue;
 			}
 			$type    = (string) $c['type'];
@@ -334,7 +336,8 @@ final class EfbFormModel {
 	 * it no longer guesses that a Step is a Heading.
 	 */
 	public static function field_types_for_prompt(): string {
-		$lines = array();
+		$locked = EfbEdition::limits()['types'];
+		$lines  = array();
 		foreach ( self::field_types() as $id => $definition ) {
 			if ( ! is_array( $definition ) ) {
 				continue;
@@ -342,6 +345,8 @@ final class EfbFormModel {
 			$status = ! empty( $definition['ai_create'] ) ? 'add_field' : 'recognized; do not auto-create';
 			if ( 'steps' === $id ) {
 				$status = 'add_step only (structural, never a heading)';
+			} elseif ( in_array( $id, $locked, true ) ) {
+				$status = 'not in the installed edition; never add';
 			}
 			$label = (string) ( $definition['label'] ?? $id );
 			$line  = sprintf( '- %s: %s [%s]', $id, $label, $status );

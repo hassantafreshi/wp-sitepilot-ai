@@ -28,6 +28,7 @@ $products         = array();
 $category_id      = 0;
 $reply            = array();
 $prompt           = '';
+$typed            = '';
 $checks           = array();
 
 $check = static function ( bool $ok, string $name ) use ( &$checks ): void {
@@ -60,10 +61,11 @@ try {
 		update_option( 'woocommerce_price_decimal_sep', '.' );
 		add_filter(
 			'pre_http_request',
-			static function ( $preempt, array $args ) use ( &$reply, &$prompt ) {
+			static function ( $preempt, array $args ) use ( &$reply, &$prompt, &$typed ) {
 				unset( $preempt );
 				$body   = json_decode( (string) ( $args['body'] ?? '' ), true );
 				$prompt = (string) ( $body['messages'][0]['content'] ?? '' );
+				$typed  = (string) ( $body['messages'][1]['content'] ?? '' );
 				return array(
 					'headers'  => array( 'content-type' => 'application/json' ),
 					'body'     => (string) wp_json_encode( array( 'choices' => array( array( 'message' => array( 'content' => wp_json_encode( $reply ) ) ) ) ) ),
@@ -116,8 +118,32 @@ try {
 		update_option( 'woocommerce_price_num_decimals', 3 );
 		$dinar = $approve( $propose( array( 'regular_price' => '1.250' ) ) );
 		$check( $dinar && 1.25 === (float) $dinar->get_regular_price(), 'The same text is a price of 1.250 in a store with three decimals' );
+		// WooCommerce's own separators for the Kuwaiti dinar: the text "12.500" can mean 12500 there.
+		update_option( 'woocommerce_price_thousand_sep', '.' );
+		update_option( 'woocommerce_price_decimal_sep', ',' );
+		$dinar = $approve( $propose( array( 'regular_price' => 12.5, 'sale_price' => 9.125 ) ) );
+		$check(
+			$dinar && 12.5 === (float) $dinar->get_regular_price() && 9.125 === (float) $dinar->get_sale_price()
+			&& str_contains( $prompt, 'JSON number without quotes' ) && str_contains( $prompt, '"regular_price":29.125' ) && ! str_contains( $prompt, '"29.99"' ),
+			'A store with three decimals asks for prices as JSON numbers, which have one meaning'
+		);
+		$unclear = $propose( array( 'regular_price' => '12.500' ) );
+		$check( empty( $unclear['ok'] ) && str_contains( implode( ' ', $unclear['errors'] ), '12.500' ), 'A price text that can mean 12.5 or 12500 is still refused, never guessed' );
+		update_option( 'woocommerce_price_thousand_sep', ',' );
+		update_option( 'woocommerce_price_decimal_sep', '.' );
 		update_option( 'woocommerce_currency', 'USD' );
 		update_option( 'woocommerce_price_num_decimals', 2 );
+
+		$request = "Mug, height <10 cm, price >5 dollars, blue\nunder <5kg, size <M>";
+		$post( 'plan', array( 'prompt' => "  {$request} " ) );
+		$check( $request === $typed, 'The AI gets the request as it was typed, also behind a "<"' );
+		$check( 'empty' === ( $post( 'plan', array( 'prompt' => ' ' ) )['code'] ?? '' ) && 'prompt_too_long' === ( $post( 'plan', array( 'prompt' => str_repeat( 'ب', 2001 ) ) )['code'] ?? '' ), 'An empty and an overlong request are still refused' );
+
+		update_option( 'woocommerce_weight_unit', 'kg' );
+		$heavy = $propose( array( 'regular_price' => 5, 'weight' => '500 g' ) );
+		$check( array() === $heavy['warnings'] && '0.5' === $approve( $heavy )->get_weight(), 'A weight in grams is saved in the unit of the store' );
+		$odd = $propose( array( 'regular_price' => 5, 'weight' => 'half a stone' ) );
+		$check( '' === $odd['plan']['weight'] && str_contains( implode( ' ', $odd['warnings'] ), 'half a stone' ), 'A weight that cannot be read is reported in the proposal' );
 
 		$zero = $propose( array( 'regular_price' => 0, 'price' => 29.99 ) );
 		$check( '29.99' === $zero['plan']['regular_price'] && '29.99' === $approve( $zero )->get_regular_price(), 'The review and the draft have the same regular price when the AI writes 0 beside a price' );

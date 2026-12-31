@@ -77,6 +77,7 @@ async function login( page ) {
 	// T04: three more scripted commands drive the how-to card, the help suggestion chips
 	// and a plain note reply through the controller's real payload shapes, still
 	// provider-free. No reply may carry an upgrade prompt (WordPress.org guideline 5).
+	const EXPIRED_COMMAND = 'A request typed in an expired session';
 	const HELP_COMMAND = 'How do I add options to a dropdown?';
 	const HELP_SUGGEST_COMMAND = 'What can you help me with?';
 	const PRO_COMMAND = 'Add a file upload field';
@@ -97,6 +98,9 @@ async function login( page ) {
 		try { body = route.request().postDataJSON() || {}; } catch ( error ) { body = {}; }
 		if ( STYLE_COMMAND === body.message ) {
 			return route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, code: 'ok', type: 'ops', reply: 'Applying the steps and progress styles.', operations: styleOps } ) } );
+		}
+		if ( EXPIRED_COMMAND === body.message ) {
+			return route.fulfill( { status: 403, contentType: 'application/json', body: JSON.stringify( { code: 'rest_cookie_invalid_nonce', message: 'Cookie check failed', data: { status: 403 } } ) } );
 		}
 		if ( HELP_COMMAND === body.message ) {
 			return route.fulfill( { status: 200, contentType: 'application/json', body: JSON.stringify( { ok: true, code: 'ok', type: 'help', reply: '', title: HELP_TITLE, answer: HELP_PARAS.join( String.fromCharCode( 10, 10 ) ) } ) } );
@@ -309,6 +313,12 @@ async function login( page ) {
 		check( providerBubble.includes( 'Add your AI provider API key' ), 'the provider-not-configured reply is shown verbatim, with no invented answer' );
 		check( ! providerBubble.includes( String.fromCharCode( 10003 ) ) && 0 === await page.locator( '#wsaisa-efb-messages [data-sp-efb-note="applied"]' ).count(), 'a failed request claims no applied change' );
 		check( ! await page.locator( '#wsaisa-efb-send' ).isDisabled(), 'the composer is usable again after the failed request' );
+		check( 'Make this required' === await page.locator( '#wsaisa-efb-input' ).inputValue(), 'the typed request is back in the box after the failed request' );
+		await page.locator( '#wsaisa-efb-input' ).fill( EXPIRED_COMMAND );
+		await page.locator( '#wsaisa-efb-send' ).click();
+		await page.waitForFunction( () => ! document.querySelector( '#wsaisa-efb-send' ).disabled, undefined, { timeout: 15000 } );
+		check( '' !== ( await page.locator( '#wsaisa-efb-messages .wsaisa-efb-msg--ai' ).last().innerText() ).trim() && EXPIRED_COMMAND === await page.locator( '#wsaisa-efb-input' ).inputValue(), 'an expired session is explained and keeps the typed request' );
+		await page.locator( '#wsaisa-efb-input' ).fill( '' );
 
 		const beforeVoiceRequests = chatRequests.length;
 		const aiBeforeVoice = await page.locator( '#wsaisa-efb-messages .wsaisa-efb-msg--ai' ).count();
@@ -488,8 +498,8 @@ async function login( page ) {
 		check( ( await chat.evaluate( ( element ) => getComputedStyle( element ).direction ) ) === ( expectRtl ? 'rtl' : 'ltr' ), 'chat inherits the native locale direction' );
 		await chat.screenshot( { path: path.join( screenshotDir, 'efb-copilot-chat-mobile.png' ) } );
 
-		const unexpectedFailedResponses = failedResponses.filter( ( item ) => ! ( item.includes( '/efb/chat' ) && item.startsWith( '400 ' ) ) && ! item.includes( '/wp-json/jetpack/' ) );
-		const unexpectedConsoleErrors = consoleErrors.filter( ( item ) => ! item.includes( 'the server responded with a status of 400' ) );
+		const unexpectedFailedResponses = failedResponses.filter( ( item ) => ! ( item.includes( '/efb/chat' ) && /^40[03] /.test( item ) ) && ! item.includes( '/wp-json/jetpack/' ) );
+		const unexpectedConsoleErrors = consoleErrors.filter( ( item ) => ! /the server responded with a status of 40[03]/.test( item ) );
 		check( unexpectedConsoleErrors.length === 0, 'EFB Copilot flow has no unexpected console errors' );
 		check( unexpectedFailedResponses.length === 0, 'EFB Copilot flow has no unexpected HTTP failures' );
 		check( pageErrors.length === 0, 'EFB Copilot flow has no uncaught page errors' );

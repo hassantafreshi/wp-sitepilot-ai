@@ -10,6 +10,7 @@
 	var expiresAt = 0;
 	var expiryTimer = 0;
 	var settingsBusy = false;
+	var proposalBusy = false;
 	var settings = {
 		enabled: root.getAttribute( 'data-sp-store-enabled' ) === '1'
 	};
@@ -183,6 +184,18 @@
 		setStatus( '', '' );
 	}
 
+	// One request at a time: while a draft is created nothing may replace or discard its proposal,
+	// and while a new proposal is written the old one can be neither approved nor discarded.
+	function setProposalBusy( busy ) {
+		proposalBusy = busy;
+		[ 'sp-woo-plan', 'sp-woo-regenerate', 'sp-woo-cancel', 'sp-woo-approve' ].forEach( function ( id ) {
+			if ( byId( id ) ) { byId( id ).disabled = busy; }
+		} );
+		if ( busy ) { return; }
+		if ( byId( 'sp-woo-approve' ) ) { byId( 'sp-woo-approve' ).disabled = ! actionId; }
+		updateProposalAvailability();
+	}
+
 	function plan() {
 		var prompt = byId( 'sp-woo-prompt' );
 		var button = byId( 'sp-woo-plan' );
@@ -192,7 +205,7 @@
 			return;
 		}
 
-		button.disabled = true;
+		setProposalBusy( true );
 		setStatus( t( 'proposing', 'Writing the proposal...' ), '' );
 		hideResult();
 		request( 'woocommerce/plan', { prompt: prompt.value.trim() } ).then( function ( data ) {
@@ -206,13 +219,13 @@
 			setStatus( t( 'proposal_ready', 'Read the proposal before creating the draft.' ), 'ok' );
 		} ).catch( function () {
 			setStatus( t( 'network_error', 'Network error. Please try again.' ), 'error' );
-		} ).finally( function () { button.disabled = false; } );
+		} ).finally( function () { setProposalBusy( false ); } );
 	}
 
 	function approve() {
 		var button = byId( 'sp-woo-approve' );
 		if ( ! actionId || ! button || button.disabled ) { return; }
-		button.disabled = true;
+		setProposalBusy( true );
 		setStatus( t( 'creating', 'Creating the WooCommerce draft...' ), '' );
 		request( 'woocommerce/execute', { action_id: actionId } ).then( function ( data ) {
 			if ( ! data.ok ) {
@@ -239,7 +252,7 @@
 			setStatus( '', '' );
 		} ).catch( function () {
 			setStatus( t( 'network_error', 'Network error. Please try again.' ), 'error' );
-		} ).finally( function () { button.disabled = ! actionId; } );
+		} ).finally( function () { setProposalBusy( false ); } );
 	}
 
 	function applySettings( next ) {
@@ -260,7 +273,7 @@
 			&& root.getAttribute( 'data-sp-store-provider' ) === '1'
 			&& root.getAttribute( 'data-sp-store-can-manage' ) === '1';
 		[ byId( 'sp-woo-prompt' ), byId( 'sp-woo-plan' ) ].forEach( function ( node ) {
-			if ( node ) { node.disabled = ! canPlan; }
+			if ( node ) { node.disabled = ! canPlan || ( proposalBusy && node.id === 'sp-woo-plan' ); }
 		} );
 	}
 

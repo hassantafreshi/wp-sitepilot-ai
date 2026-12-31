@@ -1470,6 +1470,7 @@ async function formComposerHealthy( page ) {
 	let planRequests = 0;
 	let executeRequests = 0;
 	let plannedStatus = 'draft';
+	let planDelay = 0;
 	await page.route( routePattern, async ( route ) => {
 		const request = route.request();
 		const pathname = new URL( request.url() ).pathname;
@@ -1477,6 +1478,7 @@ async function formComposerHealthy( page ) {
 			planRequests++;
 			const requestBody = request.postDataJSON();
 			plannedStatus = /publish/i.test( requestBody.prompt || '' ) ? 'publish' : 'draft';
+			if ( planDelay ) { await page.waitForTimeout( planDelay ); }
 			await route.fulfill( { contentType: 'application/json', body: JSON.stringify( {
 				ok: true,
 				action_id: 'form-browser-qa-action',
@@ -1571,7 +1573,8 @@ async function formComposerHealthy( page ) {
 			'Form Studio shows the validated field preview in the mockup canvas/assistant shell before execution'
 		);
 		await page.screenshot( { path: path.join( screenshotDir, 'wsaisa-form-composer-review-desktop.png' ), fullPage: true } );
-		await review.locator( '#wsaisa-approve' ).click();
+		// Two clicks before the answer: the proposal can be used once, so a second request would report a failure.
+		await review.locator( '#wsaisa-approve' ).evaluate( ( button ) => { button.click(); button.click(); } );
 		const result = root.locator( '#wsaisa-result-screen' );
 		await result.waitFor( { state: 'visible', timeout: 10000 } );
 		const resultCanvas = result.locator( '[data-sp-form-result-canvas]' );
@@ -1612,6 +1615,18 @@ async function formComposerHealthy( page ) {
 			'Confirmed publish executes once and renders the reviewed published result'
 		);
 		await result.locator( '[data-sp-form-build-another]' ).click();
+		planDelay = 1500;
+		await prompt.fill( 'Build a contact form, then change my mind.' );
+		await root.locator( '#wsaisa-generate' ).click();
+		await root.locator( '[data-sp-form-new]' ).click();
+		await prompt.fill( 'My next form' );
+		await page.waitForTimeout( 2200 );
+		planDelay = 0;
+		check(
+			!( await review.isVisible() ) && await prompt.inputValue() === 'My next form' && !( await root.locator( '#wsaisa-generate' ).isDisabled() ),
+			'New form during generation drops the late proposal and keeps the next request'
+		);
+		planRequests--;
 
 		if ( expectNativeRtl ) {
 			check( nativeRtl, 'Form Studio runs inside a genuinely RTL WordPress admin shell' );

@@ -6,7 +6,9 @@ namespace WSAISA\Admin;
 defined( 'ABSPATH' ) || exit;
 
 use WSAISA\Connectors\EasyFormBuilderConnector;
+use WSAISA\Core\Settings;
 use WSAISA\Efb\EfbCustomizeSkill;
+use WSAISA\Efb\EfbEdition;
 use WSAISA\Logging\Logger;
 
 /**
@@ -29,6 +31,7 @@ final class EasyFormBuilderPage {
 		$health    = ( new EasyFormBuilderConnector() )->get_health();
 		$ready     = ! empty( $health['available'] );
 		$active    = ! empty( $health['active'] );
+		$enabled   = (bool) Settings::get( 'efb_copilot_enabled', true );
 		$installed = $active || file_exists( WP_PLUGIN_DIR . '/easy-form-builder/emsfb.php' );
 		$catalog   = $this->catalog_summary();
 		$writable  = $catalog['field_properties'] + $catalog['form_properties'];
@@ -37,7 +40,7 @@ final class EasyFormBuilderPage {
 
 		Ui::grad_defs();
 		?>
-		<div class="wrap sp-app" data-sp-efb data-sp-efb-state="<?php echo esc_attr( $ready ? 'available' : 'unavailable' ); ?>">
+		<div class="wrap sp-app" data-sp-efb data-sp-efb-state="<?php echo esc_attr( $ready ? ( $enabled ? 'available' : 'off' ) : 'unavailable' ); ?>">
 			<section class="sp-screen">
 				<?php
 				Ui::page_header(
@@ -55,7 +58,15 @@ final class EasyFormBuilderPage {
 				<div class="sp-pagebody">
 				<div class="sp-efbx">
 
-				<?php if ( $ready ) : ?>
+				<?php if ( $ready && ! $enabled ) : ?>
+					<section class="sp-efbx-status is-off" data-sp-efb-status aria-labelledby="sp-efbx-status-title">
+						<div class="sp-efbx-status__body">
+							<h2 class="sp-efbx-status__title" id="sp-efbx-status-title"><?php esc_html_e( 'The Easy Form Builder assistant is turned off', 'whitestudio-ai-site-assistant' ); ?></h2>
+							<p class="sp-efbx-status__text"><?php esc_html_e( 'Turn it on in Integrations to use it in the Easy Form Builder editor.', 'whitestudio-ai-site-assistant' ); ?></p>
+						</div>
+						<a class="sp-efbx-button is-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG_INTEGRATIONS ) ); ?>"><?php esc_html_e( 'Open Integrations', 'whitestudio-ai-site-assistant' ); ?></a>
+					</section>
+				<?php elseif ( $ready ) : ?>
 					<section class="sp-efbx-status is-ready" data-sp-efb-status aria-labelledby="sp-efbx-status-title">
 						<span class="sp-efbx-status__icon"><?php echo wp_kses( $check, \WSAISA\Security\Kses::rules(), \WSAISA\Security\Kses::protocols() ); ?></span>
 						<div class="sp-efbx-status__body">
@@ -109,7 +120,7 @@ final class EasyFormBuilderPage {
 				<?php endif; ?>
 
 					<div class="sp-efbx-grid">
-						<section class="sp-efbx-card sp-efbx-ops<?php echo $ready ? '' : ' is-muted'; ?>" aria-labelledby="sp-efbx-ops-title">
+						<section class="sp-efbx-card sp-efbx-ops<?php echo $ready && $enabled ? '' : ' is-muted'; ?>" aria-labelledby="sp-efbx-ops-title">
 							<div class="sp-efbx-card__head">
 								<h2 class="sp-efbx-card__title" id="sp-efbx-ops-title"><?php esc_html_e( 'What the AI may change', 'whitestudio-ai-site-assistant' ); ?></h2>
 								<p class="sp-efbx-card__text"><?php esc_html_e( 'The server checks every proposal against this list before the editor shows it.', 'whitestudio-ai-site-assistant' ); ?></p>
@@ -192,13 +203,15 @@ final class EasyFormBuilderPage {
 		if ( ! is_array( $catalog ) ) {
 			return $summary;
 		}
+		$limits   = EfbEdition::limits();
+		$left_out = array_merge( $limits['types'], $limits['properties'] );
 		foreach ( array(
 			'field_properties' => 'ai_writable',
 			'form_properties'  => 'ai_writable',
 			'field_types'      => 'ai_create',
 		) as $section => $flag ) {
-			foreach ( (array) ( $catalog[ $section ] ?? array() ) as $entry ) {
-				if ( is_array( $entry ) && true === ( $entry[ $flag ] ?? false ) ) {
+			foreach ( (array) ( $catalog[ $section ] ?? array() ) as $key => $entry ) {
+				if ( is_array( $entry ) && true === ( $entry[ $flag ] ?? false ) && ! in_array( $key, $left_out, true ) ) {
 					++$summary[ $section ];
 				}
 			}

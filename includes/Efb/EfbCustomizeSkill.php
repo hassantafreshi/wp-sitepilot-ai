@@ -33,16 +33,17 @@ final class EfbCustomizeSkill {
 
 	/**
 	 * @param array<int, array{id:string,label:string,type:string}> $fields
-	 * @return array<int, array<string, mixed>> Validated operations.
+	 * @param int                                                   $steps Steps the form has now.
+	 * @return array{ops: array<int, array<string, mixed>>, dropped: array<int, array{op:string, reason:string, target?:string}>}
 	 * @throws \WSAISA\Providers\ProviderException
 	 */
-	public function plan( string $command, array $fields ): array {
+	public function plan( string $command, array $fields, int $steps = 1 ): array {
 		$raw = $this->provider->generate_structured_output(
 			$this->system_prompt(),
 			$this->user_prompt( $command, $fields )
 		);
 
-		return self::validate_ops( self::ops_list( $raw['operations'] ?? array() ), $fields );
+		return self::validate_ops_verbose( self::ops_list( $raw['operations'] ?? array() ), $fields, $steps );
 	}
 
 	/**
@@ -75,13 +76,20 @@ final class EfbCustomizeSkill {
 	 * and honest chat replies ("signature is not supported"), so a failed action
 	 * never silently pretends to succeed.
 	 *
-	 * @param array<mixed> $ops
+	 * @param array<mixed>                                                       $ops
+	 * @param array<int, array{id:string,label:string,type:string}>              $fields
+	 * @param int                                                                $steps  Steps the form has now.
+	 * @param array{max_steps:int,types:string[],properties:string[]}|null $limits Limits of the EFB edition; the installed one by default.
 	 * @return array{ops: array<int, array<string, mixed>>, dropped: array<int, array{op:string, reason:string, target?:string}>}
 	 */
-	public static function validate_ops_verbose( array $ops, array $fields = array() ): array {
+	public static function validate_ops_verbose( array $ops, array $fields = array(), int $steps = 1, ?array $limits = null ): array {
 		$out     = array();
 		$dropped = array();
 		$seen    = 0;
+		$limits  = $limits ?? EfbEdition::limits();
+		$steps   = max( 1, $steps );
+		// Refs of the steps that are too many: their fields go into the last step.
+		$merged = array();
 
 		foreach ( $ops as $op ) {
 			++$seen;
@@ -186,6 +194,13 @@ final class EfbCustomizeSkill {
 						);
 						break;
 					}
+					if ( in_array( $property, $limits['properties'], true ) ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_property:' . $property,
+						);
+						break;
+					}
 					$field_type = self::field_type_for_target( $target, $fields );
 					if ( array() !== $fields && null === $field_type ) {
 						$dropped[] = array(
@@ -233,6 +248,13 @@ final class EfbCustomizeSkill {
 						$dropped[] = array(
 							'op'     => $name,
 							'reason' => 'property_not_writable:' . $property,
+						);
+						break;
+					}
+					if ( in_array( $property, $limits['properties'], true ) ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_property:' . $property,
 						);
 						break;
 					}
@@ -290,6 +312,14 @@ final class EfbCustomizeSkill {
 						);
 						break;
 					}
+					if ( in_array( $type, $limits['types'], true ) ) {
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_type:' . $type,
+							'target' => $label,
+						);
+						break;
+					}
 					$width   = strtolower( AiValue::text( $f['width'] ?? 'full' ) );
 					$options = self::clean_options( $f['options'] ?? array() );
 					if ( in_array( $type, self::CHOICE, true ) && array() === $options ) {
@@ -331,6 +361,16 @@ final class EfbCustomizeSkill {
 						'label' => $label,
 					);
 					$step_ref = self::clean_step_ref( $op['step_ref'] ?? '' );
+					if ( $limits['max_steps'] > 0 && $steps >= $limits['max_steps'] ) {
+						$merged[]  = $step_ref;
+						$dropped[] = array(
+							'op'     => $name,
+							'reason' => 'edition_steps:' . $limits['max_steps'],
+							'target' => $label,
+						);
+						break;
+					}
+					++$steps;
 					if ( '' !== $step_ref ) {
 						$step['step_ref'] = $step_ref;
 					}
@@ -371,7 +411,7 @@ final class EfbCustomizeSkill {
 					break;
 			}
 
-			if ( count( $dropped ) > $dropped_before ) {
+			if ( count( $dropped ) > $dropped_before && ! isset( $dropped[ $dropped_before ]['target'] ) ) {
 				// The reply names the field, so the owner knows which change is missing.
 				$dropped[ $dropped_before ]['target'] = self::clean( $op['target'] ?? '', 120 );
 			}
@@ -387,6 +427,12 @@ final class EfbCustomizeSkill {
 					);
 				}
 				break;
+			}
+		}
+
+		foreach ( $out as $i => $op ) {
+			if ( 'add_field' === $op['op'] && in_array( $op['step_ref'] ?? '', $merged, true ) ) {
+				unset( $out[ $i ]['step_ref'] );
 			}
 		}
 
@@ -422,7 +468,7 @@ final class EfbCustomizeSkill {
 				'- Never invent fields that are not in the provided list (except values for set_field/add_option).',
 				'- "width": full=100%, half=50%, third=33%, quarter=25%.',
 				'- Do not emit operations for add-ons, credentials, payment settings, raw HTML, URLs, or conditional logic. Explain those as help instead.',
-				'- A Step is structural. Always emit add_step for a step; never use heading as a substitute.',
+				'- A Step is structural. Always emit add_step for a step; never use heading as a substitute.' . EfbEdition::prompt_rules(),
 				'',
 				"{$capabilities}",
 			)
